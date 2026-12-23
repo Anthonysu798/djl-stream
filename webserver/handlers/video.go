@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"sort"
 
-	webutils "github.com/owncast/owncast/webserver/utils"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 type variantsSort struct {

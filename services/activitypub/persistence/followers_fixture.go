@@ -12,8 +12,8 @@ import (
 	"code.superseriousbusiness.org/activity/streams"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
 )
 
 type fixtureFollower struct {

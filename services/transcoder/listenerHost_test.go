@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 func newTestTranscoder() *Transcoder {

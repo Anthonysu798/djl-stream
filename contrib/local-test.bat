@@ -1,13 +1,13 @@
 @echo off
 setlocal enabledelayedexpansion
 
-REM This script will make your local Owncast server available at a public URL.
+REM This script will make your local DJL Stream server available at a public URL.
 REM It's particularly useful for testing on mobile devices or want to test
 REM activitypub integration.
 REM Pass a custom domain as an argument if you have previously set it up at
 REM localhost.run. Otherwise, a random hostname will be generated.
 REM SET DOMAIN=me.example.com && test\test-local.bat
-REM Pass a port number as an argument if you are running Owncast on a different port.
+REM Pass a port number as an argument if you are running DJL Stream on a different port.
 REM By default, it will use port 8080.
 REM SET PORT=8080 && test\test-local.bat
 
@@ -23,7 +23,7 @@ powershell -Command "try { $tcpConnection = New-Object System.Net.Sockets.TcpCli
 if %ERRORLEVEL% equ 0 (
     echo Your web server is running on port %PORT%. Good.
 ) else (
-    echo Please make sure your Owncast server is running on port %PORT%.
+    echo Please make sure your DJL Stream server is running on port %PORT%.
     exit /b 1
 )
 

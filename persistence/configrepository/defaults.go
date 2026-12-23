@@ -3,8 +3,8 @@ package configrepository
 import (
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // PopulateDefaults will set default values in the database.
@@ -21,7 +21,7 @@ func (r *SqlConfigRepository) PopulateDefaults() {
 	_ = r.SetRTMPPortNumber(float64(defaults.RTMPServerPort))
 	_ = r.SetRTMPBindAddress("0.0.0.0")
 	_ = r.SetLogoPath(defaults.Logo)
-	_ = r.SetServerMetadataTags([]string{"owncast", "streaming"})
+	_ = r.SetServerMetadataTags(defaults.Tags)
 	_ = r.SetServerSummary(defaults.Summary)
 	_ = r.SetServerWelcomeMessage("")
 	_ = r.SetServerName(defaults.Name)
@@ -30,7 +30,7 @@ func (r *SqlConfigRepository) PopulateDefaults() {
 	_ = r.SetSocialHandles([]models.SocialHandle{
 		{
 			Platform: "github",
-			URL:      "https://github.com/owncast/owncast",
+			URL:      config.ProjectURL,
 		},
 	})
 

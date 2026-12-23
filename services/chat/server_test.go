@@ -9,16 +9,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/authrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/plugins"
+	"github.com/Anthonysu798/djl-stream/services/webhooks"
 	"github.com/gorilla/websocket"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/authrepository"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/userrepository"
-	"github.com/owncast/owncast/persistence/webhookrepository"
-	"github.com/owncast/owncast/services/chat/events"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/services/plugins"
-	"github.com/owncast/owncast/services/webhooks"
 )
 
 // fakeJoinPartConfig overrides only GetChatJoinPartMessagesEnabled; every other
@@ -40,7 +40,7 @@ func TestSendUserJoinedMessage_WebhookFiresRegardlessOfJoinPartSetting(t *testin
 		joinPartEnabled := joinPartEnabled
 		t.Run(map[bool]string{true: "messages-enabled", false: "messages-disabled"}[joinPartEnabled], func(t *testing.T) {
 			// A real datastore-backed webhooks service so dispatch actually runs.
-			dbFile, err := os.CreateTemp(t.TempDir(), "owncast-test-*.db")
+			dbFile, err := os.CreateTemp(t.TempDir(), "djl-stream-test-*.db")
 			if err != nil {
 				t.Fatal(err)
 			}

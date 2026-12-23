@@ -523,7 +523,7 @@ type FederatedActivity struct {
 	Type      *string    `json:"type,omitempty"`
 }
 
-// FederatedServer A federated Owncast server that we follow
+// FederatedServer A federated DJL Stream server that we follow
 type FederatedServer struct {
 	AcceptedAt *time.Time `json:"acceptedAt,omitempty"`
 
@@ -798,7 +798,7 @@ type PlaybackMetrics struct {
 	QualityVariantChanges float64 `json:"qualityVariantChanges"`
 }
 
-// PublicFederatedServer A public featured Owncast server, ordered by canonical priority.
+// PublicFederatedServer A public featured DJL Stream server, ordered by canonical priority.
 type PublicFederatedServer struct {
 	DisplayName       *string   `json:"displayName,omitempty"`
 	Id                *int      `json:"id,omitempty"`
@@ -1140,7 +1140,7 @@ type GetFederatedActionsParams struct {
 
 // AddFederatedServerJSONBody defines parameters for AddFederatedServer.
 type AddFederatedServerJSONBody struct {
-	// Url URL of the federated Owncast server
+	// Url URL of the federated DJL Stream server
 	Url string `json:"url"`
 }
 

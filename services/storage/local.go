@@ -7,7 +7,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // LocalStorage represents an instance of the local storage provider for HLS video.

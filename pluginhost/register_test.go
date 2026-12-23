@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/userrepository"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/services/plugins"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/plugins"
 )
 
 // validateProfileURL is a trust boundary: a plugin-supplied profile URL is

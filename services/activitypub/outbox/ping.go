@@ -9,7 +9,7 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/teris-io/shortid"
 
-	"github.com/owncast/owncast/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
 )
 
 // streamStatusActivity is satisfied by the ActivityStreams activity types used
@@ -26,7 +26,7 @@ type streamStatusActivity interface {
 }
 
 // sendStreamStatusToFollowers stamps the given activity with this server's
-// identity, attaches its Owncast stream metadata (live or offline), and
+// identity, attaches its stream metadata (live or offline), and
 // delivers it to directory followers only (the servers listing this stream).
 // Fan followers learn about going live from the Create/Note post instead, so
 // they are deliberately excluded here. logLabel is used only for log and error
@@ -56,9 +56,9 @@ func (s *Service) sendStreamStatusToFollowers(activity streamStatusActivity, isL
 	objectProperty.AppendIRI(serverIRI)
 	activity.SetActivityStreamsObject(objectProperty)
 
-	// Attach Owncast metadata so receivers can populate their
+	// Attach DJL Stream metadata so receivers can populate their
 	// federated_servers table from this activity alone.
-	apmodels.SetOwncastMetadata(activity.GetUnknownProperties(), s.configRepository, isLive)
+	apmodels.SetDJLStreamMetadata(activity.GetUnknownProperties(), s.configRepository, isLive)
 
 	to, cc := s.getAddressingToFollowers()
 	activity.SetActivityStreamsTo(to)

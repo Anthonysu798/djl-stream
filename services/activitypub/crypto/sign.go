@@ -11,7 +11,7 @@ import (
 	"github.com/go-fed/httpsig"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
+	"github.com/Anthonysu798/djl-stream/config"
 )
 
 // SignResponse will sign a response using the provided response body and public key.
@@ -78,7 +78,7 @@ func (s *Signer) CreateSignedRequest(payload []byte, url *url.URL, fromActorIRI 
 
 	req, _ := http.NewRequest("POST", url.String(), bytes.NewBuffer(payload))
 
-	ua := fmt.Sprintf("%s; https://owncast.online", config.GetReleaseString())
+	ua := fmt.Sprintf("%s; %s", config.GetReleaseString(), config.ProjectURL)
 	req.Header.Set("User-Agent", ua)
 	req.Header.Set("Content-Type", "application/activity+json")
 

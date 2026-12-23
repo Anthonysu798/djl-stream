@@ -6,14 +6,14 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/chat"
-	plugins "github.com/owncast/owncast/services/plugins"
-	"github.com/owncast/owncast/utils"
-	"github.com/owncast/owncast/webserver/handlers/generated"
-	"github.com/owncast/owncast/webserver/router/middleware"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/chat"
+	plugins "github.com/Anthonysu798/djl-stream/services/plugins"
+	"github.com/Anthonysu798/djl-stream/utils"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // ExternalGetChatMessages gets all of the chat messages.

@@ -5,9 +5,9 @@ import (
 
 	"github.com/microcosm-cc/bluemonday"
 
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	activityevents "github.com/owncast/owncast/services/activitypub/events"
-	"github.com/owncast/owncast/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	activityevents "github.com/Anthonysu798/djl-stream/services/activitypub/events"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
 )
 
 // sanitizeActorName strips HTML tags from the ActivityPub actor display name.

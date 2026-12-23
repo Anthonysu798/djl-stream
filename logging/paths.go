@@ -11,5 +11,5 @@ func GetTranscoderLogFilePath(logDirectory string) string {
 }
 
 func getLogFilePath(logDirectory string) string {
-	return filepath.Join(logDirectory, "owncast.log")
+	return filepath.Join(logDirectory, "djl-stream.log")
 }

@@ -8,10 +8,10 @@ import (
 	"code.superseriousbusiness.org/activity/streams/vocab"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/federatedserversrepository"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/federatedserversrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
 )
 
 func (s *Service) handleOfferInboxRequest(c context.Context, activity vocab.ActivityStreamsOffer) error {
@@ -20,11 +20,11 @@ func (s *Service) handleOfferInboxRequest(c context.Context, activity vocab.Acti
 		return nil
 	}
 
-	if !isValidOwncastStreamOffer(activity) {
+	if !isValidStreamOffer(activity) {
 		return nil
 	}
 
-	log.Debugf("Received Owncast stream ping from %s", actorIRI)
+	log.Debugf("Received stream ping from %s", actorIRI)
 
 	// Federated server records are keyed by the base server URL
 	// (scheme://host), matching how the Follow is initiated and how the
@@ -42,7 +42,7 @@ func (s *Service) handleOfferInboxRequest(c context.Context, activity vocab.Acti
 	}
 
 	unknownProps := activity.GetUnknownProperties()
-	extractedMetadata := apmodels.ParseOwncastMetadata(unknownProps)
+	extractedMetadata := apmodels.ParseDJLStreamMetadata(unknownProps)
 	update := buildStreamUpdateFromMetadata(extractedMetadata)
 
 	// Update the server status to online
@@ -80,9 +80,9 @@ func extractActorIRI(activity vocab.ActivityStreamsOffer) (string, bool) {
 	return "", false
 }
 
-func isValidOwncastStreamOffer(activity vocab.ActivityStreamsOffer) bool {
+func isValidStreamOffer(activity vocab.ActivityStreamsOffer) bool {
 	unknownProps := activity.GetUnknownProperties()
-	streamStatus, hasStreamStatus := unknownProps[config.APOwncastNamespaceStreamStatus]
+	streamStatus, hasStreamStatus := unknownProps[config.APNamespaceStreamStatus]
 
 	if !hasStreamStatus {
 		return false
@@ -143,7 +143,7 @@ func clampTags(tags []string) []string {
 	return clamped
 }
 
-func buildStreamUpdateFromMetadata(metadata *apmodels.OwncastMetadata) *models.FederatedStreamUpdate {
+func buildStreamUpdateFromMetadata(metadata *apmodels.DJLStreamMetadata) *models.FederatedStreamUpdate {
 	var streamTitle, streamDescription, thumbnailURL *string
 	var tags []string
 

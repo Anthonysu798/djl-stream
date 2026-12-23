@@ -1,6 +1,6 @@
 package yp
 
-// The directory endpoint is public by design: the Owncast Directory fetches it
+// The directory endpoint is public by design: the DJL Stream Directory fetches it
 // anonymously, with no token, so the viewer-auth gate deliberately never
 // challenges it. That makes this handler the only place the "directory is
 // switched off" decision is enforced, which is what these tests pin down.
@@ -11,8 +11,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 )
 
 // stubConfig implements only the getters the YP paths touch. The embedded

@@ -5,8 +5,8 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
 )
 
 // SetMessagesVisibility sets the visibility of multiple messages by ID.

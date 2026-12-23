@@ -5,7 +5,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 func SetupUsers(db *sql.DB) {

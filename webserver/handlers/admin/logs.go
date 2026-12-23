@@ -7,7 +7,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/logging"
+	"github.com/Anthonysu798/djl-stream/logging"
 )
 
 // GetLogs will return all logs.

@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 var (

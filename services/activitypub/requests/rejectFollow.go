@@ -8,13 +8,13 @@ import (
 	"code.superseriousbusiness.org/activity/streams"
 	"code.superseriousbusiness.org/activity/streams/vocab"
 
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/activitypub/workerpool"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/workerpool"
 
 	"github.com/teris-io/shortid"
 )
 
-// SendFollowReject queues a Reject for a previously received Follow. Owncast
+// SendFollowReject queues a Reject for a previously received Follow. DJL Stream
 // uses this to revoke a directory follower so the remote server drops its
 // listing instead of leaving it offline forever.
 func SendFollowReject(wp *workerpool.Service, inbox *url.URL, originalFollowActivity vocab.ActivityStreamsFollow, fromLocalAccountName string, builder *apmodels.Builder) error {

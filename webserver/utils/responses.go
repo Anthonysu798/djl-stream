@@ -6,8 +6,8 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/webserver/router/middleware"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 )
 
 type J map[string]interface{}

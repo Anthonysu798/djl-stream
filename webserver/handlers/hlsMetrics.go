@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/owncast/owncast/metrics"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/metrics"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // Server-side playback observation for players that don't self-report

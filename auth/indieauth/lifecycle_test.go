@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 func newLifecycleTestService(t *testing.T) *Service {
@@ -16,7 +16,7 @@ func newLifecycleTestService(t *testing.T) *Service {
 	}
 	t.Cleanup(func() { _ = ds.DB.Close() })
 	config := configrepository.New(ds)
-	if err := config.SetServerURL("https://owncast.example"); err != nil {
+	if err := config.SetServerURL("https://djl-stream.example"); err != nil {
 		t.Fatal(err)
 	}
 	return New(Deps{ConfigRepository: config})

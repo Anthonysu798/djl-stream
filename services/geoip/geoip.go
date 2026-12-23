@@ -1,6 +1,6 @@
 // This package utilizes the MaxMind GeoLite2 GeoIP database https://dev.maxmind.com/geoip/geoip2/geolite2/.
 // You must provide your own copy of this database for it to work.
-// Read more about how this works at http://owncast.online/docs/geoip
+// Read more about how this works at https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#viewers
 
 package geoip
 
@@ -62,7 +62,7 @@ func (c *Client) fetchGeoForIP(ip string) *GeoDetails {
 
 	db, err := geoip2.Open(geoIPDatabasePath)
 	if err != nil {
-		log.Traceln("GeoIP support is disabled. visit https://owncast.online/docs/geoip to learn how to enable.", err)
+		log.Traceln("GeoIP support is disabled. visit https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#viewers to learn how to enable.", err)
 		atomic.StoreInt32(&c.enabled, 0)
 		return nil
 	}

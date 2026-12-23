@@ -3,7 +3,7 @@ package legacymigrations
 import (
 	"database/sql"
 
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 func CreateConfigTable(db *sql.DB) {

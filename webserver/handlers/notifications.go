@@ -6,11 +6,11 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
-	browsernotifications "github.com/owncast/owncast/notifications/browser"
-	notificationsrepo "github.com/owncast/owncast/persistence/notificationsrepository"
-	"github.com/owncast/owncast/utils"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	browsernotifications "github.com/Anthonysu798/djl-stream/notifications/browser"
+	notificationsrepo "github.com/Anthonysu798/djl-stream/persistence/notificationsrepository"
+	"github.com/Anthonysu798/djl-stream/utils"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // RegisterForLiveNotifications will register a channel + destination to be

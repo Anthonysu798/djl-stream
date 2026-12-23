@@ -1,4 +1,4 @@
-// Package migrations is the single entry point for evolving the Owncast
+// Package migrations is the single entry point for evolving the DJL Stream
 // database schema.
 //
 // On startup, Run is called exactly once by the persistence layer. It brings
@@ -26,7 +26,7 @@ import (
 	"github.com/pressly/goose/v3"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/persistence/legacymigrations"
+	"github.com/Anthonysu798/djl-stream/persistence/legacymigrations"
 )
 
 //go:embed *.sql

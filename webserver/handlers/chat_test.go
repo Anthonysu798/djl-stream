@@ -8,9 +8,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/owncast/owncast/config"
-	plugins "github.com/owncast/owncast/services/plugins"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	plugins "github.com/Anthonysu798/djl-stream/services/plugins"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // A proposed display name that sanitizes to an empty string (e.g. only HTML

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/owncast/owncast/db"
-	"github.com/owncast/owncast/webserver/handlers/generated"
+	"github.com/Anthonysu798/djl-stream/db"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
 )
 
 // BanIPAddress will persist a new IP address ban to the datastore.

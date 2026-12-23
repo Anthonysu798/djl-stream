@@ -11,7 +11,7 @@ import (
 )
 
 // ServerAuthRequest is n inbound request to authenticate against
-// this Owncast instance.
+// this DJL Stream instance.
 type ServerAuthRequest struct {
 	Timestamp     time.Time
 	ClientID      string
@@ -22,7 +22,7 @@ type ServerAuthRequest struct {
 	Code          string
 }
 
-// ServerProfile represents basic user-provided data about this Owncast instance.
+// ServerProfile represents basic user-provided data about this DJL Stream instance.
 type ServerProfile struct {
 	Name  string `json:"name"`
 	URL   string `json:"url"`
@@ -47,7 +47,7 @@ const (
 )
 
 // StartServerAuth will handle the authentication for the admin user of this
-// Owncast server. Initiated via a GET of the auth endpoint.
+// DJL Stream server. Initiated via a GET of the auth endpoint.
 // https://indieweb.org/authorization-endpoint
 func (s *Service) StartServerAuth(clientID, redirectURI, codeChallenge, state, me string) (*ServerAuthRequest, error) {
 	// Validate the redirect URI against the client ID before the auth
@@ -84,7 +84,7 @@ func (s *Service) StartServerAuth(clientID, redirectURI, codeChallenge, state, m
 
 // validateClientRedirect enforces the IndieAuth requirement that the
 // redirect_uri belong to the requesting client. Both values must be
-// http(s) URLs with a host, and — because Owncast does not fetch the
+// http(s) URLs with a host, and — because DJL Stream does not fetch the
 // client's published metadata to discover alternate redirect URIs — the
 // redirect host must match the client_id host. This prevents the
 // authorization endpoint from being used as an open redirect.

@@ -12,7 +12,7 @@ import (
 // /plugins/) carry the user's identity without the frontend having to append
 // the token to every URL. The host resolves the token to a user server-side;
 // the raw token is never handed to plugins.
-const ChatAccessTokenCookieName = "owncast_chat_token" //nolint:gosec // cookie name, not a credential
+const ChatAccessTokenCookieName = "djl_stream_chat_token" //nolint:gosec // cookie name, not a credential
 
 // chatAccessTokenCookieTTL is how long the identity cookie persists. Access
 // tokens themselves don't expire, so this is generous. The cookie is

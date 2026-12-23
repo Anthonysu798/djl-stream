@@ -10,8 +10,8 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 type userContextKey struct{}
@@ -30,19 +30,19 @@ type ExternalAccessTokenHandlerFunc func(models.ExternalAPIUser, http.ResponseWr
 type UserAccessTokenHandlerFunc func(models.User, http.ResponseWriter, *http.Request)
 
 // adminAuthRealm is the WWW-Authenticate realm string used by every admin
-// auth challenge in Owncast. Anything that gates on admin Basic Auth (the
+// auth challenge in DJL Stream. Anything that gates on admin Basic Auth (the
 // main admin API, the plugin management API, plugin admin pages) must
 // challenge with this exact realm so the browser shares one credential
 // cache across all of them.
-const adminAuthRealm = "Owncast Authenticated Request"
+const adminAuthRealm = "DJL Stream Authenticated Request"
 
 const (
-	adminCSRFHeader        = "X-Owncast-CSRF-Protection"
+	adminCSRFHeader        = "X-DJL-Stream-CSRF-Protection"
 	developmentAdminOrigin = "http://localhost:3000"
 )
 
 // IsAdminRequest reports whether r carries valid admin credentials. The
-// Owncast admin UI sends Basic Auth on every API call; embedded contexts
+// DJL Stream admin UI sends Basic Auth on every API call; embedded contexts
 // that cannot inject a custom Authorization header (notably plugin admin
 // iframes) authenticate via the admin session cookie instead. Shared by
 // RequireAdminAuth and any caller that needs the same check without

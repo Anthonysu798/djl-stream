@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"net/url"
 
-	ia "github.com/owncast/owncast/auth/indieauth"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	ia "github.com/Anthonysu798/djl-stream/auth/indieauth"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // HandleAuthEndpoint will handle the IndieAuth auth endpoint.

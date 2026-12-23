@@ -17,10 +17,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/owncast/owncast/services/plugins"
+	"github.com/Anthonysu798/djl-stream/services/plugins"
 )
 
-// Tests covering /api/admin/plugin-registry/* — the in-Owncast browse
+// Tests covering /api/admin/plugin-registry/* — the in-DJL Stream browse
 // + install endpoints. Each test that needs the install path uses a
 // real Manager pointing at a temp plugins directory and a fake
 // registry HTTP server (httptest.NewServer) so the SHA256 + download
@@ -98,12 +98,12 @@ func newTestHost(t *testing.T) *Host {
 	return &Host{manager: mgr}
 }
 
-// withRegistryEnv sets OWNCAST_PLUGIN_REGISTRY for the duration of a
+// withRegistryEnv sets DJL_STREAM_PLUGIN_REGISTRY for the duration of a
 // test and restores it afterward. Hides the t.Setenv ceremony so
 // individual tests stay short.
 func withRegistryEnv(t *testing.T, url string) {
 	t.Helper()
-	t.Setenv("OWNCAST_PLUGIN_REGISTRY", url)
+	t.Setenv("DJL_STREAM_PLUGIN_REGISTRY", url)
 }
 
 // --- pure unit tests ---
@@ -128,17 +128,17 @@ func TestFindVersion(t *testing.T) {
 }
 
 func TestRegistryBase_TrimsTrailingSlash(t *testing.T) {
-	t.Setenv("OWNCAST_PLUGIN_REGISTRY", "https://owncast.directory/")
+	t.Setenv("DJL_STREAM_PLUGIN_REGISTRY", "https://owncast.directory/")
 	if got := registryBase(); got != "https://owncast.directory" {
 		t.Errorf("registryBase trimmed = %q, want %q", got, "https://owncast.directory")
 	}
 }
 
 func TestRegistryBase_UsesDefaultWhenUnset(t *testing.T) {
-	// Unset OWNCAST_PLUGIN_REGISTRY falls through to the public catalog
-	// so every Owncast instance gets a working Browse tab out of the
+	// Unset DJL_STREAM_PLUGIN_REGISTRY falls through to the public catalog
+	// so every DJL Stream instance gets a working Browse tab out of the
 	// box without per-deployment configuration.
-	t.Setenv("OWNCAST_PLUGIN_REGISTRY", "")
+	t.Setenv("DJL_STREAM_PLUGIN_REGISTRY", "")
 	if got := registryBase(); got != DefaultPluginRegistry {
 		t.Errorf("registryBase unset = %q, want %q", got, DefaultPluginRegistry)
 	}
@@ -377,7 +377,7 @@ const stubRegistryHomepage = "https://example.com/docs"
 // stubbed sha256 is whatever the caller passes, so tests can force
 // a mismatch by passing a wrong digest. Note the bare /plugins
 // path: the host proxy appends `/plugins/<slug>` to its configured
-// OWNCAST_PLUGIN_REGISTRY base, treating that base as the API root
+// DJL_STREAM_PLUGIN_REGISTRY base, treating that base as the API root
 // the same way the directory frontend treats its API_HOST.
 //
 // The detail handler reflects the incoming request's Host header back
@@ -569,7 +569,7 @@ func TestHandleRegistryInstall_SamePermissionUpdateNeedsNoReEnable(t *testing.T)
 }
 
 // TestHandleRegistryInstall_SamePermUpdateSurvivesRestart is the same
-// scenario across an Owncast restart, with the production
+// scenario across a DJL Stream restart, with the production
 // configEnabledStore persisting the enabled set and approved-permission
 // baseline in the datastore. If the baseline is lost in the
 // Save/Load round trip, the update reports every permission as pending

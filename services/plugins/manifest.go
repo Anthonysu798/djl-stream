@@ -96,7 +96,7 @@ type Manifest struct {
 	// has to end in .js. Each entry renders as a <script src=...
 	// async> tag on the viewer page, so the code runs in the same
 	// global window context as the viewer chrome. Requires the
-	// ui.modify permission (it's running inside Owncast's chrome)
+	// ui.modify permission (it's running inside DJL Stream's chrome)
 	// and http.serve (the host serves the bytes).
 	Scripts []string `json:"scripts,omitempty"`
 	// ExtraPageContent declares the plugin's contribution to the viewer
@@ -226,13 +226,13 @@ type NetworkConfig struct {
 	AllowedHosts []string `json:"allowedHosts,omitempty"`
 }
 
-// ActionButton declares an entry the Owncast UI surfaces as an external
+// ActionButton declares an entry the DJL Stream UI surfaces as an external
 // action — a clickable button that loads a URL (in a modal or new tab) or
 // shows raw HTML when pressed. Buttons declared here are merged with the
 // admin-configured external actions while the plugin is enabled; when the
 // plugin is disabled they disappear.
 //
-// Shape matches Owncast's existing ExternalAction. Exactly one of Url or
+// Shape matches DJL Stream's existing ExternalAction. Exactly one of Url or
 // Html must be set.
 //
 // Url ergonomics: if Url starts with "/" but not "/plugins/", it's treated
@@ -249,7 +249,7 @@ type ActionButton struct {
 	OpenExternally bool   `json:"openExternally,omitempty"`
 }
 
-// AdminConfig declares admin-only surfaces a plugin exposes. The Owncast
+// AdminConfig declares admin-only surfaces a plugin exposes. The DJL Stream
 // admin web UI lists these in the "Plugins" section. Pages are keyed by the
 // plugin-relative path that the host auth-gates and renders.
 type AdminConfig struct {
@@ -487,7 +487,8 @@ func (m *Manifest) validateNetwork() error {
 		return errors.New(
 			"manifest declares network.fetch but no network.allowedHosts; " +
 				"list the hostnames you'll reach (globs OK, e.g. \"api.discord.com\", " +
-				"\"*.weather.com\") or [\"*\"] for any host")
+				"\"*.weather.com\") or [\"*\"] for any host",
+		)
 	}
 	for i, host := range m.Network.AllowedHosts {
 		if strings.TrimSpace(host) == "" {
@@ -499,7 +500,7 @@ func (m *Manifest) validateNetwork() error {
 
 func (m *Manifest) validateActions() error {
 	// Action buttons are the only UI surface a plugin can place inside
-	// Owncast's own chrome (the viewer action bar). Self-contained admin
+	// DJL Stream's own chrome (the viewer action bar). Self-contained admin
 	// pages and static content served under /plugins/<name>/ are baseline
 	// plugin functionality and don't gate on this.
 	if len(m.Actions) > 0 && !m.hasPermission(PermUIModify) {
@@ -508,7 +509,8 @@ func (m *Manifest) validateActions() error {
 				"the \"ui.modify\" permission; plugins that contribute viewer " +
 				"action buttons must opt in to ui.modify so it's visible to " +
 				"anyone reviewing the manifest that the plugin places UI " +
-				"inside Owncast's chrome")
+				"inside DJL Stream's chrome",
+		)
 	}
 	pluginPrefix := "/plugins/" + m.Slug + "/"
 	hasHTTPServe := m.hasPermission(PermHttpServe)
@@ -569,7 +571,8 @@ func (m *Manifest) validateStyles() error {
 				"the \"ui.modify\" permission; plugins that inject CSS " +
 				"into the viewer's global scope must opt in to ui.modify " +
 				"so it's visible to anyone reviewing the manifest that the " +
-				"plugin restyles Owncast's UI")
+				"plugin restyles DJL Stream's UI",
+		)
 	}
 	// http.serve is not required: the host reads each file from the plugin's
 	// assets/ directory and inlines the bytes into customStyles on /api/config.
@@ -598,7 +601,8 @@ func (m *Manifest) validateScripts() error {
 				"the \"ui.modify\" permission; plugins that inject " +
 				"JavaScript into the viewer page must opt in to ui.modify " +
 				"so it's visible to anyone reviewing the manifest that the " +
-				"plugin runs code inside Owncast's chrome")
+				"plugin runs code inside DJL Stream's chrome",
+		)
 	}
 	// http.serve is not required: the host reads each file from the plugin's
 	// assets/ directory and inlines the bytes into /customjavascript.
@@ -628,7 +632,8 @@ func (m *Manifest) validateExtraPageContent() error {
 				"declare the \"ui.modify\" permission; plugins that inject " +
 				"HTML into the viewer page must opt in to ui.modify so " +
 				"it's visible to anyone reviewing the manifest that the " +
-				"plugin paints inside Owncast's chrome")
+				"plugin paints inside DJL Stream's chrome",
+		)
 	}
 	if m.ExtraPageContent.Content != "" {
 		if strings.TrimSpace(m.ExtraPageContent.Slug) != "" {
@@ -659,7 +664,8 @@ func (m *Manifest) validateTabs() error {
 				"the \"ui.modify\" permission; plugins that add tabs " +
 				"to the viewer page must opt in to ui.modify so it's " +
 				"visible to anyone reviewing the manifest that the " +
-				"plugin paints inside Owncast's chrome")
+				"plugin paints inside DJL Stream's chrome",
+		)
 	}
 	seenTitles := make(map[string]bool, len(m.Tabs))
 	for _, tab := range m.OrderedTabs() {

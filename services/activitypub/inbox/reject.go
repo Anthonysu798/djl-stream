@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"code.superseriousbusiness.org/activity/streams/vocab"
-	"github.com/owncast/owncast/persistence/federatedserversrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/federatedserversrepository"
 	log "github.com/sirupsen/logrus"
 )
 

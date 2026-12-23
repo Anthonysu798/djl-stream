@@ -8,15 +8,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/db"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/db"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 
 	"github.com/pkg/errors"
 	"github.com/teris-io/shortid"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/utils"
 
 	log "github.com/sirupsen/logrus"
 )
@@ -328,9 +328,9 @@ func (r *SqlUserRepository) AddAuth(userID, authKey string, authType models.Auth
 }
 
 // UserRegisteredByPlugin reports whether userID belongs to a user the named
-// plugin registered via owncast.users.register — i.e. the user has a
+// plugin registered via djl-stream.users.register — i.e. the user has a
 // plugin.auth identity whose provider is that plugin's slug. The viewer-auth
-// gate uses this to confine owncast.auth.grantSession to a plugin's own users,
+// gate uses this to confine djl-stream.auth.grantSession to a plugin's own users,
 // so a gate plugin can't mint a session impersonating an arbitrary existing
 // user (e.g. a moderator).
 //
@@ -368,7 +368,7 @@ func (r *SqlUserRepository) GetUserByAuth(authToken string, authType models.Auth
 
 // GetUserByPluginAuth returns the user a viewer-auth plugin registered for the
 // given raw external id, scoped to that plugin's slug. It is the find half of
-// owncast.users.register's find-or-create, and the (provider, auth_key) scoping
+// djl-stream.users.register's find-or-create, and the (provider, auth_key) scoping
 // keeps two plugins that mint the same external id from resolving each other's
 // users.
 func (r *SqlUserRepository) GetUserByPluginAuth(pluginName, authKey string) *models.User {
@@ -383,7 +383,7 @@ func (r *SqlUserRepository) GetUserByPluginAuth(pluginName, authKey string) *mod
 }
 
 // SetUserScopes replaces a user's full scope set. Used by viewer-auth plugins
-// (owncast.users.register) to map an external provider's roles onto Owncast
+// (djl-stream.users.register) to map an external provider's roles onto DJL Stream
 // scopes (e.g. granting MODERATOR). Callers should validate with
 // HasValidScopes first.
 func (r *SqlUserRepository) SetUserScopes(userID string, scopes []string) error {

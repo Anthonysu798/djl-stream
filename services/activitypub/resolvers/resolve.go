@@ -12,8 +12,8 @@ import (
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // Resolve will translate a raw ActivityPub payload and fire the callback associated with that activity type.

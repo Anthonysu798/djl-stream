@@ -8,7 +8,7 @@ import (
 	"github.com/grafov/m3u8"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
+	"github.com/Anthonysu798/djl-stream/config"
 )
 
 // rewritePlaylistLocations will take a local playlist and rewrite it to have absolute URLs to a specified location.

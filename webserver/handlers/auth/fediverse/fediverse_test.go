@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	fediverseauth "github.com/owncast/owncast/auth/fediverse"
-	"github.com/owncast/owncast/models"
+	fediverseauth "github.com/Anthonysu798/djl-stream/auth/fediverse"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // When a code is already pending for the same account, RegisterFediverseOTP

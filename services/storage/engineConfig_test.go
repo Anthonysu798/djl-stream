@@ -3,7 +3,7 @@ package storage
 import (
 	"testing"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // fakeEngineConfig is a database-free models.EngineConfig. Its existence is the

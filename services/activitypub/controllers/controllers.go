@@ -6,13 +6,13 @@
 package controllers
 
 import (
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/activitypub/crypto"
-	"github.com/owncast/owncast/services/activitypub/inbox"
-	"github.com/owncast/owncast/services/activitypub/outbox"
-	"github.com/owncast/owncast/services/activitypub/persistence"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/inbox"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/outbox"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
 )
 
 // Controllers is the dependency-bearing HTTP handler set for

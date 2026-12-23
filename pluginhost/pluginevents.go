@@ -6,12 +6,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/owncast/owncast/models"
-	activityevents "github.com/owncast/owncast/services/activitypub/events"
-	"github.com/owncast/owncast/services/chat/events"
-	"github.com/owncast/owncast/services/dispatcher"
-	"github.com/owncast/owncast/services/plugins"
-	"github.com/owncast/owncast/services/webhooks"
+	"github.com/Anthonysu798/djl-stream/models"
+	activityevents "github.com/Anthonysu798/djl-stream/services/activitypub/events"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/services/plugins"
+	"github.com/Anthonysu798/djl-stream/services/webhooks"
 )
 
 // Plugin-facing event payload shapes. These mirror the plugin SDK's
@@ -118,7 +118,7 @@ func filteredBody(final any, fallback string) string {
 	return fallback
 }
 
-// newHelpResponder returns a listener for Owncast's built-in `!help` response.
+// newHelpResponder returns a listener for DJL Stream's built-in `!help` response.
 // The same message continues through ordinary chat and command dispatch, so
 // plugins may add their own responses.
 func newHelpResponder(snapshot func() []*plugins.Loaded, post func(text string)) dispatcher.Listener {
@@ -155,7 +155,7 @@ func newHelpResponder(snapshot func() []*plugins.Loaded, post func(text string))
 }
 
 // newPluginEventListener returns a dispatcher.Listener that translates each
-// Owncast event into the plugin SDK's payload shape and dispatches it to
+// DJL Stream event into the plugin SDK's payload shape and dispatches it to
 // subscribed plugins. Dispatch runs on its own goroutine so a slow plugin
 // never blocks the event source (the chat hot path).
 func newPluginEventListener(pluginDispatcher *plugins.Dispatcher) dispatcher.Listener {
@@ -245,7 +245,7 @@ func normalizeFediverseHandle(handle string) string {
 	return "@" + strings.TrimLeft(handle, "@")
 }
 
-// translateWebhookEvent maps an Owncast webhook event onto the plugin events
+// translateWebhookEvent maps a DJL Stream webhook event onto the plugin events
 // it should produce (zero, one, or — for a multi-message moderation toggle —
 // several). It's pure so the mapping can be tested without a live dispatcher.
 //
@@ -315,7 +315,7 @@ func translateChatEvent(evt webhooks.WebhookEvent) []pluginEvent {
 			return nil
 		}
 		moderator := toHostUserPtr(data.User)
-		// Owncast toggles a set of IDs at once; the SDK payload is
+		// DJL Stream toggles a set of IDs at once; the SDK payload is
 		// per-message, so fan one event out per affected message.
 		out := make([]pluginEvent, 0, len(data.MessageIDs))
 		for _, id := range data.MessageIDs {
@@ -369,7 +369,7 @@ func translateStreamEvent(evt webhooks.WebhookEvent) []pluginEvent {
 			return nil
 		}
 		to, _ := m["streamTitle"].(string)
-		// Owncast's title-changed event carries only the new title.
+		// DJL Stream's title-changed event carries only the new title.
 		return []pluginEvent{{plugins.EventStreamTitleChanged, pluginStreamTitleChange{To: to}}}
 	}
 	return nil

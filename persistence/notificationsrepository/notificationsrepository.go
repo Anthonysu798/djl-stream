@@ -3,16 +3,16 @@ package notificationsrepository
 import (
 	"context"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/db"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/db"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/notifications/browser"
+	"github.com/Anthonysu798/djl-stream/notifications/browser"
 )
 
 type NotificationsRepository interface {

@@ -3,7 +3,7 @@ package pluginhost
 import (
 	"testing"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // F1 regression: a viewer-auth plugin may grant MODERATOR (the documented

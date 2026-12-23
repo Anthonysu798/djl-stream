@@ -3,7 +3,7 @@ package pluginhost
 import (
 	"testing"
 
-	"github.com/owncast/owncast/services/plugins/kv"
+	"github.com/Anthonysu798/djl-stream/services/plugins/kv"
 )
 
 func TestCoerceConfigValue(t *testing.T) {

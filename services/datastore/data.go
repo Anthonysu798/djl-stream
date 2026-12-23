@@ -17,8 +17,8 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/persistence/migrations"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/persistence/migrations"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // SetupPersistence opens the datastore file (or an in-memory database
@@ -87,8 +87,8 @@ func SetupPersistence(file, backupDirectory string) (*Datastore, error) {
 }
 
 const (
-	databaseBackupFileName      = "owncastdb.bak"
-	databaseBackupHistoryPrefix = "owncastdb-"
+	databaseBackupFileName      = "djl-stream-db.bak"
+	databaseBackupHistoryPrefix = "djl-stream-db-"
 	databaseBackupHistorySuffix = ".bak"
 	maxDatabaseBackups          = 24
 )

@@ -12,10 +12,10 @@ import (
 // once via sync.Once, and httptest servers use loopback + self-signed certs
 // that the resolver would otherwise reject.
 func TestMain(m *testing.M) {
-	if err := os.Setenv("OWNCAST_ALLOW_INTERNAL_FEDERATION", "true"); err != nil {
+	if err := os.Setenv("DJL_STREAM_ALLOW_INTERNAL_FEDERATION", "true"); err != nil {
 		panic(err)
 	}
-	if err := os.Setenv("OWNCAST_INSECURE_SKIP_VERIFY", "true"); err != nil {
+	if err := os.Setenv("DJL_STREAM_INSECURE_SKIP_VERIFY", "true"); err != nil {
 		panic(err)
 	}
 	os.Exit(m.Run())

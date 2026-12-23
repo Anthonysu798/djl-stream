@@ -13,7 +13,7 @@ import (
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // StartAuthFlow will begin the IndieAuth flow by generating an auth request.
@@ -36,7 +36,7 @@ func (s *Service) StartAuthFlow(authHost, userID, accessToken, displayName strin
 
 	serverURL := s.configRepository.GetServerURL()
 	if serverURL == "" {
-		return nil, errors.New("Owncast server URL must be set when using auth")
+		return nil, errors.New("the server URL must be set when using auth")
 	}
 
 	r, err := createAuthRequest(authHost, userID, displayName, accessToken, serverURL)
@@ -126,7 +126,7 @@ func (s *Service) HandleCallbackCode(code, state string) (*Request, *Response, e
 func makeIndieAuthClientErrorText(err string) string {
 	switch err {
 	case "invalid_request", "invalid_client":
-		return "The authentication request was invalid. Please report this to the Owncast project."
+		return "The authentication request was invalid. Please report this to the DJL Stream project."
 	case "invalid_grant", "unauthorized_client":
 		return "This authorization request is unauthorized."
 	case "unsupported_grant_type":

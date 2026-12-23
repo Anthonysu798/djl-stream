@@ -3,7 +3,9 @@ package config
 import "path/filepath"
 
 const (
-	// StaticVersionNumber is the version of Owncast that is used when it's not overwritten via build-time settings.
+	// ProjectURL is the public home of this project.
+	ProjectURL = "https://github.com/Anthonysu798/djl-stream"
+	// StaticVersionNumber is the version of DJL Stream that is used when it's not overwritten via build-time settings.
 	StaticVersionNumber = "0.4.0" // Shown when you build from develop
 	// FfmpegSuggestedVersion is the version of ffmpeg we suggest.
 	FfmpegSuggestedVersion = "v4.1.5" // Requires the v
@@ -17,20 +19,20 @@ const (
 	// MaxChatDisplayNameLength is the maximum length of a chat display name.
 	MaxChatDisplayNameLength = 30
 
-	// ActivityPub namespace properties for Owncast metadata.
-	APOwncastNamespaceStreamStatus      = "https://owncast.online/ns#streamStatus"
-	APOwncastNamespaceStreamTitle       = "https://owncast.online/ns#streamTitle"
-	APOwncastNamespaceServerName        = "https://owncast.online/ns#serverName"
-	APOwncastNamespaceStreamDescription = "https://owncast.online/ns#streamDescription"
-	APOwncastNamespaceLogoURL           = "https://owncast.online/ns#logoUrl"
-	APOwncastNamespaceThumbnailURL      = "https://owncast.online/ns#thumbnailUrl"
-	APOwncastNamespaceStreamTags        = "https://owncast.online/ns#streamTags"
-	// APOwncastNamespaceDirectory marks a Follow as coming from a directory (or an
-	// Owncast server featuring another). Its presence is what makes the receiver
+	// ActivityPub namespace properties for DJL Stream metadata.
+	APNamespaceStreamStatus      = "https://owncast.online/ns#streamStatus"
+	APNamespaceStreamTitle       = "https://owncast.online/ns#streamTitle"
+	APNamespaceServerName        = "https://owncast.online/ns#serverName"
+	APNamespaceStreamDescription = "https://owncast.online/ns#streamDescription"
+	APNamespaceLogoURL           = "https://owncast.online/ns#logoUrl"
+	APNamespaceThumbnailURL      = "https://owncast.online/ns#thumbnailUrl"
+	APNamespaceStreamTags        = "https://owncast.online/ns#streamTags"
+	// APNamespaceDirectory marks a Follow as coming from a directory (or a
+	// DJL Stream server featuring another). Its presence is what makes the receiver
 	// hold the follow for operator approval and, once approved, send it stream
 	// pings. Unlike the stream-metadata fields above, a directory has no stream of
 	// its own, so this explicit marker is how it identifies itself.
-	APOwncastNamespaceDirectory = "https://owncast.online/ns#directory"
+	APNamespaceDirectory = "https://owncast.online/ns#directory"
 
 	// APStreamStatusLive is the stream status value for a live stream.
 	APStreamStatusLive = "live"

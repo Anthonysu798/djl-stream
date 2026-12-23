@@ -3,7 +3,7 @@ package authrepository
 import (
 	"testing"
 
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 func TestBanIPAddressValidatesAddress(t *testing.T) {

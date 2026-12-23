@@ -21,7 +21,7 @@ func TestExtractFederationUsername(t *testing.T) {
 					Name    string `json:"name"`
 					Version string `json:"version"`
 				}{
-					Name:    "owncast",
+					Name:    "djl-stream",
 					Version: "0.1.0",
 				},
 				Metadata: struct {
@@ -50,7 +50,7 @@ func TestExtractFederationUsername(t *testing.T) {
 					Name    string `json:"name"`
 					Version string `json:"version"`
 				}{
-					Name:    "owncast",
+					Name:    "djl-stream",
 					Version: "0.1.0",
 				},
 				Metadata: struct {
@@ -88,14 +88,28 @@ func TestExtractFederationUsername(t *testing.T) {
 	}
 }
 
-func TestValidateOwncastServer(t *testing.T) {
+func TestValidateDJLStreamServer(t *testing.T) {
 	tests := []struct {
 		name        string
 		nodeInfo    NodeInfoV2
 		expectError bool
 	}{
 		{
-			name: "Valid Owncast server",
+			name: "Valid DJL Stream server",
+			nodeInfo: NodeInfoV2{
+				Software: struct {
+					Name    string `json:"name"`
+					Version string `json:"version"`
+				}{
+					Name:    "djl-stream",
+					Version: "0.1.0",
+				},
+				Protocols: []string{"activitypub"},
+			},
+			expectError: false,
+		},
+		{
+			name: "Compatible server",
 			nodeInfo: NodeInfoV2{
 				Software: struct {
 					Name    string `json:"name"`
@@ -109,7 +123,7 @@ func TestValidateOwncastServer(t *testing.T) {
 			expectError: false,
 		},
 		{
-			name: "Non-Owncast server (Mastodon)",
+			name: "Non-DJL Stream server (Mastodon)",
 			nodeInfo: NodeInfoV2{
 				Software: struct {
 					Name    string `json:"name"`
@@ -123,13 +137,13 @@ func TestValidateOwncastServer(t *testing.T) {
 			expectError: true,
 		},
 		{
-			name: "Owncast without ActivityPub",
+			name: "DJL Stream without ActivityPub",
 			nodeInfo: NodeInfoV2{
 				Software: struct {
 					Name    string `json:"name"`
 					Version string `json:"version"`
 				}{
-					Name:    "owncast",
+					Name:    "djl-stream",
 					Version: "0.1.0",
 				},
 				Protocols: []string{},
@@ -140,11 +154,11 @@ func TestValidateOwncastServer(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := ValidateOwncastServer(&tt.nodeInfo)
+			err := ValidateDJLStreamServer(&tt.nodeInfo)
 			if tt.expectError && err == nil {
-				t.Errorf("ValidateOwncastServer() expected error but got none")
+				t.Errorf("ValidateDJLStreamServer() expected error but got none")
 			} else if !tt.expectError && err != nil {
-				t.Errorf("ValidateOwncastServer() unexpected error = %v", err)
+				t.Errorf("ValidateDJLStreamServer() unexpected error = %v", err)
 			}
 		})
 	}
@@ -215,7 +229,7 @@ func TestValidateFeaturedStreamsSupport(t *testing.T) {
 func TestFetchNodeInfo(t *testing.T) {
 	// httptest.NewServer binds to a loopback address; opt into the same
 	// integration-test bypass that the AP test scripts use.
-	t.Setenv("OWNCAST_ALLOW_INTERNAL_FEDERATION", "true")
+	t.Setenv("DJL_STREAM_ALLOW_INTERNAL_FEDERATION", "true")
 
 	tests := []struct {
 		name                 string
@@ -244,7 +258,7 @@ func TestFetchNodeInfo(t *testing.T) {
 								Name    string `json:"name"`
 								Version string `json:"version"`
 							}{
-								Name:    "owncast",
+								Name:    "djl-stream",
 								Version: "0.1.0",
 							},
 							Metadata: struct {
@@ -268,7 +282,7 @@ func TestFetchNodeInfo(t *testing.T) {
 				}))
 			},
 			expectedError:        false,
-			expectedSoftwareName: "owncast",
+			expectedSoftwareName: "djl-stream",
 		},
 		{
 			name: "Server returns 404",

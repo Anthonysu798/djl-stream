@@ -10,8 +10,8 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/db"
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/db"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // Datastore is the global key/value store for configuration values.

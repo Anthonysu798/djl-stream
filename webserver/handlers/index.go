@@ -15,11 +15,11 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/static"
-	"github.com/owncast/owncast/utils"
-	"github.com/owncast/owncast/webserver/router/middleware"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/static"
+	"github.com/Anthonysu798/djl-stream/utils"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 )
 
 // IndexHandler handles the default index route.

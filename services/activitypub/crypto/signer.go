@@ -5,7 +5,7 @@
 // controllers, etc.) via their own Deps structs.
 package crypto
 
-import "github.com/owncast/owncast/persistence/configrepository"
+import "github.com/Anthonysu798/djl-stream/persistence/configrepository"
 
 // Signer is the dependency-bearing handle for the crypto helpers.
 // It reads the local server's PEM-encoded keypair from the

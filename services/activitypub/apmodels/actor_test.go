@@ -12,9 +12,9 @@ import (
 	"code.superseriousbusiness.org/activity/streams"
 	"code.superseriousbusiness.org/activity/streams/vocab"
 
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/activitypub/crypto"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 // testBuilder is the *Builder used by tests in this package. Initialized
@@ -67,7 +67,7 @@ func makeFakeService() vocab.ActivityStreamsService {
 }
 
 func TestMain(m *testing.M) {
-	dbFile, err := ioutil.TempFile(os.TempDir(), "owncast-test-db.db")
+	dbFile, err := ioutil.TempFile(os.TempDir(), "djl-stream-test-db.db")
 	if err != nil {
 		panic(err)
 	}
@@ -149,7 +149,7 @@ func TestMakeServiceForAccount(t *testing.T) {
 		t.Errorf("actor.Followers = %v, want %v", person.GetActivityStreamsFollowers().GetIRI().String(), expectedFollowers)
 	}
 
-	expectedName := "New Owncast Server"
+	expectedName := "New DJL Stream server"
 	if person.GetActivityStreamsName().Begin().GetXMLSchemaString() != expectedName {
 		t.Errorf("actor.Name = %v, want %v", person.GetActivityStreamsName().Begin().GetXMLSchemaString(), expectedName)
 	}
@@ -164,7 +164,7 @@ func TestMakeServiceForAccount(t *testing.T) {
 		t.Errorf("actor.Avatar = %v, want %v", person.GetActivityStreamsIcon().At(0).GetActivityStreamsImage().GetActivityStreamsUrl().Begin().GetIRI().String(), expectedAvatar)
 	}
 
-	expectedSummary := "This is a new live video streaming server powered by Owncast."
+	expectedSummary := "This is a new live video streaming server powered by DJL Stream."
 	if person.GetActivityStreamsSummary().At(0).GetXMLSchemaString() != expectedSummary {
 		t.Errorf("actor.Summary = %v, want %v", person.GetActivityStreamsSummary().At(0).GetXMLSchemaString(), expectedSummary)
 	}

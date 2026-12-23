@@ -14,7 +14,7 @@ const (
 
 var errorResetDuration = time.Minute * 5
 
-const alertingError = "The %s utilization of %f%% could cause problems with video generation and delivery. Visit the documentation at http://owncast.online/docs/troubleshooting/ if you are experiencing issues."
+const alertingError = "%s use is at %.0f%%. Video may stutter for viewers. See https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#troubleshooting"
 
 func (s *Service) handleAlerting() {
 	s.handleCPUAlerting()
@@ -47,7 +47,7 @@ func (s *Service) handleRAMAlerting() {
 
 	avg := recentAverage(s.metrics.RAMUtilizations)
 	if avg > maxRAMAlertingThresholdPCT && !s.inRAMAlertingState {
-		log.Warnf(alertingError, "memory", avg)
+		log.Warnf(alertingError, "Memory", avg)
 		s.inRAMAlertingState = true
 
 		resetTimer := time.NewTimer(errorResetDuration)
@@ -66,7 +66,7 @@ func (s *Service) handleDiskAlerting() {
 	avg := recentAverage(s.metrics.DiskUtilizations)
 
 	if avg > maxDiskAlertingThresholdPCT && !s.inDiskAlertingState {
-		log.Warnf(alertingError, "disk", avg)
+		log.Warnf(alertingError, "Disk", avg)
 		s.inDiskAlertingState = true
 
 		resetTimer := time.NewTimer(errorResetDuration)

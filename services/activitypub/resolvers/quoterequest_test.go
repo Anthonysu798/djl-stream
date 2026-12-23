@@ -6,7 +6,7 @@ import (
 
 	"code.superseriousbusiness.org/activity/streams/vocab"
 
-	"github.com/owncast/owncast/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
 )
 
 // TestResolveQuoteRequestDispatch feeds raw inbound QuoteRequest JSON, shaped

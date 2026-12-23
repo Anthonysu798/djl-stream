@@ -10,43 +10,43 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	fediverseauth "github.com/owncast/owncast/auth/fediverse"
-	indieauthlib "github.com/owncast/owncast/auth/indieauth"
-	"github.com/owncast/owncast/logging"
-	"github.com/owncast/owncast/persistence/authrepository"
-	"github.com/owncast/owncast/persistence/chatmessagerepository"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/federatedserversrepository"
-	"github.com/owncast/owncast/persistence/notificationsrepository"
-	"github.com/owncast/owncast/persistence/userrepository"
-	"github.com/owncast/owncast/persistence/webhookrepository"
+	fediverseauth "github.com/Anthonysu798/djl-stream/auth/fediverse"
+	indieauthlib "github.com/Anthonysu798/djl-stream/auth/indieauth"
+	"github.com/Anthonysu798/djl-stream/logging"
+	"github.com/Anthonysu798/djl-stream/persistence/authrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/federatedserversrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/notificationsrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/metrics"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/pluginhost"
-	"github.com/owncast/owncast/services/activitypub"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	apcrypto "github.com/owncast/owncast/services/activitypub/crypto"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
-	apresolvers "github.com/owncast/owncast/services/activitypub/resolvers"
-	"github.com/owncast/owncast/services/cache"
-	"github.com/owncast/owncast/services/chat"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/services/dispatcher"
-	"github.com/owncast/owncast/services/rtmp"
-	"github.com/owncast/owncast/services/stalefeaturedcheckservice"
-	"github.com/owncast/owncast/services/stream"
-	"github.com/owncast/owncast/services/webhooks"
-	"github.com/owncast/owncast/utils"
-	"github.com/owncast/owncast/webserver/handlers"
-	"github.com/owncast/owncast/webserver/handlers/admin"
-	"github.com/owncast/owncast/webserver/handlers/auth/fediverse"
-	"github.com/owncast/owncast/webserver/handlers/auth/indieauth"
-	"github.com/owncast/owncast/webserver/handlers/moderation"
-	"github.com/owncast/owncast/webserver/router"
-	"github.com/owncast/owncast/webserver/router/middleware"
-	"github.com/owncast/owncast/yp"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/metrics"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/pluginhost"
+	"github.com/Anthonysu798/djl-stream/services/activitypub"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	apcrypto "github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
+	apresolvers "github.com/Anthonysu798/djl-stream/services/activitypub/resolvers"
+	"github.com/Anthonysu798/djl-stream/services/cache"
+	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/services/rtmp"
+	"github.com/Anthonysu798/djl-stream/services/stalefeaturedcheckservice"
+	"github.com/Anthonysu798/djl-stream/services/stream"
+	"github.com/Anthonysu798/djl-stream/services/webhooks"
+	"github.com/Anthonysu798/djl-stream/utils"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/admin"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/auth/fediverse"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/auth/indieauth"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/moderation"
+	"github.com/Anthonysu798/djl-stream/webserver/router"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
+	"github.com/Anthonysu798/djl-stream/yp"
 )
 
 var (
@@ -55,7 +55,7 @@ var (
 	backupDirectory                = flag.String("backupdir", "", "Directory where backups will be written to")
 	enableDebugOptions             = flag.Bool("enableDebugFeatures", false, "Enable additional debugging options.")
 	enableVerboseLogging           = flag.Bool("enableVerboseLogging", false, "Enable additional logging.")
-	restoreDatabaseFile            = flag.String("restoreDatabase", "", "Restore an Owncast database backup")
+	restoreDatabaseFile            = flag.String("restoreDatabase", "", "Restore a DJL Stream database backup")
 	newAdminPassword               = flag.String("adminpassword", "", "Set your admin password")
 	newStreamKey                   = flag.String("streamkey", "", "Set a temporary stream key for this session")
 	webServerPortOverride          = flag.String("webserverport", "", "Force the web server to listen on a specific port")
@@ -110,26 +110,23 @@ func main() {
 	configureLogging(cfg.LogDirectory, *enableDebugOptions, *enableVerboseLogging)
 	log.Infoln(config.GetReleaseString())
 
+	if *dbFile != "" {
+		cfg.DatabaseFilePath = *dbFile
+	} else {
+		cfg.DatabaseFilePath = config.ResolveDatabaseFilePath(cfg.DatabaseFilePath)
+	}
+
 	// Allows a user to restore a specific database backup
 	if *restoreDatabaseFile != "" {
-		databaseFile := cfg.DatabaseFilePath
-		if *dbFile != "" {
-			databaseFile = *dbFile
-		}
-
-		if err := utils.Restore(*restoreDatabaseFile, databaseFile); err != nil {
+		if err := utils.Restore(*restoreDatabaseFile, cfg.DatabaseFilePath); err != nil {
 			log.Fatalln(err)
 		}
 
-		log.Println("Database has been restored.  Restart Owncast.")
+		log.Println("Database has been restored. Restart DJL Stream.")
 		log.Exit(0)
 	}
 
 	cfg.EnableDebugFeatures = *enableDebugOptions
-
-	if *dbFile != "" {
-		cfg.DatabaseFilePath = *dbFile
-	}
 
 	dataStore, err := datastore.SetupPersistence(cfg.DatabaseFilePath, cfg.BackupDirectory)
 	if err != nil {

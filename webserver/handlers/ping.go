@@ -3,7 +3,7 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // Ping is fired by a client to show they are still an active viewer.

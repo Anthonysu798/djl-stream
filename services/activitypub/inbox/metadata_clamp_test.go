@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/owncast/owncast/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
 )
 
 func TestTruncateMetadata(t *testing.T) {
@@ -40,7 +40,7 @@ func TestClampTags(t *testing.T) {
 }
 
 func TestBuildStreamUpdateClampsHostileMetadata(t *testing.T) {
-	hostile := &apmodels.OwncastMetadata{
+	hostile := &apmodels.DJLStreamMetadata{
 		StreamTitle:       strings.Repeat("T", maxStreamTitleLen+500),
 		StreamDescription: strings.Repeat("D", maxStreamDescriptionLen+500),
 		ThumbnailURL:      "https://example.com/" + strings.Repeat("a", maxMetadataURLLen+500),

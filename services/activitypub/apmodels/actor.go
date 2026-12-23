@@ -10,7 +10,8 @@ import (
 	"code.superseriousbusiness.org/activity/streams/vocab"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // ActivityPubActor represents a single actor in handling ActivityPub activity.
@@ -345,7 +346,7 @@ func (b *Builder) MakeServiceForAccount(accountName string) vocab.ActivityStream
 	// Tags
 	tagProp := streams.NewActivityStreamsTagProperty()
 	for _, tagString := range b.configRepository.GetServerMetadataTags() {
-		hashtag := MakeHashtag(tagString)
+		hashtag := MakeHashtag(b.configRepository.GetServerURL(), tagString)
 		tagProp.AppendTootHashtag(hashtag)
 	}
 
@@ -354,7 +355,7 @@ func (b *Builder) MakeServiceForAccount(accountName string) vocab.ActivityStream
 	// Work around an issue where a single attachment will not serialize
 	// as an array, so add another item to the mix.
 	if len(b.configRepository.GetSocialHandles()) == 1 {
-		addMetadataLinkToProfile(person, "Owncast", "https://owncast.online")
+		addMetadataLinkToProfile(person, "DJL Stream", config.ProjectURL)
 	}
 
 	return person

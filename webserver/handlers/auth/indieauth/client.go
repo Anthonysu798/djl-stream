@@ -8,14 +8,14 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	ia "github.com/owncast/owncast/auth/indieauth"
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/userrepository"
-	"github.com/owncast/owncast/services/chat"
-	"github.com/owncast/owncast/utils"
-	"github.com/owncast/owncast/webserver/router/middleware"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	ia "github.com/Anthonysu798/djl-stream/auth/indieauth"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/utils"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // Handler bundles the dependencies the IndieAuth handlers need.

@@ -6,9 +6,9 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/metrics"
-	"github.com/owncast/owncast/utils"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/metrics"
+	"github.com/Anthonysu798/djl-stream/utils"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // ReportPlaybackMetrics will accept playback metrics from a client and save

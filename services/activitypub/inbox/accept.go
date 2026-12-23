@@ -9,9 +9,9 @@ import (
 	"code.superseriousbusiness.org/activity/streams/vocab"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/persistence/federatedserversrepository"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/persistence/federatedserversrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
 )
 
 func (s *Service) handleAcceptInboxRequest(c context.Context, activity vocab.ActivityStreamsAccept) error {
@@ -33,9 +33,9 @@ func (s *Service) handleAcceptInboxRequest(c context.Context, activity vocab.Act
 		return nil
 	}
 
-	// The Accept may carry the remote server's current Owncast stream status
+	// The Accept may carry the remote server's current stream status
 	// so we can reflect its live state immediately on acceptance.
-	metadata := apmodels.ParseOwncastMetadata(activity.GetUnknownProperties())
+	metadata := apmodels.ParseDJLStreamMetadata(activity.GetUnknownProperties())
 
 	for iter := objectProp.Begin(); iter != objectProp.End(); iter = iter.Next() {
 		if iter.IsActivityStreamsFollow() {
@@ -48,9 +48,9 @@ func (s *Service) handleAcceptInboxRequest(c context.Context, activity vocab.Act
 
 // markFederatedServerAccepted handles the bookkeeping side of receiving
 // an Accept-of-Follow: it transitions our pending follow record for the
-// remote Owncast server into the accepted state and tops up the cached
+// remote DJL Stream server into the accepted state and tops up the cached
 // metadata from the resolved actor.
-func (s *Service) markFederatedServerAccepted(actorIRI string, metadata *apmodels.OwncastMetadata) {
+func (s *Service) markFederatedServerAccepted(actorIRI string, metadata *apmodels.DJLStreamMetadata) {
 	log.Debugf("Received Accept for Follow request from %s", actorIRI)
 
 	parsedIRI, err := url.Parse(actorIRI)

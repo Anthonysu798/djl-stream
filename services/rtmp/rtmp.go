@@ -11,7 +11,7 @@ import (
 	"github.com/nareix/joy5/format/rtmp"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // Start binds the RTMP listener and runs the accept loop. Blocks until

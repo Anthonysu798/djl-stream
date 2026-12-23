@@ -91,7 +91,7 @@ func TestGateExemptions(t *testing.T) {
 		{"auth header on HLS is allowed in website-only mode", req("/hls/0.ts", "Bearer t"), "g", "third-party-player"},
 		{"auth header on public api/config is NOT a bypass", req("/api/config", "Bearer t"), "g", ""},
 		// Real files in the embedded web build are exempt (resolved by fs.Stat).
-		{"admin stylesheet exempt", req("/styles/admin/chat.css", ""), "g", "static-assets"},
+		{"stylesheet exempt", req("/styles/plugin.css", ""), "g", "static-assets"},
 		{"service worker exempt", req("/sw.js", ""), "g", "static-assets"},
 		{"web manifest exempt", req("/manifest.json", ""), "g", "static-assets"},
 		// The SPA index is a page, not an asset → gated (would leak the viewer UI).

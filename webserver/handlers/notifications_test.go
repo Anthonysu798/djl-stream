@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/owncast/owncast/models"
-	notificationsrepo "github.com/owncast/owncast/persistence/notificationsrepository"
+	"github.com/Anthonysu798/djl-stream/models"
+	notificationsrepo "github.com/Anthonysu798/djl-stream/persistence/notificationsrepository"
 )
 
 type notificationRepositoryStub struct {

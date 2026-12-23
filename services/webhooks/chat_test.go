@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/webhookrepository"
-	"github.com/owncast/owncast/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
 )
 
 func TestSendChatEvent(t *testing.T) {

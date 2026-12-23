@@ -8,14 +8,14 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 var errorMap = map[string]string{
 	"Unrecognized option 'vaapi_device'":        "you are likely trying to utilize a vaapi codec, but your version of ffmpeg or your hardware doesn't support it. change your codec to libx264 and restart your stream",
-	"unable to open display":                    "your copy of ffmpeg is likely installed via snap packages. please uninstall and re-install via a non-snap method.  https://owncast.online/docs/troubleshooting/#misc-video-issues",
-	"Failed to open file 'http://127.0.0.1":     "error transcoding. make sure your version of ffmpeg is compatible with your selected codec or is recent enough https://owncast.online/docs/codecs/",
+	"unable to open display":                    "your copy of ffmpeg is likely installed via snap packages. please uninstall and re-install via a non-snap method.  https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#troubleshooting",
+	"Failed to open file 'http://127.0.0.1":     "error transcoding. make sure your version of ffmpeg is compatible with your selected codec or is recent enough https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#video",
 	"can't configure encoder":                   "error with codec. if your copy of ffmpeg or your hardware does not support your selected codec you may need to select another",
 	"Unable to parse option value":              "you are likely trying to utilize a specific codec, but your version of ffmpeg or your hardware doesn't support it. either fix your ffmpeg install or try changing your codec to libx264 and restart your stream",
 	"OpenEncodeSessionEx failed: out of memory": "your NVIDIA gpu is limiting the number of concurrent stream qualities you can support. remove a stream output variant and try again.",
@@ -30,7 +30,7 @@ var errorMap = map[string]string{
 	`Unknown encoder 'h264_x264'`:      "your copy of ffmpeg does not have support for the default x264 codec (h264_x264). download a version of ffmpeg that supports this.",
 	`Unrecognized option 'x264-params`: "your copy of ffmpeg does not have support for the default libx264 codec (h264_x264). download a version of ffmpeg that supports this.",
 	`Failed to set value '/dev/dri/renderD128' for option 'vaapi_device': Invalid argument`: "failed to set va-api device to /dev/dri/renderD128. your system is likely not properly configured for va-api",
-	`Stream map 'v:0' matches no streams`:                                                   "the stream provided looks to have no video included, it may be audio-only. owncast requires a video stream.",
+	`Stream map 'v:0' matches no streams`:                                                   "the stream provided looks to have no video included, it may be audio-only. DJL Stream requires a video stream.",
 
 	// Generic error for a codec
 	"Unrecognized option": "error with codec. if your copy of ffmpeg or your hardware does not support your selected codec you may need to select another",
@@ -58,13 +58,13 @@ var ignoredErrors = []string{
 }
 
 // Levels emitted by ffmpeg's "level" loglevel flag that are diagnostic
-// output only, not problems to surface to the owncast log.
+// output only, not problems to surface to the djl-stream log.
 var quietLogLevels = []string{"[info]", "[verbose]", "[debug]", "[trace]"}
 
 var surfacedLogLevels = []string{"[warning] ", "[error] ", "[fatal] ", "[panic] "}
 
 // surfaceableTranscoderMessage reports whether a transcoder stderr line
-// represents a problem worth surfacing to the owncast log. It returns the
+// represents a problem worth surfacing to the djl-stream log. It returns the
 // message with its level tag removed so it matches the message shapes
 // errorMap and ignoredErrors expect. Untagged lines are surfaced as-is.
 func surfaceableTranscoderMessage(line string) (string, bool) {

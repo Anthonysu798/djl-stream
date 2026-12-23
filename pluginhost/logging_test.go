@@ -7,7 +7,7 @@ import (
 	log "github.com/sirupsen/logrus"
 	logtest "github.com/sirupsen/logrus/hooks/test"
 
-	"github.com/owncast/owncast/services/plugins"
+	"github.com/Anthonysu798/djl-stream/services/plugins"
 )
 
 func TestPluginLoggingPreservesLevelAndIdentity(t *testing.T) {

@@ -3,8 +3,8 @@ package configrepository
 import (
 	"time"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 type ConfigRepository interface {

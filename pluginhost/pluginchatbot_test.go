@@ -3,7 +3,7 @@ package pluginhost
 import (
 	"testing"
 
-	"github.com/owncast/owncast/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 )
 
 func TestPluginChatbotProvisioner(t *testing.T) {

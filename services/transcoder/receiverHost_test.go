@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/owncast/owncast/config"
+	"github.com/Anthonysu798/djl-stream/config"
 )
 
 type noopReceiverCallbacks struct{}

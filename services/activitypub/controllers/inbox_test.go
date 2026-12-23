@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/owncast/owncast/services/activitypub/inbox"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/inbox"
 )
 
 type failingReadCloser struct{}

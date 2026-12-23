@@ -7,13 +7,13 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/services/activitypub/requests"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/requests"
 )
 
 const (
 	// softwareName is the name of this server software reported in node info responses.
-	softwareName = "owncast"
+	softwareName = "djl-stream"
 	// protocolActivityPub is the federation protocol name reported in node info responses.
 	protocolActivityPub = "activitypub"
 )

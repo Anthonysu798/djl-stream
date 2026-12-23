@@ -3,7 +3,7 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/owncast/owncast/static"
+	"github.com/Anthonysu798/djl-stream/static"
 )
 
 var staticServer = http.FileServer(http.FS(static.GetWeb()))

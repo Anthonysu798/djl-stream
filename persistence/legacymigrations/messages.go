@@ -3,7 +3,7 @@ package legacymigrations
 import (
 	"database/sql"
 
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // CreateMessagesTable will create the chat messages table if needed.

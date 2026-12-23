@@ -15,14 +15,14 @@ import (
 	log "github.com/sirupsen/logrus"
 	logtest "github.com/sirupsen/logrus/hooks/test"
 
-	"github.com/owncast/owncast/persistence/configrepository"
-	apcrypto "github.com/owncast/owncast/services/activitypub/crypto"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	apcrypto "github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 func TestMain(m *testing.M) {
-	_ = os.Setenv("OWNCAST_ALLOW_INTERNAL_FEDERATION", "true")
-	_ = os.Setenv("OWNCAST_INSECURE_SKIP_VERIFY", "true")
+	_ = os.Setenv("DJL_STREAM_ALLOW_INTERNAL_FEDERATION", "true")
+	_ = os.Setenv("DJL_STREAM_INSECURE_SKIP_VERIFY", "true")
 	os.Exit(m.Run())
 }
 
@@ -164,7 +164,7 @@ type testDatabase struct {
 func newTestService(t *testing.T) (*Service, *testDatabase) {
 	t.Helper()
 	directory := t.TempDir()
-	ds, err := datastore.SetupPersistence(filepath.Join(directory, "owncast.db"), directory)
+	ds, err := datastore.SetupPersistence(filepath.Join(directory, "djl-stream.db"), directory)
 	if err != nil {
 		t.Fatalf("set up persistence: %v", err)
 	}

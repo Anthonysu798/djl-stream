@@ -8,10 +8,10 @@ import (
 	"github.com/pkg/errors"
 	"github.com/teris-io/shortid"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	activityevents "github.com/owncast/owncast/services/activitypub/events"
-	"github.com/owncast/owncast/services/activitypub/requests"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	activityevents "github.com/Anthonysu798/djl-stream/services/activitypub/events"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/requests"
 )
 
 // handleQuoteRequestInboxRequest handles an inbound QuoteRequest (FEP-044f):

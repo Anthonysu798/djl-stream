@@ -3,7 +3,7 @@
 -- Federation related queries.
 
 -- name: GetFollowerCount :one
--- Featured-streams follows (another Owncast server following us so it can show
+-- Featured-streams follows (another DJL Stream server following us so it can show
 -- our live status in its directory) are excluded: they are a directory
 -- relationship, not a fan follow, so they must not inflate the follower count.
 SELECT count(*) FROM ap_followers WHERE approved_at is not null AND directory IS NOT 1;
@@ -15,7 +15,7 @@ SELECT count(*) FROM ap_followers WHERE approved_at is not null AND directory IS
 SELECT count(*) FROM ap_outbox WHERE type = 'Note';
 
 -- name: GetFederationFollowersWithOffset :many
--- Excludes featured-streams (Owncast-server) follows so they don't show up in
+-- Excludes featured-streams (DJL Stream-server) follows so they don't show up in
 -- the public or admin followers list; they are tracked as a directory
 -- relationship, not surfaced as followers.
 -- rowid breaks created_at ties (second resolution) so pagination order is
@@ -26,14 +26,14 @@ SELECT iri, inbox, shared_inbox, name, username, image, created_at FROM ap_follo
 SELECT iri, name, username, image, created_at, disabled_at FROM ap_followers WHERE disabled_at is not null;
 
 -- name: GetFederationFollowerApprovalRequests :many
--- Regular (fan) follow approval requests only. Featured-streams (Owncast
+-- Regular (fan) follow approval requests only. Featured-streams (DJL Stream
 -- server) requests are excluded here and surfaced separately via
 -- GetPendingFeaturedFollowRequests so they can be approved from the featured
 -- streams admin instead of the followers admin.
 SELECT iri, inbox, shared_inbox, name, username, image, created_at FROM ap_followers WHERE approved_at IS null AND disabled_at is null AND directory IS NOT 1;
 
 -- name: GetPendingFeaturedFollowRequests :many
--- Pending requests from other Owncast servers asking to feature this server's
+-- Pending requests from other DJL Stream servers asking to feature this server's
 -- stream in their directory. These always require explicit approval.
 SELECT iri, inbox, shared_inbox, name, username, image, created_at FROM ap_followers WHERE approved_at IS null AND disabled_at is null AND directory IS 1 ORDER BY created_at DESC;
 

@@ -7,7 +7,7 @@ import (
 )
 
 // Config holds runtime-mutable configuration for a single execution of the
-// Owncast server. It is populated by the composition root (main.go) from
+// DJL Stream server. It is populated by the composition root (main.go) from
 // CLI flags + persisted settings, then threaded by value-of-pointer into
 // every service that reads any of these fields.
 //
@@ -65,7 +65,7 @@ type Config struct {
 // into services.
 func NewDefault() *Config {
 	return &Config{
-		DatabaseFilePath:        "data/owncast.db",
+		DatabaseFilePath:        "data/djl-stream.db",
 		LogDirectory:            "./data/logs",
 		TempDir:                 "./data/tmp",
 		BackupDirectory:         filepath.Join(DataDirectory, "backup"),
@@ -103,17 +103,14 @@ func GetCommit() string {
 
 // DefaultForbiddenUsernames are a list of usernames forbidden from being used in chat.
 var DefaultForbiddenUsernames = []string{
-	"owncast", "operator", "admin", "system",
+	"djl-stream", "djl stream", "djlstream", "operator", "admin", "system",
 }
 
 // MaxSocketPayloadSize is the maximum payload we will allow to to be received via the chat socket.
 const MaxSocketPayloadSize = 2048
 
-// GetReleaseString gets the version string.
+// GetReleaseString gets the version string shown to people and sent to other
+// fediverse servers.
 func GetReleaseString() string {
-	versionNumber := VersionNumber
-	buildPlatform := BuildPlatform
-	gitCommit := GetCommit()
-
-	return fmt.Sprintf("Owncast v%s-%s (%s)", versionNumber, buildPlatform, gitCommit)
+	return fmt.Sprintf("DJL Stream v%s-%s (%s)", VersionNumber, BuildPlatform, GetCommit())
 }

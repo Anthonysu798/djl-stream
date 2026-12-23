@@ -10,10 +10,10 @@ import (
 	"code.superseriousbusiness.org/activity/streams/vocab"
 	"github.com/pkg/errors"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/activitypub/events"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/events"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 func (s *Service) handleCreateRequest(c context.Context, activity vocab.ActivityStreamsCreate) error {

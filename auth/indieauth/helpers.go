@@ -12,7 +12,7 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/net/html"
 
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 func createAuthRequest(authDestination, userID, displayName, accessToken, baseServer string) (*Request, error) {
@@ -28,7 +28,7 @@ func createAuthRequest(authDestination, userID, displayName, accessToken, baseSe
 
 	baseServerURL, err := url.Parse(baseServer)
 	if err != nil {
-		return nil, errors.Wrap(err, "unable to parse local owncast base server URL")
+		return nil, errors.Wrap(err, "unable to parse the local base server URL")
 	}
 
 	callbackURL := *baseServerURL

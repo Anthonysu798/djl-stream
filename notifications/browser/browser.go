@@ -6,8 +6,9 @@ import (
 	"github.com/SherClockHolmes/webpush-go"
 	"github.com/pkg/errors"
 
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // Browser is an instance of the Browser service.
@@ -82,10 +83,10 @@ func (b *Browser) Send(
 		HTTPClient:      utils.GetPublicHTTPClient(),
 		VAPIDPublicKey:  b.publicKey,
 		VAPIDPrivateKey: b.privateKey,
-		Topic:           "owncast-go-live",
+		Topic:           "djl-stream-go-live",
 		TTL:             120,
 		// Not really the subscriber, but a contact point for the sender.
-		Subscriber: "owncast@owncast.online",
+		Subscriber: config.ProjectURL,
 	})
 	if err != nil {
 		return false, errors.Wrap(err, "error sending browser push notification")

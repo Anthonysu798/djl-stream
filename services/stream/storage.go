@@ -1,7 +1,7 @@
 package stream
 
 import (
-	"github.com/owncast/owncast/services/storage"
+	"github.com/Anthonysu798/djl-stream/services/storage"
 )
 
 // setupStorage picks an HLS storage backend based on the S3 config and

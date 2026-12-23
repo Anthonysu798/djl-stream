@@ -3,9 +3,9 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/owncast/owncast/webserver/handlers/admin"
-	"github.com/owncast/owncast/webserver/handlers/generated"
-	"github.com/owncast/owncast/webserver/router/middleware"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/admin"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 )
 
 func (s *ServerInterfaceImpl) StatusAdmin(w http.ResponseWriter, r *http.Request) {

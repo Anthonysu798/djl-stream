@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/userrepository"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 // testHandlers is the *Handlers used by tests in this package, holding
@@ -23,7 +23,7 @@ var (
 )
 
 func TestMain(m *testing.M) {
-	dbFile, err := os.CreateTemp(os.TempDir(), "owncast-test-db.db")
+	dbFile, err := os.CreateTemp(os.TempDir(), "djl-stream-test-db.db")
 	if err != nil {
 		panic(err)
 	}

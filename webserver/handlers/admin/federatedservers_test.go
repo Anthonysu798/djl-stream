@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/owncast/owncast/persistence/federatedserversrepository"
-	"github.com/owncast/owncast/persistence/migrations"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/persistence/federatedserversrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/migrations"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 func TestFederatedServerPublicAndAdminPayloads(t *testing.T) {

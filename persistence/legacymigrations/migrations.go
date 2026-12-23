@@ -1,5 +1,5 @@
 // Package legacymigrations holds the hand-rolled, version-numbered schema
-// migrations used before Owncast moved to goose. This package is FROZEN:
+// migrations used before DJL Stream moved to goose. This package is FROZEN:
 // the migration functions here advance pre-goose installs to schema version
 // 9 and must not be modified or extended. All new schema changes go in
 // persistence/migrations as numbered goose migrations.
@@ -17,13 +17,13 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/teris-io/shortid"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 func MigrateDatabaseSchema(db *sql.DB, backupDirectory string, from, to int) error {
 	log.Printf("Migrating database from version %d to %d", from, to)
-	dbBackupFile := filepath.Join(backupDirectory, fmt.Sprintf("owncast-v%d.bak", from))
+	dbBackupFile := filepath.Join(backupDirectory, fmt.Sprintf("djl-stream-v%d.bak", from))
 	utils.Backup(db, dbBackupFile)
 	for v := from; v < to; v++ {
 		log.Tracef("Migration step from %d to %d\n", v, v+1)

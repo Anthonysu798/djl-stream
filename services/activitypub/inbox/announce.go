@@ -5,8 +5,8 @@ import (
 
 	"code.superseriousbusiness.org/activity/streams/vocab"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
 )
 
 func (s *Service) handleAnnounceRequest(c context.Context, activity vocab.ActivityStreamsAnnounce) error {

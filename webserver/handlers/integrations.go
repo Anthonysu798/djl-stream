@@ -5,7 +5,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 func (s *ServerInterfaceImpl) SendSystemMessage(w http.ResponseWriter, r *http.Request) {

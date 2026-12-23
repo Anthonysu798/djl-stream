@@ -14,12 +14,12 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/services/plugins"
+	"github.com/Anthonysu798/djl-stream/services/plugins"
 )
 
 // Registry browse / install. By default the host points at the
 // public catalog (DefaultPluginRegistry); operators can override
-// with OWNCAST_PLUGIN_REGISTRY (set it to a private/self-hosted
+// with DJL_STREAM_PLUGIN_REGISTRY (set it to a private/self-hosted
 // directory's API base, e.g. http://localhost:8088 for a local
 // directory backend during development). The host appends bare
 // resource paths to that base (`/plugins`, `/plugins/<slug>`), so
@@ -33,20 +33,20 @@ import (
 // requests' worth of time.
 var registryHTTPClient = &http.Client{Timeout: 30 * time.Second}
 
-// DefaultPluginRegistry is the URL the Owncast host points at when
-// OWNCAST_PLUGIN_REGISTRY isn't set. It's the public catalog the
-// Owncast project runs, so every Owncast instance gets a working
+// DefaultPluginRegistry is the URL the DJL Stream host points at when
+// DJL_STREAM_PLUGIN_REGISTRY isn't set. It's the public catalog the
+// DJL Stream project runs, so every DJL Stream instance gets a working
 // Browse tab out of the box without per-deployment configuration.
 // Operators who want a different catalog (a private/self-hosted
 // directory, a staging instance, etc.) set the env var to override.
 const DefaultPluginRegistry = "https://owncast.directory/api"
 
 // registryBase reads the operator's configured registry URL from
-// OWNCAST_PLUGIN_REGISTRY, falling back to the public catalog when
+// DJL_STREAM_PLUGIN_REGISTRY, falling back to the public catalog when
 // unset. Trims any trailing slash so callers can safely concatenate
 // path segments.
 func registryBase() string {
-	v := os.Getenv("OWNCAST_PLUGIN_REGISTRY")
+	v := os.Getenv("DJL_STREAM_PLUGIN_REGISTRY")
 	if v == "" {
 		v = DefaultPluginRegistry
 	}

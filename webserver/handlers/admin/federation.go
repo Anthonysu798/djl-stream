@@ -3,7 +3,7 @@ package admin
 import (
 	"net/http"
 
-	webutils "github.com/owncast/owncast/webserver/utils"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // SendFederatedMessage will send a manual message to the fediverse.
@@ -204,10 +204,8 @@ func (a *Admin) SetFederationBlockDomains(w http.ResponseWriter, r *http.Request
 
 // GetFederatedActions will return the saved list of accepted inbound
 // federated activities.
-func (a *Admin) GetFederatedActions(page int, pageSize int, w http.ResponseWriter, r *http.Request) {
-	offset := pageSize * page
-
-	activities, total, err := a.activitypub.GetInboundActivities(pageSize, offset)
+func (a *Admin) GetFederatedActions(offset int, limit int, w http.ResponseWriter, r *http.Request) {
+	activities, total, err := a.activitypub.GetInboundActivities(limit, offset)
 	if err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return

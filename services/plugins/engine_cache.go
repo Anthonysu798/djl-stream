@@ -6,8 +6,8 @@ import (
 	"runtime/debug"
 	"sync"
 
+	"github.com/Anthonysu798/djl-stream/services/plugins/engines"
 	extism "github.com/extism/go-sdk"
-	"github.com/owncast/owncast/services/plugins/engines"
 	"github.com/tetratelabs/wazero"
 )
 

@@ -1,22 +1,22 @@
 package admin
 
 import (
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/metrics"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/authrepository"
-	"github.com/owncast/owncast/persistence/chatmessagerepository"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/userrepository"
-	"github.com/owncast/owncast/persistence/webhookrepository"
-	"github.com/owncast/owncast/services/activitypub"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	apcrypto "github.com/owncast/owncast/services/activitypub/crypto"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
-	"github.com/owncast/owncast/services/chat"
-	"github.com/owncast/owncast/services/rtmp"
-	"github.com/owncast/owncast/services/stream"
-	"github.com/owncast/owncast/services/webhooks"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/metrics"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/authrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	apcrypto "github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
+	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/rtmp"
+	"github.com/Anthonysu798/djl-stream/services/stream"
+	"github.com/Anthonysu798/djl-stream/services/webhooks"
 )
 
 // Admin carries the dependencies of admin HTTP handlers that need

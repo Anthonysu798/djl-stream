@@ -12,10 +12,10 @@ import (
 	chiMW "github.com/go-chi/chi/v5/middleware"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	apcontrollers "github.com/owncast/owncast/services/activitypub/controllers"
-	"github.com/owncast/owncast/webserver/handlers"
-	"github.com/owncast/owncast/webserver/router/middleware"
+	"github.com/Anthonysu798/djl-stream/config"
+	apcontrollers "github.com/Anthonysu798/djl-stream/services/activitypub/controllers"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 )
 
 const pluginUploadReadTimeout = 5 * time.Minute

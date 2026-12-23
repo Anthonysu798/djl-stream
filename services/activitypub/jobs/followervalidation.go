@@ -9,11 +9,11 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
-	apresolvers "github.com/owncast/owncast/services/activitypub/resolvers"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
+	apresolvers "github.com/Anthonysu798/djl-stream/services/activitypub/resolvers"
 )
 
 const (

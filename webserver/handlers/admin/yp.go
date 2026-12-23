@@ -5,7 +5,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	webutils "github.com/owncast/owncast/webserver/utils"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // ResetYPRegistration will clear the YP protocol registration key.

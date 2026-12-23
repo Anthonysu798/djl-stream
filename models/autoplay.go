@@ -11,7 +11,7 @@ const (
 	AutoplaySoundOnly AutoplayMode = "sound-only"
 )
 
-// Valid reports whether the mode is supported by Owncast.
+// Valid reports whether the mode is supported by DJL Stream.
 func (m AutoplayMode) Valid() bool {
 	switch m {
 	case AutoplayOff, AutoplayAlways, AutoplaySoundOnly:

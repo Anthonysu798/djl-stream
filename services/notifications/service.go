@@ -6,11 +6,11 @@ import (
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/notifications/browser"
-	"github.com/owncast/owncast/notifications/discord"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/notificationsrepository"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/notifications/browser"
+	"github.com/Anthonysu798/djl-stream/notifications/discord"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/notificationsrepository"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 // Service defines the interface for notification operations.

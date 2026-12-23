@@ -3,7 +3,7 @@ package plugins
 // Viewer-authentication sessions. A viewer-auth plugin (one holding the
 // auth.gate permission) calls owncast.auth.grantSession after it verifies a
 // visitor; the host mints a signed, stateless session cookie carrying the
-// viewer's Owncast access token and an expiry, and attaches it to the in-flight
+// viewer's DJL Stream access token and an expiry, and attaches it to the in-flight
 // on_http_request response. The gate (added separately) verifies the cookie
 // signature + expiry on every request — pure crypto, no database lookup, so it
 // is cheap enough for the per-segment HLS hot path.
@@ -26,7 +26,7 @@ import (
 const (
 	// SessionCookieName is the gate session cookie. Core owns it; plugins
 	// cannot set it (the response writer strips a plugin-supplied value).
-	SessionCookieName = "owncast_session"
+	SessionCookieName = "djl_stream_session"
 
 	// DefaultSessionTTL is used when a plugin requests ttl 0. It is intentionally
 	// short-ish because, with page-load-granularity revocation, the TTL is the

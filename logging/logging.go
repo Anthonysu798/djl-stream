@@ -14,12 +14,12 @@ import (
 	"github.com/rifflock/lfshook"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 const maxLogEntries = 500
 
-// OCLogger represents the owncast internal logging.
+// OCLogger represents the djl-stream internal logging.
 type OCLogger struct {
 	Entries  []log.Entry
 	Warnings []log.Entry

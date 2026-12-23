@@ -16,7 +16,7 @@ func TestBuildRequestEnvelope_RedactsTokenAndForwardsUser(t *testing.T) {
 	}
 
 	req := httptest.NewRequest(http.MethodGet, "/plugins/demo/api/me?accessToken=secret&keep=yes", nil)
-	req.Header.Set("Cookie", "owncast_chat_token=secret; theme=dark")
+	req.Header.Set("Cookie", "djl_stream_chat_token=secret; theme=dark")
 	req.Header.Set("X-Demo", "hi")
 
 	raw, err := s.buildRequestEnvelope(req, "/api/me", false, nil)

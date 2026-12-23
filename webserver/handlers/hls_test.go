@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/owncast/owncast/config"
+	"github.com/Anthonysu798/djl-stream/config"
 )
 
 func TestHandleHLSRequestRejectsPathTraversal(t *testing.T) {

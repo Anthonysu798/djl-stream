@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	plugins "github.com/owncast/owncast/services/plugins"
-	"github.com/owncast/owncast/services/plugins/kv"
+	plugins "github.com/Anthonysu798/djl-stream/services/plugins"
+	"github.com/Anthonysu798/djl-stream/services/plugins/kv"
 )
 
 const testGateSlug = "gate"

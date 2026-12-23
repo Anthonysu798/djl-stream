@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // fakeRTMP is a stand-in for *rtmp.Service that records how the local engine

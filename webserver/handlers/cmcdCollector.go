@@ -5,9 +5,9 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/owncast/owncast/utils"
-	"github.com/owncast/owncast/webserver/router/middleware"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // ReportCmcd is the CMCD v2 (CTA-5004-A) collector endpoint. It accepts

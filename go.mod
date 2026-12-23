@@ -1,4 +1,4 @@
-module github.com/owncast/owncast
+module github.com/Anthonysu798/djl-stream
 
 go 1.26.2
 

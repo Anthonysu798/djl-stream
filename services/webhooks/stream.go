@@ -5,7 +5,7 @@ import (
 
 	"github.com/teris-io/shortid"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // SendStreamStatusEvent dispatches a stream-status event (started,

@@ -10,11 +10,11 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/federatedserversrepository"
-	activitypubutils "github.com/owncast/owncast/services/activitypub/utils"
-	"github.com/owncast/owncast/webserver/handlers/generated"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/federatedserversrepository"
+	activitypubutils "github.com/Anthonysu798/djl-stream/services/activitypub/utils"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 const (
@@ -128,7 +128,7 @@ func writeFederatedServersResponse(w http.ResponseWriter, servers interface{}) {
 	}
 }
 
-// GetFeatureRequests returns the pending requests from other Owncast servers
+// GetFeatureRequests returns the pending requests from other DJL Stream servers
 // asking to feature this server's stream in their directory. These always
 // require explicit approval (via the follower-approval endpoint) before the
 // requesting server is allowed to list us.
@@ -158,7 +158,7 @@ func (a *Admin) GetFeatureRequests(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// AddFederatedServer kicks off a Follow request to another Owncast
+// AddFederatedServer kicks off a Follow request to another DJL Stream
 // instance and stores a pending follow record.
 func (a *Admin) AddFederatedServer(w http.ResponseWriter, r *http.Request) {
 	var request generated.AddFederatedServerJSONRequestBody
@@ -195,7 +195,7 @@ func (a *Admin) AddFederatedServer(w http.ResponseWriter, r *http.Request) {
 	}
 
 	isStreamConnected := a.stream.GetStatus().Online
-	if err := a.activitypub.Outbox().SendFollowRequestToOwncastServerURL(serverURL.String(), isStreamConnected); err != nil {
+	if err := a.activitypub.Outbox().SendFollowRequestToDJLStreamServerURL(serverURL.String(), isStreamConnected); err != nil {
 		log.Errorf("Failed to send follow request to %s: %v", serverURL.String(), err)
 		if errors.Is(err, activitypubutils.ErrFeaturedStreamsUnsupported) {
 			webutils.WriteSimpleResponseWithCode(w, false, "Featured streams unsupported by remote server", errCodeUnsupportedFeaturedStreams)
@@ -238,7 +238,7 @@ func (a *Admin) RemoveFederatedServer(w http.ResponseWriter, r *http.Request, id
 	// Send an Undo of our Follow so the remote stops treating us as a follower.
 	// Best-effort: the local removal already succeeded.
 	if iri != "" {
-		if err := a.activitypub.Outbox().SendUnfollowRequestToOwncastServerURL(iri); err != nil {
+		if err := a.activitypub.Outbox().SendUnfollowRequestToDJLStreamServerURL(iri); err != nil {
 			log.Warnf("Unfeatured %s but failed to send unfollow: %v", iri, err)
 		}
 	}

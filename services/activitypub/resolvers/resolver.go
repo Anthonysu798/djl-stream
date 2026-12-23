@@ -7,9 +7,9 @@
 package resolvers
 
 import (
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/activitypub/crypto"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
 )
 
 // Resolver is the dependency-bearing handle for the ActivityPub

@@ -24,7 +24,7 @@ func TestRestoreAcceptsTrailingDataFromLegacyBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	backupFile := filepath.Join(t.TempDir(), "owncastdb.bak")
+	backupFile := filepath.Join(t.TempDir(), "djl-stream-db.bak")
 	Backup(db, backupFile)
 
 	compressed, err := os.ReadFile(backupFile)
@@ -36,7 +36,7 @@ func TestRestoreAcceptsTrailingDataFromLegacyBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	databaseFile := filepath.Join(t.TempDir(), "owncast.db")
+	databaseFile := filepath.Join(t.TempDir(), "djl-stream.db")
 	if err := Restore(backupFile, databaseFile); err != nil {
 		t.Fatalf("Restore() error = %v", err)
 	}
@@ -72,7 +72,7 @@ func TestBackupTruncatesExistingFile(t *testing.T) {
 		}
 	}
 
-	backupFile := filepath.Join(t.TempDir(), "owncastdb.bak")
+	backupFile := filepath.Join(t.TempDir(), "djl-stream-db.bak")
 	Backup(db, backupFile)
 	if _, err := db.Exec("DELETE FROM restored"); err != nil {
 		t.Fatal(err)

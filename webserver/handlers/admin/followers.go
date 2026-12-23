@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/owncast/owncast/webserver/handlers/generated"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // ApproveFollower will approve a federated follow request.

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/chat/events"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 
 	log "github.com/sirupsen/logrus"
 )

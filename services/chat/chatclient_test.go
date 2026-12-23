@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 	"golang.org/x/time/rate"
 )
 

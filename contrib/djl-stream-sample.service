@@ -1,0 +1,19 @@
+[Unit]
+Description=DJL Stream
+
+[Service]
+Type=simple
+WorkingDirectory=[path to djl-stream directory]
+ReadWritePaths=[path to djl-stream directory]
+ExecStart=[path to djl-stream directory]/djl-stream
+Restart=always
+RestartSec=5
+User=[user to run djl-stream as]
+Group=[group to run djl-stream as]
+NoNewPrivileges=true
+SecureBits=noroot
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

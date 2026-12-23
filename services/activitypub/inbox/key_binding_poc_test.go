@@ -14,12 +14,12 @@ import (
 
 	"github.com/go-fed/httpsig"
 
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	apcrypto "github.com/owncast/owncast/services/activitypub/crypto"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
-	"github.com/owncast/owncast/services/activitypub/resolvers"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	apcrypto "github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/resolvers"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 func TestVerifyRejectsCrossHostKeyOwner(t *testing.T) {

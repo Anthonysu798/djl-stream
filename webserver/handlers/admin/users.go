@@ -9,9 +9,9 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/webserver/handlers/generated"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // defaultUserPageSize is used when a caller doesn't provide a page limit.

@@ -2,7 +2,7 @@ package plugins
 
 import "strings"
 
-// Owncast refuses a handful of SQL operations for every plugin, and refuses them
+// DJL Stream refuses a handful of SQL operations for every plugin, and refuses them
 // twice over.
 //
 // The authoritative refusal is the SQLite authorizer pluginhost installs on each
@@ -21,7 +21,7 @@ import "strings"
 // the authorizer, never instead of it.
 
 // DeniedSQLStatementExamples is the cross-host parity fixture: every statement
-// here must be refused by Owncast and by the SDK's hosts alike. Both repositories
+// here must be refused by DJL Stream and by the SDK's hosts alike. Both repositories
 // assert against this list, so a form discovered later gets fixed everywhere at
 // once instead of drifting.
 var DeniedSQLStatementExamples = []string{

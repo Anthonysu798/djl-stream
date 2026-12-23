@@ -21,7 +21,7 @@ func TestRemoveStaleRotationFiles(t *testing.T) {
 	keepFiles := []string{
 		"transcoder.log.202607020000",
 		"transcoder.log.202607020000.1",
-		"owncast.log.202607020000_lock",
+		"djl-stream.log.202607020000_lock",
 	}
 
 	for _, name := range append(append([]string{}, staleFiles...), keepFiles...) {

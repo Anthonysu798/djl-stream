@@ -7,8 +7,8 @@ import (
 	"code.superseriousbusiness.org/activity/streams"
 	"code.superseriousbusiness.org/activity/streams/vocab"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
 )
 
 // TestLeaveActivityStructure tests that the Leave activity is created with the correct structure
@@ -62,15 +62,15 @@ func TestLeaveActivityWithMetadata(t *testing.T) {
 
 	// Get unknown properties and add metadata
 	unknownProps := activity.GetUnknownProperties()
-	unknownProps[config.APOwncastNamespaceStreamStatus] = "offline"
-	unknownProps[config.APOwncastNamespaceServerName] = "Test Server"
-	unknownProps[config.APOwncastNamespaceStreamTitle] = "Test Stream"
-	unknownProps[config.APOwncastNamespaceStreamDescription] = "Test Description"
-	unknownProps[config.APOwncastNamespaceLogoURL] = "https://example.com/logo.png"
-	unknownProps[config.APOwncastNamespaceStreamTags] = []interface{}{"gaming", "tech"}
+	unknownProps[config.APNamespaceStreamStatus] = "offline"
+	unknownProps[config.APNamespaceServerName] = "Test Server"
+	unknownProps[config.APNamespaceStreamTitle] = "Test Stream"
+	unknownProps[config.APNamespaceStreamDescription] = "Test Description"
+	unknownProps[config.APNamespaceLogoURL] = "https://example.com/logo.png"
+	unknownProps[config.APNamespaceStreamTags] = []interface{}{"gaming", "tech"}
 
 	// Parse the metadata back
-	metadata := apmodels.ParseOwncastMetadata(unknownProps)
+	metadata := apmodels.ParseDJLStreamMetadata(unknownProps)
 
 	// Verify metadata was properly set
 	if metadata.StreamStatus != "offline" {
@@ -157,8 +157,8 @@ func TestParseLeaveActivity(t *testing.T) {
 
 	// Add metadata
 	unknownProps := activity.GetUnknownProperties()
-	unknownProps[config.APOwncastNamespaceStreamStatus] = "offline"
-	unknownProps[config.APOwncastNamespaceServerName] = "Remote Server"
+	unknownProps[config.APNamespaceStreamStatus] = "offline"
+	unknownProps[config.APNamespaceServerName] = "Remote Server"
 
 	// Verify we can access all properties
 	if activity.GetActivityStreamsActor() == nil {
@@ -169,7 +169,7 @@ func TestParseLeaveActivity(t *testing.T) {
 		t.Error("Failed to get object from Leave activity")
 	}
 
-	metadata := apmodels.ParseOwncastMetadata(unknownProps)
+	metadata := apmodels.ParseDJLStreamMetadata(unknownProps)
 	if metadata.StreamStatus != "offline" {
 		t.Errorf("Failed to parse stream status from Leave activity, got '%s'", metadata.StreamStatus)
 	}
@@ -202,9 +202,9 @@ func TestLeaveActivitySerialization(t *testing.T) {
 
 	// Add metadata
 	unknownProps := activity.GetUnknownProperties()
-	unknownProps[config.APOwncastNamespaceStreamStatus] = "offline"
-	unknownProps[config.APOwncastNamespaceServerName] = "Test Server"
-	unknownProps[config.APOwncastNamespaceStreamTitle] = "Test Stream"
+	unknownProps[config.APNamespaceStreamStatus] = "offline"
+	unknownProps[config.APNamespaceServerName] = "Test Server"
+	unknownProps[config.APNamespaceStreamTitle] = "Test Stream"
 
 	// Serialize
 	data, err := apmodels.Serialize(activity)
@@ -226,7 +226,7 @@ func TestLeaveActivitySerialization(t *testing.T) {
 		t.Error("Serialized Leave activity doesn't contain expected actor")
 	}
 
-	if !contains(serialized, config.APOwncastNamespaceStreamStatus) {
+	if !contains(serialized, config.APNamespaceStreamStatus) {
 		t.Error("Serialized Leave activity doesn't contain stream status metadata")
 	}
 }

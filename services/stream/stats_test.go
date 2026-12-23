@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 func newStreamStatsTestRepo(t *testing.T) configrepository.ConfigRepository {

@@ -8,9 +8,9 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/metrics"
-	"github.com/owncast/owncast/models"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/metrics"
+	"github.com/Anthonysu798/djl-stream/models"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // GetViewersOverTime will return the number of viewers at points in time.

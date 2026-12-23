@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/owncast/owncast/db"
+	"github.com/Anthonysu798/djl-stream/db"
 )
 
-// FederatedServer represents a federated Owncast server that we follow.
+// FederatedServer represents a federated DJL Stream server that we follow.
 type FederatedServer struct {
 	ID                int64      `json:"id"`
 	IRI               string     `json:"iri"`

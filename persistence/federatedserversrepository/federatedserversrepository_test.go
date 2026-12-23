@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/migrations"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/migrations"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 var testRepo FederatedServersRepository
@@ -24,7 +24,7 @@ func TestMain(m *testing.M) {
 	}
 
 	configRepo := configrepository.New(ds)
-	configRepo.SetServerURL("https://test.owncast.server")
+	configRepo.SetServerURL("https://djl-stream.example")
 	configRepo.SetFederationUsername("testuser")
 	configrepository.SetGlobalInstance(configRepo)
 

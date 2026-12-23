@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 // testAdmin is the *Admin used by tests in this package. Only the
@@ -25,7 +25,7 @@ var (
 )
 
 func TestMain(m *testing.M) {
-	dbFile, err := os.CreateTemp(os.TempDir(), "owncast-test-db.db")
+	dbFile, err := os.CreateTemp(os.TempDir(), "djl-stream-test-db.db")
 	if err != nil {
 		panic(err)
 	}

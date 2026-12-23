@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/services/chat/events"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // Test a bunch of arbitrary markup and markdown to make sure we get sanitized
@@ -17,13 +17,13 @@ func TestRenderAndSanitize(t *testing.T) {
 Test one two three!  I go to http://yahoo.com and search for _sports_ and **answers**.
 Here is an iframe<iframe src="http://yahoo.com"></iframe>
 ## blah blah blah
-[test link](http://owncast.online)
+[test link](https://github.com/Anthonysu798/djl-stream)
 <img class="emoji" src="/img/emoji/bananadance.gif">`
 
 	expected := `<p>Test one two three!  I go to <a href="http://yahoo.com" rel="nofollow noreferrer noopener" target="_blank">http://yahoo.com</a> and search for <em>sports</em> and <strong>answers</strong>.
 Here is an iframe</p>
 blah blah blah
-<p><a href="http://owncast.online" rel="nofollow noreferrer noopener" target="_blank">test link</a>
+<p><a href="https://github.com/Anthonysu798/djl-stream" rel="nofollow noreferrer noopener" target="_blank">test link</a>
 <img class="emoji" src="/img/emoji/bananadance.gif"></p>`
 
 	result := events.RenderAndSanitize(messageContent)

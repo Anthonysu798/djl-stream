@@ -16,12 +16,12 @@ import (
 
 	jsonpatch "gopkg.in/evanphx/json-patch.v5"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/webhookrepository"
-	"github.com/owncast/owncast/services/chat/events"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 )
 
 func fakeGetStatus() models.Status {
@@ -44,7 +44,7 @@ var (
 )
 
 func TestMain(m *testing.M) {
-	dbFile, err := os.CreateTemp(os.TempDir(), "owncast-test-db.db")
+	dbFile, err := os.CreateTemp(os.TempDir(), "djl-stream-test-db.db")
 	if err != nil {
 		panic(err)
 	}
@@ -458,7 +458,7 @@ func TestSendWebhookWithAuthentication(t *testing.T) {
 			t.Fatalf("failed to read webhook body: %v", err)
 		}
 
-		signatureHeader := r.Header.Get("owncast-signature")
+		signatureHeader := r.Header.Get("djl-stream-signature")
 		if signatureHeader == "" {
 			t.Error("Missing webhook authentication headers")
 		}

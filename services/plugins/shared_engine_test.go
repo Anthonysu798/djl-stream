@@ -619,7 +619,7 @@ func TestSharedEnginePythonRegister(t *testing.T) {
 
 	env, sends, mu := captureEnv()
 	// The SDK build strips the `from owncast_plugin import ...` line; the SDK
-	// names (plugin, owncast) are already globals in the engine. Injecting the
+	// names (plugin, djl-stream) are already globals in the engine. Injecting the
 	// import would make the frozen CPython try to load a nonexistent module.
 	script := `
 @plugin.on_chat_message

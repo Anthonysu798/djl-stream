@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Anthonysu798/djl-stream/utils"
 	_ "github.com/mattn/go-sqlite3"
-	"github.com/owncast/owncast/utils"
 )
 
 func TestBackupDatabaseAtKeepsCurrentAndHistory(t *testing.T) {
@@ -33,7 +33,7 @@ func TestBackupDatabaseAtKeepsCurrentAndHistory(t *testing.T) {
 	secondBackupTime := firstBackupTime.Add(time.Hour)
 	backupDatabaseAt(db, backupDirectory, secondBackupTime)
 
-	historyFile := filepath.Join(backupDirectory, "owncastdb-20260817T190000Z.bak")
+	historyFile := filepath.Join(backupDirectory, "djl-stream-db-20260817T190000Z.bak")
 	if _, err := os.Stat(historyFile); err != nil {
 		t.Fatalf("history backup missing: %v", err)
 	}
@@ -81,10 +81,10 @@ func TestBackupDatabaseAtPrunesOldHistory(t *testing.T) {
 	if len(entries) != maxDatabaseBackups {
 		t.Fatalf("backup file count = %d, want %d", len(entries), maxDatabaseBackups)
 	}
-	if _, err := os.Stat(filepath.Join(backupDirectory, "owncastdb-20260817T010000Z.bak")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(backupDirectory, "djl-stream-db-20260817T010000Z.bak")); !os.IsNotExist(err) {
 		t.Fatalf("oldest history backup still exists, stat error = %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(backupDirectory, "owncastdb-20260817T020000Z.bak")); err != nil {
+	if _, err := os.Stat(filepath.Join(backupDirectory, "djl-stream-db-20260817T020000Z.bak")); err != nil {
 		t.Fatalf("newest retained history backup missing: %v", err)
 	}
 }

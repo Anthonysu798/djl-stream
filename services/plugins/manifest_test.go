@@ -450,7 +450,7 @@ func TestParseManifest_UIModify_RequiredForActions(t *testing.T) {
 
 func TestParseManifest_AdminPages_NoUIModifyRequired(t *testing.T) {
 	// Admin pages live in their own /plugins/<name>/admin namespace and
-	// don't alter Owncast's existing UI, so they're baseline plugin
+	// don't alter DJL Stream's existing UI, so they're baseline plugin
 	// functionality, no ui.modify permission required.
 	_, err := ParseManifest([]byte(`{
 		"api": "1", "name": "stats", "version": "1.0",
@@ -1082,7 +1082,8 @@ func TestRequireSubscriptionPermissions(t *testing.T) {
 		},
 	}
 	for _, event := range fediverseEvents {
-		tests = append(tests,
+		tests = append(
+			tests,
 			testCase{
 				name: "missing permission for " + event,
 				subscriptions: Subscriptions{

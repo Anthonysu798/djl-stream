@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	plugins "github.com/owncast/owncast/services/plugins"
+	plugins "github.com/Anthonysu798/djl-stream/services/plugins"
 )
 
 // writeWrappedScript wraps each plugin's JS in a try/catch so one plugin's
@@ -19,7 +19,7 @@ func TestWriteWrappedScript(t *testing.T) {
 		"// plugin: demo — client.js",
 		"try {",
 		"doThing();",
-		`} catch (e) { console.error("owncast plugin demo script error:", e); }`,
+		`} catch (e) { console.error("djl-stream plugin demo script error:", e); }`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("wrapped script missing %q\n got:\n%s", want, out)

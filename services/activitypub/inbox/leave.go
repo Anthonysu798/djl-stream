@@ -7,8 +7,8 @@ import (
 	"code.superseriousbusiness.org/activity/streams/vocab"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/persistence/federatedserversrepository"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/persistence/federatedserversrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
 )
 
 func (s *Service) handleLeaveInboxRequest(c context.Context, activity vocab.ActivityStreamsLeave) error {
@@ -29,9 +29,9 @@ func (s *Service) handleLeaveInboxRequest(c context.Context, activity vocab.Acti
 
 	log.Debugf("Received Leave activity from %s", actor.ActorIri)
 
-	// Parse the Owncast metadata from the activity
+	// Parse the DJL Stream metadata from the activity
 	unknownProps := activity.GetUnknownProperties()
-	metadata := apmodels.ParseOwncastMetadata(unknownProps)
+	metadata := apmodels.ParseDJLStreamMetadata(unknownProps)
 
 	if metadata != nil {
 		// Update the federated server status to offline
@@ -59,7 +59,7 @@ func (s *Service) handleLeaveInboxRequest(c context.Context, activity vocab.Acti
 // flips the directory entry offline immediately rather than waiting for the
 // staleness sweep. Metadata is accepted for symmetry with the Offer handler
 // but an offline transition carries no stream fields to store.
-func updateFederatedServerStatus(actorIRI string, metadata *apmodels.OwncastMetadata) error {
+func updateFederatedServerStatus(actorIRI string, metadata *apmodels.DJLStreamMetadata) error {
 	_ = metadata
 
 	// Federated server records are keyed by the base server URL

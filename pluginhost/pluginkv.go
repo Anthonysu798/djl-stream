@@ -4,16 +4,16 @@ import (
 	"database/sql"
 	"errors"
 
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/services/plugins/kv"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/plugins/kv"
 )
 
-// pluginKVKeyPrefix namespaces plugin KV entries within Owncast's shared
+// pluginKVKeyPrefix namespaces plugin KV entries within DJL Stream's shared
 // config datastore so they don't collide with server config keys.
 const pluginKVKeyPrefix = "plugins.kv."
 
 // datastoreKVStore implements the plugin runtime's kv.Store on top of
-// Owncast's native key/value datastore. Each plugin's keys live under
+// DJL Stream's native key/value datastore. Each plugin's keys live under
 // "plugins.kv.<plugin>." so plugins can neither read nor overwrite each
 // other's data.
 type datastoreKVStore struct {
@@ -28,7 +28,7 @@ func (s *datastoreKVStore) Namespace(plugin string) kv.Namespace {
 	return &datastoreKVNamespace{datastore: s.datastore, prefix: pluginKVKeyPrefix + plugin + "."}
 }
 
-// Close is a no-op: the datastore's lifecycle is owned by Owncast, not the
+// Close is a no-op: the datastore's lifecycle is owned by DJL Stream, not the
 // plugin host.
 func (s *datastoreKVStore) Close() error { return nil }
 

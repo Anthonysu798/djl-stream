@@ -28,7 +28,7 @@ func Restore(backupFile string, databaseFile string) error {
 	if err != nil {
 		return fmt.Errorf("unable to read backup file %s", err)
 	}
-	// Older Owncast backups can contain trailing bytes from an untruncated overwrite.
+	// Older DJL Stream backups can contain trailing bytes from an untruncated overwrite.
 	gz.Multistream(false)
 	defer gz.Close()
 
@@ -114,5 +114,5 @@ func Backup(db *sql.DB, backupFile string) {
 }
 
 func handleError(err error) {
-	log.Errorln("unable to backup owncast database to file", err)
+	log.Errorln("unable to back up the database to file", err)
 }

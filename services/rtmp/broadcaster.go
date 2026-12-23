@@ -6,7 +6,7 @@ import (
 	"github.com/nareix/joy5/format/flv/flvio"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 func (s *Service) setCurrentBroadcasterInfo(t flvio.Tag, remoteAddr string) {

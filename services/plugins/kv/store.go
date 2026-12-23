@@ -2,7 +2,7 @@
 // namespace so plugins cannot read or overwrite each other's keys.
 //
 // NewMemory provides an in-memory implementation for tests. The host
-// supplies the production backend by implementing Store — Owncast backs it
+// supplies the production backend by implementing Store — DJL Stream backs it
 // with its native config datastore.
 package kv
 

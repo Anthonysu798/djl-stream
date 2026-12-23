@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/userrepository"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // pluginChatbotKeyPrefix namespaces the datastore keys that map a plugin

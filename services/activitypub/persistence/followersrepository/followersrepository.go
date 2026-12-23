@@ -12,11 +12,11 @@ import (
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/db"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/db"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // FollowersRepository handles persistence of ActivityPub followers.
@@ -28,7 +28,7 @@ type FollowersRepository interface {
 	// GetPendingFollowRequests returns pending (fan) follow requests.
 	GetPendingFollowRequests() ([]models.Follower, error)
 	// GetPendingFeaturedFollowRequests returns pending requests from other
-	// Owncast servers asking to feature this server's stream.
+	// DJL Stream servers asking to feature this server's stream.
 	GetPendingFeaturedFollowRequests() ([]models.Follower, error)
 	// GetBlockedAndRejected returns blocked and rejected followers.
 	GetBlockedAndRejected() ([]models.Follower, error)
@@ -149,7 +149,7 @@ func (r *SqlFollowersRepository) GetPendingFollowRequests() ([]models.Follower, 
 	return followers, nil
 }
 
-// GetPendingFeaturedFollowRequests returns pending requests from other Owncast
+// GetPendingFeaturedFollowRequests returns pending requests from other DJL Stream
 // servers asking to feature this server's stream in their directory.
 func (r *SqlFollowersRepository) GetPendingFeaturedFollowRequests() ([]models.Follower, error) {
 	pendingResult, err := r.datastore.GetQueries().GetPendingFeaturedFollowRequests(context.Background())

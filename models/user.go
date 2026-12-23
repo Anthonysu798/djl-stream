@@ -3,7 +3,7 @@ package models
 import (
 	"time"
 
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 const (

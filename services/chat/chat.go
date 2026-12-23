@@ -14,16 +14,16 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/authrepository"
-	"github.com/owncast/owncast/persistence/chatmessagerepository"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/userrepository"
-	"github.com/owncast/owncast/services/chat/events"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/services/dispatcher"
-	"github.com/owncast/owncast/services/webhooks"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/authrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/services/webhooks"
 )
 
 // Deps lists the explicit dependencies for the chat Service.
@@ -164,7 +164,7 @@ func (s *Service) SendSystemMessage(text string, ephemeral bool) error {
 // so a plugin (the only thing that can reach this) cannot impersonate a real
 // chatter. The plugin host's chatbot provisioner creates exactly one bot
 // identity per plugin (with IsBot=true and DisplayName=plugin name) and
-// passes it here when the plugin calls owncast.chat.send.
+// passes it here when the plugin calls djl-stream.chat.send.
 func (s *Service) SendMessageAsBot(user *models.User, text string) error {
 	if user == nil {
 		return errors.New("SendMessageAsBot requires a user")

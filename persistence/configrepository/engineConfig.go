@@ -1,6 +1,6 @@
 package configrepository
 
-import "github.com/owncast/owncast/models"
+import "github.com/Anthonysu798/djl-stream/models"
 
 // Compile-time guarantee that the production config repository satisfies the
 // narrow models.EngineConfig surface the streaming engine packages (rtmp,

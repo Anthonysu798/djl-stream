@@ -25,7 +25,7 @@ const (
 	maxInstructionsEntryBytes = 2 << 20   // 2 MiB
 )
 
-// The .ocpkg ("Owncast plugin package") format is a zip archive with four
+// The .ocpkg ("DJL Stream plugin package") format is a zip archive with four
 // well-known entries:
 //
 //	plugin.manifest.json    required, the sidecar manifest

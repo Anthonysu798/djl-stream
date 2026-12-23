@@ -1,4 +1,4 @@
-// Package webhooks dispatches Owncast events (chat messages, stream
+// Package webhooks dispatches DJL Stream events (chat messages, stream
 // status changes, fediverse engagement, …) to user-configured HTTP
 // destinations via a bounded worker pool. Construct a *Service in
 // main.go with the stream status callback and the followers repository,
@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
-	"github.com/owncast/owncast/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 )
 
 // BaseWebhookData contains common fields shared across all webhook event data.
@@ -77,7 +77,7 @@ type WebhookVisibilityToggleEventData struct {
 // WebhookFediverseEngagementFollowEventData represents Fediverse follow engagement
 // event data sent as a webhook payload. Unlike stream-state events it does not
 // embed BaseWebhookData; the live stream status is unrelated to a follow action.
-// ServerURL is included so receivers can identify which Owncast instance sent
+// ServerURL is included so receivers can identify which DJL Stream instance sent
 // the webhook.
 type WebhookFediverseEngagementFollowEventData struct {
 	ID        string    `json:"id"`

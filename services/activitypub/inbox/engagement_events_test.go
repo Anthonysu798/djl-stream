@@ -9,18 +9,18 @@ import (
 	"code.superseriousbusiness.org/activity/streams"
 	"code.superseriousbusiness.org/activity/streams/vocab"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	apcrypto "github.com/owncast/owncast/services/activitypub/crypto"
-	activityevents "github.com/owncast/owncast/services/activitypub/events"
-	"github.com/owncast/owncast/services/activitypub/persistence"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
-	apresolvers "github.com/owncast/owncast/services/activitypub/resolvers"
-	"github.com/owncast/owncast/services/activitypub/workerpool"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	apcrypto "github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
+	activityevents "github.com/Anthonysu798/djl-stream/services/activitypub/events"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
+	apresolvers "github.com/Anthonysu798/djl-stream/services/activitypub/resolvers"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/workerpool"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 )
 
 func newEngagementTestService(t *testing.T) (*Service, *persistence.Service, *[]dispatcher.Event) {
@@ -33,7 +33,7 @@ func newEngagementTestService(t *testing.T) (*Service, *persistence.Service, *[]
 	t.Cleanup(func() { _ = ds.DB.Close() })
 
 	configRepository := configrepository.New(ds)
-	if err := configRepository.SetServerURL("https://owncast.example"); err != nil {
+	if err := configRepository.SetServerURL("https://djl-stream.example"); err != nil {
 		t.Fatal(err)
 	}
 	if err := configRepository.SetChatDisabled(true); err != nil {
@@ -176,7 +176,7 @@ func TestEngagementPublishesWithChatDisplayDisabledAndSkipsDuplicates(t *testing
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			service, persistenceService, published := newEngagementTestService(t)
-			target := "https://owncast.example/federation/" + tt.name
+			target := "https://djl-stream.example/federation/" + tt.name
 			if err := persistenceService.AddToOutbox(target, []byte(`{"type":"Note"}`), "Note", false); err != nil {
 				t.Fatal(err)
 			}
@@ -197,7 +197,7 @@ func TestEngagementPublishesWithChatDisplayDisabledAndSkipsDuplicates(t *testing
 func TestConcurrentEngagementDeliveriesPublishOnce(t *testing.T) {
 	service, persistenceService, published := newEngagementTestService(t)
 	persistenceService.Datastore().DB.SetMaxOpenConns(1)
-	const target = "https://owncast.example/federation/concurrent-like"
+	const target = "https://djl-stream.example/federation/concurrent-like"
 	if err := persistenceService.AddToOutbox(target, []byte(`{"type":"Note"}`), "Note", false); err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +241,7 @@ func quoteRequest(inbox string) vocab.GoToSocialQuoteRequest {
 	id.SetIRI(mustParseURL("https://remote.example/quote_requests/1"))
 	activity.SetJSONLDId(id)
 	activity.SetActivityStreamsActor(actorProperty(person))
-	activity.SetActivityStreamsObject(objectProperty("https://owncast.example/federation/quoted"))
+	activity.SetActivityStreamsObject(objectProperty("https://djl-stream.example/federation/quoted"))
 	instrument := streams.NewActivityStreamsInstrumentProperty()
 	instrument.AppendIRI(mustParseURL("https://remote.example/posts/quote"))
 	activity.SetActivityStreamsInstrument(instrument)
@@ -281,7 +281,7 @@ func quoteRequestWithEmbeddedNote(inbox string) vocab.GoToSocialQuoteRequest {
 func TestQuotePublishesOnlyAfterSuccessfulAccept(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		service, persistenceService, published := newEngagementTestService(t)
-		const target = "https://owncast.example/federation/quoted"
+		const target = "https://djl-stream.example/federation/quoted"
 		if err := persistenceService.AddToOutbox(target, []byte(`{"type":"Note"}`), "Note", false); err != nil {
 			t.Fatal(err)
 		}
@@ -294,7 +294,7 @@ func TestQuotePublishesOnlyAfterSuccessfulAccept(t *testing.T) {
 
 	t.Run("embedded quote post content", func(t *testing.T) {
 		service, persistenceService, published := newEngagementTestService(t)
-		const target = "https://owncast.example/federation/quoted"
+		const target = "https://djl-stream.example/federation/quoted"
 		if err := persistenceService.AddToOutbox(target, []byte(`{"type":"Note"}`), "Note", false); err != nil {
 			t.Fatal(err)
 		}
@@ -313,7 +313,7 @@ func TestQuotePublishesOnlyAfterSuccessfulAccept(t *testing.T) {
 
 	t.Run("untrusted embedded quote content is omitted", func(t *testing.T) {
 		service, persistenceService, published := newEngagementTestService(t)
-		const target = "https://owncast.example/federation/quoted"
+		const target = "https://djl-stream.example/federation/quoted"
 		if err := persistenceService.AddToOutbox(target, []byte(`{"type":"Note"}`), "Note", false); err != nil {
 			t.Fatal(err)
 		}
@@ -335,7 +335,7 @@ func TestQuotePublishesOnlyAfterSuccessfulAccept(t *testing.T) {
 
 	t.Run("replay retries accept without republishing", func(t *testing.T) {
 		service, persistenceService, published := newEngagementTestService(t)
-		const target = "https://owncast.example/federation/quoted"
+		const target = "https://djl-stream.example/federation/quoted"
 		if err := persistenceService.AddToOutbox(target, []byte(`{"type":"Note"}`), "Note", false); err != nil {
 			t.Fatal(err)
 		}
@@ -372,7 +372,7 @@ func TestQuotePublishesOnlyAfterSuccessfulAccept(t *testing.T) {
 
 	t.Run("accept failed", func(t *testing.T) {
 		service, persistenceService, published := newEngagementTestService(t)
-		const target = "https://owncast.example/federation/quoted"
+		const target = "https://djl-stream.example/federation/quoted"
 		if err := persistenceService.AddToOutbox(target, []byte(`{"type":"Note"}`), "Note", false); err != nil {
 			t.Fatal(err)
 		}
@@ -390,7 +390,7 @@ func TestConcurrentQuoteDeliveriesPublishOnce(t *testing.T) {
 	_ = config.GetReleaseString()
 	service, persistenceService, published := newEngagementTestService(t)
 	persistenceService.Datastore().DB.SetMaxOpenConns(1)
-	const target = "https://owncast.example/federation/quoted"
+	const target = "https://djl-stream.example/federation/quoted"
 	if err := persistenceService.AddToOutbox(target, []byte(`{"type":"Note"}`), "Note", false); err != nil {
 		t.Fatal(err)
 	}
@@ -434,7 +434,7 @@ func TestConcurrentPendingFollowDeliveriesSucceed(t *testing.T) {
 	id.Set(mustParseURL("https://freedom.eagle/follow/concurrent"))
 	follow.SetJSONLDId(id)
 	follow.SetActivityStreamsActor(actorProperty(person))
-	follow.SetActivityStreamsObject(objectProperty("https://owncast.example/federation/user/streamer"))
+	follow.SetActivityStreamsObject(objectProperty("https://djl-stream.example/federation/user/streamer"))
 
 	const deliveries = 8
 	start := make(chan struct{})
@@ -475,8 +475,8 @@ func TestDuplicateApprovedDirectoryFollowResendsAccept(t *testing.T) {
 	id.Set(mustParseURL("https://freedom.eagle/follow/directory"))
 	follow.SetJSONLDId(id)
 	follow.SetActivityStreamsActor(actorProperty(person))
-	follow.SetActivityStreamsObject(objectProperty("https://owncast.example/federation/user/streamer"))
-	follow.GetUnknownProperties()[config.APOwncastNamespaceDirectory] = true
+	follow.SetActivityStreamsObject(objectProperty("https://djl-stream.example/federation/user/streamer"))
+	follow.GetUnknownProperties()[config.APNamespaceDirectory] = true
 
 	if err := service.handleFollowInboxRequest(context.Background(), follow); err != nil {
 		t.Fatalf("store pending directory follow: %v", err)

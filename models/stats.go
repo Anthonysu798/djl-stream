@@ -1,7 +1,7 @@
 package models
 
 import (
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // Stats holds the stats for the system.

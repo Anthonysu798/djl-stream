@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/owncast/owncast/services/plugins"
+	"github.com/Anthonysu798/djl-stream/services/plugins"
 )
 
 func newTestSQLStore(t *testing.T) (*pluginSQLStore, string) {
@@ -73,7 +73,7 @@ func TestPluginSQLStoreDeniesEscapesAndLimitChanges(t *testing.T) {
 	// Forms that need a real path on this machine, so they cannot live in the
 	// shared fixture.
 	for name, statement := range map[string]string{
-		"attach the host database": fmt.Sprintf("ATTACH DATABASE '%s' AS host", filepath.Join(root, "owncast.db")),
+		"attach the host database": fmt.Sprintf("ATTACH DATABASE '%s' AS host", filepath.Join(root, "djl-stream.db")),
 		"vacuum into a file":       fmt.Sprintf("VACUUM INTO '%s'", filepath.Join(root, "escape.db")),
 	} {
 		if result := store.exec(ctx, "plugin", plugins.SQLRequest{SQL: statement}); result.Error == "" {

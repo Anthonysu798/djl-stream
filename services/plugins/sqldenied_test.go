@@ -6,7 +6,7 @@ import (
 )
 
 // Every statement in the shared parity fixture must be refused before it reaches
-// a driver, so a plugin gets the same answer from Owncast and from the SDK's
+// a driver, so a plugin gets the same answer from DJL Stream and from the SDK's
 // hosts. pluginhost has the matching test against the real authorizer.
 func TestDeniedSQLReasonRefusesEveryParityExample(t *testing.T) {
 	for _, statement := range DeniedSQLStatementExamples {

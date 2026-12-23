@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/owncast/owncast/models"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // SetDiscordNotificationConfiguration will set the discord notification configuration.

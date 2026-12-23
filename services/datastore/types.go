@@ -1,6 +1,6 @@
 package datastore
 
-import "github.com/owncast/owncast/models"
+import "github.com/Anthonysu798/djl-stream/models"
 
 // GetStringSlice will return the string slice value for a key.
 func (ds *Datastore) GetStringSlice(key string) ([]string, error) {

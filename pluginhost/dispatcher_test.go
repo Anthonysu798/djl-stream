@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/chat/events"
-	"github.com/owncast/owncast/services/dispatcher"
-	"github.com/owncast/owncast/services/plugins"
-	"github.com/owncast/owncast/services/webhooks"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/services/plugins"
+	"github.com/Anthonysu798/djl-stream/services/webhooks"
 )
 
 // The host's chat filter, registered on a real dispatcher, passes messages

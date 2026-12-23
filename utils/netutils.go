@@ -41,11 +41,11 @@ var nonPublicIPPrefixes = []netip.Prefix{
 	netip.MustParsePrefix("ff00::/8"),
 }
 
-// AllowInternalFederation returns true if the OWNCAST_ALLOW_INTERNAL_FEDERATION
+// AllowInternalFederation returns true if the DJL_STREAM_ALLOW_INTERNAL_FEDERATION
 // environment variable is set to "true". This is used for testing purposes only.
 func AllowInternalFederation() bool {
 	allowInternalFederationOnce.Do(func() {
-		allowInternalFederation = os.Getenv("OWNCAST_ALLOW_INTERNAL_FEDERATION") == "true"
+		allowInternalFederation = os.Getenv("DJL_STREAM_ALLOW_INTERNAL_FEDERATION") == "true"
 	})
 	return allowInternalFederation
 }
@@ -54,7 +54,7 @@ func AllowInternalFederation() bool {
 // this server's network or is the loopback address. A hostname is internal
 // when it has no publicly routable addresses at all; the restricted dialer
 // connects only to the public subset.
-// Returns false if OWNCAST_ALLOW_INTERNAL_FEDERATION is set to "true".
+// Returns false if DJL_STREAM_ALLOW_INTERNAL_FEDERATION is set to "true".
 func IsHostnameInternal(hostname string) bool {
 	return isHostnameInternal(hostname, AllowInternalFederation())
 }

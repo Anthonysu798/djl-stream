@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 )
 
 func TestSetAutoplayValidValues(t *testing.T) {

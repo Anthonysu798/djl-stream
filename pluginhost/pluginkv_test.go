@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 func newTestDatastore(t *testing.T) *datastore.Datastore {

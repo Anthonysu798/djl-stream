@@ -6,7 +6,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/metrics"
+	"github.com/Anthonysu798/djl-stream/metrics"
 )
 
 // GetVideoPlaybackMetrics returns video playback metrics.

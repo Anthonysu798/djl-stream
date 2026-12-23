@@ -7,7 +7,7 @@ import (
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
+	"github.com/Anthonysu798/djl-stream/config"
 )
 
 func localCleanup(maxNumber int) error {

@@ -3,8 +3,8 @@ package inbox
 import (
 	"context"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 )
 
 func (s *Service) publishFediverseEvent(ctx context.Context, eventType models.EventType, payload any) {

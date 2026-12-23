@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/owncast/owncast/services/activitypub/webfinger"
-	"github.com/owncast/owncast/webserver/handlers/generated"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/webfinger"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // RemoteFollow handles a request to begin the remote follow redirect flow.

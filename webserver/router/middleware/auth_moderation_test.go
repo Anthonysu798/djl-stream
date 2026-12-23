@@ -5,8 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 )
 
 type moderationUserRepository struct {

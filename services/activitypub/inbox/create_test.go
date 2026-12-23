@@ -10,13 +10,13 @@ import (
 	"code.superseriousbusiness.org/activity/streams"
 	"code.superseriousbusiness.org/activity/streams/vocab"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/activitypub/events"
-	"github.com/owncast/owncast/services/activitypub/persistence"
-	"github.com/owncast/owncast/services/activitypub/resolvers"
-	"github.com/owncast/owncast/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/events"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/resolvers"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 )
 
 type createTestFixture struct {

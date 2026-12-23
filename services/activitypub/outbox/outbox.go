@@ -8,6 +8,7 @@ package outbox
 import (
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/url"
 	"path/filepath"
 	"regexp"
@@ -21,15 +22,15 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/teris-io/shortid"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/activitypub/persistence"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
-	apresolvers "github.com/owncast/owncast/services/activitypub/resolvers"
-	"github.com/owncast/owncast/services/activitypub/webfinger"
-	"github.com/owncast/owncast/services/activitypub/workerpool"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
+	apresolvers "github.com/Anthonysu798/djl-stream/services/activitypub/resolvers"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/webfinger"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/workerpool"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // Service is the outbound side of federation. It composes a *persistence.Service
@@ -84,26 +85,7 @@ func (s *Service) SendLive() error {
 		return nil
 	}
 
-	tagStrings := []string{}
-	reg := regexp.MustCompile("[^a-zA-Z0-9]+")
-
-	tagProp := streams.NewActivityStreamsTagProperty()
-	for _, tagString := range s.configRepository.GetServerMetadataTags() {
-		tagWithoutSpecialCharacters := reg.ReplaceAllString(tagString, "")
-		hashtag := apmodels.MakeHashtag(tagWithoutSpecialCharacters)
-		tagProp.AppendTootHashtag(hashtag)
-		tagString := getHashtagLinkHTMLFromTagString(tagWithoutSpecialCharacters)
-		tagStrings = append(tagStrings, tagString)
-	}
-
-	// Manually add Owncast hashtag if it doesn't already exist so it
-	// shows up in Owncast search results.
-	if _, exists := utils.FindInSlice(tagStrings, "owncast"); !exists {
-		hashtag := apmodels.MakeHashtag("owncast")
-		tagProp.AppendTootHashtag(hashtag)
-	}
-
-	tagsString := strings.Join(tagStrings, " ")
+	tagProp, tagsString := s.goLiveHashtags()
 
 	var streamTitle string
 	if title := s.configRepository.GetStreamTitle(); title != "" {
@@ -171,6 +153,35 @@ func (s *Service) SendLive() error {
 	return nil
 }
 
+// goLiveHashtags returns the hashtags of a go live post, and the HTML that links
+// to the ones the streamer has chosen.
+func (s *Service) goLiveHashtags() (vocab.ActivityStreamsTagProperty, string) {
+	serverURL := s.configRepository.GetServerURL()
+	serverTags := s.configRepository.GetServerMetadataTags()
+	tagStrings := make([]string, 0, len(serverTags))
+	hasProjectTag := false
+	reg := regexp.MustCompile("[^a-zA-Z0-9]+")
+
+	tagProp := streams.NewActivityStreamsTagProperty()
+	for _, tagString := range serverTags {
+		tagWithoutSpecialCharacters := reg.ReplaceAllString(tagString, "")
+		hashtag := apmodels.MakeHashtag(serverURL, tagWithoutSpecialCharacters)
+		tagProp.AppendTootHashtag(hashtag)
+		tagString := getHashtagLinkHTMLFromTagString(serverURL, tagWithoutSpecialCharacters)
+		tagStrings = append(tagStrings, tagString)
+		hasProjectTag = hasProjectTag || strings.EqualFold(tagWithoutSpecialCharacters, "djlstream")
+	}
+
+	// Manually add DJL Stream hashtag if it doesn't already exist so it
+	// shows up in DJL Stream search results.
+	if !hasProjectTag {
+		hashtag := apmodels.MakeHashtag(serverURL, "djlstream")
+		tagProp.AppendTootHashtag(hashtag)
+	}
+
+	return tagProp, strings.Join(tagStrings, " ")
+}
+
 // SendDirectMessageToAccount sends a direct message to a single account.
 func (s *Service) SendDirectMessageToAccount(textContent, account string) error {
 	links, err := webfinger.GetWebfingerLinks(account)
@@ -209,18 +220,17 @@ func (s *Service) SendPublicMessage(textContent string) error {
 
 	tagProp := streams.NewActivityStreamsTagProperty()
 
+	serverURL := s.configRepository.GetServerURL()
 	hashtagStrings := utils.GetHashtagsFromText(originalContent)
 
 	for _, hashtag := range hashtagStrings {
 		tagWithoutHashtag := strings.TrimPrefix(hashtag, "#")
 
-		// Replace each instance with a link to the tag page.
-		tagHTML := getHashtagLinkHTMLFromTagString(tagWithoutHashtag)
-		textContent = strings.ReplaceAll(textContent, hashtag, tagHTML)
-
-		hashtag := apmodels.MakeHashtag(tagWithoutHashtag)
+		hashtag := apmodels.MakeHashtag(serverURL, tagWithoutHashtag)
 		tagProp.AppendTootHashtag(hashtag)
 	}
+
+	textContent = linkHashtags(serverURL, textContent)
 
 	activity, _, note, noteID := s.createBaseOutboundMessage(textContent)
 	note.SetActivityStreamsTag(tagProp)
@@ -280,9 +290,25 @@ func (s *Service) createBaseOutboundMessage(textContent string) (vocab.ActivityS
 	return activity, id, note, noteID
 }
 
+// hashtagOrMarkup matches whole links and tags as well as hashtags, so that a
+// "#" inside of a link or an attribute is consumed and left alone.
+var hashtagOrMarkup = regexp.MustCompile(`(?s)<a\s[^>]*>.*?</a>|<[^>]*>|#[a-zA-Z0-9_]+`)
+
+// linkHashtags turns every hashtag in the text of an HTML fragment into a link.
+// It does so in one pass because the links contain the hashtag themselves.
+func linkHashtags(serverURL string, content string) string {
+	return hashtagOrMarkup.ReplaceAllStringFunc(content, func(match string) string {
+		name, isHashtag := strings.CutPrefix(match, "#")
+		if !isHashtag {
+			return match
+		}
+		return getHashtagLinkHTMLFromTagString(serverURL, name)
+	})
+}
+
 // getHashtagLinkHTMLFromTagString returns the HTML link for a tag (without the # prefix).
-func getHashtagLinkHTMLFromTagString(baseHashtag string) string {
-	return fmt.Sprintf("<a class=\"hashtag\" href=\"https://owncast.directory/tags/%s\">#%s</a>", baseHashtag, baseHashtag)
+func getHashtagLinkHTMLFromTagString(serverURL string, baseHashtag string) string {
+	return fmt.Sprintf("<a class=\"hashtag\" href=\"%s\">#%s</a>", html.EscapeString(apmodels.HashtagLink(serverURL, baseHashtag)), baseHashtag)
 }
 
 // SendToFollowers sends an arbitrary payload to all follower inboxes,

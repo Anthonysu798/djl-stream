@@ -6,10 +6,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/webserver/router/middleware"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // GetCustomEmojiList returns a list of emoji via the API.

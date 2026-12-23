@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 func TestPendingClientRequestsAreSynchronized(t *testing.T) {

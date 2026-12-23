@@ -10,11 +10,11 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/notifications"
-	"github.com/owncast/owncast/services/transcoder"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/notifications"
+	"github.com/Anthonysu798/djl-stream/services/transcoder"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // Start brings up the storage backend, transcoder, RTMP listener, chat,
@@ -199,7 +199,7 @@ func (s *Service) applyStreamOnline() {
 	// Send delayed notification messages.
 	s.onlineTimerCancelFunc = s.startLiveStreamNotificationsTimer()
 
-	// Let peer Owncast servers refresh their featured-streams listing.
+	// Let peer DJL Stream servers refresh their featured-streams listing.
 	// Send one Offer immediately so a go-live propagates to followers
 	// without waiting for the first periodic tick, then start the ticker
 	// to keep the listing fresh for the duration of the stream.

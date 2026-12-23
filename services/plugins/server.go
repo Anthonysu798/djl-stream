@@ -78,12 +78,12 @@ const (
 // responses on a plugin's manifest-declared admin paths. It's the shared,
 // generated plugin stylesheet (web/style-definitions builds it from the
 // design tokens, so values stay in sync) that styles plain HTML elements
-// (input, button, table, label, …) with the Owncast theme tokens — not the
+// (input, button, table, label, …) with the DJL Stream theme tokens — not the
 // surrounding admin's AntD-specific stylesheets, which only apply to .ant-*
 // class selectors the plugin pages don't use. The viewer-tab iframes inject
 // the same sheet, so admin and tab plugin content share one baseline.
 //
-// The file is served by the Owncast HTTP server (from web/public/styles/
+// The file is served by the DJL Stream HTTP server (from web/public/styles/
 // in dev, from the bundled assets in prod), so the same origin-relative URL
 // works in both modes.
 var adminStyleHrefs = []string{
@@ -98,7 +98,7 @@ var adminStyleSnippet = buildAdminStyleSnippet(adminStyleHrefs)
 // adminStyleMarker is a sentinel attribute on the injected <link> tags
 // so the injector is idempotent: if a plugin's HTML already includes our
 // snippet (e.g. baked in by their build), we don't add it again.
-const adminStyleMarker = `data-owncast-admin-style="1"`
+const adminStyleMarker = `data-djl-stream-admin-style="1"`
 
 func buildAdminStyleSnippet(hrefs []string) []byte {
 	var b bytes.Buffer
@@ -133,11 +133,11 @@ func injectAdminStyles(html []byte) []byte {
 }
 
 // allowedResponseHeaders is the set of headers a plugin response is allowed
-// to set. We block headers that would let a plugin override Owncast's own
+// to set. We block headers that would let a plugin override DJL Stream's own
 // transport-security, CSP, or server-identification headers. Set-Cookie
 // is allowed: a plugin's response defaults to a Path scoped to its own
 // /plugins/<name>/ namespace, so cookies don't leak into the rest of
-// Owncast unless the plugin explicitly broadens them. CORS headers
+// DJL Stream unless the plugin explicitly broadens them. CORS headers
 // (Access-Control-*) are matched via prefix below.
 var allowedResponseHeaders = map[string]bool{
 	"content-type":     true,
@@ -642,7 +642,7 @@ func writePluginHTTPResponse(w http.ResponseWriter, out []byte, injectStyles boo
 	}
 	// Core owns the gate session cookie. ALWAYS drop any plugin-supplied value
 	// for it — set-cookie is an allowed response header, so a plugin without
-	// auth.gate could otherwise overwrite a viewer's valid owncast_session with
+	// auth.gate could otherwise overwrite a viewer's valid djl_stream_session with
 	// garbage and log them out. Then set the host-minted cookies (grant/clear)
 	// the plugin asked for via owncast.auth.grantSession / endSession (an empty
 	// slice for any plugin that didn't, which is the common case).

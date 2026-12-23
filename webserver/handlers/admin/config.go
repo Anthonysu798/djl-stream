@@ -14,10 +14,10 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/teris-io/shortid"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/utils"
-	"github.com/owncast/owncast/webserver/handlers/generated"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/utils"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // ConfigValue is a container object that holds a value, is encoded, and saved to the database.
@@ -558,8 +558,9 @@ func (a *Admin) SetServerURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	serverHostString := utils.GetHostnameFromURLString(rawValue)
-	if serverHostString == "" {
+	// Removing the address again is fine as long as nothing is built on it.
+	isClearing := rawValue == "" && !a.configRepository.GetFederationEnabled()
+	if !isClearing && utils.GetHostnameFromURLString(rawValue) == "" {
 		webutils.WriteSimpleResponse(w, false, "server url value invalid")
 		return
 	}
@@ -665,7 +666,7 @@ func (a *Admin) SetS3Configuration(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if newS3Config.Value.Enabled {
-		if newS3Config.Value.Endpoint == "" || !utils.IsValidURL((newS3Config.Value.Endpoint)) {
+		if newS3Config.Value.Endpoint == "" || !utils.IsValidURL(newS3Config.Value.Endpoint) {
 			webutils.WriteSimpleResponse(w, false, "s3 support requires an endpoint")
 			return
 		}

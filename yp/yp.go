@@ -1,4 +1,4 @@
-// Package yp is the Owncast directory listing service. Construct via
+// Package yp is the DJL Stream directory listing service. Construct via
 // New(Deps) and call Start when a stream goes live to begin pinging the
 // directory.
 package yp
@@ -11,16 +11,16 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 
 	log "github.com/sirupsen/logrus"
 )
 
 const pingInterval = 4 * time.Minute
 
-// YP is a service for handling listing in the Owncast directory.
+// YP is a service for handling listing in the DJL Stream directory.
 type YP struct {
 	timer *time.Ticker
 	post  func(string, string, io.Reader) (*http.Response, error)

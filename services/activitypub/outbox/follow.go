@@ -11,12 +11,12 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/teris-io/shortid"
 
-	"github.com/owncast/owncast/db"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/activitypub/utils"
-	"github.com/owncast/owncast/services/activitypub/webfinger"
-	"github.com/owncast/owncast/services/activitypub/workerpool"
+	"github.com/Anthonysu798/djl-stream/db"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/utils"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/webfinger"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/workerpool"
 )
 
 const (
@@ -32,11 +32,11 @@ func clampFederatedMetadata(s string, max int) string {
 	return s
 }
 
-// SendFollowRequestToOwncastServerURL fetches the nodeinfo of the target
-// Owncast server, validates it, and sends an ActivityPub Follow request.
-// Used by the admin UI to follow another Owncast instance for the
+// SendFollowRequestToDJLStreamServerURL fetches the nodeinfo of the target
+// DJL Stream server, validates it, and sends an ActivityPub Follow request.
+// Used by the admin UI to follow another DJL Stream instance for the
 // featured-streams mini-directory.
-func (s *Service) SendFollowRequestToOwncastServerURL(targetServerURL string, isStreamConnected bool) error {
+func (s *Service) SendFollowRequestToDJLStreamServerURL(targetServerURL string, isStreamConnected bool) error {
 	if !s.configRepository.GetFederationEnabled() {
 		return fmt.Errorf("federation is not enabled")
 	}
@@ -46,7 +46,7 @@ func (s *Service) SendFollowRequestToOwncastServerURL(targetServerURL string, is
 		return fmt.Errorf("failed to fetch nodeinfo from %s: %w", targetServerURL, err)
 	}
 
-	if err := utils.ValidateOwncastServer(nodeinfo); err != nil {
+	if err := utils.ValidateDJLStreamServer(nodeinfo); err != nil {
 		return fmt.Errorf("server validation failed: %w", err)
 	}
 
@@ -69,11 +69,11 @@ func (s *Service) SendFollowRequestToOwncastServerURL(targetServerURL string, is
 	return s.SendFollowToAccount(targetActorAccount, isStreamConnected)
 }
 
-// SendUnfollowRequestToOwncastServerURL sends an Undo of our Follow to the
-// given Owncast server so it stops treating us as a follower. Used when an
+// SendUnfollowRequestToDJLStreamServerURL sends an Undo of our Follow to the
+// given DJL Stream server so it stops treating us as a follower. Used when an
 // admin unfeatures a server. Best-effort: the local record is removed
 // regardless, so callers should treat a returned error as non-fatal.
-func (s *Service) SendUnfollowRequestToOwncastServerURL(targetServerURL string) error {
+func (s *Service) SendUnfollowRequestToDJLStreamServerURL(targetServerURL string) error {
 	if !s.configRepository.GetFederationEnabled() {
 		return nil
 	}
@@ -194,7 +194,7 @@ func (s *Service) SendFollowToAccount(targetActorAccount string, isStreamConnect
 
 	// Pin the resolved actor to the host of the account we were asked to
 	// follow. The featured-streams flow always targets a server URL the admin
-	// entered, and an Owncast server's actor lives on that same host. If
+	// entered, and a DJL Stream server's actor lives on that same host. If
 	// webfinger points us at a different host, the directory entry would link
 	// to one server while actually representing another, so refuse it. (This
 	// path is only used by featured streams; general fediverse follows, which
@@ -248,7 +248,7 @@ func (s *Service) SendFollowToAccountURI(targetActorID, targetUsername, targetSe
 	followActivity.SetActivityStreamsTo(toProperty)
 
 	unknownProps := followActivity.GetUnknownProperties()
-	apmodels.SetBasicOwncastMetadata(unknownProps, s.configRepository, isStreamConnected)
+	apmodels.SetBasicDJLStreamMetadata(unknownProps, s.configRepository, isStreamConnected)
 
 	actorResponse, err := s.resolver.GetResolvedActorFromIRI(targetActorID)
 	if err != nil {

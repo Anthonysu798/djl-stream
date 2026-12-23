@@ -1,8 +1,8 @@
 package models
 
-import "github.com/owncast/owncast/utils"
+import "github.com/Anthonysu798/djl-stream/utils"
 
-// Follower is our internal representation of a single follower within Owncast.
+// Follower is our internal representation of a single follower within DJL Stream.
 type Follower struct {
 	// ActorIRI is the IRI of the remote actor.
 	ActorIRI string `json:"link"`

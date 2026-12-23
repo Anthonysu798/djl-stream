@@ -10,10 +10,10 @@ import (
 )
 
 // adminSessionCookieName is the cookie carrying an opaque admin session
-// token. It's sent on every request to the Owncast origin, so the host's
+// token. It's sent on every request to the DJL Stream origin, so the host's
 // admin auth check accepts it as an alternative to a Basic Auth header
 // for clients that cannot inject one (notably plugin admin iframes).
-const adminSessionCookieName = "owncast_admin_session"
+const adminSessionCookieName = "djl_stream_admin_session"
 
 // adminSessionTTL is how long a minted session is good for. The admin UI
 // re-mints lazily, so an idle admin tab will silently get a fresh cookie
@@ -115,7 +115,7 @@ func (m *Middleware) ensureAdminSessionCookie(w http.ResponseWriter, r *http.Req
 		return
 	}
 	// Secure mirrors whether the request itself came in over TLS:
-	// always-on would silently break Owncast admin deployments running
+	// always-on would silently break DJL Stream admin deployments running
 	// over plain HTTP on a LAN, and always-off downgrades cookie
 	// security on every HTTPS deployment. Reading r.TLS catches direct
 	// HTTPS; checking X-Forwarded-Proto catches the common reverse-proxy

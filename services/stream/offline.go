@@ -8,9 +8,9 @@ import (
 	"github.com/grafov/m3u8"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/static"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/static"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 func (s *Service) appendOfflineToVariantPlaylist(index int, playlistFilePath string) {

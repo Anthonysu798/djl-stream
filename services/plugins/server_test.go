@@ -307,7 +307,7 @@ func TestServer_AdminGate_NotBypassableByTraversal(t *testing.T) {
 
 // TestWritePluginHTTPResponse_StripsCoreSessionCookie is the A4 regression: a
 // plugin (even one without auth.gate, so sessionCookies is empty) must not be
-// able to set or clobber the core-owned owncast_session cookie via a Set-Cookie
+// able to set or clobber the core-owned djl_stream_session cookie via a Set-Cookie
 // response header.
 func TestWritePluginHTTPResponse_StripsCoreSessionCookie(t *testing.T) {
 	out := []byte(`{"status":200,"headers":{"Set-Cookie":"` + SessionCookieName + `=forged; Path=/"},"body":"ok"}`)

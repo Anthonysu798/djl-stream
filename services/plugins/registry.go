@@ -7,8 +7,8 @@ import (
 	"os"
 	"sync"
 
+	"github.com/Anthonysu798/djl-stream/services/plugins/kv"
 	extism "github.com/extism/go-sdk"
-	"github.com/owncast/owncast/services/plugins/kv"
 )
 
 // pluginIdentity is everything a host function needs to serve a call on behalf

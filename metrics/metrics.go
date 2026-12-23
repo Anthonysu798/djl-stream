@@ -1,4 +1,4 @@
-// Package metrics owns the Owncast metrics service: hardware, playback,
+// Package metrics owns the DJL Stream metrics service: hardware, playback,
 // chat and viewer metrics collection plus Prometheus exposition.
 // Construct via New(Deps) and call Start to launch collection goroutines.
 package metrics
@@ -10,13 +10,13 @@ import (
 	"github.com/nakabonne/tstorage"
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/chatmessagerepository"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/userrepository"
-	"github.com/owncast/owncast/services/chat"
-	"github.com/owncast/owncast/services/stream"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/stream"
 )
 
 // How often we poll for updates.

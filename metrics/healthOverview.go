@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 const (
@@ -113,7 +113,7 @@ func (s *Service) networkSpeedHealthOverviewMessage() string {
 }
 
 // wastefulBitrateOverviewMessage attempts to determine if a streamer is sending to
-// Owncast at a bitrate higher than they're streaming to their viewers leading
+// DJL Stream at a bitrate higher than they're streaming to their viewers leading
 // to wasted CPU by having to compress it.
 func (s *Service) wastefulBitrateOverviewMessage() string {
 	if len(s.metrics.CPUUtilizations) < 2 {
@@ -182,7 +182,7 @@ func (s *Service) wastefulBitrateOverviewMessage() string {
 
 	maxBitrate := streamSortVariants[0].bitrate
 	if inboundBitrate > maxBitrate {
-		return fmt.Sprintf("You're streaming to Owncast at %dkbps but only broadcasting to your viewers at %dkbps, requiring unnecessary work to be performed and possible excessive CPU use. You may want to decrease what you're sending to Owncast or increase what you send to your viewers so the highest bitrate matches.", inboundBitrate, maxBitrate)
+		return fmt.Sprintf("You're streaming to DJL Stream at %dkbps but only broadcasting to your viewers at %dkbps, requiring unnecessary work to be performed and possible excessive CPU use. You may want to decrease what you're sending to DJL Stream or increase what you send to your viewers so the highest bitrate matches.", inboundBitrate, maxBitrate)
 	}
 
 	return ""

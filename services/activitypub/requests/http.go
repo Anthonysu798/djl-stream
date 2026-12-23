@@ -8,7 +8,7 @@ import (
 	"code.superseriousbusiness.org/activity/streams"
 	"code.superseriousbusiness.org/activity/streams/vocab"
 
-	"github.com/owncast/owncast/services/activitypub/crypto"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
 
 	"github.com/pkg/errors"
 

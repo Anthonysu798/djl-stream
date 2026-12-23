@@ -23,8 +23,8 @@ import (
 	"strings"
 	"time"
 
-	plugins "github.com/owncast/owncast/services/plugins"
-	"github.com/owncast/owncast/static"
+	plugins "github.com/Anthonysu798/djl-stream/services/plugins"
+	"github.com/Anthonysu798/djl-stream/static"
 )
 
 type gateOutcome int
@@ -146,7 +146,7 @@ func exemptExternalAPIRoutes(r *http.Request, _ string, _ AuthGateSettings) bool
 	return strings.HasPrefix(r.URL.Path, externalAPIPrefix)
 }
 
-// exemptDirectoryAPI keeps the Owncast Directory protocol reachable. The
+// exemptDirectoryAPI keeps the DJL Stream Directory protocol reachable. The
 // payload is public metadata by design (the directory fetches it anonymously,
 // it carries no registration token), so the gate never challenges it. When the
 // operator blocks public stream status the directory is disabled outright and
@@ -180,7 +180,7 @@ func exemptFederationRoutes(r *http.Request, _ string, _ AuthGateSettings) bool 
 // for players that cannot complete a browser login (VLC, ffplay, mobile apps).
 // It applies only to the website-only access mode.
 //
-// Caveat: this only covers HLS served by Owncast. With an external storage
+// Caveat: this only covers HLS served by DJL Stream. With an external storage
 // provider and a custom video serving endpoint the media never passes through
 // this middleware and cannot be gated here at all.
 func exemptThirdPartyPlayerRoutes(r *http.Request, _ string, settings AuthGateSettings) bool {

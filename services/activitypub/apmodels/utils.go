@@ -11,7 +11,7 @@ import (
 	"code.superseriousbusiness.org/activity/streams/vocab"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // MakeRemoteIRIForResource will create an IRI for a remote location.

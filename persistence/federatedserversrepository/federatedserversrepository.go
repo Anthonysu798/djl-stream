@@ -3,7 +3,7 @@ package federatedserversrepository
 import (
 	"time"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // FederatedServersRepository defines the interface for federated servers repository operations.

@@ -19,8 +19,8 @@ import (
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
 )
 
 func (s *Service) handle(request apmodels.InboxRequest) {
@@ -127,7 +127,7 @@ const (
 // requestDateWithinTolerance checks that a present, parseable Date header is
 // recent. It is intentionally lenient: a missing or unparseable Date is not an
 // error (to avoid rejecting otherwise-valid federation from senders that omit
-// or format it unusually). Senders that sign a standard Date — Owncast,
+// or format it unusually). Senders that sign a standard Date — DJL Stream,
 // Mastodon, etc. — get replay bounding because the signed Date can't be altered
 // without invalidating the signature.
 func requestDateWithinTolerance(request *http.Request) error {

@@ -6,7 +6,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/services/activitypub/requests"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/requests"
 )
 
 // ActorHandler handles requests for a single actor.

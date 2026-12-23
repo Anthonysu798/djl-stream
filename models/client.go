@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/owncast/owncast/services/geoip"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/services/geoip"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // ConnectedClientsResponse is the response of the currently connected chat clients.

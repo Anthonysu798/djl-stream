@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/owncast/owncast/utils"
-	"github.com/owncast/owncast/webserver/router/middleware"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/utils"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // GetStatus gets the status of the server.

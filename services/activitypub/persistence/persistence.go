@@ -17,10 +17,10 @@ import (
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/db"
-	"github.com/owncast/owncast/models"
-	apresolvers "github.com/owncast/owncast/services/activitypub/resolvers"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/db"
+	"github.com/Anthonysu798/djl-stream/models"
+	apresolvers "github.com/Anthonysu798/djl-stream/services/activitypub/resolvers"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 // Service owns the ActivityPub persistence operations.

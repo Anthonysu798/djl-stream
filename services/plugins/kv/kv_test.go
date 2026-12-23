@@ -7,7 +7,7 @@ import (
 )
 
 // The in-memory implementation must satisfy the Store interface contract.
-// Host-provided backends (e.g. Owncast's datastore-backed store) are tested
+// Host-provided backends (e.g. DJL Stream's datastore-backed store) are tested
 // in their own package against the same behaviors.
 func TestStoreContract(t *testing.T) {
 	t.Run("memory", func(t *testing.T) {

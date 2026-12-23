@@ -3,7 +3,7 @@ package admin
 import (
 	"net/http"
 
-	webutils "github.com/owncast/owncast/webserver/utils"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // DisconnectInboundConnection will force-disconnect an inbound stream.

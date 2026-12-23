@@ -10,11 +10,11 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/webhookrepository"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
-	"github.com/owncast/owncast/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 )
 
 // Job bundles a single webhook destination + payload for a worker.
@@ -131,7 +131,7 @@ func (s *Service) sendWebhook(job Job) error {
 		return err
 	}
 
-	req.Header.Set("owncast-signature", signature)
+	req.Header.Set("djl-stream-signature", signature)
 	req.Header.Set("Content-Type", "application/json")
 
 	client := &http.Client{Timeout: 30 * time.Second}

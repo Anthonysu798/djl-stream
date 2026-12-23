@@ -1,8 +1,8 @@
 package stream
 
 import (
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // GetStatus returns a snapshot of the current stream state suitable for

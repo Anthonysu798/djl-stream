@@ -5,13 +5,13 @@ import (
 	"os"
 	"testing"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 var _datastore *Datastore
 
 func TestMain(m *testing.M) {
-	dbFile, err := os.CreateTemp(os.TempDir(), "owncast-test-db.db")
+	dbFile, err := os.CreateTemp(os.TempDir(), "djl-stream-test-db.db")
 	if err != nil {
 		panic(err)
 	}
@@ -97,7 +97,7 @@ func TestCustomType(t *testing.T) {
 	}
 
 	// Save config entry to the database
-	if err := _datastore.Save(models.ConfigEntry{&testStruct, testKey}); err != nil {
+	if err := _datastore.Save(models.ConfigEntry{Value: &testStruct, Key: testKey}); err != nil {
 		t.Error(err)
 	}
 

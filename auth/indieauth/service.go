@@ -6,14 +6,14 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 )
 
 const registrationTimeout = time.Minute * 10
 
 // Service bundles the dependencies and per-instance state needed by the
-// IndieAuth flows (both this Owncast server acting as a client against a
-// remote IndieAuth endpoint, and this Owncast server acting as its own
+// IndieAuth flows (both this DJL Stream server acting as a client against a
+// remote IndieAuth endpoint, and this DJL Stream server acting as its own
 // IndieAuth server). Construct once in main() and inject into HTTP
 // handlers that drive auth flows.
 type Service struct {

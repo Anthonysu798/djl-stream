@@ -11,17 +11,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/activitypub"
-	"github.com/owncast/owncast/services/chat"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/services/geoip"
-	"github.com/owncast/owncast/services/rtmp"
-	"github.com/owncast/owncast/services/transcoder"
-	"github.com/owncast/owncast/services/webhooks"
-	"github.com/owncast/owncast/yp"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub"
+	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/geoip"
+	"github.com/Anthonysu798/djl-stream/services/rtmp"
+	"github.com/Anthonysu798/djl-stream/services/transcoder"
+	"github.com/Anthonysu798/djl-stream/services/webhooks"
+	"github.com/Anthonysu798/djl-stream/yp"
 )
 
 // activeViewerPurgeTimeout is the silence-window after which a viewer is
@@ -46,7 +46,7 @@ type Service struct {
 	// Replaced when a stream comes up, nil'd when it goes down.
 	transcoder *transcoder.Transcoder
 
-	// yp talks to the Owncast directory.
+	// yp talks to the DJL Stream directory.
 	yp *yp.YP
 
 	// broadcaster carries the metadata of the currently-connected RTMP

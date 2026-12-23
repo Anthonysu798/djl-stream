@@ -7,15 +7,16 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 
-	netutils "github.com/owncast/owncast/utils"
+	netutils "github.com/Anthonysu798/djl-stream/utils"
 )
 
 var ErrFeaturedStreamsUnsupported = errors.New("server does not support featured streams")
 
 // parseAndCheckFederationURL parses a federation URL, requires http or
 // https, and rejects hosts that resolve to internal addresses (loopback or
-// private). The OWNCAST_ALLOW_INTERNAL_FEDERATION env var bypasses the
+// private). The DJL_STREAM_ALLOW_INTERNAL_FEDERATION env var bypasses the
 // internal-host check for integration tests (same gate used by other AP
 // outbound paths).
 func parseAndCheckFederationURL(raw string) (*url.URL, error) {
@@ -160,14 +161,19 @@ func ExtractFederationUsername(nodeinfo *NodeInfoV2) (string, error) {
 	return username, nil
 }
 
-// ValidateOwncastServer validates if the server is an Owncast instance.
-func ValidateOwncastServer(nodeinfo *NodeInfoV2) error {
+// streamServerSoftware lists the software names that speak the featured streams
+// protocol. Owncast is the project DJL Stream was forked from.
+var streamServerSoftware = []string{"djl-stream", "owncast"}
+
+// ValidateDJLStreamServer validates if the server is a DJL Stream instance, or
+// one that is compatible with it.
+func ValidateDJLStreamServer(nodeinfo *NodeInfoV2) error {
 	if nodeinfo == nil {
 		return errors.New("nodeinfo is nil")
 	}
 
-	if nodeinfo.Software.Name != "owncast" {
-		return fmt.Errorf("server is not an Owncast instance (software: %s)", nodeinfo.Software.Name)
+	if !slices.Contains(streamServerSoftware, nodeinfo.Software.Name) {
+		return fmt.Errorf("server does not run DJL Stream (software: %s)", nodeinfo.Software.Name)
 	}
 
 	// Check if ActivityPub is enabled

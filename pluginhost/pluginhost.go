@@ -21,25 +21,25 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/notifications/browser"
-	"github.com/owncast/owncast/notifications/discord"
-	"github.com/owncast/owncast/persistence/authrepository"
-	"github.com/owncast/owncast/persistence/chatmessagerepository"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/notificationsrepository"
-	"github.com/owncast/owncast/persistence/userrepository"
-	"github.com/owncast/owncast/services/activitypub"
-	"github.com/owncast/owncast/services/chat"
-	"github.com/owncast/owncast/services/chat/events"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/services/dispatcher"
-	"github.com/owncast/owncast/services/plugins"
-	"github.com/owncast/owncast/services/plugins/kv"
-	"github.com/owncast/owncast/services/stream"
-	"github.com/owncast/owncast/services/transcoder"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/notifications/browser"
+	"github.com/Anthonysu798/djl-stream/notifications/discord"
+	"github.com/Anthonysu798/djl-stream/persistence/authrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/notificationsrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub"
+	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/services/plugins"
+	"github.com/Anthonysu798/djl-stream/services/plugins/kv"
+	"github.com/Anthonysu798/djl-stream/services/stream"
+	"github.com/Anthonysu798/djl-stream/services/transcoder"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // pluginsEnabledConfigKey is the datastore key under which the set of
@@ -61,7 +61,7 @@ const (
 // JSON-encoded map keyed by plugin name).
 const pluginsApprovedPermsConfigKey = "plugins.approvedPermissions"
 
-// Deps bundles the Owncast services the plugin runtime adapts into
+// Deps bundles the DJL Stream services the plugin runtime adapts into
 // HostEnv host functions. Everything here is already constructed in the main
 // composition root and passed in by reference.
 type Deps struct {
@@ -319,7 +319,7 @@ func (p *Host) Stop(ctx context.Context) {
 }
 
 // Actions returns every action-button currently contributed by loaded
-// plugins, projected into the shape Owncast's web config uses for
+// plugins, projected into the shape DJL Stream's web config uses for
 // admin-defined externalActions. Empty when no plugins declare actions
 // (or no plugins are loaded). Called from handlers.GetWebConfig so the
 // viewer-facing config endpoint surfaces plugin and admin actions in a
@@ -550,7 +550,7 @@ func writeWrappedScript(buf *bytes.Buffer, slug, source string, code []byte) {
 	if len(code) > 0 && code[len(code)-1] != '\n' {
 		buf.WriteByte('\n')
 	}
-	fmt.Fprintf(buf, "} catch (e) { console.error(%q, e); }\n", "owncast plugin "+slug+" script error:")
+	fmt.Fprintf(buf, "} catch (e) { console.error(%q, e); }\n", "djl-stream plugin "+slug+" script error:")
 }
 
 // manifestHasPermission reports whether the manifest declares perm. Used to
@@ -738,7 +738,7 @@ func (p *Host) actionsForPlugin(l *plugins.Loaded) []plugins.ActionButton {
 	return append(combined, extras...)
 }
 
-// New builds the HostEnv from Owncast services, constructs and
+// New builds the HostEnv from DJL Stream services, constructs and
 // starts the plugin manager, and returns the assembled host. Plugins are
 // optional infrastructure: callers should log and continue on error rather
 // than aborting startup.
@@ -782,7 +782,7 @@ func New(ctx context.Context, deps Deps) (*Host, error) {
 	pluginDispatcher := plugins.NewLiveDispatcher(manager.Snapshot)
 	env.Emit = pluginDispatcher.Dispatch
 
-	// Subscribe to the shared event dispatcher: deliver Owncast's events
+	// Subscribe to the shared event dispatcher: deliver DJL Stream's events
 	// (chat, stream lifecycle, moderation, …) to plugins' notify handlers,
 	// and run plugin filterChatMessage handlers on inbound chat messages
 	// before they're broadcast.
@@ -979,7 +979,7 @@ func writeJSONResponse(w http.ResponseWriter, status int, body any) {
 	_ = json.NewEncoder(w).Encode(body)
 }
 
-// logPluginSummary writes the boot inventory of plugins to the Owncast log:
+// logPluginSummary writes the boot inventory of plugins to the DJL Stream log:
 // every discovered plugin, its enabled/disabled (and loaded) status, and the
 // permissions it declares. Errors from a failed load are surfaced as warnings
 // so an admin sees them in the console without checking the admin API.
@@ -1231,7 +1231,7 @@ func (p *Host) handlePluginUpload(w http.ResponseWriter, r *http.Request) {
 }
 
 // configEnabledStore persists the enabled-plugin set and per-plugin
-// admin-approved permission snapshots in Owncast's config datastore
+// admin-approved permission snapshots in DJL Stream's config datastore
 // instead of a .enabled.json file.
 type configEnabledStore struct {
 	datastore *datastore.Datastore
@@ -1282,7 +1282,7 @@ func wirePluginLoggingHostFn(env *plugins.HostEnv) {
 }
 
 // wirePluginHostEnv connects each HostEnv host-function pointer to the
-// corresponding Owncast service call. Closures read services lazily so they
+// corresponding DJL Stream service call. Closures read services lazily so they
 // observe current config/state on every call.
 func wirePluginHostEnv(env *plugins.HostEnv, deps Deps) {
 	wirePluginLoggingHostFn(env)
@@ -1587,7 +1587,7 @@ func validateVideoConfigUpdate(u plugins.VideoConfigUpdate) error {
 // wireVideoConfigHostFns wires the settable video/transcoding configuration:
 // videoconfig.read (owncast.videoConfig.read) and videoconfig.write
 // (owncast.videoConfig.write). The plugin-facing VideoConfig/StreamVariant
-// shapes are a curated, stable wire contract — the mapping to/from Owncast's
+// shapes are a curated, stable wire contract — the mapping to/from DJL Stream's
 // internal models.StreamOutputVariant lives here, at the boundary.
 func wireVideoConfigHostFns(env *plugins.HostEnv, deps Deps) {
 	cfg := deps.ConfigRepository
@@ -2040,7 +2040,7 @@ func registerPluginUser(users userrepository.UserRepository) func(string, plugin
 				userID = user.ID
 			}
 		}
-		// Map the provider's roles onto Owncast scopes (e.g. MODERATOR), applied
+		// Map the provider's roles onto DJL Stream scopes (e.g. MODERATOR), applied
 		// on every login so an upstream role change takes effect. The scopes
 		// were allow-listed above.
 		if len(req.Scopes) > 0 {
@@ -2132,7 +2132,7 @@ func wireNotificationHostFns(env *plugins.HostEnv, deps Deps) {
 	}
 
 	env.PostFediverse = func(pluginName, text string) (string, error) {
-		// Owncast publishes the note but does not return its URL.
+		// DJL Stream publishes the note but does not return its URL.
 		if err := deps.Activitypub.SendPublicFederatedMessage(text); err != nil {
 			return "", err
 		}
@@ -2172,8 +2172,8 @@ func wireRequestHostFns(env *plugins.HostEnv, deps Deps) {
 	}
 }
 
-// toHostUser maps an Owncast user model onto the plugin-facing HostUser. It is
-// the single projection of an Owncast user to what a plugin sees: the sender
+// toHostUser maps a DJL Stream user model onto the plugin-facing HostUser. It is
+// the single projection of a DJL Stream user to what a plugin sees: the sender
 // identity on every chat payload (chat.message.received, joins/parts/renames/
 // moderation, chat.history()) and the record returned by Users() / UserGet(),
 // so the exposed surface can't drift between them. A nil user maps to the zero

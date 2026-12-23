@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 // deleteEmojiRequest posts a delete request for the given name and returns
@@ -52,7 +52,7 @@ func setupEmojiDir(t *testing.T) string {
 	if err := os.WriteFile(filepath.Join(dir, config.CustomEmojiPath, "smiley.png"), []byte("emoji"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, config.DataDirectory, "owncast.db"), []byte("database"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, config.DataDirectory, "djl-stream.db"), []byte("database"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte("config"), 0o600); err != nil {
@@ -125,7 +125,7 @@ func TestDeleteCustomEmojiRemovesEmojiInSubdirectory(t *testing.T) {
 func TestDeleteCustomEmojiRefusesPathsOutsideEmojiDirectory(t *testing.T) {
 	names := []string{
 		"../../config.yaml",
-		"../owncast.db",
+		"../djl-stream.db",
 		"/../../config.yaml",
 		"..",
 		".",
@@ -141,7 +141,7 @@ func TestDeleteCustomEmojiRefusesPathsOutsideEmojiDirectory(t *testing.T) {
 				t.Errorf("name %q was accepted", name)
 			}
 
-			for _, survivor := range []string{"config.yaml", filepath.Join(config.DataDirectory, "owncast.db")} {
+			for _, survivor := range []string{"config.yaml", filepath.Join(config.DataDirectory, "djl-stream.db")} {
 				if _, err := os.Stat(filepath.Join(dir, survivor)); err != nil {
 					t.Errorf("%s outside of the emoji directory was removed: %v", survivor, err)
 				}

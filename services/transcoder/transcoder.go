@@ -14,10 +14,10 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/teris-io/shortid"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/logging"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/logging"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // ffmpegFlagMap is the ffmpeg stream selection flag.
@@ -193,7 +193,7 @@ func (t *Transcoder) Start(shouldLog bool) {
 	}
 
 	if err != nil {
-		log.Errorln("transcoding error. look at", logging.GetTranscoderLogFilePath(t.cfg.LogDirectory), "to help debug. your copy of ffmpeg may not support your selected codec of", t.codec.Name(), "https://owncast.online/docs/codecs/")
+		log.Errorln("transcoding error. look at", logging.GetTranscoderLogFilePath(t.cfg.LogDirectory), "to help debug. your copy of ffmpeg may not support your selected codec of", t.codec.Name(), "https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#video")
 	}
 }
 
@@ -248,7 +248,7 @@ func (t *Transcoder) getFlags() *execInfo {
 	ffmpegFlags := make([]string, 0, 64)
 	// level+info tags each stderr line with its log level so the scanner can
 	// separate diagnostic output (kept in transcoder.log) from problems that
-	// get surfaced to the owncast log.
+	// get surfaced to the djl-stream log.
 	ffmpegFlags = append(ffmpegFlags, "-hide_banner", "-nostats", "-loglevel", "level+info")
 	ffmpegFlags = append(ffmpegFlags, t.codec.GlobalFlags()...)
 	ffmpegFlags = append(ffmpegFlags, []string{

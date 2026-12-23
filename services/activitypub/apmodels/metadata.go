@@ -3,12 +3,12 @@ package apmodels
 import (
 	"fmt"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 )
 
-// OwncastMetadata represents parsed Owncast custom properties from ActivityPub activities.
-type OwncastMetadata struct {
+// DJLStreamMetadata represents parsed DJL Stream custom properties from ActivityPub activities.
+type DJLStreamMetadata struct {
 	StreamStatus      string
 	StreamTitle       string
 	StreamDescription string
@@ -17,28 +17,28 @@ type OwncastMetadata struct {
 	ThumbnailURL      string
 	Tags              []string
 	// IsDirectory is true when the activity carries the ns#directory marker,
-	// meaning the sender is a directory (or an Owncast server featuring another)
+	// meaning the sender is a directory (or a DJL Stream server featuring another)
 	// asking to receive stream pings. It is set only by the explicit marker.
 	IsDirectory bool
 }
 
-// ParseOwncastMetadata extracts Owncast custom properties from unknown properties map.
-func ParseOwncastMetadata(unknownProps map[string]interface{}) *OwncastMetadata {
-	metadata := &OwncastMetadata{}
+// ParseDJLStreamMetadata extracts DJL Stream custom properties from unknown properties map.
+func ParseDJLStreamMetadata(unknownProps map[string]interface{}) *DJLStreamMetadata {
+	metadata := &DJLStreamMetadata{}
 
-	metadata.StreamStatus = extractStringProp(unknownProps, config.APOwncastNamespaceStreamStatus)
-	metadata.StreamTitle = extractStringProp(unknownProps, config.APOwncastNamespaceStreamTitle)
-	metadata.StreamDescription = extractStringProp(unknownProps, config.APOwncastNamespaceStreamDescription)
-	metadata.ServerName = extractStringProp(unknownProps, config.APOwncastNamespaceServerName)
-	metadata.LogoURL = extractStringProp(unknownProps, config.APOwncastNamespaceLogoURL)
-	metadata.ThumbnailURL = extractStringProp(unknownProps, config.APOwncastNamespaceThumbnailURL)
+	metadata.StreamStatus = extractStringProp(unknownProps, config.APNamespaceStreamStatus)
+	metadata.StreamTitle = extractStringProp(unknownProps, config.APNamespaceStreamTitle)
+	metadata.StreamDescription = extractStringProp(unknownProps, config.APNamespaceStreamDescription)
+	metadata.ServerName = extractStringProp(unknownProps, config.APNamespaceServerName)
+	metadata.LogoURL = extractStringProp(unknownProps, config.APNamespaceLogoURL)
+	metadata.ThumbnailURL = extractStringProp(unknownProps, config.APNamespaceThumbnailURL)
 	metadata.Tags = extractTagsProp(unknownProps)
 
 	// A peer is a directory only when it explicitly says so with the ns#directory
 	// marker on its Follow. Presence of stream-metadata fields does not imply a
 	// directory: a normal go-live notification carries those too, and a directory
 	// has no stream of its own to describe.
-	metadata.IsDirectory = extractBoolProp(unknownProps, config.APOwncastNamespaceDirectory)
+	metadata.IsDirectory = extractBoolProp(unknownProps, config.APNamespaceDirectory)
 
 	return metadata
 }
@@ -73,7 +73,7 @@ func extractBoolProp(unknownProps map[string]interface{}, key string) bool {
 
 // extractTagsProp extracts the tags list from the unknown properties map.
 func extractTagsProp(unknownProps map[string]interface{}) []string {
-	tags, exists := unknownProps[config.APOwncastNamespaceStreamTags]
+	tags, exists := unknownProps[config.APNamespaceStreamTags]
 	if !exists {
 		return nil
 	}
@@ -97,57 +97,57 @@ func extractTagsProp(unknownProps map[string]interface{}) []string {
 	return tagStrings
 }
 
-// SetOwncastMetadata sets Owncast metadata properties in unknownProps map from ConfigRepository.
+// SetDJLStreamMetadata sets DJL Stream metadata properties in unknownProps map from ConfigRepository.
 // It always includes stream status.
-func SetOwncastMetadata(unknownProps map[string]interface{}, repo configrepository.ConfigRepository, isStreamConnected bool) {
+func SetDJLStreamMetadata(unknownProps map[string]interface{}, repo configrepository.ConfigRepository, isStreamConnected bool) {
 	// Always include server identification
-	unknownProps[config.APOwncastNamespaceServerName] = repo.GetServerName()
-	unknownProps[config.APOwncastNamespaceStreamDescription] = repo.GetServerSummary()
+	unknownProps[config.APNamespaceServerName] = repo.GetServerName()
+	unknownProps[config.APNamespaceStreamDescription] = repo.GetServerSummary()
 
 	// Always include current stream status
 	if isStreamConnected {
-		unknownProps[config.APOwncastNamespaceStreamStatus] = config.APStreamStatusLive
+		unknownProps[config.APNamespaceStreamStatus] = config.APStreamStatusLive
 		// The live preview thumbnail only exists while streaming. Advertise it so
 		// following servers can show a preview in their featured-streams directory.
-		unknownProps[config.APOwncastNamespaceThumbnailURL] = fmt.Sprintf("%s/thumbnail.jpg", repo.GetServerURL())
+		unknownProps[config.APNamespaceThumbnailURL] = fmt.Sprintf("%s/thumbnail.jpg", repo.GetServerURL())
 	} else {
-		unknownProps[config.APOwncastNamespaceStreamStatus] = config.APStreamStatusOffline
+		unknownProps[config.APNamespaceStreamStatus] = config.APStreamStatusOffline
 	}
 
 	// Add stream title if available
 	if streamTitle := repo.GetStreamTitle(); streamTitle != "" {
-		unknownProps[config.APOwncastNamespaceStreamTitle] = streamTitle
+		unknownProps[config.APNamespaceStreamTitle] = streamTitle
 	}
 
 	// Add logo if available
 	if logoPath := repo.GetLogoPath(); logoPath != "" {
 		logoURL := fmt.Sprintf("%s/%s", repo.GetServerURL(), logoPath)
-		unknownProps[config.APOwncastNamespaceLogoURL] = logoURL
+		unknownProps[config.APNamespaceLogoURL] = logoURL
 	}
 
 	// Add tags if available
 	if tags := repo.GetServerMetadataTags(); len(tags) > 0 {
-		unknownProps[config.APOwncastNamespaceStreamTags] = tags
+		unknownProps[config.APNamespaceStreamTags] = tags
 	}
 }
 
-// SetBasicOwncastMetadata sets only the basic server identification metadata.
+// SetBasicDJLStreamMetadata sets only the basic server identification metadata.
 // This is useful for responses that don't need full stream information.
-func SetBasicOwncastMetadata(unknownProps map[string]interface{}, repo configrepository.ConfigRepository, isStreamConnected bool) {
+func SetBasicDJLStreamMetadata(unknownProps map[string]interface{}, repo configrepository.ConfigRepository, isStreamConnected bool) {
 	// Always include server identification
-	unknownProps[config.APOwncastNamespaceServerName] = repo.GetServerName()
-	unknownProps[config.APOwncastNamespaceStreamDescription] = repo.GetServerSummary()
+	unknownProps[config.APNamespaceServerName] = repo.GetServerName()
+	unknownProps[config.APNamespaceStreamDescription] = repo.GetServerSummary()
 
 	// This helper is used to build the Follow we send when featuring another
 	// server, so mark ourselves as a directory. That is what makes the remote
 	// server hold the follow for its operator to approve and, once approved,
 	// deliver its stream pings to us.
-	unknownProps[config.APOwncastNamespaceDirectory] = true
+	unknownProps[config.APNamespaceDirectory] = true
 
 	// Always include current stream status
 	if isStreamConnected {
-		unknownProps[config.APOwncastNamespaceStreamStatus] = config.APStreamStatusLive
+		unknownProps[config.APNamespaceStreamStatus] = config.APStreamStatusLive
 	} else {
-		unknownProps[config.APOwncastNamespaceStreamStatus] = config.APStreamStatusOffline
+		unknownProps[config.APNamespaceStreamStatus] = config.APStreamStatusOffline
 	}
 }

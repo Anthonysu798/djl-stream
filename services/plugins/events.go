@@ -1,6 +1,6 @@
 package plugins
 
-// Built-in Owncast event types. These mirror the SDK's `Events` const so the
+// Built-in DJL Stream event types. These mirror the SDK's `Events` const so the
 // host and plugins agree on names without typo risk. Plugin-emitted custom
 // events are arbitrary strings; define those at the call site.
 const (

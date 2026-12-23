@@ -3,8 +3,8 @@ package handlers
 import (
 	"net/http"
 
-	"github.com/owncast/owncast/webserver/handlers/generated"
-	"github.com/owncast/owncast/webserver/router/middleware"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 )
 
 // ServerInterfaceImpl is the OpenAPI-generated ServerInterface

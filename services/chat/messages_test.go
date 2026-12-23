@@ -5,13 +5,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/chatmessagerepository"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/persistence/webhookrepository"
-	"github.com/owncast/owncast/services/chat/events"
-	"github.com/owncast/owncast/services/dispatcher"
-	"github.com/owncast/owncast/services/webhooks"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/services/webhooks"
 )
 
 type moderationTestChatRepository struct{}
@@ -41,7 +41,7 @@ type moderationTestConfig struct {
 	configrepository.ConfigRepository
 }
 
-func (moderationTestConfig) GetServerURL() string { return "http://owncast.test" }
+func (moderationTestConfig) GetServerURL() string { return "http://djl-stream.test" }
 
 type moderationTestWebhookRepository struct {
 	webhookrepository.WebhookRepository

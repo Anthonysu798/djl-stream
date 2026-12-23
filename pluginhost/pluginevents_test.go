@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/owncast/owncast/models"
-	activityevents "github.com/owncast/owncast/services/activitypub/events"
-	"github.com/owncast/owncast/services/dispatcher"
-	"github.com/owncast/owncast/services/plugins"
-	"github.com/owncast/owncast/services/webhooks"
+	"github.com/Anthonysu798/djl-stream/models"
+	activityevents "github.com/Anthonysu798/djl-stream/services/activitypub/events"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/services/plugins"
+	"github.com/Anthonysu798/djl-stream/services/webhooks"
 )
 
 func TestTranslateWebhookEvent_ChatMessageOnlyForUserMessages(t *testing.T) {
@@ -69,11 +69,11 @@ func TestTranslatePluginEvent_FediverseEvents(t *testing.T) {
 	}
 	post := &activityevents.FediverseInboundPostEvent{
 		Actor:       actor,
-		Content:     "<p>Hello <a href=\"https://owncast.example\">@streamer</a></p>",
+		Content:     "<p>Hello <a href=\"https://djl-stream.example\">@streamer</a></p>",
 		ContentText: "Hello @streamer",
 		URL:         "https://social.example/posts/123",
 		PostedAt:    "2026-07-10T12:00:00Z",
-		InReplyTo:   "https://owncast.example/federation/post/parent",
+		InReplyTo:   "https://djl-stream.example/federation/post/parent",
 		Attachments: []activityevents.FediverseAttachment{{
 			URL:       "https://social.example/media/photo.jpg",
 			MediaType: "image/jpeg",
@@ -83,7 +83,7 @@ func TestTranslatePluginEvent_FediverseEvents(t *testing.T) {
 	}
 	quote := &activityevents.FediverseQuoteEvent{
 		Actor:       actor,
-		Target:      &activityevents.FediverseTarget{URL: "https://owncast.example/federation/post/quoted"},
+		Target:      &activityevents.FediverseTarget{URL: "https://djl-stream.example/federation/post/quoted"},
 		Content:     "<p>Worth watching</p>",
 		ContentText: "Worth watching",
 		URL:         "https://social.example/posts/quote",
@@ -110,7 +110,7 @@ func TestTranslatePluginEvent_FediverseEvents(t *testing.T) {
 					Name:      actor.Name,
 					Username:  "alice@social.example",
 					Image:     actor.Image,
-					ServerURL: "https://owncast.example",
+					ServerURL: "https://djl-stream.example",
 				},
 			}},
 			eventType: "fediverse.follow",
@@ -118,33 +118,33 @@ func TestTranslatePluginEvent_FediverseEvents(t *testing.T) {
 		},
 		{
 			name:      "like",
-			event:     dispatcher.Event{Type: models.FediverseEngagementLike, Payload: engagement("https://owncast.example/federation/post/liked")},
+			event:     dispatcher.Event{Type: models.FediverseEngagementLike, Payload: engagement("https://djl-stream.example/federation/post/liked")},
 			eventType: "fediverse.like",
-			json:      `{"actor":{"name":"Alice Example","handle":"@alice@social.example","url":"https://social.example/users/alice","image":"https://social.example/users/alice/avatar.png"},"target":{"url":"https://owncast.example/federation/post/liked"}}`,
+			json:      `{"actor":{"name":"Alice Example","handle":"@alice@social.example","url":"https://social.example/users/alice","image":"https://social.example/users/alice/avatar.png"},"target":{"url":"https://djl-stream.example/federation/post/liked"}}`,
 		},
 		{
 			name:      "repost",
-			event:     dispatcher.Event{Type: models.FediverseEngagementRepost, Payload: engagement("https://owncast.example/federation/post/reposted")},
+			event:     dispatcher.Event{Type: models.FediverseEngagementRepost, Payload: engagement("https://djl-stream.example/federation/post/reposted")},
 			eventType: "fediverse.repost",
-			json:      `{"actor":{"name":"Alice Example","handle":"@alice@social.example","url":"https://social.example/users/alice","image":"https://social.example/users/alice/avatar.png"},"target":{"url":"https://owncast.example/federation/post/reposted"}}`,
+			json:      `{"actor":{"name":"Alice Example","handle":"@alice@social.example","url":"https://social.example/users/alice","image":"https://social.example/users/alice/avatar.png"},"target":{"url":"https://djl-stream.example/federation/post/reposted"}}`,
 		},
 		{
 			name:      "mention",
 			event:     dispatcher.Event{Type: models.FediverseMention, Payload: post},
 			eventType: "fediverse.mention",
-			json:      `{"actor":{"name":"Alice Example","handle":"@alice@social.example","url":"https://social.example/users/alice","image":"https://social.example/users/alice/avatar.png"},"content":"\u003cp\u003eHello \u003ca href=\"https://owncast.example\"\u003e@streamer\u003c/a\u003e\u003c/p\u003e","contentText":"Hello @streamer","url":"https://social.example/posts/123","postedAt":"2026-07-10T12:00:00Z","inReplyTo":"https://owncast.example/federation/post/parent","attachments":[{"url":"https://social.example/media/photo.jpg","mediaType":"image/jpeg","alt":"A photo"}],"language":"en"}`,
+			json:      `{"actor":{"name":"Alice Example","handle":"@alice@social.example","url":"https://social.example/users/alice","image":"https://social.example/users/alice/avatar.png"},"content":"\u003cp\u003eHello \u003ca href=\"https://djl-stream.example\"\u003e@streamer\u003c/a\u003e\u003c/p\u003e","contentText":"Hello @streamer","url":"https://social.example/posts/123","postedAt":"2026-07-10T12:00:00Z","inReplyTo":"https://djl-stream.example/federation/post/parent","attachments":[{"url":"https://social.example/media/photo.jpg","mediaType":"image/jpeg","alt":"A photo"}],"language":"en"}`,
 		},
 		{
 			name:      "reply",
 			event:     dispatcher.Event{Type: models.FediverseReply, Payload: post},
 			eventType: "fediverse.reply",
-			json:      `{"actor":{"name":"Alice Example","handle":"@alice@social.example","url":"https://social.example/users/alice","image":"https://social.example/users/alice/avatar.png"},"content":"\u003cp\u003eHello \u003ca href=\"https://owncast.example\"\u003e@streamer\u003c/a\u003e\u003c/p\u003e","contentText":"Hello @streamer","url":"https://social.example/posts/123","postedAt":"2026-07-10T12:00:00Z","inReplyTo":"https://owncast.example/federation/post/parent","attachments":[{"url":"https://social.example/media/photo.jpg","mediaType":"image/jpeg","alt":"A photo"}],"language":"en"}`,
+			json:      `{"actor":{"name":"Alice Example","handle":"@alice@social.example","url":"https://social.example/users/alice","image":"https://social.example/users/alice/avatar.png"},"content":"\u003cp\u003eHello \u003ca href=\"https://djl-stream.example\"\u003e@streamer\u003c/a\u003e\u003c/p\u003e","contentText":"Hello @streamer","url":"https://social.example/posts/123","postedAt":"2026-07-10T12:00:00Z","inReplyTo":"https://djl-stream.example/federation/post/parent","attachments":[{"url":"https://social.example/media/photo.jpg","mediaType":"image/jpeg","alt":"A photo"}],"language":"en"}`,
 		},
 		{
 			name:      "quote",
 			event:     dispatcher.Event{Type: models.FediverseEngagementQuote, Payload: quote},
 			eventType: "fediverse.quote",
-			json:      `{"actor":{"name":"Alice Example","handle":"@alice@social.example","url":"https://social.example/users/alice","image":"https://social.example/users/alice/avatar.png"},"target":{"url":"https://owncast.example/federation/post/quoted"},"content":"\u003cp\u003eWorth watching\u003c/p\u003e","contentText":"Worth watching","url":"https://social.example/posts/quote","postedAt":"2026-07-10T13:00:00Z","attachments":[{"url":"https://social.example/media/quote.jpg","mediaType":"image/jpeg","alt":"A quoted stream"}],"language":"en"}`,
+			json:      `{"actor":{"name":"Alice Example","handle":"@alice@social.example","url":"https://social.example/users/alice","image":"https://social.example/users/alice/avatar.png"},"target":{"url":"https://djl-stream.example/federation/post/quoted"},"content":"\u003cp\u003eWorth watching\u003c/p\u003e","contentText":"Worth watching","url":"https://social.example/posts/quote","postedAt":"2026-07-10T13:00:00Z","attachments":[{"url":"https://social.example/media/quote.jpg","mediaType":"image/jpeg","alt":"A quoted stream"}],"language":"en"}`,
 		},
 	}
 

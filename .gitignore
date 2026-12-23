@@ -19,10 +19,10 @@
 # Dependency directories (remove the comment below to include it)
 vendor/
 
-#owncast specific
+#djl-stream specific
 /config*.yaml
 /stats.json
-owncast
+/djl-stream
 webroot/thumbnail.jpg
 webroot/preview.gif
 webroot/hls
@@ -31,8 +31,9 @@ hls/
 !test/automated/hls/
 dist/
 data/
+!web/components/admin/data/
 transcoder.log*
-owncast.log*
+djl-stream.log*
 chat.db
 .yp.key
 backup/

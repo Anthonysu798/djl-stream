@@ -10,9 +10,9 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/plugins/kv"
 	extism "github.com/extism/go-sdk"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/plugins/kv"
 )
 
 var _ = (*http.Request)(nil) // ensure import retained for the HostEnv signature
@@ -62,7 +62,7 @@ const (
 	PermFediversePost    = "fediverse.post"
 	PermVideoConfigRead  = "videoconfig.read"
 	PermVideoConfigWrite = "videoconfig.write"
-	// PermUIModify lets a plugin add UI surfaces to Owncast: admin pages
+	// PermUIModify lets a plugin add UI surfaces to DJL Stream: admin pages
 	// (manifest.admin.pages) and viewer action buttons (manifest.actions).
 	// A plugin can serve HTTP on /plugins/<name>/ without this permission
 	// (e.g. for headless APIs), but cannot publish anything that shows up
@@ -85,7 +85,7 @@ const (
 
 // ChatSendRequest is everything the host needs to dispatch a chat post made
 // by a plugin. The host looks up the plugin's bot access token and posts
-// through Owncast's normal chat pipeline using that token.
+// through DJL Stream's normal chat pipeline using that token.
 //
 // Two identity fields, not one: PluginSlug is the stable identifier used to
 // look up the bot's persistent access token (it's how the chatbot user is
@@ -101,7 +101,7 @@ type ChatSendRequest struct {
 }
 
 // StreamInfo is what owncast.stream.current() returns to a plugin. Wired to
-// real Owncast state in production; in the PoC the demo binary fills it in.
+// real DJL Stream state in production; in the PoC the demo binary fills it in.
 type StreamInfo struct {
 	Online       bool   `json:"online"`
 	Title        string `json:"title,omitempty"`
@@ -233,7 +233,7 @@ type CommandEvent struct {
 	ArgString string          `json:"argString"`
 }
 
-// BrowserPushPayload is what a plugin asks Owncast to send via the
+// BrowserPushPayload is what a plugin asks DJL Stream to send via the
 // configured browser push channel.
 type BrowserPushPayload struct {
 	Title string `json:"title"`
@@ -351,7 +351,7 @@ const MaxPluginLogMessageBytes = 4 << 10
 const pluginLogTruncationSuffix = " [truncated]"
 
 // PluginLogLevel is the fixed set of severities a plugin can send to the
-// Owncast log.
+// DJL Stream log.
 type PluginLogLevel uint8
 
 const (
@@ -361,7 +361,7 @@ const (
 )
 
 // HostEnv is everything host functions need to do their job. Function-pointer
-// fields are wired by the host (the production Owncast binary, the demo
+// fields are wired by the host (the production DJL Stream binary, the demo
 // binary, or the test runner); each host function reads them lazily at call
 // time so that fields wired post-load (Emit) work correctly.
 type HostEnv struct {
@@ -382,12 +382,12 @@ type HostEnv struct {
 	SendBrowserPush func(pluginName string, p BrowserPushPayload)
 	Users           func() []HostUser                // users.read
 	UserGet         func(id string) (HostUser, bool) // users.read
-	// RegisterUser finds-or-creates an authenticated Owncast user for an external
+	// RegisterUser finds-or-creates an authenticated DJL Stream user for an external
 	// identity (users.register). pluginName is the verified calling slug; it
 	// scopes the identity so two auth plugins can't collide on, or spoof, each
 	// other's users. req carries the plugin-supplied identity (authId, optional
 	// display name, scopes, and optional public-profile fields). Returns the
-	// Owncast user ID. Optional; nil → the host function reports an error to the
+	// DJL Stream user ID. Optional; nil → the host function reports an error to the
 	// plugin.
 	RegisterUser func(pluginName string, req UserRegisterRequest) (userID string, err error)
 	// GrantSession mints a signed, stateless session token for an
@@ -479,14 +479,16 @@ func BuildHostFunctions(env *HostEnv) []extism.HostFunction {
 	// Chat send fns resolve both slug and chat display name at call time:
 	// slug routes to the right bot user, display name is what chat viewers
 	// see.
-	fns = append(fns,
+	fns = append(
+		fns,
 		hostSendChat(env),
 		hostSendChatAction(env),
 		hostSendChatSystem(env),
 		hostSendChatTo(env),
 	)
 	fns = append(fns, hostEmitEvent(env))
-	fns = append(fns,
+	fns = append(
+		fns,
 		hostStreamCurrent(env),
 		hostServerInfo(env),
 		hostServerSocials(env),
@@ -496,23 +498,27 @@ func BuildHostFunctions(env *HostEnv) []extism.HostFunction {
 		hostServerTags(env),
 	)
 	fns = append(fns, hostChatHistory(env))
-	fns = append(fns,
+	fns = append(
+		fns,
 		hostDeleteMessage(env),
 		hostKickClient(env),
 	)
-	fns = append(fns,
+	fns = append(
+		fns,
 		hostSendDiscord(env),
 		hostSendBrowserPush(env),
 		hostSendFediverse(env),
 	)
 	fns = append(fns, hostChatClients(env))
 	fns = append(fns, hostUsersList(env), hostUserGet(env))
-	fns = append(fns,
+	fns = append(
+		fns,
 		hostUsersRegister(env),
 		hostAuthGrantSession(env),
 		hostAuthEndSession(env),
 	)
-	fns = append(fns,
+	fns = append(
+		fns,
 		hostUserSetEnabled(env),
 		hostBanIP(env),
 	)
@@ -531,7 +537,8 @@ func BuildHostFunctions(env *HostEnv) []extism.HostFunction {
 	fns = append(fns, hostConfigGet(env))
 	// Asset reading is ambient: a plugin reads only files it shipped itself.
 	fns = append(fns, hostAssetRead())
-	fns = append(fns,
+	fns = append(
+		fns,
 		hostAddActions(env),
 		hostClearActions(env),
 	)
@@ -956,7 +963,7 @@ type UserRegisterRequest struct {
 }
 
 // UserRegisterResult is the JSON envelope returned to the plugin: the resolved
-// Owncast user ID on success, or a human-readable error.
+// DJL Stream user ID on success, or a human-readable error.
 type UserRegisterResult struct {
 	UserID string `json:"userId,omitempty"`
 	Error  string `json:"error,omitempty"`

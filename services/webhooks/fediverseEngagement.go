@@ -1,8 +1,8 @@
 package webhooks
 
 import (
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/activitypub/events"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/events"
 )
 
 // SendFediverseEngagementFollowEvent dispatches a user-followed event

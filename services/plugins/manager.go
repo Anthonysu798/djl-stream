@@ -179,7 +179,7 @@ const (
 	MaxHTTPHandlerOutputBytes = 16 << 20 // 16 MiB
 
 	// NotifyTimeout caps a single on_event call. Notification handlers
-	// can do real work (kv writes, owncast.* host calls), but they
+	// can do real work (kv writes, djl-stream.* host calls), but they
 	// shouldn't stall — events fire on the chat hot path.
 	NotifyTimeout = 500 * time.Millisecond
 
@@ -370,7 +370,7 @@ func (l *Loaded) Close(ctx context.Context) {
 //     instantiated, events flow.
 //
 // The enabled set persists via an EnabledStore so admin choices survive
-// host restarts (a JSON file by default; Owncast backs it with native
+// host restarts (a JSON file by default; DJL Stream backs it with native
 // config). Files appearing in the plugins directory are auto-detected (scan
 // every ScanInterval) but never auto-loaded — the admin clicks Enable.
 type Manager struct {
@@ -534,7 +534,7 @@ func (m *Manager) IsAuthGate(slug string) bool {
 const ScanInterval = 2 * time.Second
 
 // NewManager constructs a Manager that persists its enabled set to a
-// .enabled.json file in pluginsDir. Owncast wires NewManagerWithStore
+// .enabled.json file in pluginsDir. DJL Stream wires NewManagerWithStore
 // instead, backing the enabled set with native config storage.
 func NewManager(pluginsDir string, env *HostEnv) *Manager {
 	store := newFileEnabledStore(filepath.Join(pluginsDir, ".enabled.json"))
@@ -542,7 +542,7 @@ func NewManager(pluginsDir string, env *HostEnv) *Manager {
 }
 
 // NewManagerWithStore is NewManager with an explicit EnabledStore, letting
-// the host persist the enabled set wherever it likes (e.g. Owncast's config
+// the host persist the enabled set wherever it likes (e.g. DJL Stream's config
 // datastore) instead of a JSON file in the plugins directory.
 func NewManagerWithStore(pluginsDir string, env *HostEnv, store EnabledStore) *Manager {
 	return &Manager{
@@ -1429,7 +1429,7 @@ func readManifestForPath(path string) (*Manifest, error) {
 // EnabledStore persists per-plugin admin choices: the enabled set, plus
 // the permission set the admin approved the last time each plugin was
 // enabled. The default is a JSON file in the plugins directory
-// (fileEnabledStore); integrated into Owncast it is backed by the native
+// (fileEnabledStore); integrated into DJL Stream it is backed by the native
 // config datastore (see NewManagerWithStore).
 type EnabledStore interface {
 	// Load returns the persisted state. A fresh store returns an empty
@@ -1493,7 +1493,7 @@ type enabledFileContents struct {
 }
 
 // fileEnabledStore persists the enabled set to a JSON file. It's the default
-// for the standalone runtime and tests; Owncast supplies a config-backed
+// for the standalone runtime and tests; DJL Stream supplies a config-backed
 // EnabledStore instead.
 type fileEnabledStore struct {
 	path string

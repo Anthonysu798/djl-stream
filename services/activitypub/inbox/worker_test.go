@@ -14,13 +14,13 @@ import (
 	"code.superseriousbusiness.org/activity/streams"
 	"code.superseriousbusiness.org/activity/streams/vocab"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/activitypub/persistence"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 )
 
 func makeFakePerson() vocab.ActivityStreamsPerson {
@@ -68,10 +68,10 @@ var (
 )
 
 func TestMain(m *testing.M) {
-	if err := os.Setenv("OWNCAST_ALLOW_INTERNAL_FEDERATION", "true"); err != nil {
+	if err := os.Setenv("DJL_STREAM_ALLOW_INTERNAL_FEDERATION", "true"); err != nil {
 		panic(err)
 	}
-	if err := os.Setenv("OWNCAST_INSECURE_SKIP_VERIFY", "true"); err != nil {
+	if err := os.Setenv("DJL_STREAM_INSECURE_SKIP_VERIFY", "true"); err != nil {
 		panic(err)
 	}
 	ds, err := datastore.SetupPersistence(":memory:", os.TempDir())

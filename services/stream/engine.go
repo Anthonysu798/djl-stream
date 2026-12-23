@@ -3,7 +3,7 @@ package stream
 import (
 	"io"
 
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // StreamEngine drives broadcaster ingest and transcoding. The local

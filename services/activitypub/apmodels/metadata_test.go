@@ -3,7 +3,7 @@ package apmodels
 import (
 	"testing"
 
-	"github.com/owncast/owncast/config"
+	"github.com/Anthonysu798/djl-stream/config"
 )
 
 // mockConfigRepository is a minimal mock implementation for testing metadata functions
@@ -40,7 +40,7 @@ func (m *mockConfigRepository) GetServerMetadataTags() []string {
 	return m.serverMetadataTags
 }
 
-func TestSetOwncastMetadata(t *testing.T) {
+func TestSetDJLStreamMetadata(t *testing.T) {
 	tests := []struct {
 		name                string
 		repo                *mockConfigRepository
@@ -57,8 +57,8 @@ func TestSetOwncastMetadata(t *testing.T) {
 			},
 			includeStreamStatus: false,
 			streamStatus:        "",
-			expectedKeys:        []string{config.APOwncastNamespaceServerName, config.APOwncastNamespaceStreamDescription},
-			unexpectedKeys:      []string{config.APOwncastNamespaceStreamStatus, config.APOwncastNamespaceStreamTitle, config.APOwncastNamespaceLogoURL, config.APOwncastNamespaceStreamTags},
+			expectedKeys:        []string{config.APNamespaceServerName, config.APNamespaceStreamDescription},
+			unexpectedKeys:      []string{config.APNamespaceStreamStatus, config.APNamespaceStreamTitle, config.APNamespaceLogoURL, config.APNamespaceStreamTags},
 		},
 		{
 			name: "full metadata with stream status",
@@ -72,7 +72,7 @@ func TestSetOwncastMetadata(t *testing.T) {
 			},
 			includeStreamStatus: true,
 			streamStatus:        "live",
-			expectedKeys:        []string{config.APOwncastNamespaceServerName, config.APOwncastNamespaceStreamDescription, config.APOwncastNamespaceStreamStatus, config.APOwncastNamespaceStreamTitle, config.APOwncastNamespaceLogoURL, config.APOwncastNamespaceStreamTags},
+			expectedKeys:        []string{config.APNamespaceServerName, config.APNamespaceStreamDescription, config.APNamespaceStreamStatus, config.APNamespaceStreamTitle, config.APNamespaceLogoURL, config.APNamespaceStreamTags},
 			unexpectedKeys:      []string{},
 		},
 		{
@@ -84,8 +84,8 @@ func TestSetOwncastMetadata(t *testing.T) {
 			},
 			includeStreamStatus: false,
 			streamStatus:        "",
-			expectedKeys:        []string{config.APOwncastNamespaceServerName, config.APOwncastNamespaceStreamDescription, config.APOwncastNamespaceStreamTitle},
-			unexpectedKeys:      []string{config.APOwncastNamespaceStreamStatus, config.APOwncastNamespaceLogoURL, config.APOwncastNamespaceStreamTags},
+			expectedKeys:        []string{config.APNamespaceServerName, config.APNamespaceStreamDescription, config.APNamespaceStreamTitle},
+			unexpectedKeys:      []string{config.APNamespaceStreamStatus, config.APNamespaceLogoURL, config.APNamespaceStreamTags},
 		},
 		{
 			name: "metadata with empty logo path",
@@ -97,8 +97,8 @@ func TestSetOwncastMetadata(t *testing.T) {
 			},
 			includeStreamStatus: false,
 			streamStatus:        "",
-			expectedKeys:        []string{config.APOwncastNamespaceServerName, config.APOwncastNamespaceStreamDescription},
-			unexpectedKeys:      []string{config.APOwncastNamespaceLogoURL},
+			expectedKeys:        []string{config.APNamespaceServerName, config.APNamespaceStreamDescription},
+			unexpectedKeys:      []string{config.APNamespaceLogoURL},
 		},
 		{
 			name: "metadata with empty tags",
@@ -109,8 +109,8 @@ func TestSetOwncastMetadata(t *testing.T) {
 			},
 			includeStreamStatus: false,
 			streamStatus:        "",
-			expectedKeys:        []string{config.APOwncastNamespaceServerName, config.APOwncastNamespaceStreamDescription},
-			unexpectedKeys:      []string{config.APOwncastNamespaceStreamTags},
+			expectedKeys:        []string{config.APNamespaceServerName, config.APNamespaceStreamDescription},
+			unexpectedKeys:      []string{config.APNamespaceStreamTags},
 		},
 	}
 
@@ -118,7 +118,7 @@ func TestSetOwncastMetadata(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			unknownProps := make(map[string]interface{})
 			// Call the function directly without the interface
-			setOwncastMetadataImpl(unknownProps, tt.repo, tt.includeStreamStatus, tt.streamStatus)
+			setDJLStreamMetadataImpl(unknownProps, tt.repo, tt.includeStreamStatus, tt.streamStatus)
 
 			// Check expected keys are present
 			for _, key := range tt.expectedKeys {
@@ -135,20 +135,20 @@ func TestSetOwncastMetadata(t *testing.T) {
 			}
 
 			// Validate specific values
-			if val, exists := unknownProps[config.APOwncastNamespaceServerName]; exists {
+			if val, exists := unknownProps[config.APNamespaceServerName]; exists {
 				if val != tt.repo.serverName {
 					t.Errorf("Expected server name %s, got %v", tt.repo.serverName, val)
 				}
 			}
 
-			if val, exists := unknownProps[config.APOwncastNamespaceStreamDescription]; exists {
+			if val, exists := unknownProps[config.APNamespaceStreamDescription]; exists {
 				if val != tt.repo.serverSummary {
 					t.Errorf("Expected server summary %s, got %v", tt.repo.serverSummary, val)
 				}
 			}
 
 			if tt.includeStreamStatus && tt.streamStatus != "" {
-				if val, exists := unknownProps[config.APOwncastNamespaceStreamStatus]; exists {
+				if val, exists := unknownProps[config.APNamespaceStreamStatus]; exists {
 					if val != tt.streamStatus {
 						t.Errorf("Expected stream status %s, got %v", tt.streamStatus, val)
 					}
@@ -156,7 +156,7 @@ func TestSetOwncastMetadata(t *testing.T) {
 			}
 
 			if tt.repo.logoPath != "" && tt.repo.serverURL != "" {
-				if val, exists := unknownProps[config.APOwncastNamespaceLogoURL]; exists {
+				if val, exists := unknownProps[config.APNamespaceLogoURL]; exists {
 					expectedURL := tt.repo.serverURL + "/" + tt.repo.logoPath
 					if val != expectedURL {
 						t.Errorf("Expected logo URL %s, got %v", expectedURL, val)
@@ -165,7 +165,7 @@ func TestSetOwncastMetadata(t *testing.T) {
 			}
 
 			if len(tt.repo.serverMetadataTags) > 0 {
-				if val, exists := unknownProps[config.APOwncastNamespaceStreamTags]; exists {
+				if val, exists := unknownProps[config.APNamespaceStreamTags]; exists {
 					tags, ok := val.([]interface{})
 					if !ok {
 						t.Errorf("Expected tags to be []interface{}, got %T", val)
@@ -178,7 +178,7 @@ func TestSetOwncastMetadata(t *testing.T) {
 	}
 }
 
-func TestSetBasicOwncastMetadata(t *testing.T) {
+func TestSetBasicDJLStreamMetadata(t *testing.T) {
 	repo := &mockConfigRepository{
 		serverName:         "Basic Test Server",
 		serverSummary:      "Basic server description",
@@ -190,55 +190,55 @@ func TestSetBasicOwncastMetadata(t *testing.T) {
 
 	unknownProps := make(map[string]interface{})
 	// Call the implementation function directly
-	setOwncastMetadataImpl(unknownProps, repo, false, "")
+	setDJLStreamMetadataImpl(unknownProps, repo, false, "")
 
 	// Basic metadata should always include server name and description
-	if val, exists := unknownProps[config.APOwncastNamespaceServerName]; !exists || val != repo.serverName {
+	if val, exists := unknownProps[config.APNamespaceServerName]; !exists || val != repo.serverName {
 		t.Errorf("Expected server name %s, got %v", repo.serverName, val)
 	}
 
-	if val, exists := unknownProps[config.APOwncastNamespaceStreamDescription]; !exists || val != repo.serverSummary {
+	if val, exists := unknownProps[config.APNamespaceStreamDescription]; !exists || val != repo.serverSummary {
 		t.Errorf("Expected server summary %s, got %v", repo.serverSummary, val)
 	}
 
 	// Stream status should never be included in basic metadata
-	if _, exists := unknownProps[config.APOwncastNamespaceStreamStatus]; exists {
+	if _, exists := unknownProps[config.APNamespaceStreamStatus]; exists {
 		t.Error("Stream status should not be included in basic metadata")
 	}
 
 	// Stream title, logo, and tags should still be included if available
-	if _, exists := unknownProps[config.APOwncastNamespaceStreamTitle]; !exists {
+	if _, exists := unknownProps[config.APNamespaceStreamTitle]; !exists {
 		t.Error("Stream title should be included when available")
 	}
 
-	if _, exists := unknownProps[config.APOwncastNamespaceLogoURL]; !exists {
+	if _, exists := unknownProps[config.APNamespaceLogoURL]; !exists {
 		t.Error("Logo URL should be included when available")
 	}
 
-	if _, exists := unknownProps[config.APOwncastNamespaceStreamTags]; !exists {
+	if _, exists := unknownProps[config.APNamespaceStreamTags]; !exists {
 		t.Error("Tags should be included when available")
 	}
 }
 
-func TestParseOwncastMetadata(t *testing.T) {
+func TestParseDJLStreamMetadata(t *testing.T) {
 	tests := []struct {
 		name            string
 		unknownProps    map[string]interface{}
-		expected        *OwncastMetadata
+		expected        *DJLStreamMetadata
 		expectDirectory bool
 	}{
 		{
 			name: "parse full stream metadata without directory marker",
 			unknownProps: map[string]interface{}{
-				config.APOwncastNamespaceStreamStatus:      "live",
-				config.APOwncastNamespaceStreamTitle:       "Test Stream",
-				config.APOwncastNamespaceStreamDescription: "Test Description",
-				config.APOwncastNamespaceServerName:        "Test Server",
-				config.APOwncastNamespaceLogoURL:           "https://example.com/logo.png",
-				config.APOwncastNamespaceThumbnailURL:      "https://example.com/thumb.png",
-				config.APOwncastNamespaceStreamTags:        []interface{}{"gaming", "tech"},
+				config.APNamespaceStreamStatus:      "live",
+				config.APNamespaceStreamTitle:       "Test Stream",
+				config.APNamespaceStreamDescription: "Test Description",
+				config.APNamespaceServerName:        "Test Server",
+				config.APNamespaceLogoURL:           "https://example.com/logo.png",
+				config.APNamespaceThumbnailURL:      "https://example.com/thumb.png",
+				config.APNamespaceStreamTags:        []interface{}{"gaming", "tech"},
 			},
-			expected: &OwncastMetadata{
+			expected: &DJLStreamMetadata{
 				StreamStatus:      "live",
 				StreamTitle:       "Test Stream",
 				StreamDescription: "Test Description",
@@ -254,9 +254,9 @@ func TestParseOwncastMetadata(t *testing.T) {
 		{
 			name: "parse directory marker",
 			unknownProps: map[string]interface{}{
-				config.APOwncastNamespaceDirectory: true,
+				config.APNamespaceDirectory: true,
 			},
-			expected: &OwncastMetadata{
+			expected: &DJLStreamMetadata{
 				IsDirectory: true,
 			},
 			expectDirectory: true,
@@ -264,10 +264,10 @@ func TestParseOwncastMetadata(t *testing.T) {
 		{
 			name: "parse directory marker with server metadata",
 			unknownProps: map[string]interface{}{
-				config.APOwncastNamespaceDirectory:  true,
-				config.APOwncastNamespaceServerName: "Some Directory",
+				config.APNamespaceDirectory:  true,
+				config.APNamespaceServerName: "Some Directory",
 			},
-			expected: &OwncastMetadata{
+			expected: &DJLStreamMetadata{
 				ServerName:  "Some Directory",
 				IsDirectory: true,
 			},
@@ -276,9 +276,9 @@ func TestParseOwncastMetadata(t *testing.T) {
 		{
 			name: "parse directory marker sent as string true",
 			unknownProps: map[string]interface{}{
-				config.APOwncastNamespaceDirectory: "true",
+				config.APNamespaceDirectory: "true",
 			},
-			expected: &OwncastMetadata{
+			expected: &DJLStreamMetadata{
 				IsDirectory: true,
 			},
 			expectDirectory: true,
@@ -286,10 +286,10 @@ func TestParseOwncastMetadata(t *testing.T) {
 		{
 			name: "parse partial metadata",
 			unknownProps: map[string]interface{}{
-				config.APOwncastNamespaceServerName:        "Test Server",
-				config.APOwncastNamespaceStreamDescription: "Test Description",
+				config.APNamespaceServerName:        "Test Server",
+				config.APNamespaceStreamDescription: "Test Description",
 			},
-			expected: &OwncastMetadata{
+			expected: &DJLStreamMetadata{
 				ServerName:        "Test Server",
 				StreamDescription: "Test Description",
 				IsDirectory:       false,
@@ -299,7 +299,7 @@ func TestParseOwncastMetadata(t *testing.T) {
 		{
 			name:         "parse empty metadata",
 			unknownProps: map[string]interface{}{},
-			expected: &OwncastMetadata{
+			expected: &DJLStreamMetadata{
 				IsDirectory: false,
 			},
 			expectDirectory: false,
@@ -307,10 +307,10 @@ func TestParseOwncastMetadata(t *testing.T) {
 		{
 			name: "parse metadata with wrong types",
 			unknownProps: map[string]interface{}{
-				config.APOwncastNamespaceStreamStatus: 123, // Wrong type
-				config.APOwncastNamespaceServerName:   "Test Server",
+				config.APNamespaceStreamStatus: 123, // Wrong type
+				config.APNamespaceServerName:   "Test Server",
 			},
-			expected: &OwncastMetadata{
+			expected: &DJLStreamMetadata{
 				ServerName:  "Test Server",
 				IsDirectory: false,
 			},
@@ -319,10 +319,10 @@ func TestParseOwncastMetadata(t *testing.T) {
 		{
 			name: "parse metadata with invalid tags",
 			unknownProps: map[string]interface{}{
-				config.APOwncastNamespaceServerName: "Test Server",
-				config.APOwncastNamespaceStreamTags: "not an array", // Wrong type
+				config.APNamespaceServerName: "Test Server",
+				config.APNamespaceStreamTags: "not an array", // Wrong type
 			},
-			expected: &OwncastMetadata{
+			expected: &DJLStreamMetadata{
 				ServerName:  "Test Server",
 				IsDirectory: false,
 			},
@@ -331,10 +331,10 @@ func TestParseOwncastMetadata(t *testing.T) {
 		{
 			name: "parse metadata with mixed tag types",
 			unknownProps: map[string]interface{}{
-				config.APOwncastNamespaceServerName: "Test Server",
-				config.APOwncastNamespaceStreamTags: []interface{}{"gaming", 123, "tech"}, // Mixed types
+				config.APNamespaceServerName: "Test Server",
+				config.APNamespaceStreamTags: []interface{}{"gaming", 123, "tech"}, // Mixed types
 			},
-			expected: &OwncastMetadata{
+			expected: &DJLStreamMetadata{
 				ServerName:  "Test Server",
 				Tags:        []string{"gaming", "tech"}, // Only string values
 				IsDirectory: false,
@@ -345,7 +345,7 @@ func TestParseOwncastMetadata(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			metadata := ParseOwncastMetadata(tt.unknownProps)
+			metadata := ParseDJLStreamMetadata(tt.unknownProps)
 
 			if metadata.IsDirectory != tt.expectDirectory {
 				t.Errorf("Expected IsDirectory=%v, got %v", tt.expectDirectory, metadata.IsDirectory)
@@ -403,10 +403,10 @@ func TestRoundTripMetadata(t *testing.T) {
 
 	// Set metadata using the implementation function
 	unknownProps := make(map[string]interface{})
-	setOwncastMetadataImpl(unknownProps, repo, true, "live")
+	setDJLStreamMetadataImpl(unknownProps, repo, true, "live")
 
 	// Parse it back
-	metadata := ParseOwncastMetadata(unknownProps)
+	metadata := ParseDJLStreamMetadata(unknownProps)
 
 	// Verify round trip
 	if metadata.ServerName != repo.serverName {
@@ -441,36 +441,36 @@ func TestRoundTripMetadata(t *testing.T) {
 	}
 }
 
-// Helper function that replicates the logic of SetOwncastMetadata for testing
+// Helper function that replicates the logic of SetDJLStreamMetadata for testing
 // This avoids the ConfigRepository interface dependency
-func setOwncastMetadataImpl(unknownProps map[string]interface{}, repo *mockConfigRepository, includeStreamStatus bool, streamStatus string) {
+func setDJLStreamMetadataImpl(unknownProps map[string]interface{}, repo *mockConfigRepository, includeStreamStatus bool, streamStatus string) {
 	// Always include server identification
-	unknownProps[config.APOwncastNamespaceServerName] = repo.GetServerName()
-	unknownProps[config.APOwncastNamespaceStreamDescription] = repo.GetServerSummary()
+	unknownProps[config.APNamespaceServerName] = repo.GetServerName()
+	unknownProps[config.APNamespaceStreamDescription] = repo.GetServerSummary()
 
 	// Add stream status if requested
 	if includeStreamStatus && streamStatus != "" {
-		unknownProps[config.APOwncastNamespaceStreamStatus] = streamStatus
+		unknownProps[config.APNamespaceStreamStatus] = streamStatus
 	}
 
 	// Add stream title if available
 	if streamTitle := repo.GetStreamTitle(); streamTitle != "" {
-		unknownProps[config.APOwncastNamespaceStreamTitle] = streamTitle
+		unknownProps[config.APNamespaceStreamTitle] = streamTitle
 	}
 
 	// Add logo if available
 	if logoPath := repo.GetLogoPath(); logoPath != "" {
 		logoURL := repo.GetServerURL() + "/" + logoPath
-		unknownProps[config.APOwncastNamespaceLogoURL] = logoURL
+		unknownProps[config.APNamespaceLogoURL] = logoURL
 	}
 
 	// Add tags if available
 	if tags := repo.GetServerMetadataTags(); len(tags) > 0 {
-		// Convert []string to []interface{} for compatibility with ParseOwncastMetadata
+		// Convert []string to []interface{} for compatibility with ParseDJLStreamMetadata
 		tagInterfaces := make([]interface{}, len(tags))
 		for i, tag := range tags {
 			tagInterfaces[i] = tag
 		}
-		unknownProps[config.APOwncastNamespaceStreamTags] = tagInterfaces
+		unknownProps[config.APNamespaceStreamTags] = tagInterfaces
 	}
 }

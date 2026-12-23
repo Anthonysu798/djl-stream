@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 func TestFFmpegNvencCommand(t *testing.T) {

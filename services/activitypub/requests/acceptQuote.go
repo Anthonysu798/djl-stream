@@ -8,8 +8,8 @@ import (
 	"code.superseriousbusiness.org/activity/streams/vocab"
 	"github.com/pkg/errors"
 
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/activitypub/workerpool"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/workerpool"
 
 	"github.com/teris-io/shortid"
 )

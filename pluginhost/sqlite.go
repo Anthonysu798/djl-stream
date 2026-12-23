@@ -10,15 +10,15 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/Anthonysu798/djl-stream/services/plugins"
 	sqlite3 "github.com/mattn/go-sqlite3"
-	"github.com/owncast/owncast/services/plugins"
 )
 
 const (
 	// pluginSQLiteDriver is a private driver registration: the connection hook
-	// below locks every plugin connection down, and Owncast's own datastore must
+	// below locks every plugin connection down, and DJL Stream's own datastore must
 	// keep using the stock "sqlite3" driver.
-	pluginSQLiteDriver = "owncast_plugin_sqlite"
+	pluginSQLiteDriver = "djl_stream_plugin_sqlite"
 	// pluginSQLFileName is the database inside each plugin's SQL directory.
 	pluginSQLFileName = "plugin.db"
 	// pluginSQLitePageSize is the page size a freshly created plugin database
@@ -115,7 +115,7 @@ func configurePluginSQLiteConnection(conn *sqlite3.SQLiteConn) error {
 		// checkpoint. With one connection there is no concurrency to gain.
 		"PRAGMA journal_mode=TRUNCATE",
 		// FULL, not NORMAL: a rollback journal only guarantees durability when
-		// the journal is synced, and plugin databases are not in Owncast's
+		// the journal is synced, and plugin databases are not in DJL Stream's
 		// backup, so a torn write has nothing to restore from.
 		"PRAGMA synchronous=FULL",
 		"PRAGMA cache_size=-2000", // ~2 MiB, not the datastore's 10000 pages

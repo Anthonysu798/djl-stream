@@ -9,7 +9,7 @@ const (
 	IndieAuth AuthType = "indieauth"
 	Fediverse AuthType = "fediverse"
 	// PluginAuth is an identity established by a viewer-auth plugin
-	// (owncast.users.register). type stays the coarse namespace; the auth row's
+	// (djl-stream.users.register). type stays the coarse namespace; the auth row's
 	// provider column carries the plugin slug and auth_key the raw external id.
 	PluginAuth AuthType = "plugin.auth"
 )

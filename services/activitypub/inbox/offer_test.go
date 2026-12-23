@@ -7,8 +7,8 @@ import (
 
 	"code.superseriousbusiness.org/activity/streams"
 	"code.superseriousbusiness.org/activity/streams/vocab"
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
 )
 
 // TestHandleOfferActivityWithMetadata tests handling an Offer activity with full metadata
@@ -38,18 +38,18 @@ func TestHandleOfferActivityWithMetadata(t *testing.T) {
 	objectProperty.AppendIRI(serverIRI)
 	activity.SetActivityStreamsObject(objectProperty)
 
-	// Add Owncast metadata
+	// Add DJL Stream metadata
 	unknownProps := activity.GetUnknownProperties()
-	unknownProps[config.APOwncastNamespaceStreamStatus] = "live"
-	unknownProps[config.APOwncastNamespaceServerName] = "Remote Test Server"
-	unknownProps[config.APOwncastNamespaceStreamTitle] = "Remote Stream Title"
-	unknownProps[config.APOwncastNamespaceStreamDescription] = "Remote stream description"
-	unknownProps[config.APOwncastNamespaceLogoURL] = "https://remote.server/logo.png"
-	unknownProps[config.APOwncastNamespaceThumbnailURL] = "https://remote.server/thumb.png"
-	unknownProps[config.APOwncastNamespaceStreamTags] = []interface{}{"remote", "test", "live"}
+	unknownProps[config.APNamespaceStreamStatus] = "live"
+	unknownProps[config.APNamespaceServerName] = "Remote Test Server"
+	unknownProps[config.APNamespaceStreamTitle] = "Remote Stream Title"
+	unknownProps[config.APNamespaceStreamDescription] = "Remote stream description"
+	unknownProps[config.APNamespaceLogoURL] = "https://remote.server/logo.png"
+	unknownProps[config.APNamespaceThumbnailURL] = "https://remote.server/thumb.png"
+	unknownProps[config.APNamespaceStreamTags] = []interface{}{"remote", "test", "live"}
 
 	// Parse metadata to verify it's correct
-	metadata := apmodels.ParseOwncastMetadata(unknownProps)
+	metadata := apmodels.ParseDJLStreamMetadata(unknownProps)
 	if metadata == nil {
 		t.Fatal("Failed to parse metadata")
 	}
@@ -81,9 +81,9 @@ func TestHandleOfferActivityWithMetadata(t *testing.T) {
 	}
 }
 
-// TestHandleOfferActivityWithoutMetadata tests handling an Offer activity without Owncast metadata
+// TestHandleOfferActivityWithoutMetadata tests handling an Offer activity without DJL Stream metadata
 func TestHandleOfferActivityWithoutMetadata(t *testing.T) {
-	// Create an Offer activity without Owncast metadata
+	// Create an Offer activity without DJL Stream metadata
 	activity := streams.NewActivityStreamsOffer()
 
 	// Set basic properties
@@ -104,7 +104,7 @@ func TestHandleOfferActivityWithoutMetadata(t *testing.T) {
 
 	// Get metadata (should be empty)
 	unknownProps := activity.GetUnknownProperties()
-	metadata := apmodels.ParseOwncastMetadata(unknownProps)
+	metadata := apmodels.ParseDJLStreamMetadata(unknownProps)
 
 	// Should not be flagged as a directory without the directory marker.
 	if metadata.IsDirectory {
@@ -129,10 +129,10 @@ func TestHandleOfferActivityWithOfflineStatus(t *testing.T) {
 
 	// Add metadata with offline status (should be ignored by Offer handler)
 	unknownProps := activity.GetUnknownProperties()
-	unknownProps[config.APOwncastNamespaceStreamStatus] = "offline"
-	unknownProps[config.APOwncastNamespaceServerName] = "Offline Server"
+	unknownProps[config.APNamespaceStreamStatus] = "offline"
+	unknownProps[config.APNamespaceServerName] = "Offline Server"
 
-	metadata := apmodels.ParseOwncastMetadata(unknownProps)
+	metadata := apmodels.ParseDJLStreamMetadata(unknownProps)
 
 	if metadata.StreamStatus != "offline" {
 		t.Errorf("Expected stream status 'offline', got '%s'", metadata.StreamStatus)
@@ -251,13 +251,13 @@ func TestOfferActivityMetadataRoundTrip(t *testing.T) {
 
 	// Original metadata
 	originalMetadata := map[string]interface{}{
-		config.APOwncastNamespaceStreamStatus:      "live",
-		config.APOwncastNamespaceServerName:        "Round Trip Server",
-		config.APOwncastNamespaceStreamTitle:       "Round Trip Stream",
-		config.APOwncastNamespaceStreamDescription: "Round trip description",
-		config.APOwncastNamespaceLogoURL:           "https://example.com/logo.png",
-		config.APOwncastNamespaceThumbnailURL:      "https://example.com/thumb.png",
-		config.APOwncastNamespaceStreamTags:        []interface{}{"tag1", "tag2", "tag3"},
+		config.APNamespaceStreamStatus:      "live",
+		config.APNamespaceServerName:        "Round Trip Server",
+		config.APNamespaceStreamTitle:       "Round Trip Stream",
+		config.APNamespaceStreamDescription: "Round trip description",
+		config.APNamespaceLogoURL:           "https://example.com/logo.png",
+		config.APNamespaceThumbnailURL:      "https://example.com/thumb.png",
+		config.APNamespaceStreamTags:        []interface{}{"tag1", "tag2", "tag3"},
 	}
 
 	// Set metadata
@@ -267,7 +267,7 @@ func TestOfferActivityMetadataRoundTrip(t *testing.T) {
 	}
 
 	// Parse metadata back
-	parsedMetadata := apmodels.ParseOwncastMetadata(unknownProps)
+	parsedMetadata := apmodels.ParseDJLStreamMetadata(unknownProps)
 
 	// Verify round trip
 	if parsedMetadata.StreamStatus != "live" {

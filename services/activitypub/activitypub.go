@@ -11,24 +11,24 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/persistence/configrepository"
-	"github.com/owncast/owncast/services/activitypub/apmodels"
-	"github.com/owncast/owncast/services/activitypub/controllers"
-	"github.com/owncast/owncast/services/activitypub/crypto"
-	"github.com/owncast/owncast/services/activitypub/inbox"
-	"github.com/owncast/owncast/services/activitypub/jobs"
-	"github.com/owncast/owncast/services/activitypub/outbox"
-	"github.com/owncast/owncast/services/activitypub/persistence"
-	"github.com/owncast/owncast/services/activitypub/persistence/followersrepository"
-	"github.com/owncast/owncast/services/activitypub/requests"
-	apresolvers "github.com/owncast/owncast/services/activitypub/resolvers"
-	"github.com/owncast/owncast/services/activitypub/workerpool"
-	"github.com/owncast/owncast/services/chat"
-	"github.com/owncast/owncast/services/datastore"
-	"github.com/owncast/owncast/services/dispatcher"
-	"github.com/owncast/owncast/services/webhooks"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/controllers"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/inbox"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/jobs"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/outbox"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/requests"
+	apresolvers "github.com/Anthonysu798/djl-stream/services/activitypub/resolvers"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/workerpool"
+	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/services/webhooks"
 )
 
 // Service is the composed federation subsystem. Construct one in
@@ -291,7 +291,7 @@ func (s *Service) Workerpool() *workerpool.Service {
 }
 
 // StartStreamPingTicker begins emitting a periodic Offer activity to
-// followers so peer Owncast servers can keep their featured-stream
+// followers so peer DJL Stream servers can keep their featured-stream
 // directories fresh. Safe to call repeatedly.
 func (s *Service) StartStreamPingTicker() {
 	s.outbox.StartStreamPingTicker()
@@ -303,7 +303,7 @@ func (s *Service) StopStreamPingTicker() {
 }
 
 // SendStreamPing immediately emits a single Offer activity to followers. It is
-// called at go-live so peer Owncast servers update their featured-stream
+// called at go-live so peer DJL Stream servers update their featured-stream
 // directories right away instead of waiting up to a full ping interval for the
 // periodic ticker to fire.
 func (s *Service) SendStreamPing() error {
@@ -311,7 +311,7 @@ func (s *Service) SendStreamPing() error {
 }
 
 // SendStreamGoingOffline emits a Leave activity to followers when the stream
-// ends so peer Owncast servers drop this server from the live section of their
+// ends so peer DJL Stream servers drop this server from the live section of their
 // featured-stream directories immediately, rather than waiting for the
 // staleness sweep.
 func (s *Service) SendStreamGoingOffline() error {

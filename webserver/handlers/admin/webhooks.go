@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/webserver/handlers/generated"
-	webutils "github.com/owncast/owncast/webserver/utils"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 type createWebhookRequest struct {

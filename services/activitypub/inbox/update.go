@@ -6,7 +6,7 @@ import (
 	"code.superseriousbusiness.org/activity/streams/vocab"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
 )
 
 func (s *Service) handleUpdateRequest(c context.Context, activity vocab.ActivityStreamsUpdate) error {

@@ -9,9 +9,9 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/utils"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // ThumbnailGenerator periodically snapshots the most recent HLS segment
@@ -46,7 +46,7 @@ func (g *ThumbnailGenerator) Start(chunkPath string, variantIndex int, isVideoPa
 			if err := g.fireThumbnailGenerator(chunkPath, variantIndex); err != nil {
 				logMsg := "Unable to generate thumbnail: " + err.Error()
 				if isVideoPassthrough {
-					logMsg += ". Video Passthrough is enabled. You should disable it to fix this, and other, streaming errors. https://owncast.online/troubleshoot"
+					logMsg += ". Video Passthrough is enabled. You should disable it to fix this, and other, streaming errors. https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#troubleshooting"
 				}
 				log.Errorln("Unable to generate thumbnail:", logMsg)
 			}

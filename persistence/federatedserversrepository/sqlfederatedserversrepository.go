@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/owncast/owncast/db"
-	"github.com/owncast/owncast/models"
-	"github.com/owncast/owncast/services/datastore"
+	"github.com/Anthonysu798/djl-stream/db"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 // SqlFederatedServersRepository is a SQL implementation of the FederatedServersRepository interface.

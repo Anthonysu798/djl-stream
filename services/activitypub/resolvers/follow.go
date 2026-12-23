@@ -8,7 +8,7 @@ import (
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/owncast/owncast/services/activitypub/apmodels"
+	"github.com/Anthonysu798/djl-stream/services/activitypub/apmodels"
 )
 
 func (r *Resolver) getPersonFromFollow(activity vocab.ActivityStreamsFollow) (apmodels.ActivityPubActor, error) {
@@ -29,7 +29,7 @@ func (r *Resolver) MakeFollowRequest(c context.Context, activity vocab.ActivityS
 	// Check whether the follower identified itself as a directory by looking for
 	// the ns#directory marker on the follow request.
 	unknownProps := activity.GetUnknownProperties()
-	metadata := apmodels.ParseOwncastMetadata(unknownProps)
+	metadata := apmodels.ParseDJLStreamMetadata(unknownProps)
 
 	followRequest := apmodels.ActivityPubActor{
 		ActorIri:         person.ActorIri,

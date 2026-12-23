@@ -43,7 +43,7 @@ var supportedCodecs = map[string]string{
 	(&VideoToolboxCodec{}).Name(): "videotoolbox",
 }
 
-// IsCodecSupported reports whether Owncast recognizes the ffmpeg video encoder.
+// IsCodecSupported reports whether DJL Stream recognizes the ffmpeg video encoder.
 func IsCodecSupported(name string) bool {
 	_, ok := supportedCodecs[name]
 	return ok

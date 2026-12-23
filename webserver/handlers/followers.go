@@ -3,7 +3,7 @@ package handlers
 import (
 	"net/http"
 
-	webutils "github.com/owncast/owncast/webserver/utils"
+	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
 // GetFollowers will handle an API request to fetch the list of followers (non-activitypub response).

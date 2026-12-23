@@ -11,8 +11,8 @@ import (
 	"io"
 	"net"
 
-	"github.com/owncast/owncast/config"
-	"github.com/owncast/owncast/models"
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
 // Service owns the RTMP listener and the single in-flight inbound
