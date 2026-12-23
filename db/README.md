@@ -33,15 +33,15 @@ There is no `schema.sql`. sqlc derives the schema from the migrations.
    make sqlc
    ```
 
-4. **Build.** `go build ./...` — the migration applies on next startup; no manual step.
+4. **Build.** `go build ./...`. The migration applies on the next startup, with no manual step.
 
 Do not hand-write raw SQL in Go for new work. Add it to `db/query.sql` and regenerate.
 
 ### Tables that are not yet sqlc-managed
 
-Some older repositories still use hand-written SQL and are **not** wired into sqlc — for example `persistence/webhookrepository/`. For those tables, `make sqlc` generates nothing and there are no generated files to edit. The schema change still goes in a goose migration, but you then edit the raw SQL by hand in that repository (the `INSERT`, the `SELECT`, and the matching struct fields).
+Some older repositories still use hand-written SQL and are **not** wired into sqlc, for example `persistence/webhookrepository/`. For those tables, `make sqlc` generates nothing and there are no generated files to edit. The schema change still goes in a goose migration, but you then edit the raw SQL by hand in that repository (the `INSERT`, the `SELECT`, and the matching struct fields).
 
-Watch for `SELECT *` with a positional `rows.Scan(...)`: adding a column changes how many values the row returns, so you must add the new column to the `Scan` argument list (in column order — a column added via `ALTER TABLE` lands last) or the scan fails at runtime. `GetWebhooks()` in the webhook repository is exactly this shape.
+Watch for `SELECT *` with a positional `rows.Scan(...)`: adding a column changes how many values the row returns, so you must add the new column to the `Scan` argument list (in column order; a column added via `ALTER TABLE` lands last) or the scan fails at runtime. `GetWebhooks()` in the webhook repository is exactly this shape.
 
 ## sqlc
 
@@ -56,4 +56,4 @@ rm ../bin/sqlc && cd .. && make sqlc
 
 ## Legacy installs
 
-Installs that predate goose tracked schema state in a `config.version` row advanced by a switch statement in `persistence/legacymigrations`. That package is **frozen** — no new cases. On startup, old installs are caught up to the goose baseline and then goose takes over. All new schema work goes in `persistence/migrations/` only. See `persistence/migrations/migrations.go`.
+Installs that predate goose tracked schema state in a `config.version` row advanced by a switch statement in `persistence/legacymigrations`. That package is **frozen**: no new cases. On startup, old installs are caught up to the goose baseline and then goose takes over. All new schema work goes in `persistence/migrations/` only. See `persistence/migrations/migrations.go`.

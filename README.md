@@ -1,194 +1,71 @@
 <p align="center">
-  <a href="https://github.com/owncast/owncast" alt="Owncast">
-    <img src="https://owncast.online/images/logo.png" alt="Owncast Logo" width="200">
-  </a>
+  <img src="static/img/logo.png" alt="DJL Stream" width="128">
 </p>
 
-<p align="center">
-	<strong>Take control over your content and stream it yourself.</strong>
-</p>
+# DJL Stream
 
-<br/>
+DJL Stream is a live streaming server you run yourself. One Go program takes the video from your broadcasting software, transcodes it, and serves a public page with a player and chat. The admin lives at `/admin` on the same server.
 
-<p align="center">
-	<a href="https://github.com/owncast/owncast/blob/develop/LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License" />
-  </a>
-</p>
+The [guide](docs/guide.md) covers going live, video settings, storage, HTTPS and everything else you can set up.
 
-<br/>
+## Run it
 
-<p align="center">
-	<a href="https://owncast.online"><strong>Explore the docs »</strong></a>
-	<br />
-	<a href="https://watch.owncast.online/">View Demo</a>
-	·
-	<a href="https://owncast.online/faq/">FAQ</a>
-	·
-	<a href="https://github.com/owncast/owncast/issues">Report Bug</a>
-	·
-	<a href="docs/SECURITY.md">Report Security Issue</a>
-</p>
+No version has been released yet, so you build it from source. Once there is one, its binaries will be on the [releases page](https://github.com/Anthonysu798/djl-stream/releases); [Release.md](docs/Release.md) covers releases and container images.
 
-<!-- TABLE OF CONTENTS -->
+You need:
 
-## Table of Contents
+- [Go](https://go.dev/dl/) 1.26 or newer
+- A C compiler, such as GCC or Clang
+- [ffmpeg](https://ffmpeg.org/download.html) on your `PATH`
+- [Node.js](https://nodejs.org/) 24 and npm, to build the web interface
 
-- 📒 [About the Project](#about-the-project)
-- 🚀 [Getting Started](#getting-started)
-- 👨‍💻 [Use with your broadcasting software](#use-with-your-existing-broadcasting-software)
-- 🛠 [Building from source](#building-from-source)
-  - 🚨 [Important note about source code and the develop branch](#important-note-about-source-code-and-the-develop-branch)
-  - 🗄️ [Backend](#backend)
-  - ⚛️ [Frontend](#frontend)
-- 👏 [Contributing](#contributing)
-  - 💵 [Donors](#donors)
-- [Security](#security)
-- 📝 [License](#license)
-- [Contact](#contact)
+```bash
+git clone https://github.com/Anthonysu798/djl-stream
+cd djl-stream
+./build/web/bundleWeb.sh       # builds web/ and puts the result in static/web
+go build -o djl-stream .
+./djl-stream
+```
 
-<!-- ABOUT THE PROJECT -->
+The web interface is compiled into the binary. If you skip `bundleWeb.sh` you get whatever bundle is checked in under `static/web`, which can be older than the source. Don't commit the files it generates.
 
-## About The Project
+Then:
 
-<p align="center">
-  <a href="https://owncast.online/images/owncast-splash.png">
-    <img src="https://owncast.online/images/owncast-splash.png" width="70%">
-  </a>
-</p>
+1. Open `http://localhost:8080` for the public page and `http://localhost:8080/admin` for the admin. The username is `admin` and the first password is `abc123`.
+2. Change the admin password and the stream key before you put the server on the internet.
+3. In OBS or any other software that streams over RTMP, set the server to `rtmp://localhost:1935/live` and the stream key to the one from the admin (`abc123` until you change it).
 
-Owncast is an open source, self-hosted, decentralized, single user live video streaming and chat server for running your own live streams similar in style to the large mainstream options. It offers complete ownership over your content, interface, moderation and audience. <a href="https://watch.owncast.online">Visit the demo</a> for an example.
+`./djl-stream -help` lists the options, including `-webserverport`, `-rtmpport` and `-database`.
 
-<div>
-    <img alt="GitHub all releases" src="https://img.shields.io/github/downloads/owncast/owncast/total?style=for-the-badge">
-	  <a href="https://hub.docker.com/r/owncast/owncast">
-      <img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/owncast/owncast?style=for-the-badge">
-	  </a>
-    <a href="https://github.com/owncast/owncast/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22">
-      <img alt="GitHub issues by-label" src="https://img.shields.io/github/issues-raw/owncast/owncast/good%20first%20issue?style=for-the-badge">
-    </a>
-    <a href="https://opencollective.com/owncast">
-      <img alt="Open Collective backers and sponsors" src="https://img.shields.io/opencollective/all/owncast?style=for-the-badge">
-    </a>
-</div>
+Windows is not supported directly. [This guide](contrib/djl-stream-for-windows.md) covers running it under WSL2.
 
----
+## Develop
 
-<!-- GETTING STARTED -->
+Run the server and the web dev server side by side:
 
-## Getting Started
+```bash
+go run main.go                 # terminal 1, http://localhost:8080
+cd web && npm install          # terminal 2
+npm run dev                    # http://localhost:3000
+```
 
-The goal is to have a single service that you can run and it works out of the box. **Visit the [Quickstart](https://owncast.online/docs/quickstart/) to get up and running.**
+Work against `http://localhost:3000`. Port 8080 serves the bundle inside the binary, so your changes won't show up there.
 
-## Use with your existing broadcasting software
+| Task                         | Command                       |
+| ---------------------------- | ----------------------------- |
+| Run Go tests                 | `go test ./...`               |
+| Lint and format Go           | `make lint`, `make fmt`       |
+| Type check the web interface | `cd web && npm run typecheck` |
+| Check your web changes       | `cd web && npm run check`     |
+| Browse components            | `cd web && npm run storybook` |
+| Send a test stream           | `./test/ocTestStream.sh`      |
 
-In general, Owncast is compatible with any software that uses `RTMP` to broadcast to a remote server. `RTMP` is what all the major live streaming services use, so if you’re currently using one of those it’s likely that you can point your existing software at your Owncast instance instead.
-
-OBS, Streamlabs, Restream and many others have been used with Owncast. [Read more about compatibility with existing software](https://owncast.online/docs/broadcasting/).
-
-## Building from Source
-
-Owncast consists of two projects.
-
-1. The Owncast backend is written in Go.
-1. The frontend is written in React.
-
-[Read more about running from source](https://owncast.online/development/).
-
-### Important note about source code and the develop branch
-
-The `develop` branch is always the most up-to-date state of development and this may not be what you always want. If you want to run the latest released stable version, check out the tag related to that release. For example, if you'd only like the source prior to the v0.1.0 development cycle you can check out the `v0.0.13` tag.
-
-> Note: Currently Owncast does not natively support Windows servers. However, Windows Users can use Windows Subsystem for Linux (WSL2) to install Owncast. For details visit [this document](https://github.com/owncast/owncast/blob/develop/contrib/owncast_for_windows.md).
-
-### Backend
-
-The Owncast backend is a service written in Go.
-
-1. Ensure you have prerequisites installed.
-   - C compiler, such as [GCC compiler](https://gcc.gnu.org/install/download.html) or a [Musl-compatible compiler](https://musl.libc.org/)
-   - [ffmpeg](https://ffmpeg.org/download.html)
-1. Install the [Go toolchain](https://golang.org/dl/) (1.24 or above).
-1. Clone the repo. `git clone https://github.com/owncast/owncast`
-1. `go run main.go` will run from the source.
-1. Visit `http://yourserver:8080` to access the web interface or `http://yourserver:8080/admin` to access the admin.
-1. Point your [broadcasting software](https://owncast.online/docs/broadcasting/) at your new server and start streaming.
-
-### Frontend
-
-The frontend is the web interface that includes the player, chat, embed components, and other UI.
-
-1. This project lives in the `web` directory.
-1. Run `npm install` to install the Javascript dependencies.
-1. Run `npm run dev`
-
-## Contributing
-
-Owncast is a growing open source project that is giving freedom, flexibility and fun to live streamers.
-And while we have a small team of kind, talented and thoughtful volunteers, we have gaps in our skillset that we’d love to fill so we can get even better at building tools that make a difference for people.
-
-We abide by our [Code of Conduct](https://owncast.online/contribute/) and feel strongly about open, appreciative, and empathetic people joining us.
-We’ve been very lucky to have this so far, so maybe you can help us with your skills and passion, too!
-
-If you're new to the project, maybe you'd be interested in looking at [![Good First Issue](https://img.shields.io/github/issues/owncast/owncast/good%20first%20issue.svg)](https://github.com/owncast/owncast/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
-
-There is a larger, more detailed, and more up-to-date [guide for helping contribute to Owncast on our website](https://owncast.online/help/).
-
-### Donors
-
-The Owncast project is possible thanks to the people who make a donation to support us and our work.
-Thank you to all our donors who help keep Owncast running by donating on OpenCollective. You can support this project by [becoming a backer/sponsor](https://opencollective.com/owncast#suppor).
-
-<div>
-	<a href="https://opencollective.com/owncast#support">
-		<img alt="GitHub issues by-label" src="https://opencollective.com/owncast/tiers/backers.svg?avatarHeight=36&width=600" alt="Backer button">
-	</a>
-</div>
-
-<!-- SECURITY -->
+[DESIGN.md](DESIGN.md) describes the design system and [PRODUCT.md](PRODUCT.md) the thinking behind it. [AGENTS.md](AGENTS.md) describes how the code is laid out and the conventions it follows. [CONTRIBUTING.md](CONTRIBUTING.md) covers sending a change.
 
 ## Security
 
-Report suspected security vulnerabilities privately to [security@owncast.online](mailto:security@owncast.online). This is the security-reporting address. The personal contact information in the Support section is for general contact, not vulnerability reports.
-
-See the repository [security policy](docs/SECURITY.md) for scope, disclosure, and credit details.
-
-<!-- LICENSE -->
+See the [security policy](docs/SECURITY.md).
 
 ## License
 
-Distributed under the MIT License. See `LICENSE` for more information.
-
-## Support
-
-<ul style="font-size:21px; color:black; ">
-<li>Project chat provided by
-<a href="https://rocket.chat" target="_blank">
-<img src="https://owncast.online/images/sponsors/rocketchat.png" width="147" height="26" style="vertical-align: middle;margin-left:5px">
-</a>
-</li>
-<li>CDN services by
-<a href="https://fastly.com" target="_blank">
-<img src="https://owncast.online/images/sponsors/fastly.png" height="26" style="vertical-align: middle;margin-left:5px">
-</a>
-</li>
-<li>UI testing with Chromatic
-<a href="https://chromatic.com" target="_blank">
-<img src="https://owncast.online/images/sponsors/chromatic.png" height="26" style="vertical-align: middle;margin-left:5px">
-</a>
-</li>
-<li>Infrastructure and hosting by
-<a href="https://digitalocean.com?utm_medium=opensource&utm_source=owncast" target="_blank">
-<img src="https://owncast.online/images/sponsors/digitalocean.svg" height="26" style="vertical-align: middle;margin-left:5px">
-</a>
-</li>
-</ul>
-<!-- CONTACT -->
-
-## Contact
-
-Project chat: [Join us on Rocket.Chat](https://owncast.rocket.chat/home) if you want to contribute, follow along, or if you have questions.
-
-Gabe Kangas - [@gabek@social.gabekangas.com](https://social.gabekangas.com/gabek) - email [gabek@real-ity.com](mailto:gabek@real-ity.com)
-
-Project Link: [https://github.com/owncast/owncast](https://github.com/owncast/owncast)
+MIT. See [LICENSE](LICENSE) for the copyright notices. Components and libraries from other projects are credited in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).

@@ -1,6 +1,6 @@
 # Contrib
 
-This directory contains unmaintained, unsupported, and unorganized contributions by the Owncast community.
+This directory contains unmaintained, unsupported and unorganized contributions from the community.
 
 It is a place to put scripts, config files and examples that might be useful to share with others without expectation that they're an official part of the project.
 

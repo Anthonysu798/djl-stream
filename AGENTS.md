@@ -1,14 +1,14 @@
-# Owncast AI Agent Instructions
+# DJL Stream AI Agent Instructions
 
 This is the single source of truth for agent instructions in this repository. `CLAUDE.md` and `.github/copilot-instructions.md` point here.
 
-Owncast is a self-hosted live streaming server: a Go backend plus a React/Next.js frontend. One frontend project builds two apps, the public viewer page and the admin at `/admin`, and the Go binary serves both. The backend exposes internal APIs for those apps plus a documented public API that third-party clients depend on.
+DJL Stream is a self-hosted live streaming server: a Go backend plus a React/Next.js frontend. One frontend project builds two apps, the public viewer page and the admin at `/admin`, and the Go binary serves both. The backend exposes internal APIs for those apps plus a documented public API that third-party clients depend on.
 
 ## Quick Reference
 
 | Task                    | Command                             |
 | ----------------------- | ----------------------------------- |
-| Build backend           | `go build -o owncast .`             |
+| Build backend           | `go build -o djl-stream .`          |
 | Run backend             | `go run main.go`                    |
 | Run frontend dev server | `cd web && npm run dev`             |
 | Run Go tests            | `go test ./...`                     |
@@ -31,11 +31,11 @@ Owncast is a self-hosted live streaming server: a Go backend plus a React/Next.j
 - Commit messages follow Conventional Commits (`type(scope): summary`). The `commit-msg` hook rejects anything else. Allowed types: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`.
 - No emoji in code, comments, or commit messages.
 - Run `make install-hooks` once and lefthook covers the pre-commit gate: gofumpt, golangci-lint, eslint, prettier, stylelint, knip, and the Go and JS tests. Without hooks, run `make fmt`, `make lint`, and `cd web && npm run lint && npm run format` by hand before committing.
-- `develop` is the development branch and moves fast (automated bundle and translation commits land often); rebase before pushing. `master` is the release branch.
+- `develop` is the development branch; automated commits for localization keys, API docs and licenses land there, so rebase before pushing. Releases are tags on `develop` (see `docs/Release.md`).
 
 ## Development Flow
 
-- **Backend**: `go build -o owncast .`, `go test ./...`, `make lint`.
+- **Backend**: `go build -o djl-stream .`, `go test ./...`, `make lint`.
 - **Frontend**: `cd web && npm run typecheck` for fast feedback. `npm run check` is the full CI-equivalent gate (lint, format, typecheck, knip, tests, build).
 - **Never** copy frontend build output into `static/web/` and never commit that directory. It is generated during release builds; local development uses the dev server.
 - **UI work**: components stay standalone and reusable with a story beside them, and `npm run build-storybook` must keep passing. Pattern guide: `web/components/_COMPONENT_HOW_TO.md`.
@@ -58,7 +58,7 @@ Do not test against `http://localhost:8080`. That serves the web bundle embedded
 - `static/web/`: generated web bundle. Never edit or commit it.
 - `test/automated/`: integration, browser, and protocol test suites.
 - `build/`: build and code generation scripts.
-- `docs/`: internal design and reference docs (`backend.md`, `plugins.md`, `product-definition.md`, `Release.md`).
+- `docs/`: internal design and reference docs (`guide.md`, `Release.md`, `SECURITY.md`, `product-definition.md`).
 
 ### Backend Structure
 
@@ -77,7 +77,7 @@ Do not test against `http://localhost:8080`. That serves the web bundle embedded
 
 ### Service migration pattern
 
-Owncast is being moved off package-level singletons toward constructor-injected services. New code and migrated services follow these rules:
+DJL Stream is being moved off package-level singletons toward constructor-injected services. New code and migrated services follow these rules:
 
 1. **A migrated service lives in `services/<domain>/`** and exposes `New(Deps) *Service`. Services with a lifecycle also expose `Start(ctx) error` / `Stop(ctx) error`. The package has no package-level state and no `Get()` (or equivalent) accessor.
 
@@ -115,16 +115,16 @@ When a service publishes events to multiple listeners, model the listeners as in
 
 ## Guidelines
 
-1. All user-facing UI strings must be localizable. Prefer the `Translation` component because it carries default text; use `next-export-i18n`'s `t()` only for strings built at runtime. Test with `?lang=de` (untranslated strings won't visibly change, but previously translated ones must not regress). Reference: https://docs.owncast.dev/web-translations
+1. All user-facing UI strings must be localizable. Prefer the `Translation` component because it carries default text; use `next-export-i18n`'s `t()` only for strings built at runtime. Test with `?lang=de` (untranslated strings won't visibly change, but previously translated ones must not regress). Keys are listed in `web/types/localization.ts`.
 2. `web/i18n/*/translation.json` files are tab-indented and outside prettier's config. Add keys with a tab-preserving edit; running prettier on them rewrites the entire file.
 3. UI components use Ant Design v6. When you use an antd component that isn't already in the build, add it to the manifest in `web/build-scripts/extract-antd-styles.js` and run `npm run antd:extract`.
 4. All database access goes through the `persistence/` repositories.
 5. Substantial Federation or ActivityPub changes must be reflected in `FEDERATION.md`, which documents only the peer-visible protocol contract, not internal implementation.
-6. Public API changes (config, status, HLS, directory, auth, payload shapes) affect downstream native clients (`owncast/owncasts-ios`, `owncast/roku`). Call that out in the PR.
+6. Public API changes (config, status, HLS, directory, auth, payload shapes) affect downstream native clients. Call that out in the PR.
 
 ## Pull Requests
 
-- UI changes: include before and after screenshots, plus the Chromatic Storybook link from the PR's Chromatic job.
+- UI changes: include before and after screenshots, plus the Storybook link from the PR's Chromatic job if it ran (it is skipped until the repository has a Chromatic token).
 - API changes: include before and after example responses.
 - Backend changes: include before and after log output demonstrating the change.
 - Take screenshots from Storybook for standalone components (hide unrelated controls), or from the dev server at `http://localhost:3000` for anything that isn't in Storybook, which is most of the admin. Embed them inline in the PR, not as attachments.
@@ -132,12 +132,10 @@ When a service publishes events to multiple listeners, model the listeners as in
 
 ## References
 
-- Operator documentation: https://owncast.online/docs/
-- Component library and design docs (Storybook): https://owncast.online/components
-- Development guide: https://docs.owncast.dev/development
-- Frontend component guide: `web/components/_COMPONENT_HOW_TO.md` and https://docs.owncast.dev/develop-frontend-components
-- API and web routing: https://docs.owncast.dev/api-web-routing
-- Contributor guide: https://docs.owncast.dev/contributor-guide
-- Public API reference: https://owncast.online/docs/api/ (the spec of record is `openapi.yaml`)
+- User guide: `docs/guide.md`
+- Component library: `cd web && npm run storybook`; design system: `DESIGN.md`
+- Frontend component guide: `web/components/_COMPONENT_HOW_TO.md`
+- Contributor guide: `CONTRIBUTING.md`
+- Public API: `openapi.yaml`
 - Federation protocol: `FEDERATION.md`
 - Database workflow: `db/README.md`

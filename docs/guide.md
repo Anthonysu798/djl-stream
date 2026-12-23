@@ -1,0 +1,175 @@
+# DJL Stream guide
+
+How to set up a DJL Stream server, go live and make it your own. Settings mentioned here are in the admin, at `/admin` on your server.
+
+- [Quick start](#quick-start)
+- [Going live](#going-live)
+- [Video](#video)
+- [Your page](#your-page)
+- [Chat](#chat)
+- [Custom emoji](#custom-emoji)
+- [Notifications](#notifications)
+- [Fediverse](#fediverse)
+- [Viewers](#viewers)
+- [Embedding your stream](#embedding-your-stream)
+- [HTTPS](#https)
+- [Storage](#storage)
+- [Plugins](#plugins)
+- [Integrations](#integrations)
+- [Backups and upgrades](#backups-and-upgrades)
+- [Troubleshooting](#troubleshooting)
+
+## Quick start
+
+1. Build and start the server as described in the [README](../README.md#run-it).
+2. Open `http://localhost:8080/admin`. The username is `admin` and the first password is `abc123`.
+3. Under **Configure, Server**, change the admin password on the **General** tab and replace the default stream key on the **Stream keys** tab. Do this before the server can be reached from the internet.
+4. Under **Configure, General**, set the server's name, logo and page content.
+5. [Go live](#going-live).
+
+The server listens on two ports:
+
+| Port | Used for                                     | Change it with   |
+| ---- | -------------------------------------------- | ---------------- |
+| 8080 | The public page, the admin and the video     | `-webserverport` |
+| 1935 | Video coming in from your broadcast software | `-rtmpport`      |
+
+The server remembers a port you set this way, so you only need the option once.
+
+## Going live
+
+Any software that can stream to a custom RTMP server works. In OBS:
+
+1. Open **Settings, Stream** and choose **Custom** as the service.
+2. Set the server to `rtmp://your-server:1935/live`.
+3. Set the stream key to one of the keys in the admin.
+4. Start streaming. The public page switches to the live video after a few seconds.
+
+Use H.264 video and AAC audio, constant bitrate, and a keyframe interval of 2 seconds. Give each person or device that broadcasts its own stream key, so you can remove one without changing the others.
+
+## Video
+
+Every quality you offer is encoded separately while you are live, so each one costs processing power.
+
+- **Start with one output** in the middle, such as 720p at 2500 kbps, and add more once you know the server can keep up.
+- **Hardware use** trades processing for picture quality. Lower it if the server is struggling.
+- **Frame rate**: 30 frames per second is enough for most content. 60 roughly doubles the work.
+- **Video passthrough** sends your broadcast on untouched. It costs almost nothing, but viewers get whatever your software sends, and some of them may not be able to play it. Keep your broadcast to H.264 and a bitrate that viewers can receive.
+- **Latency** sets how far viewers are behind you. A higher level survives poor connections; a lower one suits conversation.
+- **Codecs**: x264 runs on any processor. Hardware codecs (NVENC, VA-API, QuickSync, VideoToolbox, V4L2, OMX) are listed when your ffmpeg supports them, and need the matching hardware and drivers. Test a private stream after switching.
+
+## Your page
+
+**Configure, General** holds the name, logo, summary, tags, social links and the content below the video. The content is written in Markdown and may contain HTML.
+
+The **Appearance** tab on the same page changes colors and the roundness of corners. For anything beyond that there are two fields:
+
+- **Custom CSS**, on the **Appearance** tab, is loaded after the page's own styles. Prefer overriding the `--theme-*` variables, which stay stable, over the names of individual classes.
+- **Custom JavaScript**, on the **Custom scripting** tab, runs on the public page for every visitor. Only paste code you trust.
+
+## Chat
+
+Visitors get a name when they first open chat and can change it. Under **Configure, Chat settings** you can turn chat off, require people to sign in, limit it to established visitors, filter spam and slurs, block names, and suggest names.
+
+Moderators are regular chat users you have given that role under **Users**. They can hide messages and block people from the public page.
+
+## Custom emoji
+
+Upload single PNG, JPEG or GIF images in **Emojis**. To add a whole set, copy the files into `data/emoji` on the server, one folder per set. SVG files work this way too. The folder's name becomes the name of the set.
+
+## Notifications
+
+People can be told when you go live in three ways, all set up under **Configure, Notifications**:
+
+- **Browser notifications.** Visitors turn them on from your page. This needs [HTTPS](#https) and a server URL in **Configure, General**. On an iPhone or iPad the visitor has to add your page to the home screen first.
+- **Discord.** Create a webhook in the settings of a Discord channel and paste its address.
+- **Fediverse.** Followers get a post. See [Fediverse](#fediverse).
+
+To stop browser notifications, a visitor opens the site's permissions in their browser and turns them off.
+
+## Fediverse
+
+The Fediverse is a network of independent servers that can follow each other, with Mastodon as the best known. When you turn it on, people can follow your stream from their existing account and hear when you go live.
+
+Turn it on under **Configure, Social features**. You need [HTTPS](#https) on the standard port 443 and a server URL. Choose the username and the URL carefully: other servers remember them, and followers are lost if either changes. In private mode you approve each follower.
+
+[FEDERATION.md](../FEDERATION.md) describes the protocol for developers.
+
+## Viewers
+
+**Viewers** in the admin shows how many people are watching now and over time, and what is known about each one. To see countries, download the free GeoLite2 City database from [MaxMind](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data), save it as `data/GeoLite2-City.mmdb` and restart the server.
+
+Players such as VLC can open `https://your-server/hls/stream.m3u8` directly.
+
+## Embedding your stream
+
+Put the player or the chat on another website with an iframe:
+
+```html
+<iframe src="https://your-server/embed/video" width="720" height="405" allowfullscreen></iframe>
+<iframe src="https://your-server/embed/chat/readwrite" width="360" height="600"></iframe>
+```
+
+`/embed/chat/readonly` shows the messages without a way to write, which suits an overlay in your broadcast.
+
+## HTTPS
+
+DJL Stream serves plain HTTP. Put a web server that handles certificates in front of it. With [Caddy](https://caddyserver.com/) this is the whole configuration:
+
+```
+stream.example.com {
+	reverse_proxy localhost:8080
+}
+```
+
+With another proxy, make sure that WebSocket connections to `/ws` are passed on, the original `Host` header is kept, and `X-Forwarded-For` is set so that viewers don't all share one address. Port 1935 is not HTTP and has to be reachable directly.
+
+Then set the server URL in **Configure, General** to the `https://` address.
+
+## Storage
+
+Live video is served by the server itself. With many viewers, bandwidth usually runs out first. You can then keep the video on S3-compatible storage, set up on the **Storage** tab under **Configure, Server**.
+
+Create a bucket whose files can be read publicly, allow your page's address in its CORS rules, and enter the endpoint, region, bucket and keys. A wrong setting can stop playback, so test it before a show. This is for live playback; it doesn't record your streams.
+
+## Plugins
+
+Plugins add features such as chat bots, overlays and login pages. Install them from **Plugins** in the admin, or upload a `.ocpkg` file. Each plugin lists the permissions it needs, and nothing runs until you approve them.
+
+The catalog and the plugin format come from the wider ecosystem of compatible servers. Set `DJL_STREAM_PLUGIN_REGISTRY` to use a different catalog.
+
+## Integrations
+
+- **External actions** add buttons to your page that open a link or a page inside a window.
+- **Webhooks** send a request to your address when something happens, such as a chat message or the start of a stream. The `djl-stream-signature` header lets you check that a request came from your server.
+- **Access tokens** let other software use the API under `/api/integrations`, for example to send chat messages. A token has only the permissions you choose.
+
+[openapi.yaml](../openapi.yaml) describes the API.
+
+## Backups and upgrades
+
+Everything about your server is in the `data` directory. Stop the server and copy the directory to back it up. The server also writes a copy of the database to `data/backup` every hour and keeps the most recent older copies beside it. To restore one, stop the server and run:
+
+```bash
+./djl-stream -restoreDatabase data/backup/djl-stream-db.bak
+```
+
+To upgrade, stop the server, replace the `djl-stream` program and start it again. The database is updated on its own.
+
+The database is `data/djl-stream.db`. A server that was set up before the project had this name keeps using the database file it already has.
+
+## Troubleshooting
+
+**The server doesn't start.** Read the output, or `data/logs/djl-stream.log`. Usually another program is using port 8080 or 1935, or ffmpeg isn't installed.
+
+**The broadcast software can't connect.** Check the address (`rtmp://`, port 1935, ending in `/live`), the stream key, and that port 1935 is open in the firewall.
+
+**The video buffers.** If every viewer is affected, the server is short on processing power or bandwidth: lower the hardware use, remove an output, or use [storage](#storage). If only some are, offer a lower quality.
+
+**The page says offline while you are streaming.** Look at **Logs** in the admin. An error from ffmpeg often means that the chosen codec isn't supported by the hardware.
+
+**Viewers can't see the video over HTTPS.** The page and the video have to use the same protocol. Check the server URL and the address of your storage.
+
+**You forgot the admin password.** Start the server once with `-adminpassword "a new password"`.
+
+The **Help** page in the admin has a summary of your settings, without passwords or keys, that you can copy when you ask someone for help.

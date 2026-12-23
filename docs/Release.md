@@ -1,54 +1,63 @@
-# Build + Distribute Official Owncast Releases
+# Build and publish a DJL Stream release
 
-Owncast is released both as standalone archives that can be downloaded and installed themselves, as well as Docker images that can be pulled from Docker Hub.
+A release is a set of standalone archives attached to a GitHub release, plus a container image. GitHub Actions builds both when a version tag is pushed.
 
-The original Docker Hub image was [gabekangas/owncast](https://hub.docker.com/repository/docker/gabekangas/owncast) but it has been deprecated in favor of [owncast/owncast](https://hub.docker.com/repository/docker/owncast/owncast). In the short term both images will need to be updated with new releases and in the future we can deprecate the old one.
+The archives and the binary inside them are named `djl-stream`.
 
-## Dependencies
+## Publish a release
 
-1. Install [Earthly](https://earthly.dev/get-earthly), a build automation tool. It uses our [Earthfile](https://github.com/owncast/owncast/blob/develop/Earthfile) to reproducably build the release files and Docker images.
-2. Be [logged into Docker Hub](https://docs.docker.com/engine/reference/commandline/login/) with an account that has access to `gabekangas/owncast` and `owncast/owncast` so the images can be pushed to Docker Hub.
+1. Set `StaticVersionNumber` in [`config/constants.go`](../config/constants.go) and the version in `openapi.yaml` to the new version, and merge that to `develop`.
+2. Wait until the checks on that commit of `develop` have passed. The release workflow does not run the tests again.
+3. Tag the commit and push the tag:
 
-## Build release files
+   ```bash
+   git tag v0.5.0
+   git push origin v0.5.0
+   ```
 
-1. Create the release archive files for all the different architectures. Specify the human readable version number in the `version` flag such as `v0.1.0`, `nightly`, `develop`, etc. It will be used to identify this binary when running Owncast. You'll find the archives for this release in the `dist` directory when it's complete.
+The tag has to be a [semantic version](https://semver.org/) with a leading `v`. This starts two workflows:
 
-**Run**:
+- **Release** builds the web interface and the archives for every platform, and creates the GitHub release with generated notes and a `SHA256SUMS` file. Edit the notes on GitHub afterwards.
+- **Container image** publishes `ghcr.io/anthonysu798/djl-stream:0.5.0` and moves `:latest` to it.
+
+A tag with a suffix, such as `v0.5.0-rc1`, becomes a pre-release and leaves `:latest` alone.
+
+The admin's update notice reads the latest release of this repository and compares its tag with the running version. Drafts and pre-releases are ignored.
+
+## Container images
+
+Every push to `develop` publishes `ghcr.io/anthonysu798/djl-stream:develop`. To run an image, keeping its data in a volume:
 
 ```bash
-earthly +package-all --version="0.1.0"
+docker run -d --name djl-stream -p 8080:8080 -p 1935:1935 -v djl-stream-data:/app/data ghcr.io/anthonysu798/djl-stream:latest
 ```
 
-2. Create a release on GitHub with release notes and Changelog for the version.
+The server runs as user 101 in the container. If you mount a directory instead of a volume, that user has to be able to write to it.
 
-3. Upload the release archive files to the release on GitHub via the web interface.
+## Build by hand
 
-### Tip: For releasing only a single architecture
-
-If you require building only a single architecture you can save some time by specifying the architecture you want to build. For example, if you only want to build the 64bit amd64 Linux version you can run:
-
-**Run**:
+The web interface is compiled into the binary from `static/web`, so build it first:
 
 ```bash
-earthly +package --platform="linux/amd64"
+./build/web/bundleWeb.sh
 ```
 
-## Build and upload Docker images
+Then build the archives. They are written to `dist`:
 
-Specify the human readable version number in the `version` flag such as `0.1.0`, `nightly`, `develop`, etc. It will be used to identify this binary when running Owncast.
+```bash
+./build/release/build.sh 0.5.0
+```
 
-Create and push the image to Docker Hub with a list of tags. You'll want to tag the image with both the new version number and `latest`.
+Linux archives are cross-compiled with Docker. The macOS archives can only be built on a Mac with Go and the Xcode command line tools. To build only some platforms, name them:
 
-**Run**: `earthly --push +docker-all --images="owncast/owncast:0.1.0 owncast/owncast:latest gabekangas/owncast:0.1.0 gabekangas/owncast:latest" --version="0.1.0"`
+```bash
+./build/release/build.sh 0.5.0 linux-64bit linux-arm64
+```
 
-Omit `--push` if you don't want to push the image to Docker Hub and want to just build and test the image locally first.
+The names are `linux-64bit`, `linux-32bit`, `linux-arm64`, `linux-arm7`, `macOS-64bit` and `macOS-arm64`.
 
-## Update installer script
+To build a container image for your own registry:
 
-Once you have uploaded the release archive files and made the new files public and are confident the release is working and available you can update the installer script to point to the new release.
-
-Edit the `OWNCAST_VERSION` in [`install.sh`](https://github.com/owncast/owncast.github.io/blob/master/static/install.sh).
-
-## Final
-
-Once the installer is pointing to the new release number and Docker Hub has new images tagged as `latest` the new version is released to the public.
+```bash
+docker build --build-arg VERSION=0.5.0 -t registry.example.com/you/djl-stream:0.5.0 .
+```

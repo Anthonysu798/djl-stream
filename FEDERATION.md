@@ -1,8 +1,8 @@
 # Federation
 
-This document describes how Owncast federates with other ActivityPub servers, following [FEP-67ff](https://codeberg.org/fediverse/fep/src/branch/main/fep/67ff/fep-67ff.md). It is intended to help operators and developers of other Fediverse software interoperate with Owncast.
+This document describes how DJL Stream federates with other ActivityPub servers, following [FEP-67ff](https://codeberg.org/fediverse/fep/src/branch/main/fep/67ff/fep-67ff.md). It is intended to help operators and developers of other Fediverse software interoperate with DJL Stream.
 
-Owncast is a self-hosted live streaming server. Each instance federates as a single actor representing its live stream, broadcasting go-live announcements and posts to its followers. It does not present a social timeline and does not follow individual fediverse accounts. Servers can, however, list one another's live streams through the [featured-streams](#owncast-live-stream-status) protocol.
+DJL Stream is a self-hosted live streaming server. Each instance federates as a single actor representing its live stream, broadcasting go-live announcements and posts to its followers. It does not present a social timeline and does not follow individual fediverse accounts. Servers can, however, list one another's live streams through the [featured-streams](#live-stream-status) protocol.
 
 ## Supported federation protocols and standards
 
@@ -17,11 +17,11 @@ Owncast is a self-hosted live streaming server. Each instance federates as a sin
 - [FEP-f1d5: NodeInfo in Fediverse Software](https://codeberg.org/fediverse/fep/src/branch/main/fep/f1d5/fep-f1d5.md)
 - [FEP-044f: Consent-respecting quote posts](https://codeberg.org/fediverse/fep/src/branch/main/fep/044f/fep-044f.md)
 
-## ActivityPub in Owncast
+## ActivityPub in DJL Stream
 
 ### Actor
 
-Each Owncast instance presents as a single `Service` actor (not `Person`) representing the live stream. The actor profile includes:
+Each DJL Stream instance presents as a single `Service` actor (not `Person`) representing the live stream. The actor profile includes:
 
 - `icon`: Server logo/avatar
 - `image`: Profile banner image (currently the same asset as `icon`)
@@ -31,7 +31,7 @@ Each Owncast instance presents as a single `Service` actor (not `Person`) repres
 - `manuallyApprovesFollowers`: `true` when the server operates in private mode
 - `discoverable`: Always `true`
 
-Owncast does not expose a `following` collection; that endpoint returns `404`. It does not follow individual fediverse accounts, but it does follow other servers as part of the [featured-streams](#owncast-live-stream-status) directory protocol described below.
+DJL Stream does not expose a `following` collection; that endpoint returns `404`. It does not follow individual fediverse accounts, but it does follow other servers as part of the [featured-streams](#live-stream-status) directory protocol described below.
 
 ### Activities
 
@@ -52,17 +52,17 @@ Owncast does not expose a `following` collection; that endpoint returns `404`. I
 | `Accept`       | `QuoteRequest` | Yes  |   No    | Sent when the quoted post exists and quoting is allowed. Carries the `QuoteAuthorization` stamp IRI in `result`.                                                            |
 | `Reject`       | `QuoteRequest` | Yes  |   No    | Sent for unknown posts, while in private mode, or when quoting is disabled.                                                                                                 |
 
-Owncast does not display inbound `Create(Note)` activities as a social timeline and does not federate them onward. Qualifying mentions and replies are delivered only to server plugins.
+DJL Stream does not display inbound `Create(Note)` activities as a social timeline and does not federate them onward. Qualifying mentions and replies are delivered only to server plugins.
 
-### Owncast live stream status
+### Live stream status
 
-Owncast servers can list one another's live streams in a lightweight directory built on standard ActivityPub activities plus a small JSON-LD extension in the `https://owncast.online/ns#` namespace. A directory follows the servers it features; each featured server then signals its live and offline transitions to its directory followers.
+DJL Stream servers can list one another's live streams in a lightweight directory built on standard ActivityPub activities plus a small JSON-LD extension in the `https://owncast.online/ns#` namespace. A directory follows the servers it features; each featured server then signals its live and offline transitions to its directory followers.
 
-Using this mechanism, a standalone, custom, directory can display a list of currently live streams, their status, and their metadata. The protocol is open, so third-party ActivityPub implementations can act as directories that list Owncast streams.
+Using this mechanism, a standalone, custom, directory can display a list of currently live streams, their status, and their metadata. The protocol is open, so third-party ActivityPub implementations can act as directories that list DJL Stream streams.
 
 **Following (listing a stream).** A directory sends a `Follow` whose `actor` is the directory and whose `object` is the target server's actor, carrying the extension property `https://owncast.online/ns#directory: true`. This marker distinguishes a directory listing from an ordinary personal Fediverse follow. A directory follow always requires operator approval, even on otherwise public instances. The target replies with `Accept(Follow)` once approved, or `Reject(Follow)`; it may later send `Reject(Follow)` to drop the listing, and the directory may send `Undo(Follow)` to stop featuring.
 
-**Live and offline signals.** Once the follow is accepted, the Owncast server delivers stream-status activities to its directory followers only (never personal account followers): `Offer` when the stream goes live (at go-live and periodically on a timer) and `Leave` when it goes offline. Both use the sending server's base URL (`scheme://host`) as the activity `object` and attach stream metadata as JSON-LD extension properties:
+**Live and offline signals.** Once the follow is accepted, the DJL Stream server delivers stream-status activities to its directory followers only (never personal account followers): `Offer` when the stream goes live (at go-live and periodically on a timer) and `Leave` when it goes offline. Both use the sending server's base URL (`scheme://host`) as the activity `object` and attach stream metadata as JSON-LD extension properties:
 
 | Property (in `https://owncast.online/ns#`) | Meaning                                         |
 | ------------------------------------------ | ----------------------------------------------- |
@@ -76,11 +76,11 @@ Using this mechanism, a standalone, custom, directory can display a list of curr
 
 Received metadata is length- and count-clamped before storage.
 
-**Interoperating with other software.** This protocol is open, but the two directions differ today. Owncast accepts a directory `Follow` (carrying the `ns#directory` marker) from any actor and will deliver `Offer`/`Leave` to it, so a third-party ActivityPub implementation can act as a directory that features Owncast streams. The reverse is currently Owncast-only: before following a server in order to feature it, Owncast validates that the server's NodeInfo reports `software.name == "owncast"` and `metadata.federation.featuredStreams >= 1`, so it will not feature a non-Owncast server.
+**Interoperating with other software.** This protocol is open, but the two directions differ today. DJL Stream accepts a directory `Follow` (carrying the `ns#directory` marker) from any actor and will deliver `Offer`/`Leave` to it, so a third-party ActivityPub implementation can act as a directory that features DJL Stream streams. The reverse is limited to compatible servers: before following a server in order to feature it, DJL Stream validates that the server's NodeInfo reports `software.name` as `djl-stream` or `owncast` and `metadata.federation.featuredStreams >= 1`, so it will not feature other software. DJL Stream reports its own `software.name` as `djl-stream`.
 
 ### Notes
 
-Posts from Owncast are `Note` objects with:
+Posts from DJL Stream are `Note` objects with:
 
 - `content`: HTML-formatted text with linked hashtags
 - `attachment`: `Image` object with the stream preview, included on go-live posts when one is available
@@ -88,19 +88,19 @@ Posts from Owncast are `Note` objects with:
 - `sensitive`: `true` on go-live posts when the stream is marked NSFW
 - `interactionPolicy`: Declares that anyone may quote the post (`canQuote` with `automaticApproval` set to the public collection), attached to public posts unless quoting is disabled or the server is in private mode
 
-When a stream starts, Owncast sends a `Create(Note)` go-live announcement containing the configured go-live message (defaulting to `I've gone live!`), the server's configured hashtags, a link to watch the stream, and the current stream preview image when one is available. If the operator clears the go-live message, no announcement is sent.
+When a stream starts, DJL Stream sends a `Create(Note)` go-live announcement containing the configured go-live message (defaulting to `I've gone live!`), the server's configured hashtags, a link to watch the stream, and the current stream preview image when one is available. If the operator clears the go-live message, no announcement is sent.
 
-Hashtags use the `Hashtag` type (Mastodon/`toot` vocabulary) and link to `https://owncast.directory/tags/{tag}` for discovery across Owncast instances.
+Hashtags use the `Hashtag` type (Mastodon/`toot` vocabulary) and link to the page of the server that used them.
 
 ### Quote posts
 
-Owncast implements the quoted-server side of [FEP-044f](https://codeberg.org/fediverse/fep/src/branch/main/fep/044f/fep-044f.md): remote users can quote Owncast posts with a consent flow.
+DJL Stream implements the quoted-server side of [FEP-044f](https://codeberg.org/fediverse/fep/src/branch/main/fep/044f/fep-044f.md): remote users can quote DJL Stream posts with a consent flow.
 
 - Public posts carry an `interactionPolicy` advertising that quoting is automatically approved for anyone.
 - An inbound `QuoteRequest` for a post this server authored is answered with an `Accept` whose `result` is the IRI of a stored `QuoteAuthorization` stamp. The stamp is dereferenceable at that IRI so third-party servers can verify the quote was approved.
 - A `QuoteRequest` for an unknown object, any request while private mode is enabled, or any request while quoting is disabled receives a `Reject`.
 - Quoting is enabled by default and can be turned off by the operator.
-- Owncast does not author quote posts and does not revoke previously issued stamps.
+- DJL Stream does not author quote posts and does not revoke previously issued stamps.
 
 ### Addressing
 
@@ -113,7 +113,7 @@ Public posts are addressed to:
 }
 ```
 
-Owncast can send direct messages to specific actors (used for replying to engagement). These address the recipient in `to` with a corresponding `Mention` tag for Mastodon compatibility.
+DJL Stream can send direct messages to specific actors (used for replying to engagement). These address the recipient in `to` with a corresponding `Mention` tag for Mastodon compatibility.
 
 ### HTTP Signatures
 
@@ -123,7 +123,7 @@ Owncast can send direct messages to specific actors (used for replying to engage
 
 ### Private mode
 
-Owncast can operate in private mode, where:
+DJL Stream can operate in private mode, where:
 
 - `manuallyApprovesFollowers` is `true` on the actor
 - Follow requests are queued for operator approval
@@ -131,12 +131,12 @@ Owncast can operate in private mode, where:
 
 ### Blocking
 
-Owncast supports blocking at both the domain and individual actor level. Inbound activities from a blocked domain or a disabled actor are discarded without being processed, and a rejected or blocked follower is removed from future outbound delivery.
+DJL Stream supports blocking at both the domain and individual actor level. Inbound activities from a blocked domain or a disabled actor are discarded without being processed, and a rejected or blocked follower is removed from future outbound delivery.
 
 ### Interoperability notes
 
-- Owncast uses the `Service` actor type, not `Person`.
-- Owncast does not follow individual fediverse accounts and exposes no `following` collection, but servers follow one another to build the [featured-streams](#owncast-live-stream-status) directory.
+- DJL Stream uses the `Service` actor type, not `Person`.
+- DJL Stream does not follow individual fediverse accounts and exposes no `following` collection, but servers follow one another to build the [featured-streams](#live-stream-status) directory.
 - Inbound `Create(Note)` activities are not shown as timeline posts or federated onward. Qualifying mentions and replies are delivered only to plugins.
 - Engagement (`Like`, `Announce`) can be displayed in the live chat if enabled.
 - The `sensitive` flag indicates NSFW content for the entire stream.
@@ -162,6 +162,6 @@ NodeInfo discovery is available at `/.well-known/nodeinfo`, with NodeInfo 2.0 se
 
 ## Additional documentation
 
-- [Owncast Documentation](https://owncast.online/docs/)
+- [DJL Stream guide](docs/guide.md)
 - [ActivityPub Specification](https://www.w3.org/TR/activitypub/)
 - [Fediverse Enhancement Proposals](https://codeberg.org/fediverse/fep)

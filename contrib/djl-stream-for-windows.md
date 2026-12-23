@@ -1,10 +1,10 @@
-# Owncast on Windows
+# DJL Stream on Windows
 
-> Note: Owncast currently **does not natively support the Windows Operating System**, however it is possible to run Owncast on Windows using the Windows Subsystem for Linux (WSL2).
+> Note: DJL Stream currently **does not natively support the Windows Operating System**, however it is possible to run DJL Stream on Windows using the Windows Subsystem for Linux (WSL2).
 
-This document is a user-contributed document and the Owncast project does not actively maintain Windows support. Hopefully this can be helpful in pointing people in the right direction.
+This document is a user-contributed document written for DJL Stream, and Windows support is not actively maintained. Hopefully this can be helpful in pointing people in the right direction.
 
-This document list out the steps in detail to install and run Owncast in Windows using Windows Subsystem for Linux, specifically **WSL2**.
+This document lists the steps in detail to install and run DJL Stream in Windows using Windows Subsystem for Linux, specifically **WSL2**.
 
 Below are steps both for local development, contributing to the project and running it in production.
 
@@ -27,27 +27,26 @@ After basic setup, you can look into setting WSL2 for development. Here is the l
 
 ---
 
-## Installing Owncast under WSL2
+## Installing DJL Stream under WSL2
 
-Once you're running WSL2 in Windows you can install Owncast the same way you would on any Linux distribution by following the [Quickstart](https://owncast.online/quickstart/) guide.
+Once you're running WSL2 in Windows you can build DJL Stream the same way you would on any Linux distribution by following the [README](../README.md#run-it).
 
-## Contributing to Owncast by performing local development
+## Contributing to DJL Stream by performing local development
 
-If you want to use your Windows machine to contribute to Owncast, you'll need to do so under WSL2 and make sure the following prerequisites are installed.
+If you want to use your Windows machine to contribute to DJL Stream, you'll need to do so under WSL2 and make sure the following prerequisites are installed.
 
 ### Make sure all the prerequisites are installed in WSL2
 
 Here is the list for all the prerequisites required ->
 
 - C compiler, such as [GCC compiler](https://gcc.gnu.org/install/download.html) or a [Musl-compatible compiler](https://musl.libc.org/)
-- npm (Node Package Manager) is installed as `sudo apt install npm`.
-- Node.js is installed (LTS Version) `sudo apt install nodejs`.
+- [Node.js](https://nodejs.org/) 24, which includes npm. The version from `apt` is usually older; see [below](#you-have-an-older-version-of-nodejs-installed-in-the-wsl2).
 - [ffmpeg](https://ffmpeg.org/download.html)
-- Install the [Go toolchain](https://golang.org/dl/) (1.21 or above).
+- Install the [Go toolchain](https://golang.org/dl/) (1.26 or above).
 
 ### Read more
 
-Once your local development environment is setup, you can read more about how to contribute to Owncast [by reading the development document](https://owncast.online/development/).
+Once your local development environment is setup, you can read more about how to work on DJL Stream in the [README](../README.md#develop).
 
 ## Some possible issues you can face while setting up WSL2
 
@@ -77,6 +76,5 @@ Example in OBS-Studio ->
 ## More resources
 
 - [Windows Subsystem for Linux](https://learn.microsoft.com/en-us/windows/wsl/)
-- [Owncast development documentation](https://owncast.online/development/)
-- [Owncast quickstart guide](https://owncast.online/quickstart/)
-- [Owncast README](https://github.com/owncast/owncast/blob/develop/README.md#building-from-source)
+- [DJL Stream guide](../docs/guide.md)
+- [DJL Stream README](../README.md)

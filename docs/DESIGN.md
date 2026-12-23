@@ -1,3 +1,1 @@
-See the design contributions document at
-
-https://github.com/owncast/owncast/blob/develop/.design/DESIGN.md
+The design system is described in [DESIGN.md](../DESIGN.md) at the root of the repository.

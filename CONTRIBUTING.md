@@ -1,19 +1,15 @@
-# Help contribute to Owncast!
+# Contributing to DJL Stream
 
-Owncast is a growing open source project that is giving freedom, flexibility and fun to live streamers.
-And while we have a small team of kind, talented and thoughtful volunteers, we have gaps in our skillset that we’d love to fill so we can get even better at building tools that make a difference for people.
+Fixes and improvements are welcome as pull requests against the `develop` branch of [Anthonysu798/djl-stream](https://github.com/Anthonysu798/djl-stream). Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
-We abide by our [Code of Conduct](https://owncast.online/contribute/) and feel strongly about open, appreciative, and empathetic people joining us.
-We’ve been very lucky to have this so far, so maybe you can help us with your skills and passion, too!
+## Before you open a pull request
 
-There is a larger, more detailed, and more up-to-date [guide for helping contribute to Owncast on our website](https://owncast.online/help/).
-
-## Before Submitting a PR
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/). `make install-hooks` sets up hooks that check your commits for you.
 
 For web changes, from the `web/` directory:
 
 ```bash
-npm run check              # Verify your code will pass CI
+npm run check                    # Verify your code will pass CI
 npm run lint && npm run format   # Auto-fix errors
 ```
 
@@ -21,4 +17,7 @@ For Go changes, from the repository root:
 
 ```bash
 make lint && make fmt
+go test ./...
 ```
+
+[AGENTS.md](AGENTS.md) has the longer version: project layout, API and database changes, and what to include in a pull request.
