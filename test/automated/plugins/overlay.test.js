@@ -1,6 +1,6 @@
 // End-to-end: overlay (built from the SDK) serves a static page and a dynamic
 // JSON endpoint backed by the owncast.chat.history() host function, exercising
-// the plugin HTTP-serving path in a running Owncast instance.
+// the plugin HTTP-serving path in a running DJL Stream instance.
 const { test, expect, beforeAll } = require('@jest/globals');
 var request = require('supertest');
 request = request('http://127.0.0.1:8080');

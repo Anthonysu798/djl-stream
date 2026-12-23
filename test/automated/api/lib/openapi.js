@@ -11,7 +11,7 @@ const Ajv2020 = require('ajv/dist/2020');
 const SPEC_PATH = path.resolve(__dirname, '../../../../openapi.yaml');
 const RESULTS_DIR = path.resolve(__dirname, '../results');
 const EXERCISED_FILE = path.join(RESULTS_DIR, 'openapi-exercised.jsonl');
-const SPEC_ID = 'owncast-openapi';
+const SPEC_ID = 'djl-stream-openapi';
 
 // Known spec drift where the live response is suspect and product code must
 // not change. Validation is skipped for matching responses; the pair still

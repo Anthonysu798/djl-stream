@@ -5,7 +5,7 @@ const { test } = require('@jest/globals');
 
 const HLS_SUBDIRECTORY = '/hls/';
 const PLAYLIST_NAME = 'stream.m3u8';
-const TEST_OWNCAST_INSTANCE = 'http://localhost:8080';
+const TEST_DJL_STREAM_INSTANCE = 'http://localhost:8080';
 const HLS_FETCH_ITERATIONS = 5;
 
 jest.setTimeout(40000);
@@ -47,7 +47,7 @@ async function validateSegments(segments) {
 }
 
 describe('fetch and parse HLS', () => {
-	const masterPlaylistUrl = `${TEST_OWNCAST_INSTANCE}${HLS_SUBDIRECTORY}${PLAYLIST_NAME}`;
+	const masterPlaylistUrl = `${TEST_DJL_STREAM_INSTANCE}${HLS_SUBDIRECTORY}${PLAYLIST_NAME}`;
 	var masterPlaylist;
 	var mediaPlaylistUrl;
 

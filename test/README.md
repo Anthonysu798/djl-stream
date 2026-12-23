@@ -2,10 +2,11 @@
 
 ## Load Tests
 
-1. Install [artillery](https://artillery.io/) from NPM/Yarn/Whatever Javascript package manager is popular this week.
+1. Install [artillery](https://artillery.io/) with npm.
 1. Start an instance of the server on localhost.
-1. `artillery run httpGetTest.yaml` for endpoint load tests.
-1. `artillery run websocketTest.yaml` for websocket load tests.
+1. `artillery run load/httpGetTest.yaml` for endpoint load tests.
+1. `artillery run load/hls.yaml` for video load tests. This one also needs the `artillery-plugin-hls` package.
+1. `node chatLoadTest.js` in `load/` for chat load tests, after `npm install && npm install --no-save node-fetch@2` there.
 
 
 ## Chat test
@@ -18,12 +19,11 @@ Edit the messages, usernames or point to a different instance.
 
 ## Public Testing
 
-Run `./test-local.sh` and it'll create a public URL that you can access your local Owncast instance from. This is particularly useful for testing mobile and other external devices, as well as webhooks. Make sure Owncast is running under port 8080.
+Run `./test/test-local.sh` and it'll create a public URL that you can access your local DJL Stream instance from. This is particularly useful for testing mobile and other external devices, as well as webhooks. Make sure DJL Stream is running under port 8080.
 
-If you'd like your own custom hostname that uses your username follow the instructions printed, otherwise use auto-generated name printed to the console for testing.
+The address is printed when the tunnel opens and works for 60 minutes. To use another port, or a domain you have set up at localhost.run, set `PORT` or `DOMAIN`:
 
-```
-$ ./test/test-local.sh
-Please wait. Making the local server port 8080 available at https://oc-gabek-develop.serveo.net
-Forwarding HTTP traffic from https://oc-gabek-develop.serveo.net
+```bash
+PORT=8241 ./test/test-local.sh
+DOMAIN=me.example.com ./test/test-local.sh
 ```

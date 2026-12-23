@@ -27,9 +27,9 @@ RUN git clone --depth 1 https://codeberg.org/grunfink/snac2.git /tmp/snac2-src \
 RUN mkcert -install
 
 # Allow git operations on the mounted repo
-RUN git config --global --add safe.directory /owncast
+RUN git config --global --add safe.directory /djl-stream
 
-WORKDIR /owncast
+WORKDIR /djl-stream
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh

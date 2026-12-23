@@ -9,7 +9,7 @@ request = request('http://127.0.0.1:8080');
 var ajv = new Ajv();
 var nodeInfoSchema = jsonfile.readFileSync('schema/nodeinfo_2.0.json');
 
-const serverName = 'owncast.server.test';
+const serverName = 'djl-stream.server.test';
 const serverURL = 'http://' + serverName;
 const fediUsername = 'streamer';
 

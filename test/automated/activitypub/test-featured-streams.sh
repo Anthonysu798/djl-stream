@@ -3,15 +3,15 @@
 
 # Featured Streams (mini-directory) Test
 #
-# This test verifies the Owncast-to-Owncast "featured streams" federation
+# This test verifies the DJL Stream-to-DJL Stream "featured streams" federation
 # flow end to end. It is the only test in this directory that runs TWO
-# Owncast instances, because the federated-servers directory is an
-# Owncast-to-Owncast feature: one instance follows another, the follow is
+# DJL Stream instances, because the federated-servers directory is an
+# DJL Stream-to-DJL Stream feature: one instance follows another, the follow is
 # accepted, and the followed server then shows up in the follower's
 # directory listing.
 #
 # Flow:
-# 1. Build Owncast once, start two instances (owncast.local, owncast2.local)
+# 1. Build DJL Stream once, start two instances (djl-stream.local, djl-stream2.local)
 #    behind the shared HTTPS proxy, both with federation enabled and public.
 # 2. Instance 1 adds Instance 2 via POST /api/admin/federation/servers.
 # 3. Verify Instance 2 immediately appears in Instance 1's directory listing
@@ -37,7 +37,7 @@
 #     a directory relationship, not a fan follow.
 #
 # Requirements:
-# - Go, C compiler (for building Owncast)
+# - Go, C compiler (for building DJL Stream)
 # - Caddy, mkcert
 # - curl, jq
 # - ffmpeg and a Sans font (for the live-status test stream; the Docker image
@@ -51,17 +51,17 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 # Configuration
 PROXY_PORT="${PROXY_PORT:-8443}"
 
-OWNCAST_PORT="${OWNCAST_PORT:-8080}"
-OWNCAST_HOSTNAME="owncast.local"
-OWNCAST_FED_USERNAME="streamerone"
+DJL_STREAM_PORT="${DJL_STREAM_PORT:-8080}"
+DJL_STREAM_HOSTNAME="djl-stream.local"
+DJL_STREAM_FED_USERNAME="streamerone"
 
-OWNCAST2_PORT="${OWNCAST2_PORT:-8081}"
-OWNCAST2_HOSTNAME="owncast2.local"
-OWNCAST2_FED_USERNAME="streamertwo"
+DJL_STREAM2_PORT="${DJL_STREAM2_PORT:-8081}"
+DJL_STREAM2_HOSTNAME="djl-stream2.local"
+DJL_STREAM2_FED_USERNAME="streamertwo"
 
 # RTMP ports must differ so both instances can bind their stream servers.
-OWNCAST_RTMP_PORT="${OWNCAST_RTMP_PORT:-1935}"
-OWNCAST2_RTMP_PORT="${OWNCAST2_RTMP_PORT:-1936}"
+DJL_STREAM_RTMP_PORT="${DJL_STREAM_RTMP_PORT:-1935}"
+DJL_STREAM2_RTMP_PORT="${DJL_STREAM2_RTMP_PORT:-1936}"
 
 # snac2 isn't used by this test, but the shared Caddyfile references
 # SNAC_PORT, so give it a value to keep the config valid.
@@ -69,30 +69,30 @@ SNAC_PORT="${SNAC_PORT:-9080}"
 
 ADMIN_USER="admin"
 ADMIN_PASS="abc123"
-# Default stream key for a fresh Owncast instance (config/defaults.go).
+# Default stream key for a fresh DJL Stream instance (config/defaults.go).
 STREAM_KEY="${STREAM_KEY:-abc123}"
 CI="${CI:-false}"
 
 # URLs (HTTPS via proxy)
-OWNCAST_URL="https://${OWNCAST_HOSTNAME}:${PROXY_PORT}"
-OWNCAST2_URL="https://${OWNCAST2_HOSTNAME}:${PROXY_PORT}"
+DJL_STREAM_URL="https://${DJL_STREAM_HOSTNAME}:${PROXY_PORT}"
+DJL_STREAM2_URL="https://${DJL_STREAM2_HOSTNAME}:${PROXY_PORT}"
 
 # Directories and state
 TEMP_DIR=""
-OWNCAST_BIN=""
+DJL_STREAM_BIN=""
 PROXY_PID=""
 OC1_PID=""
 OC2_PID=""
 OC_LAST_PID=""
 TEST_STREAM_PID=""
 STREAM_INSTANCE="${STREAM_INSTANCE:-}"
-STREAM_PORT="${OWNCAST2_PORT}"
-STREAM_RTMP_PORT="${OWNCAST2_RTMP_PORT}"
-STREAM_URL="${OWNCAST2_URL}"
+STREAM_PORT="${DJL_STREAM2_PORT}"
+STREAM_RTMP_PORT="${DJL_STREAM2_RTMP_PORT}"
+STREAM_URL="${DJL_STREAM2_URL}"
 OBSERVER_INSTANCE=1
-OBSERVER_PORT="${OWNCAST_PORT}"
-OBSERVER_URL="${OWNCAST_URL}"
-OBSERVER_USERNAME="${OWNCAST_FED_USERNAME}"
+OBSERVER_PORT="${DJL_STREAM_PORT}"
+OBSERVER_URL="${DJL_STREAM_URL}"
+OBSERVER_USERNAME="${DJL_STREAM_FED_USERNAME}"
 
 # Colors
 RED='\033[0;31m'
@@ -108,7 +108,7 @@ log_test() { echo -e "${CYAN}[TEST]${NC} $1"; }
 
 select_stream_instance() {
     if [[ -z "${STREAM_INSTANCE}" && "${CI}" != "true" ]]; then
-        read -r -p "Which instance should stream? [0=don't stream, 1=owncast.local, 2=owncast2.local] (default 2): " STREAM_INSTANCE
+        read -r -p "Which instance should stream? [0=don't stream, 1=djl-stream.local, 2=djl-stream2.local] (default 2): " STREAM_INSTANCE
     fi
     STREAM_INSTANCE="${STREAM_INSTANCE:-2}"
     case "${STREAM_INSTANCE}" in
@@ -117,22 +117,22 @@ select_stream_instance() {
             return 0
             ;;
         1)
-            STREAM_PORT="${OWNCAST_PORT}"
-            STREAM_RTMP_PORT="${OWNCAST_RTMP_PORT}"
-            STREAM_URL="${OWNCAST_URL}"
+            STREAM_PORT="${DJL_STREAM_PORT}"
+            STREAM_RTMP_PORT="${DJL_STREAM_RTMP_PORT}"
+            STREAM_URL="${DJL_STREAM_URL}"
             OBSERVER_INSTANCE=2
-            OBSERVER_PORT="${OWNCAST2_PORT}"
-            OBSERVER_URL="${OWNCAST2_URL}"
-            OBSERVER_USERNAME="${OWNCAST2_FED_USERNAME}"
+            OBSERVER_PORT="${DJL_STREAM2_PORT}"
+            OBSERVER_URL="${DJL_STREAM2_URL}"
+            OBSERVER_USERNAME="${DJL_STREAM2_FED_USERNAME}"
             ;;
         2)
-            STREAM_PORT="${OWNCAST2_PORT}"
-            STREAM_RTMP_PORT="${OWNCAST2_RTMP_PORT}"
-            STREAM_URL="${OWNCAST2_URL}"
+            STREAM_PORT="${DJL_STREAM2_PORT}"
+            STREAM_RTMP_PORT="${DJL_STREAM2_RTMP_PORT}"
+            STREAM_URL="${DJL_STREAM2_URL}"
             OBSERVER_INSTANCE=1
-            OBSERVER_PORT="${OWNCAST_PORT}"
-            OBSERVER_URL="${OWNCAST_URL}"
-            OBSERVER_USERNAME="${OWNCAST_FED_USERNAME}"
+            OBSERVER_PORT="${DJL_STREAM_PORT}"
+            OBSERVER_URL="${DJL_STREAM_URL}"
+            OBSERVER_USERNAME="${DJL_STREAM_FED_USERNAME}"
             ;;
         *)
             log_error "STREAM_INSTANCE must be 0, 1, or 2"
@@ -148,7 +148,7 @@ cleanup() {
     log_info "Cleaning up..."
 
     # Stop any test stream first so ffmpeg releases the RTMP connection before
-    # the Owncast instances are torn down. Kill the ffmpeg child directly too,
+    # the DJL Stream instances are torn down. Kill the ffmpeg child directly too,
     # since the ocTestStream wrapper does not forward signals to it.
     stop_test_stream
 
@@ -180,14 +180,14 @@ setup_temp_dir() {
 
 check_hosts_entry() {
     local missing=0
-    for host in "${OWNCAST_HOSTNAME}" "${OWNCAST2_HOSTNAME}"; do
+    for host in "${DJL_STREAM_HOSTNAME}" "${DJL_STREAM2_HOSTNAME}"; do
         if ! grep -q "${host}" /etc/hosts 2>/dev/null; then
             log_error "Missing /etc/hosts entry for ${host}"
             missing=1
         fi
     done
     if [[ ${missing} -ne 0 ]]; then
-        log_error "Please add: 127.0.0.1 ${OWNCAST_HOSTNAME} ${OWNCAST2_HOSTNAME}"
+        log_error "Please add: 127.0.0.1 ${DJL_STREAM_HOSTNAME} ${DJL_STREAM2_HOSTNAME}"
         exit 1
     fi
     log_info "Hosts entries verified"
@@ -211,8 +211,8 @@ start_proxy() {
     fi
 
     export PROXY_PORT="${PROXY_PORT}"
-    export OWNCAST_PORT="${OWNCAST_PORT}"
-    export OWNCAST2_PORT="${OWNCAST2_PORT}"
+    export DJL_STREAM_PORT="${DJL_STREAM_PORT}"
+    export DJL_STREAM2_PORT="${DJL_STREAM2_PORT}"
     export SNAC_PORT="${SNAC_PORT}"
     export CERT_FILE="${CERT_DIR}/cert.pem"
     export KEY_FILE="${CERT_DIR}/key.pem"
@@ -245,34 +245,51 @@ start_proxy() {
     return 1
 }
 
-build_owncast() {
-    log_info "Building web assets..."
+# Bundles the web app into static/web, which the binary embeds. Reuses the
+# bundle that is already there when SKIP_WEB_BUILD=true, or when there is no npm
+# to build a new one with, as in the Docker image used by run.sh.
+build_web() {
     # Ensure npm is available via nvm if not already on PATH.
     if ! command -v npm &>/dev/null && [[ -s "${HOME}/.nvm/nvm.sh" ]]; then
         # shellcheck disable=SC1091
         source "${HOME}/.nvm/nvm.sh"
         nvm use 24 &>/dev/null || nvm use 24.9.0 &>/dev/null || true
     fi
+
+    if [[ "${SKIP_WEB_BUILD:-}" == "true" ]] || ! command -v npm &>/dev/null; then
+        if [[ ! -f "${REPO_ROOT}/static/web/index.html" ]]; then
+            log_error "There is no web bundle in static/web. Run build/web/bundleWeb.sh first."
+            return 1
+        fi
+        log_info "Using the web bundle in static/web."
+        return 0
+    fi
+
+    log_info "Building web assets..."
     pushd "${REPO_ROOT}" > /dev/null
     build/web/bundleWeb.sh --offline
     popd > /dev/null
-
-    log_info "Building Owncast..."
-    OWNCAST_BIN="${TEMP_DIR}/owncast"
-    pushd "${REPO_ROOT}" > /dev/null
-    CGO_ENABLED=1 go build -o "${OWNCAST_BIN}" main.go
-    popd > /dev/null
-    log_info "Owncast built: ${OWNCAST_BIN}"
 }
 
-# start_owncast_instance LABEL WEB_PORT RTMP_PORT
+build_djl_stream() {
+    build_web
+
+    log_info "Building DJL Stream..."
+    DJL_STREAM_BIN="${TEMP_DIR}/djl-stream"
+    pushd "${REPO_ROOT}" > /dev/null
+    CGO_ENABLED=1 go build -o "${DJL_STREAM_BIN}" main.go
+    popd > /dev/null
+    log_info "DJL Stream built: ${DJL_STREAM_BIN}"
+}
+
+# start_djl_stream_instance LABEL WEB_PORT RTMP_PORT
 #
 # Each instance runs from its own working directory so it gets a private
 # ./data directory (the data dir path is a compile-time constant relative to
 # the process CWD and can't be overridden by a flag). The database is kept in
 # the shared temp dir and selected explicitly. The resulting PID is returned
 # in the global OC_LAST_PID.
-start_owncast_instance() {
+start_djl_stream_instance() {
     local label=$1
     local web_port=$2
     local rtmp_port=$3
@@ -282,30 +299,30 @@ start_owncast_instance() {
 
     mkdir -p "${workdir}"
 
-    log_info "Starting Owncast '${label}' (web ${web_port}, rtmp ${rtmp_port})..."
+    log_info "Starting DJL Stream '${label}' (web ${web_port}, rtmp ${rtmp_port})..."
     (
         cd "${workdir}" || exit 1
         exec env \
-            OWNCAST_ALLOW_INTERNAL_FEDERATION=true \
-            OWNCAST_INSECURE_SKIP_VERIFY=true \
-            "${OWNCAST_BIN}" \
+            DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true \
+            DJL_STREAM_INSECURE_SKIP_VERIFY=true \
+            "${DJL_STREAM_BIN}" \
             -database "${db}" \
             -webserverport "${web_port}" \
             -rtmpport "${rtmp_port}" \
             -enableVerboseLogging
     ) > "${log}" 2>&1 &
     OC_LAST_PID=$!
-    log_info "Owncast '${label}' PID ${OC_LAST_PID} (log: ${log})"
+    log_info "DJL Stream '${label}' PID ${OC_LAST_PID} (log: ${log})"
 
     local max_attempts=30
     local attempt=0
     while [[ ${attempt} -lt ${max_attempts} ]]; do
         if curl -s "http://localhost:${web_port}/api/status" > /dev/null 2>&1; then
-            log_info "Owncast '${label}' is ready"
+            log_info "DJL Stream '${label}' is ready"
             return 0
         fi
         if ! kill -0 "${OC_LAST_PID}" 2>/dev/null; then
-            log_error "Owncast '${label}' exited early. Log:"
+            log_error "DJL Stream '${label}' exited early. Log:"
             cat "${log}"
             return 1
         fi
@@ -313,13 +330,13 @@ start_owncast_instance() {
         sleep 1
     done
 
-    log_error "Owncast '${label}' did not become ready. Log tail:"
+    log_error "DJL Stream '${label}' did not become ready. Log tail:"
     tail -50 "${log}"
     return 1
 }
 
-# stop_owncast_instance LABEL PID
-stop_owncast_instance() {
+# stop_djl_stream_instance LABEL PID
+stop_djl_stream_instance() {
     local label=$1
     local pid=$2
 
@@ -327,18 +344,18 @@ stop_owncast_instance() {
         return 0
     fi
 
-    log_info "Stopping Owncast '${label}' (PID ${pid})..."
+    log_info "Stopping DJL Stream '${label}' (PID ${pid})..."
     kill "${pid}"
     wait "${pid}" 2>/dev/null || true
-    log_info "Owncast '${label}' stopped"
+    log_info "DJL Stream '${label}' stopped"
 }
 
 get_admin_auth() {
     echo -n "${ADMIN_USER}:${ADMIN_PASS}" | base64
 }
 
-# configure_owncast WEB_PORT SERVER_URL FED_USERNAME
-configure_owncast() {
+# configure_djl_stream WEB_PORT SERVER_URL FED_USERNAME
+configure_djl_stream() {
     local web_port=$1
     local server_url=$2
     local fed_username=$3
@@ -346,7 +363,7 @@ configure_owncast() {
     local auth
     auth=$(get_admin_auth)
 
-    log_info "Configuring Owncast at ${base_url} as ${server_url}"
+    log_info "Configuring DJL Stream at ${base_url} as ${server_url}"
 
     curl -s -X POST "${base_url}/api/admin/config/serverurl" \
         -H "Authorization: Basic ${auth}" -H "Content-Type: application/json" \
@@ -386,7 +403,7 @@ add_featured_server() {
 }
 
 # approve_featured_request WEB_PORT ACTOR_IRI -> approves a pending request from
-# another Owncast server to feature this one (reuses the follower-approval API,
+# another DJL Stream server to feature this one (reuses the follower-approval API,
 # which records the approval and returns the ActivityPub Accept).
 approve_featured_request() {
     local web_port=$1
@@ -536,7 +553,7 @@ test_add_persists_pending_record() {
     log_test "TEST 1: Adding a featured server persists a directory record"
 
     local response success message
-    response=$(add_featured_server "${OWNCAST_PORT}" "${OWNCAST2_URL}")
+    response=$(add_featured_server "${DJL_STREAM_PORT}" "${DJL_STREAM2_URL}")
     log_info "Add response: ${response}"
 
     success=$(echo "${response}" | jq -r '.success // false' 2>/dev/null)
@@ -551,29 +568,29 @@ test_add_persists_pending_record() {
     # was ever written to the federated_servers table, so the listing stayed
     # empty even though the Follow had been sent.
     local json
-    json=$(get_featured_servers "${OWNCAST_PORT}" admin)
-    if ! server_has_iri "${json}" "${OWNCAST2_URL}"; then
-        log_error "TEST 1 FAILED: ${OWNCAST2_URL} not present in directory after add"
+    json=$(get_featured_servers "${DJL_STREAM_PORT}" admin)
+    if ! server_has_iri "${json}" "${DJL_STREAM2_URL}"; then
+        log_error "TEST 1 FAILED: ${DJL_STREAM2_URL} not present in directory after add"
         log_error "Listing: ${json}"
         return 1
     fi
 
-    log_test "TEST 1 PASSED: directory record persisted for ${OWNCAST2_URL}"
+    log_test "TEST 1 PASSED: directory record persisted for ${DJL_STREAM2_URL}"
     return 0
 }
 
 test_follow_is_accepted() {
     log_test "TEST 2: Failed Accept delivery retries and completes approval"
 
-    local instance1_actor="${OWNCAST_URL}/federation/user/${OWNCAST_FED_USERNAME}"
-    local delivery_db="${TEMP_DIR}/owncast2.db"
+    local instance1_actor="${DJL_STREAM_URL}/federation/user/${DJL_STREAM_FED_USERNAME}"
+    local delivery_db="${TEMP_DIR}/djl-stream2.db"
     local delivery_key="follow-response:${instance1_actor}"
 
     # Both instances are public, so a regular fan follow would auto-accept. A
     # featured-streams follow must stay pending until instance 2 approves it.
     sleep 8
     local status
-    status=$(server_follow_status "$(get_featured_servers "${OWNCAST_PORT}" admin)" "${OWNCAST2_URL}")
+    status=$(server_follow_status "$(get_featured_servers "${DJL_STREAM_PORT}" admin)" "${DJL_STREAM2_URL}")
     if [[ "${status}" == "accepted" ]]; then
         log_error "TEST 2 FAILED: featured follow auto-accepted without approval (status=accepted)"
         return 1
@@ -582,7 +599,7 @@ test_follow_is_accepted() {
 
     local feature_requests
     feature_requests=$(curl -s -H "Authorization: Basic $(get_admin_auth)" \
-        "http://localhost:${OWNCAST2_PORT}/api/admin/federation/feature-requests")
+        "http://localhost:${DJL_STREAM2_PORT}/api/admin/federation/feature-requests")
     if ! echo "${feature_requests}" | jq -e --arg iri "${instance1_actor}" '.requests[]? | select(.link == $iri)' > /dev/null 2>&1; then
         log_error "TEST 2 FAILED: instance 1's request is not listed in instance 2's feature requests"
         log_error "Feature requests: ${feature_requests}"
@@ -592,12 +609,12 @@ test_follow_is_accepted() {
 
     # Make the Accept fail exactly like a temporarily unavailable remote
     # instance. Caddy remains reachable but returns a retryable 502 because its
-    # Owncast upstream is stopped.
-    stop_owncast_instance "owncast1" "${OC1_PID}"
+    # DJL Stream upstream is stopped.
+    stop_djl_stream_instance "djl-stream1" "${OC1_PID}"
     OC1_PID=""
 
     local approval_response approval_success retry_attempts
-    approval_response=$(approve_featured_request "${OWNCAST2_PORT}" "${instance1_actor}")
+    approval_response=$(approve_featured_request "${DJL_STREAM2_PORT}" "${instance1_actor}")
     approval_success=$(echo "${approval_response}" | jq -r '.success // false' 2>/dev/null)
 
     local retry_observed=true
@@ -616,7 +633,7 @@ test_follow_is_accepted() {
 
     # Always bring instance 1 back so later scenarios do not fail as collateral
     # damage if the retry assertion above fails.
-    if ! start_owncast_instance "owncast1" "${OWNCAST_PORT}" "${OWNCAST_RTMP_PORT}"; then
+    if ! start_djl_stream_instance "djl-stream1" "${DJL_STREAM_PORT}" "${DJL_STREAM_RTMP_PORT}"; then
         log_error "TEST 2 FAILED: instance 1 did not restart"
         return 1
     fi
@@ -630,10 +647,10 @@ test_follow_is_accepted() {
     # so the live test exercises the retry without sleeping for the backoff.
     expedite_delivery_retry "${delivery_db}" "${delivery_key}"
 
-    if ! wait_for_follow_status "${OWNCAST_PORT}" "${OWNCAST2_URL}" "accepted" 40; then
+    if ! wait_for_follow_status "${DJL_STREAM_PORT}" "${DJL_STREAM2_URL}" "accepted" 40; then
         local json
-        json=$(get_featured_servers "${OWNCAST_PORT}" admin)
-        status=$(server_follow_status "${json}" "${OWNCAST2_URL}")
+        json=$(get_featured_servers "${DJL_STREAM_PORT}" admin)
+        status=$(server_follow_status "${json}" "${DJL_STREAM2_URL}")
         log_error "TEST 2 FAILED: follow status is '${status}' after retry, expected 'accepted'"
         log_error "Listing: ${json}"
         return 1
@@ -657,11 +674,11 @@ test_metadata_is_populated() {
     # broken state users reported. A green "follow accepted" is not enough;
     # the row has to actually carry the data the UI renders.
     local json name displayName logoUrl
-    json=$(get_featured_servers "${OWNCAST_PORT}" admin)
+    json=$(get_featured_servers "${DJL_STREAM_PORT}" admin)
 
-    name=$(server_field "${json}" "${OWNCAST2_URL}" name)
-    displayName=$(server_field "${json}" "${OWNCAST2_URL}" displayName)
-    logoUrl=$(server_field "${json}" "${OWNCAST2_URL}" logoUrl)
+    name=$(server_field "${json}" "${DJL_STREAM2_URL}" name)
+    displayName=$(server_field "${json}" "${DJL_STREAM2_URL}" displayName)
+    logoUrl=$(server_field "${json}" "${DJL_STREAM2_URL}" logoUrl)
 
     local failed=0
     if [[ -z "${name}" ]]; then
@@ -678,7 +695,7 @@ test_metadata_is_populated() {
     fi
 
     if [[ ${failed} -ne 0 ]]; then
-        log_error "Server record: $(server_object "${json}" "${OWNCAST2_URL}")"
+        log_error "Server record: $(server_object "${json}" "${DJL_STREAM2_URL}")"
         return 1
     fi
 
@@ -691,11 +708,11 @@ test_listing_field_contract() {
 
     # Public viewer fields must remain usable without exposing admin state.
     local json server
-    json=$(get_featured_servers "${OWNCAST_PORT}" public)
-    server=$(server_object "${json}" "${OWNCAST2_URL}")
+    json=$(get_featured_servers "${DJL_STREAM_PORT}" public)
+    server=$(server_object "${json}" "${DJL_STREAM2_URL}")
 
     if [[ -z "${server}" ]]; then
-        log_error "TEST 4 FAILED: ${OWNCAST2_URL} not present in public listing"
+        log_error "TEST 4 FAILED: ${DJL_STREAM2_URL} not present in public listing"
         log_error "Listing: ${json}"
         return 1
     fi
@@ -732,16 +749,16 @@ test_public_listing_is_readable() {
     # The public watch page fetches this endpoint on load; it must not be
     # gated behind admin basic auth.
     local code
-    code=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:${OWNCAST_PORT}/api/federation/servers")
+    code=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:${DJL_STREAM_PORT}/api/federation/servers")
     if [[ "${code}" != "200" ]]; then
         log_error "TEST 5 FAILED: public listing returned HTTP ${code}, expected 200"
         return 1
     fi
 
     local json
-    json=$(get_featured_servers "${OWNCAST_PORT}" public)
-    if ! server_has_iri "${json}" "${OWNCAST2_URL}"; then
-        log_error "TEST 5 FAILED: ${OWNCAST2_URL} not present in public listing"
+    json=$(get_featured_servers "${DJL_STREAM_PORT}" public)
+    if ! server_has_iri "${json}" "${DJL_STREAM2_URL}"; then
+        log_error "TEST 5 FAILED: ${DJL_STREAM2_URL} not present in public listing"
         log_error "Listing: ${json}"
         return 1
     fi
@@ -754,7 +771,7 @@ test_reverse_direction() {
     log_test "TEST 6: Reverse direction (instance 2 adds instance 1)"
 
     local response success message
-    response=$(add_featured_server "${OWNCAST2_PORT}" "${OWNCAST_URL}")
+    response=$(add_featured_server "${DJL_STREAM2_PORT}" "${DJL_STREAM_URL}")
     log_info "Add response: ${response}"
 
     success=$(echo "${response}" | jq -r '.success // false' 2>/dev/null)
@@ -765,18 +782,18 @@ test_reverse_direction() {
     fi
 
     # Instance 1 must approve being featured by instance 2.
-    local instance2_actor="${OWNCAST2_URL}/federation/user/${OWNCAST2_FED_USERNAME}"
+    local instance2_actor="${DJL_STREAM2_URL}/federation/user/${DJL_STREAM2_FED_USERNAME}"
     log_info "Approving the feature request on instance 1..."
-    approve_featured_request "${OWNCAST_PORT}" "${instance2_actor}" > /dev/null
+    approve_featured_request "${DJL_STREAM_PORT}" "${instance2_actor}" > /dev/null
 
-    if wait_for_follow_status "${OWNCAST2_PORT}" "${OWNCAST_URL}" "accepted" 40; then
+    if wait_for_follow_status "${DJL_STREAM2_PORT}" "${DJL_STREAM_URL}" "accepted" 40; then
         log_test "TEST 6 PASSED: instance 2 featured instance 1; instance 1 approved and the follow was accepted"
         return 0
     fi
 
     local json status
-    json=$(get_featured_servers "${OWNCAST2_PORT}" admin)
-    status=$(server_follow_status "${json}" "${OWNCAST_URL}")
+    json=$(get_featured_servers "${DJL_STREAM2_PORT}" admin)
+    status=$(server_follow_status "${json}" "${DJL_STREAM_URL}")
     log_error "TEST 6 FAILED: follow status is '${status}', expected 'accepted'"
     log_error "Listing: ${json}"
     return 1
@@ -900,9 +917,9 @@ test_live_status_flip() {
         source_status=$(curl -s "http://localhost:${STREAM_PORT}/api/status" 2>/dev/null | jq -c '{online}' 2>/dev/null)
         log_error "Instance ${STREAM_INSTANCE} self-reported status: ${source_status:-<none>}"
         log_error "--- source log (disconnect / leave / ping) ---"
-        grep -iE "disconnect|leave|offer|ping|offline|transcoder complet|federat" "${TEMP_DIR}/owncast${STREAM_INSTANCE}.log" 2>/dev/null | tail -25 >&2 || true
+        grep -iE "disconnect|leave|offer|ping|offline|transcoder complet|federat" "${TEMP_DIR}/djl-stream${STREAM_INSTANCE}.log" 2>/dev/null | tail -25 >&2 || true
         log_error "--- observer log (inbox / leave) ---"
-        grep -iE "leave|offer|offline|federated server|inbox" "${TEMP_DIR}/owncast${OBSERVER_INSTANCE}.log" 2>/dev/null | tail -25 >&2 || true
+        grep -iE "leave|offer|offline|federated server|inbox" "${TEMP_DIR}/djl-stream${OBSERVER_INSTANCE}.log" 2>/dev/null | tail -25 >&2 || true
         return 1
     fi
 
@@ -915,13 +932,13 @@ test_featuring_server_hidden_from_followers() {
 
     # Instance 1 featured instance 2 by following it (TEST 1-2), so instance 1
     # is technically a follower of instance 2. Because that is an
-    # Owncast-server (featured-streams) follow, it must NOT appear in instance
+    # DJL Stream-server (featured-streams) follow, it must NOT appear in instance
     # 2's public followers list or follower count -- it's a directory
     # relationship, not a fan. (Both instances only ever feature each other in
     # this test, so the visible follower count should be zero.)
     local actor_iri followers total failed=0
-    actor_iri="${OWNCAST_URL}/federation/user/${OWNCAST_FED_USERNAME}"
-    followers=$(curl -s "http://localhost:${OWNCAST2_PORT}/api/followers")
+    actor_iri="${DJL_STREAM_URL}/federation/user/${DJL_STREAM_FED_USERNAME}"
+    followers=$(curl -s "http://localhost:${DJL_STREAM2_PORT}/api/followers")
     total=$(echo "${followers}" | jq -r '.total // 0' 2>/dev/null)
 
     if echo "${followers}" | jq -e --arg iri "${actor_iri}" '.results[]? | select(.link == $iri)' > /dev/null 2>&1; then
@@ -1087,7 +1104,7 @@ main() {
     echo "========================================"
     echo "Featured Streams (mini-directory) Test"
     echo "========================================"
-    echo "Verifies the Owncast-to-Owncast featured"
+    echo "Verifies the DJL Stream-to-DJL Stream featured"
     echo "streams directory flow across two servers."
     echo ""
 
@@ -1104,21 +1121,21 @@ main() {
     echo ""
 
     echo "----------------------------------------"
-    echo "STEP 2: Build and start two Owncast instances"
+    echo "STEP 2: Build and start two DJL Stream instances"
     echo "----------------------------------------"
-    build_owncast
+    build_djl_stream
 
     # OC1_PID/OC2_PID are read indirectly in cleanup() via ${!pid_var},
     # which shellcheck cannot trace, hence the SC2034 suppressions.
-    start_owncast_instance "owncast1" "${OWNCAST_PORT}" "${OWNCAST_RTMP_PORT}"
+    start_djl_stream_instance "djl-stream1" "${DJL_STREAM_PORT}" "${DJL_STREAM_RTMP_PORT}"
     # shellcheck disable=SC2034
     OC1_PID="${OC_LAST_PID}"
-    start_owncast_instance "owncast2" "${OWNCAST2_PORT}" "${OWNCAST2_RTMP_PORT}"
+    start_djl_stream_instance "djl-stream2" "${DJL_STREAM2_PORT}" "${DJL_STREAM2_RTMP_PORT}"
     # shellcheck disable=SC2034
     OC2_PID="${OC_LAST_PID}"
 
-    configure_owncast "${OWNCAST_PORT}" "${OWNCAST_URL}" "${OWNCAST_FED_USERNAME}"
-    configure_owncast "${OWNCAST2_PORT}" "${OWNCAST2_URL}" "${OWNCAST2_FED_USERNAME}"
+    configure_djl_stream "${DJL_STREAM_PORT}" "${DJL_STREAM_URL}" "${DJL_STREAM_FED_USERNAME}"
+    configure_djl_stream "${DJL_STREAM2_PORT}" "${DJL_STREAM2_URL}" "${DJL_STREAM2_FED_USERNAME}"
     sleep 2
     echo ""
 
@@ -1150,8 +1167,8 @@ main() {
 
     if [[ "${KEEP_RUNNING:-}" == "true" ]]; then
         log_info "Keeping servers running (Ctrl+C to stop)..."
-        log_info "  Owncast 1: http://localhost:${OWNCAST_PORT} (${OWNCAST_URL})"
-        log_info "  Owncast 2: http://localhost:${OWNCAST2_PORT} (${OWNCAST2_URL})"
+        log_info "  DJL Stream 1: http://localhost:${DJL_STREAM_PORT} (${DJL_STREAM_URL})"
+        log_info "  DJL Stream 2: http://localhost:${DJL_STREAM2_PORT} (${DJL_STREAM2_URL})"
         wait
     fi
 

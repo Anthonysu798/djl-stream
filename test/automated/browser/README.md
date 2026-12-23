@@ -1,9 +1,9 @@
 # Browser tests
 
-Cypress end-to-end tests for the Owncast web UI. They run against a real built
-web bundle served by a real Owncast binary, with a real RTMP test stream for
+Cypress end-to-end tests for the DJL Stream web UI. They run against a real built
+web bundle served by a real DJL Stream binary, with a real RTMP test stream for
 the online specs and a real (local) remote ActivityPub server for the
-federation specs. Nothing is mocked inside Owncast.
+federation specs. Nothing is mocked inside DJL Stream.
 
 ## Running
 
@@ -12,7 +12,7 @@ federation specs. Nothing is mocked inside Owncast.
 ```
 
 This builds the web project into the server, installs npm dependencies, builds
-and starts Owncast on port 8080 with a throwaway database, and runs every test
+and starts DJL Stream on port 8080 with a throwaway database, and runs every test
 group. A failed group does not stop the run: all groups execute so a single
 run reports every failure.
 
@@ -114,19 +114,19 @@ process and is exposed to specs as `cy.task()`s:
 
 - `fediverse:createActor` starts the server (idempotent) and returns a fresh
   remote actor `{ name, account, iri }` with its own RSA keypair and inbox.
-- `fediverse:sendFollow` delivers a signed Follow to Owncast's inbox and
+- `fediverse:sendFollow` delivers a signed Follow to DJL Stream's inbox and
   waits for the Accept to arrive back.
 - `fediverse:waitForOTPCode` waits for the one-time-code DM and extracts the
   code.
 
 It serves real WebFinger, actor documents, and an inbox over self-signed
 HTTPS on `https://127.0.0.1:9443`, and signs outbound activities with
-draft-cavage HTTP signatures. Owncast treats it exactly like a remote
-fediverse server. This requires `OWNCAST_ALLOW_INTERNAL_FEDERATION=true` and
-`OWNCAST_INSECURE_SKIP_VERIFY=true` in Owncast's environment at process
+draft-cavage HTTP signatures. DJL Stream treats it exactly like a remote
+fediverse server. This requires `DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true` and
+`DJL_STREAM_INSECURE_SKIP_VERIFY=true` in DJL Stream's environment at process
 start; `run.sh` exports both before starting the server.
 
-Flow specs create a fresh actor per test attempt because Owncast
+Flow specs create a fresh actor per test attempt because DJL Stream
 deduplicates repeat follows and pending OTP requests per account; a fresh
 actor keeps Cypress retries meaningful.
 
@@ -152,16 +152,15 @@ actor keeps Cypress retries meaningful.
   `{ auth: { username, password } }`.
 - The `before()` hook in `cypress/support/e2e.js` sets the server URL to
   `https://testing.biz` for every spec file. Several assertions depend on
-  that exact value, including the Owncast actor IRI used by the federation
+  that exact value, including the DJL Stream actor IRI used by the federation
   specs (`https://testing.biz/federation/user/streamer`).
 
 ## CI
 
-`.github/workflows/browser-testing.yml` runs `./run.sh` on pushes and pull
-requests that touch `web/`, Go code, or this directory, with 3 retry
-attempts and a 20 minute timeout per attempt. In CI the groups are recorded
-to Cypress Cloud under one build ID (`--record --parallel --group`), so all
-groups appear as a single run in the dashboard.
+`.github/workflows/browser-testing.yml` runs `./run.sh` on every push, with 3
+attempts and a 25 minute timeout per attempt. The web bundle and Cypress are
+installed once before that (`SKIP_BUILD=1`). Videos, screenshots and server logs
+are attached to the run as artifacts.
 
 ## Versions
 

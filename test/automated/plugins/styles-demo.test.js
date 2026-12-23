@@ -3,7 +3,7 @@
 // and exposes them in a dedicated `pluginStyles` field on /api/config
 // (kept separate from the admin's own `customStyles` so the viewer can
 // render plugin CSS as a baseline before the admin's styling wins on
-// overlap). Verifies the full pipeline against a running Owncast
+// overlap). Verifies the full pipeline against a running DJL Stream
 // instance.
 const { test, expect, beforeAll } = require('@jest/globals');
 var request = require('supertest');

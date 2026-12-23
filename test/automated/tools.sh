@@ -67,7 +67,7 @@ function install_ffmpeg() {
 	PATH=$FFMPEG_PATH:$PATH
 }
 
-function start_owncast() {
+function start_djl_stream() {
 	# Refuse to run if something already answers on the test port. The
 	# readiness check below polls http://localhost:8080, so a pre-existing
 	# server (most commonly a `go run main.go` dev backend) would answer it
@@ -79,28 +79,28 @@ function start_owncast() {
 		exit 1
 	fi
 
-	# Build and run owncast from source. -cover instruments the binary so e2e
+	# Build and run djl-stream from source. -cover instruments the binary so e2e
 	# runs produce Go coverage data in GOCOVERDIR (reported at teardown).
-	echo "Building owncast..."
+	echo "Building djl-stream..."
 	pushd "$REPO_ROOT" >/dev/null
-	CGO_ENABLED=1 go build -cover -o owncast main.go
+	CGO_ENABLED=1 go build -cover -o djl-stream main.go
 	# Remove any log left by a previous run so the artifact collected at
 	# teardown belongs to this run.
-	rm -f data/logs/owncast.log
-	echo "Running owncast..."
-	GOCOVERDIR="$GOCOVERDIR" ./owncast -database "$TEMP_DB" &
+	rm -f data/logs/djl-stream.log
+	echo "Running djl-stream..."
+	GOCOVERDIR="$GOCOVERDIR" ./djl-stream -database "$TEMP_DB" &
 	SERVER_PID=$!
 	popd >/dev/null
 
 	# Wait for the API to actually come up instead of a blind sleep. The server
 	# runs in the background, so `set -e` can't see it crash; without this, a
 	# failed start (most commonly port 8080/1935 already in use by another
-	# Owncast) leaves the suite running against a stale instance and producing
+	# DJL Stream) leaves the suite running against a stale instance and producing
 	# confusing, unrelated test failures. Fail loudly and early instead.
-	echo "Waiting for owncast to be ready on :8080..."
+	echo "Waiting for djl-stream to be ready on :8080..."
 	for _ in $(seq 1 30); do
 		if ! kill -0 "$SERVER_PID" 2>/dev/null; then
-			echo "ERROR: owncast exited during startup. Is port 8080 or 1935 already in use by another instance?" >&2
+			echo "ERROR: djl-stream exited during startup. Is port 8080 or 1935 already in use by another instance?" >&2
 			exit 1
 		fi
 		if curl -fsS -o /dev/null "http://localhost:8080/api/status" 2>/dev/null; then
@@ -108,12 +108,12 @@ function start_owncast() {
 		fi
 		sleep 1
 	done
-	echo "ERROR: owncast did not become ready on :8080 within 30s." >&2
+	echo "ERROR: djl-stream did not become ready on :8080 within 30s." >&2
 	exit 1
 }
 
 function start_stream() {
-	# Start streaming the test file over RTMP to the local owncast instance.
+	# Start streaming the test file over RTMP to the local djl-stream instance.
 	../../ocTestStream.sh &
 	STREAM_PID=$!
 
@@ -154,9 +154,9 @@ function kill_with_kids() {
 	fi
 }
 
-function stop_owncast() {
+function stop_djl_stream() {
 	# Coverage counter data is only written on a clean exit (return from main
-	# or os.Exit); a plain signal death loses it because owncast installs no
+	# or os.Exit); a plain signal death loses it because djl-stream installs no
 	# signal handler. Ask the server to exit through the authenticated
 	# forcequit admin endpoint (which calls os.Exit(0)), then fall back to
 	# SIGTERM if the request or the wait fails.
@@ -176,19 +176,19 @@ function collect_artifacts() {
 	# Preserve the server log and the throwaway database so CI can upload
 	# them on failure. Cheap and unconditional.
 	mkdir -p "$SUITE_DIR/test-artifacts"
-	cp "$REPO_ROOT/data/logs/owncast.log" "$SUITE_DIR/test-artifacts/" 2>/dev/null || true
+	cp "$REPO_ROOT/data/logs/djl-stream.log" "$SUITE_DIR/test-artifacts/" 2>/dev/null || true
 	cp "$REPO_ROOT/data/logs/transcoder.log" "$SUITE_DIR/test-artifacts/" 2>/dev/null || true
-	# Owncast runs sqlite in WAL mode and forcequit exits without a clean
+	# DJL Stream runs sqlite in WAL mode and forcequit exits without a clean
 	# close, so most data lives in the -wal sidecar. Copy it (and -shm) with
 	# matching names so the artifact opens as a normal sqlite database.
-	cp "$TEMP_DB" "$SUITE_DIR/test-artifacts/owncast.db" 2>/dev/null || true
-	cp "$TEMP_DB-wal" "$SUITE_DIR/test-artifacts/owncast.db-wal" 2>/dev/null || true
-	cp "$TEMP_DB-shm" "$SUITE_DIR/test-artifacts/owncast.db-shm" 2>/dev/null || true
+	cp "$TEMP_DB" "$SUITE_DIR/test-artifacts/djl-stream.db" 2>/dev/null || true
+	cp "$TEMP_DB-wal" "$SUITE_DIR/test-artifacts/djl-stream.db-wal" 2>/dev/null || true
+	cp "$TEMP_DB-shm" "$SUITE_DIR/test-artifacts/djl-stream.db-shm" 2>/dev/null || true
 }
 
 function report_coverage() {
 	if ! compgen -G "$GOCOVERDIR/covcounters.*" >/dev/null; then
-		echo "WARNING: no coverage counter data in GOCOVERDIR; owncast likely did not exit cleanly. Skipping coverage report." >&2
+		echo "WARNING: no coverage counter data in GOCOVERDIR; djl-stream likely did not exit cleanly. Skipping coverage report." >&2
 		return 0
 	fi
 	mkdir -p "$SUITE_DIR/e2e-coverage"
@@ -205,7 +205,7 @@ function report_coverage() {
 function finish() {
 	echo "Cleaning up..."
 	kill_with_kids "${STREAM_PID:-}"
-	stop_owncast
+	stop_djl_stream
 	collect_artifacts
 	report_coverage
 	rm -f "$TEMP_DB" "$TEMP_DB-wal" "$TEMP_DB-shm"

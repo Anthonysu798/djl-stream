@@ -28,19 +28,23 @@ filterTests(['desktop'], () => {
 				'Viewers',
 				'Users',
 				'Chat',
-				'Configuration',
-				'Utilities',
+				'Configure',
+				'System',
 				'Integrations',
 				'Help',
 			].forEach((item) => {
-				cy.get('#admin-page .ant-menu').contains(item).should('exist');
+				cy.get('#admin-page [data-testid="admin-nav"]')
+					.contains(item)
+					.should('exist');
 			});
 		});
 
 		it('Shows the Fediverse sections when federation is enabled', () => {
-			cy.get('#admin-page .ant-menu').contains('Followers').should('exist');
-			cy.get('#admin-page .ant-menu')
-				.contains('Featured Streams')
+			cy.get('#admin-page [data-testid="admin-nav"]')
+				.contains('Followers')
+				.should('exist');
+			cy.get('#admin-page [data-testid="admin-nav"]')
+				.contains('Featured streams')
 				.should('exist');
 		});
 
@@ -51,8 +55,9 @@ filterTests(['desktop'], () => {
 
 	describe('General configuration page', () => {
 		it('Can navigate to the General configuration page', () => {
-			cy.get('#admin-page .ant-menu').contains('Configuration').click();
-			cy.get('#admin-page .ant-menu').contains('General').click();
+			cy.get('#admin-page [data-testid="admin-nav"]')
+				.contains('General')
+				.click();
 			cy.url().should('include', '/admin/config/general');
 			cy.get('.config-public-details-page').should('exist');
 		});

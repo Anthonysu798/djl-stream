@@ -18,8 +18,8 @@ const ISSUER = 'http://localhost:9876';
 const AUTHORIZE_URL = ISSUER + '/authorize';
 const TOKEN_URL = ISSUER + '/token';
 const USERINFO_URL = ISSUER + '/userinfo';
-const CLIENT_ID = 'owncast-oauth-test';
-const CLIENT_SECRET = 'owncast-oauth-test-secret';
+const CLIENT_ID = 'djl-stream-oauth-test';
+const CLIENT_SECRET = 'djl-stream-oauth-test-secret';
 const REDIRECT_URI = 'http://localhost:8080/plugins/oauth-gate-test/callback';
 
 function formEncode(obj) {
@@ -102,7 +102,7 @@ module.exports = definePlugin({
 			const authId = 'oauth:' + profile.sub;
 			const display = profile.name || profile.preferred_username || authId;
 
-			// Identity, then session. register() finds-or-creates the Owncast user for
+			// Identity, then session. register() finds-or-creates the DJL Stream user for
 			// this OAuth identity (the host namespaces authId by our slug).
 			const { userId } = owncast.users.register({
 				authId: authId,

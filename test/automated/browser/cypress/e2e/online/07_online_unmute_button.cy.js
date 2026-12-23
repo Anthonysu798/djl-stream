@@ -19,7 +19,7 @@ filterTests(['desktop'], () => {
 		it('Does not appear when the viewer mutes manually', () => {
 			cy.visit('http://localhost:8080', {
 				onBeforeLoad(win) {
-					win.localStorage.removeItem('owncast_volume');
+					win.localStorage.removeItem('djl_stream_volume');
 				},
 			});
 			cy.get('.vjs-big-play-button').click();
@@ -34,7 +34,7 @@ filterTests(['desktop'], () => {
 		it('Does not appear when a persisted mute is restored', () => {
 			cy.visit('http://localhost:8080', {
 				onBeforeLoad(win) {
-					win.localStorage.setItem('owncast_volume', '0');
+					win.localStorage.setItem('djl_stream_volume', '0');
 				},
 			});
 			cy.get('.vjs-big-play-button').click();
@@ -49,7 +49,7 @@ filterTests(['desktop'], () => {
 			cy.setConfig('autoplay', 'always');
 			cy.visit('http://localhost:8080', {
 				onBeforeLoad(win) {
-					win.localStorage.removeItem('owncast_volume');
+					win.localStorage.removeItem('djl_stream_volume');
 					// Mimic a browser that blocks audible autoplay so video.js
 					// takes its muted fallback path.
 					const original = win.HTMLMediaElement.prototype.play;

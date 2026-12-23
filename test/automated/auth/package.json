@@ -1,5 +1,5 @@
 {
-  "name": "owncast-auth-gate-integration-tests",
+  "name": "djl-stream-auth-gate-integration-tests",
   "version": "1.0.0",
   "scripts": {
     "test": "jest *.test.js"

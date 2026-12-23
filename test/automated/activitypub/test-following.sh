@@ -3,18 +3,18 @@
 
 # ActivityPub Following Test
 #
-# This test verifies that an Owncast server can follow a remote ActivityPub
+# This test verifies that a DJL Stream server can follow a remote ActivityPub
 # actor. It reuses the snac2 test infrastructure from the federation test.
 #
 # Flow:
-# 1. Start snac2 with test users and Owncast with federation enabled
-# 2. Owncast follows a snac2 user via the admin API
+# 1. Start snac2 with test users and DJL Stream with federation enabled
+# 2. DJL Stream follows a snac2 user via the admin API
 # 3. Verify the follow was accepted
 # 4. The snac2 user posts a message
-# 5. Verify Owncast receives the message as a follower
+# 5. Verify DJL Stream receives the message as a follower
 #
 # Requirements:
-# - Go, C compiler (for building Owncast and snac2)
+# - Go, C compiler (for building DJL Stream and snac2)
 # - Caddy, mkcert
 # - curl, jq, sqlite3
 
@@ -27,8 +27,8 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 PROXY_PORT="${PROXY_PORT:-8443}"
 SNAC_PORT="${SNAC_PORT:-9080}"
 SNAC_HOSTNAME="snac.local"
-OWNCAST_PORT="${OWNCAST_PORT:-8080}"
-OWNCAST_HOSTNAME="owncast.local"
+DJL_STREAM_PORT="${DJL_STREAM_PORT:-8080}"
+DJL_STREAM_HOSTNAME="djl-stream.local"
 ADMIN_USER="admin"
 ADMIN_PASS="abc123"
 FEDERATION_USERNAME="streamer"
@@ -36,16 +36,16 @@ CI="${CI:-false}"
 
 # URLs (HTTPS via proxy)
 SNAC_URL="https://${SNAC_HOSTNAME}:${PROXY_PORT}"
-OWNCAST_URL="https://${OWNCAST_HOSTNAME}:${PROXY_PORT}"
+DJL_STREAM_URL="https://${DJL_STREAM_HOSTNAME}:${PROXY_PORT}"
 
 # Directories and state
 TEMP_DIR=""
 SNAC_DATA_DIR=""
 SNAC_BIN=""
-OWNCAST_BIN=""
-OWNCAST_DB=""
+DJL_STREAM_BIN=""
+DJL_STREAM_DB=""
 SNAC_PID=""
-OWNCAST_PID=""
+DJL_STREAM_PID=""
 PROXY_PID=""
 SNAC_USERNAMES=()
 
@@ -65,7 +65,7 @@ log_test() { echo -e "${CYAN}[TEST]${NC} $1"; }
 cleanup() {
     log_info "Cleaning up..."
 
-    for pid_var in PROXY_PID OWNCAST_PID SNAC_PID; do
+    for pid_var in PROXY_PID DJL_STREAM_PID SNAC_PID; do
         local pid="${!pid_var}"
         if [[ -n "${pid}" ]] && kill -0 "${pid}" 2>/dev/null; then
             kill "${pid}" 2>/dev/null || true
@@ -89,14 +89,14 @@ trap cleanup EXIT
 setup_temp_dir() {
     TEMP_DIR=$(mktemp -d)
     SNAC_DATA_DIR="${TEMP_DIR}/snac-data"
-    OWNCAST_DB="${TEMP_DIR}/owncast.db"
+    DJL_STREAM_DB="${TEMP_DIR}/djl-stream.db"
     log_info "Temp directory: ${TEMP_DIR}"
 }
 
 check_hosts_entry() {
-    if ! grep -q "${OWNCAST_HOSTNAME}" /etc/hosts 2>/dev/null || ! grep -q "${SNAC_HOSTNAME}" /etc/hosts 2>/dev/null; then
+    if ! grep -q "${DJL_STREAM_HOSTNAME}" /etc/hosts 2>/dev/null || ! grep -q "${SNAC_HOSTNAME}" /etc/hosts 2>/dev/null; then
         log_error "Required /etc/hosts entries not found."
-        log_error "Please add: 127.0.0.1 ${OWNCAST_HOSTNAME} ${SNAC_HOSTNAME}"
+        log_error "Please add: 127.0.0.1 ${DJL_STREAM_HOSTNAME} ${SNAC_HOSTNAME}"
         exit 1
     fi
     log_info "Hosts entries verified"
@@ -170,8 +170,8 @@ start_proxy() {
     fi
 
     export PROXY_PORT="${PROXY_PORT}"
-    export OWNCAST_PORT="${OWNCAST_PORT}"
-    export OWNCAST2_PORT="${OWNCAST2_PORT:-8081}"  # Required by Caddyfile; not used here
+    export DJL_STREAM_PORT="${DJL_STREAM_PORT}"
+    export DJL_STREAM2_PORT="${DJL_STREAM2_PORT:-8081}"  # Required by Caddyfile; not used here
     export SNAC_PORT="${SNAC_PORT}"
     export CERT_FILE="${CERT_DIR}/cert.pem"
     export KEY_FILE="${CERT_DIR}/key.pem"
@@ -225,50 +225,50 @@ start_snac2() {
     return 1
 }
 
-build_owncast() {
-    log_info "Building Owncast..."
-    OWNCAST_BIN="${TEMP_DIR}/owncast"
+build_djl_stream() {
+    log_info "Building DJL Stream..."
+    DJL_STREAM_BIN="${TEMP_DIR}/djl-stream"
     pushd "${REPO_ROOT}" > /dev/null
-    CGO_ENABLED=1 go build -o "${OWNCAST_BIN}" main.go
+    CGO_ENABLED=1 go build -o "${DJL_STREAM_BIN}" main.go
     popd > /dev/null
-    log_info "Owncast built: ${OWNCAST_BIN}"
+    log_info "DJL Stream built: ${DJL_STREAM_BIN}"
 }
 
-start_owncast() {
-    log_info "Starting Owncast..."
-    local owncast_log="${TEMP_DIR}/owncast.log"
-    OWNCAST_ALLOW_INTERNAL_FEDERATION=true \
-    OWNCAST_INSECURE_SKIP_VERIFY=true \
-    "${OWNCAST_BIN}" -database "${OWNCAST_DB}" > "${owncast_log}" 2>&1 &
-    OWNCAST_PID=$!
-    log_info "Owncast started with PID ${OWNCAST_PID} (log: ${owncast_log})"
+start_djl_stream() {
+    log_info "Starting DJL Stream..."
+    local djl_stream_log="${TEMP_DIR}/djl-stream.log"
+    DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true \
+    DJL_STREAM_INSECURE_SKIP_VERIFY=true \
+    "${DJL_STREAM_BIN}" -database "${DJL_STREAM_DB}" > "${djl_stream_log}" 2>&1 &
+    DJL_STREAM_PID=$!
+    log_info "DJL Stream started with PID ${DJL_STREAM_PID} (log: ${djl_stream_log})"
 
     local max_attempts=30
     local attempt=0
     while [[ ${attempt} -lt ${max_attempts} ]]; do
-        if curl -s "http://localhost:${OWNCAST_PORT}/api/status" > /dev/null 2>&1; then
-            log_info "Owncast is ready"
+        if curl -s "http://localhost:${DJL_STREAM_PORT}/api/status" > /dev/null 2>&1; then
+            log_info "DJL Stream is ready"
             return 0
         fi
         attempt=$((attempt + 1))
         sleep 1
     done
 
-    log_error "Owncast did not become ready"
+    log_error "DJL Stream did not become ready"
     return 1
 }
 
-configure_owncast() {
-    log_info "Configuring Owncast with URL: ${OWNCAST_URL}"
+configure_djl_stream() {
+    log_info "Configuring DJL Stream with URL: ${DJL_STREAM_URL}"
 
-    local base_url="http://localhost:${OWNCAST_PORT}"
+    local base_url="http://localhost:${DJL_STREAM_PORT}"
     local auth
     auth=$(echo -n "${ADMIN_USER}:${ADMIN_PASS}" | base64)
 
     curl -s -X POST "${base_url}/api/admin/config/serverurl" \
         -H "Authorization: Basic ${auth}" \
         -H "Content-Type: application/json" \
-        -d "{\"value\": \"${OWNCAST_URL}\"}" > /dev/null
+        -d "{\"value\": \"${DJL_STREAM_URL}\"}" > /dev/null
 
     curl -s -X POST "${base_url}/api/admin/config/federation/username" \
         -H "Authorization: Basic ${auth}" \
@@ -285,7 +285,7 @@ configure_owncast() {
         -H "Content-Type: application/json" \
         -d '{"value": false}' > /dev/null
 
-    log_info "Owncast configured"
+    log_info "DJL Stream configured"
 }
 
 # ==========================
@@ -302,7 +302,7 @@ send_follow_request() {
     auth=$(get_admin_auth)
 
     local response
-    response=$(curl -s -w "\n%{http_code}" -X POST "http://localhost:${OWNCAST_PORT}/api/admin/federation/servers" \
+    response=$(curl -s -w "\n%{http_code}" -X POST "http://localhost:${DJL_STREAM_PORT}/api/admin/federation/servers" \
         -H "Authorization: Basic ${auth}" \
         -H "Content-Type: application/json" \
         -d "{\"url\": \"${target_url}\"}")
@@ -317,7 +317,7 @@ send_follow_request() {
 get_follower_count() {
     local auth
     auth=$(get_admin_auth)
-    curl -s "http://localhost:${OWNCAST_PORT}/api/admin/followers?limit=200" \
+    curl -s "http://localhost:${DJL_STREAM_PORT}/api/admin/followers?limit=200" \
         -H "Authorization: Basic ${auth}" 2>/dev/null \
         | jq -r '.total // 0' 2>/dev/null || echo "0"
 }
@@ -326,8 +326,8 @@ get_follower_count() {
 # Test scenarios
 # ==========================
 
-test_owncast_follows_snac2_user() {
-    log_test "TEST 1: Owncast follows a snac2 user via admin API"
+test_djl_stream_follows_snac2_user() {
+    log_test "TEST 1: DJL Stream follows a snac2 user via admin API"
 
     local target_user="${SNAC_USERNAMES[0]}"
     local target_actor_url="${SNAC_URL}/${target_user}"
@@ -347,7 +347,7 @@ test_owncast_follows_snac2_user() {
 
     # Try following via the admin API.
     # The admin API currently validates nodeinfo to ensure the target is an
-    # Owncast server. snac2 will not pass this check, so we expect a specific
+    # DJL Stream server. snac2 will not pass this check, so we expect a specific
     # error. This documents the current behavior.
     local follow_response
     follow_response=$(send_follow_request "${SNAC_URL}")
@@ -363,14 +363,14 @@ test_owncast_follows_snac2_user() {
     fi
 
     # The admin API rejected the request - check if it's the expected nodeinfo
-    # validation error (snac2 is not an Owncast server).
+    # validation error (snac2 is not a DJL Stream server).
     local message
     message=$(echo "${follow_response}" | jq -r '.message // ""' 2>/dev/null)
 
-    if echo "${message}" | grep -qi "owncast\|nodeinfo\|validation\|not an Owncast"; then
-        log_warn "Admin API requires target to be an Owncast server (nodeinfo validation)"
+    if echo "${message}" | grep -qi "djl-stream\|nodeinfo\|validation\|not a DJL Stream"; then
+        log_warn "Admin API requires target to be a DJL Stream server (nodeinfo validation)"
         log_warn "Error: ${message}"
-        log_test "TEST 1 SKIPPED: Admin API only supports Owncast-to-Owncast following"
+        log_test "TEST 1 SKIPPED: Admin API only supports DJL Stream-to-DJL Stream following"
         return 0
     fi
 
@@ -378,16 +378,16 @@ test_owncast_follows_snac2_user() {
     return 1
 }
 
-test_snac2_follows_owncast() {
-    log_test "TEST 2: snac2 users follow Owncast"
+test_snac2_follows_djl_stream() {
+    log_test "TEST 2: snac2 users follow DJL Stream"
 
-    local owncast_actor="${OWNCAST_URL}/federation/user/${FEDERATION_USERNAME}"
+    local djl_stream_actor="${DJL_STREAM_URL}/federation/user/${FEDERATION_USERNAME}"
     local successful=0
     local total=${#SNAC_USERNAMES[@]}
 
     for username in "${SNAC_USERNAMES[@]}"; do
         local follow_output
-        follow_output=$("${SNAC_BIN}" follow "${SNAC_DATA_DIR}" "${username}" "${owncast_actor}" 2>&1)
+        follow_output=$("${SNAC_BIN}" follow "${SNAC_DATA_DIR}" "${username}" "${djl_stream_actor}" 2>&1)
         local follow_exit=$?
 
         if [[ ${follow_exit} -eq 0 ]] && [[ ! "${follow_output}" =~ "cannot" ]]; then
@@ -418,7 +418,7 @@ test_snac2_follows_owncast() {
         waited=$((waited + 2))
     done
 
-    log_test "Owncast follower count: ${follower_count}"
+    log_test "DJL Stream follower count: ${follower_count}"
 
     if [[ "${follower_count}" -ge 1 ]]; then
         log_test "TEST 2 PASSED: snac2 users registered as followers"
@@ -431,14 +431,14 @@ test_snac2_follows_owncast() {
 }
 
 test_message_delivery_to_snac2_followers() {
-    log_test "TEST 3: Owncast delivers message to snac2 followers"
+    log_test "TEST 3: DJL Stream delivers message to snac2 followers"
 
     local auth
     auth=$(get_admin_auth)
     local message
     message="Following test message $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-    curl -s -X POST "http://localhost:${OWNCAST_PORT}/api/admin/federation/send" \
+    curl -s -X POST "http://localhost:${DJL_STREAM_PORT}/api/admin/federation/send" \
         -H "Authorization: Basic ${auth}" \
         -H "Content-Type: application/json" \
         -d "{\"value\": \"${message}\"}" > /dev/null
@@ -513,7 +513,7 @@ test_remove_follower_without_ban() {
     auth=$(get_admin_auth)
 
     local followers_json link before
-    followers_json=$(curl -s "http://localhost:${OWNCAST_PORT}/api/admin/followers?limit=200" \
+    followers_json=$(curl -s "http://localhost:${DJL_STREAM_PORT}/api/admin/followers?limit=200" \
         -H "Authorization: Basic ${auth}")
     link=$(echo "${followers_json}" | jq -r '.results[0].link // empty' 2>/dev/null)
     before=$(echo "${followers_json}" | jq -r '.total // 0' 2>/dev/null)
@@ -524,7 +524,7 @@ test_remove_follower_without_ban() {
     fi
 
     log_info "Removing follower ${link} (count before: ${before})"
-    curl -s -X POST "http://localhost:${OWNCAST_PORT}/api/admin/followers/remove" \
+    curl -s -X POST "http://localhost:${DJL_STREAM_PORT}/api/admin/followers/remove" \
         -H "Authorization: Basic ${auth}" -H "Content-Type: application/json" \
         -d "{\"actorIRI\": \"${link}\"}" > /dev/null
 
@@ -546,7 +546,7 @@ test_remove_follower_without_ban() {
     # Crucially, the removed follower must NOT appear in the blocked list:
     # removing is not banning.
     local blocked_json
-    blocked_json=$(curl -s "http://localhost:${OWNCAST_PORT}/api/admin/followers/blocked" \
+    blocked_json=$(curl -s "http://localhost:${DJL_STREAM_PORT}/api/admin/followers/blocked" \
         -H "Authorization: Basic ${auth}")
     if echo "${blocked_json}" | jq -e --arg link "${link}" '.[]? | select(.link == $link)' > /dev/null 2>&1; then
         log_error "TEST 4 FAILED: removed follower ${link} was banned (present in blocked list)"
@@ -593,7 +593,7 @@ main() {
     echo "========================================"
     echo "ActivityPub Following Test"
     echo "========================================"
-    echo "Verifies Owncast following remote"
+    echo "Verifies DJL Stream following remote"
     echo "ActivityPub actors using snac2."
     echo ""
 
@@ -601,10 +601,10 @@ main() {
     local failed=0
 
     # ==========================================
-    # STEP 1: Setup snac2 and Owncast
+    # STEP 1: Setup snac2 and DJL Stream
     # ==========================================
     echo "----------------------------------------"
-    echo "STEP 1: Setup snac2 and Owncast"
+    echo "STEP 1: Setup snac2 and DJL Stream"
     echo "----------------------------------------"
     setup_temp_dir
     check_hosts_entry
@@ -617,11 +617,11 @@ main() {
     echo ""
 
     echo "----------------------------------------"
-    echo "STEP 2: Build and start Owncast"
+    echo "STEP 2: Build and start DJL Stream"
     echo "----------------------------------------"
-    build_owncast
-    start_owncast
-    configure_owncast
+    build_djl_stream
+    start_djl_stream
+    configure_djl_stream
     sleep 2
     echo ""
 
@@ -632,14 +632,14 @@ main() {
     echo "STEP 3: Run test scenarios"
     echo "----------------------------------------"
 
-    if test_owncast_follows_snac2_user; then
+    if test_djl_stream_follows_snac2_user; then
         passed=$((passed + 1))
     else
         failed=$((failed + 1))
     fi
     echo ""
 
-    if test_snac2_follows_owncast; then
+    if test_snac2_follows_djl_stream; then
         passed=$((passed + 1))
     else
         failed=$((failed + 1))
@@ -667,7 +667,7 @@ main() {
 
     if [[ "${KEEP_RUNNING:-}" == "true" ]]; then
         log_info "Keeping servers running (Ctrl+C to stop)..."
-        log_info "  Owncast: http://localhost:${OWNCAST_PORT} (${OWNCAST_URL})"
+        log_info "  DJL Stream: http://localhost:${DJL_STREAM_PORT} (${DJL_STREAM_URL})"
         log_info "  snac2: http://localhost:${SNAC_PORT} (${SNAC_URL})"
         wait
     fi

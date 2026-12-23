@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# This script will make your local Owncast server available at a public URL.
+# This script will make your local DJL Stream server available at a public URL.
 # It's particularly useful for testing on mobile devices or want to test
 # activitypub integration.
 #
@@ -15,7 +15,7 @@
 # forwarding any traffic to them (2026-07-09), so it is only used for
 # custom domains, a feature pinggy's free tier doesn't offer.
 # DOMAIN=me.example.com ./test/test-local.sh
-# Pass a port number as an argument if you are running Owncast on a different port.
+# Pass a port number as an argument if you are running DJL Stream on a different port.
 # By default, it will use port 8080.
 # PORT=8080 ./test/test-local.sh
 
@@ -26,7 +26,7 @@ HOST="localhost"
 if nc -zv $HOST "$PORT" 2>/dev/null; then
 	echo "Your web server is running on port $PORT. Good."
 else
-	echo "Please make sure your Owncast server is running on port $PORT."
+	echo "Please make sure your DJL Stream server is running on port $PORT."
 	exit 1
 fi
 

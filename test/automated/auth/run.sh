@@ -2,7 +2,7 @@
 
 # Standalone end-to-end viewer-authentication ("auth gate") integration tests.
 #
-# Builds two auth.gate plugins and installs them into a real Owncast instance:
+# Builds two auth.gate plugins and installs them into a real DJL Stream instance:
 #   - the SDK's `basic-auth` example (a shared-password gate), and
 #   - `oauth-gate-test` (this repo's fixture: a standard OAuth2 client built
 #     from scratch against the SDK), which authenticates against a real,
@@ -11,7 +11,7 @@
 # The suites verify, for each gate, that viewer endpoints are blocked (302 to
 # the login screen) before auth while the admin surface and the gate plugin's
 # own routes stay reachable, that authenticating issues a signed
-# `owncast_session` cookie that unlocks the gated endpoints (and a tampered one
+# `djl_stream_session` cookie that unlocks the gated endpoints (and a tampered one
 # does not), and that logout clears the cookie.
 #
 # Env overrides (same contract as test/automated/plugins/run.sh):
@@ -72,7 +72,10 @@ mkdir -p "$PLUGIN_DIR"
 cp "${SDK_DIR}/plugins/${PLUGIN_NAME}.ocpkg" "${PLUGIN_DIR}/"
 
 echo "Building the ${OAUTH_PLUGIN_NAME} plugin (this repo's fixture, against the SDK)..."
-cp -R "${SCRIPT_DIR}/${OAUTH_PLUGIN_NAME}" "${SDK_DIR}/examples/js/${OAUTH_PLUGIN_NAME}"
+# The SDK has an example with the same name. Copy over its files, because copying
+# the directory itself would nest it and leave the SDK's version to be built.
+mkdir -p "${SDK_DIR}/examples/js/${OAUTH_PLUGIN_NAME}"
+cp -R "${SCRIPT_DIR}/${OAUTH_PLUGIN_NAME}/." "${SDK_DIR}/examples/js/${OAUTH_PLUGIN_NAME}/"
 (cd "$SDK_DIR" && ./tools/build-plugin.sh "examples/js/${OAUTH_PLUGIN_NAME}")
 cp "${SDK_DIR}/plugins/${OAUTH_PLUGIN_NAME}.ocpkg" "${PLUGIN_DIR}/"
 
@@ -80,7 +83,7 @@ echo "Installing the JS test framework..."
 npm install --quiet --no-progress
 
 install_ffmpeg
-start_owncast
+start_djl_stream
 
 # Start the internal OAuth2 / OIDC provider the oauth-gate-test plugin
 # authenticates against (node-oidc-provider), then wait for it to be ready.

@@ -1,5 +1,5 @@
 // End-to-end: a Rust module compiled directly to wasm reads its packaged
-// manifest from Extism config during register(), receives a real Owncast chat
+// manifest from Extism config during register(), receives a real DJL Stream chat
 // event, and calls the owncast_send_chat host function. No language SDK or
 // runtime script is involved.
 const { test, expect, beforeAll } = require('@jest/globals');

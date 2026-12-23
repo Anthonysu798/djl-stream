@@ -1,17 +1,17 @@
 # Caddyfile for the IndieAuth end-to-end auth test.
 #
-# Fronts Owncast (owncast.local) and a self-contained FAKE IndieAuth provider
+# Fronts DJL Stream (djl-stream.local) and a self-contained FAKE IndieAuth provider
 # (indieauth.local) over HTTPS using the harness's mkcert certificates. The
-# fake provider implements just enough of IndieAuth for Owncast's client flow:
+# fake provider implements just enough of IndieAuth for DJL Stream's client flow:
 #
 #   GET  /        discovery document advertising the authorization_endpoint
 #   GET  /auth    authorize: bounce the browser back to the client's
 #                 redirect_uri with a code (auto-approve, no UI)
 #   POST /auth    code exchange: return the canonical profile URL ("me"),
-#                 which must equal the host Owncast was pointed at
+#                 which must equal the host DJL Stream was pointed at
 #
 # PKCE is intentionally not enforced here — the provider's job is only to give
-# Owncast's client a protocol-correct response so the full discover -> redirect
+# DJL Stream's client a protocol-correct response so the full discover -> redirect
 # -> callback -> exchange -> identity-link path can be exercised against a real
 # HTTPS host.
 {
@@ -25,10 +25,10 @@
 https://:{$PROXY_PORT} {
 	tls {$CERT_FILE} {$KEY_FILE}
 
-	# Owncast under test.
-	@owncast host owncast.local
-	handle @owncast {
-		reverse_proxy localhost:{$OWNCAST_PORT}
+	# DJL Stream under test.
+	@djl-stream host djl-stream.local
+	handle @djl-stream {
+		reverse_proxy localhost:{$DJL_STREAM_PORT}
 	}
 
 	# Fake IndieAuth provider: discovery document.

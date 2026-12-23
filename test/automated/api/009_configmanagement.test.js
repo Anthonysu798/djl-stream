@@ -11,17 +11,17 @@ const randomNumber = require('./lib/rand').randomNumber;
 request = request('http://127.0.0.1:8080');
 
 // initial configuration of server
-const defaultServerName = 'New Owncast Server';
+const defaultServerName = 'New DJL Stream server';
 const defaultStreamTitle = undefined;
 const defaultLogo = '/logo';
 const defaultOfflineMessage = '';
 const defaultServerSummary =
-	'This is a new live video streaming server powered by Owncast.';
+	'This is a new live video streaming server powered by DJL Stream.';
 const defaultAdminPassword = 'abc123';
 const defaultStreamKeys = [
 	{ key: defaultAdminPassword, comment: 'Default stream key' },
 ];
-const defaultTags = ['owncast', 'streaming'];
+const defaultTags = ['djlstream', 'streaming'];
 const defaultYPConfig = {
 	enabled: false,
 	instanceUrl: '',
@@ -46,32 +46,25 @@ const defaultSocialHandles = [
 	{
 		icon: '/img/platformlogos/github.svg',
 		platform: 'github',
-		url: 'https://github.com/owncast/owncast',
+		url: 'https://github.com/Anthonysu798/djl-stream',
 	},
 ];
 const defaultSocialHandlesAdmin = [
 	{
 		platform: 'github',
-		url: 'https://github.com/owncast/owncast',
+		url: 'https://github.com/Anthonysu798/djl-stream',
 	},
 ];
-const defaultForbiddenUsernames = ['owncast', 'operator', 'admin', 'system'];
-const defaultPageContent = `<h1>Welcome to Owncast!</h1>
+const defaultForbiddenUsernames = ['djl-stream', 'djl stream', 'djlstream', 'operator', 'admin', 'system'];
+const defaultPageContent = `<h1>Welcome to DJL Stream</h1>
 <ul>
 <li>
-<p>This is a live stream powered by <a href="https://owncast.online">Owncast</a>, a free and open source live streaming server.</p>
-</li>
-<li>
-<p>To discover more examples of streams, visit <a href="https://owncast.directory">Owncast's directory</a>.</p>
+<p>This is a live stream powered by <a href="https://github.com/Anthonysu798/djl-stream">DJL Stream</a>, a live streaming server you run yourself.</p>
 </li>
 <li>
 <p>If you're the owner of this server you should visit the admin and customize the content on this page.</p>
 </li>
-</ul>
-<hr/>
-<video id="video" controls preload="metadata" style="width: 60vw; max-width: 600px; min-width: 200px;" poster="https://videos.owncast.online/t/xaJ3xNn9Y6pWTdB25m9ai3">
-  <source src="https://assets.owncast.tv/video/owncast-embed.mp4" type="video/mp4" />
-</video>`;
+</ul>`;
 
 // new configuration for testing
 const newServerName = randomString();

@@ -1,5 +1,5 @@
 {
-  "name": "owncast-load-tests",
+  "name": "djl-stream-load-tests",
   "version": "1.0.0",
   "description": "## Load Tests",
   "main": "index.js",

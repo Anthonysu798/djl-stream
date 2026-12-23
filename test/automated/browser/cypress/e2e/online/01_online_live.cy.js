@@ -23,7 +23,7 @@ filterTests(['desktop'], () => {
 			cy.get('#user-menu').click();
 		});
 		it('Can toggle chat off', () => {
-			cy.contains('Hide Chat').click();
+			cy.contains('Hide chat').click();
 		});
 
 		it('Chat should not be visible', () => {
@@ -35,7 +35,7 @@ filterTests(['desktop'], () => {
 		});
 
 		it('Can toggle chat on', () => {
-			cy.contains('Show Chat').click();
+			cy.contains('Show chat').click();
 		});
 
 		it('Click on user menu', () => {

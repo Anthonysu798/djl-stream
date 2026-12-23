@@ -2,7 +2,7 @@
 // tabs in manifest.tabs. The host reads each tab's content file from
 // the plugin's assets/ directory and inlines the HTML into the
 // pluginTabs[] array on /api/config. Verifies the full pipeline
-// against a running Owncast instance.
+// against a running DJL Stream instance.
 const { test, expect, beforeAll } = require('@jest/globals');
 var request = require('supertest');
 request = request('http://127.0.0.1:8080');

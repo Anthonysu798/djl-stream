@@ -16,7 +16,7 @@ npm install --silent >/dev/null
 
 install_ffmpeg
 
-start_owncast
+start_djl_stream
 
 sleep 10
 

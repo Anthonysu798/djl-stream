@@ -3,13 +3,13 @@
 # End-to-end IndieAuth authentication test.
 #
 # Stands up a FAKE IndieAuth provider (served by Caddy at https://indieauth.local)
-# and drives Owncast's IndieAuth client flow against it, with no stubs in the
+# and drives DJL Stream's IndieAuth client flow against it, with no stubs in the
 # backend:
-#   1. Register an anonymous chat user on Owncast (gets an access token).
-#   2. Start the IndieAuth flow pointed at the fake provider; Owncast discovers
+#   1. Register an anonymous chat user on DJL Stream (gets an access token).
+#   2. Start the IndieAuth flow pointed at the fake provider; DJL Stream discovers
 #      the provider's authorization endpoint and returns a redirect URL.
 #   3. Follow that redirect like a browser would: the fake provider auto-approves
-#      and bounces back to Owncast's callback with a code; Owncast exchanges the
+#      and bounces back to DJL Stream's callback with a code; DJL Stream exchanges the
 #      code with the fake provider and links the verified identity.
 #   4. Assert the admin users API now reports the user as authenticated with an
 #      "IndieAuth" provider.
@@ -17,8 +17,8 @@
 # Runs in the same Docker harness as the federation tests:
 #   ./run.sh test-indieauth.sh
 #
-# No snac2 is needed. OWNCAST_ALLOW_INTERNAL_FEDERATION lets Owncast accept the
-# local fake host; the mkcert CA (installed in the container) makes Owncast's
+# No snac2 is needed. DJL_STREAM_ALLOW_INTERNAL_FEDERATION lets DJL Stream accept the
+# local fake host; the mkcert CA (installed in the container) makes DJL Stream's
 # own HTTPS calls to the provider trust the test certificate.
 
 set -o pipefail
@@ -26,20 +26,20 @@ set -o pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 PROXY_PORT="${PROXY_PORT:-8443}"
-OWNCAST_PORT="${OWNCAST_PORT:-8080}"
-OWNCAST_HOSTNAME="owncast.local"
+DJL_STREAM_PORT="${DJL_STREAM_PORT:-8080}"
+DJL_STREAM_HOSTNAME="djl-stream.local"
 INDIEAUTH_HOSTNAME="indieauth.local"
 
-OWNCAST_URL="https://${OWNCAST_HOSTNAME}:${PROXY_PORT}"
+DJL_STREAM_URL="https://${DJL_STREAM_HOSTNAME}:${PROXY_PORT}"
 INDIEAUTH_HOST="https://${INDIEAUTH_HOSTNAME}:${PROXY_PORT}/"
 
 ADMIN_USER="admin"
 ADMIN_PASS="abc123"
 
 TEMP_DIR=""
-OWNCAST_BIN=""
-OWNCAST_DB=""
-OWNCAST_PID=""
+DJL_STREAM_BIN=""
+DJL_STREAM_DB=""
+DJL_STREAM_PID=""
 PROXY_PID=""
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; NC='\033[0m'
@@ -50,7 +50,7 @@ log_test() { echo -e "${CYAN}[TEST]${NC} $1"; }
 # shellcheck disable=SC2329  # invoked via trap
 cleanup() {
 	log_info "Cleaning up..."
-	for pid in "${PROXY_PID}" "${OWNCAST_PID}"; do
+	for pid in "${PROXY_PID}" "${DJL_STREAM_PID}"; do
 		if [[ -n "${pid}" ]] && kill -0 "${pid}" 2>/dev/null; then
 			kill "${pid}" 2>/dev/null || true
 			wait "${pid}" 2>/dev/null || true
@@ -63,7 +63,7 @@ trap cleanup EXIT
 
 setup_temp_dir() {
 	TEMP_DIR=$(mktemp -d)
-	OWNCAST_DB="${TEMP_DIR}/owncast.db"
+	DJL_STREAM_DB="${TEMP_DIR}/djl-stream.db"
 	log_info "Temp directory: ${TEMP_DIR}"
 }
 
@@ -78,39 +78,39 @@ check_certs() {
 	log_info "Using certificates from ${CERT_DIR}"
 }
 
-build_owncast() {
-	log_info "Building Owncast..."
-	OWNCAST_BIN="${TEMP_DIR}/owncast"
-	(cd "$(git rev-parse --show-toplevel)" && CGO_ENABLED=1 go build -o "${OWNCAST_BIN}" main.go) ||
-		{ log_error "Owncast build failed"; exit 1; }
+build_djl_stream() {
+	log_info "Building DJL Stream..."
+	DJL_STREAM_BIN="${TEMP_DIR}/djl-stream"
+	(cd "$(git rev-parse --show-toplevel)" && CGO_ENABLED=1 go build -o "${DJL_STREAM_BIN}" main.go) ||
+		{ log_error "DJL Stream build failed"; exit 1; }
 }
 
-start_owncast() {
-	log_info "Starting Owncast..."
-	OWNCAST_ALLOW_INTERNAL_FEDERATION=true \
-		OWNCAST_INSECURE_SKIP_VERIFY=true \
-		"${OWNCAST_BIN}" -database "${OWNCAST_DB}" >"${TEMP_DIR}/owncast.log" 2>&1 &
-	OWNCAST_PID=$!
+start_djl_stream() {
+	log_info "Starting DJL Stream..."
+	DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true \
+		DJL_STREAM_INSECURE_SKIP_VERIFY=true \
+		"${DJL_STREAM_BIN}" -database "${DJL_STREAM_DB}" >"${TEMP_DIR}/djl-stream.log" 2>&1 &
+	DJL_STREAM_PID=$!
 	for _ in $(seq 1 30); do
-		curl -s "http://localhost:${OWNCAST_PORT}/api/status" >/dev/null 2>&1 && { log_info "Owncast ready"; return 0; }
+		curl -s "http://localhost:${DJL_STREAM_PORT}/api/status" >/dev/null 2>&1 && { log_info "DJL Stream ready"; return 0; }
 		sleep 1
 	done
-	log_error "Owncast did not become ready"; return 1
+	log_error "DJL Stream did not become ready"; return 1
 }
 
-configure_owncast() {
-	# IndieAuth requires the Owncast server URL to be set (it becomes the OAuth
+configure_djl_stream() {
+	# IndieAuth requires the DJL Stream server URL to be set (it becomes the OAuth
 	# client_id and the redirect_uri base).
-	log_info "Configuring Owncast server URL (${OWNCAST_URL})..."
-	curl -s -X POST "http://localhost:${OWNCAST_PORT}/api/admin/config/serverurl" \
+	log_info "Configuring DJL Stream server URL (${DJL_STREAM_URL})..."
+	curl -s -X POST "http://localhost:${DJL_STREAM_PORT}/api/admin/config/serverurl" \
 		-u "${ADMIN_USER}:${ADMIN_PASS}" -H "Content-Type: application/json" \
-		-d "{\"value\": \"${OWNCAST_URL}\"}" >/dev/null
+		-d "{\"value\": \"${DJL_STREAM_URL}\"}" >/dev/null
 	sleep 1
 }
 
 start_proxy() {
-	log_info "Starting Caddy (Owncast + fake IndieAuth provider)..."
-	export PROXY_PORT OWNCAST_PORT
+	log_info "Starting Caddy (DJL Stream + fake IndieAuth provider)..."
+	export PROXY_PORT DJL_STREAM_PORT
 	caddy run --config "${SCRIPT_DIR}/Caddyfile.indieauth" --adapter caddyfile >"${TEMP_DIR}/caddy.log" 2>&1 &
 	PROXY_PID=$!
 	sleep 2
@@ -124,7 +124,7 @@ start_proxy() {
 # ---- the actual test ----------------------------------------------------
 
 run_indieauth_test() {
-	local base="http://localhost:${OWNCAST_PORT}"
+	local base="http://localhost:${DJL_STREAM_PORT}"
 
 	log_test "Sanity-check: the fake IndieAuth provider advertises its endpoint..."
 	if ! curl -sk "${INDIEAUTH_HOST}" | grep -q 'rel="authorization_endpoint"'; then
@@ -149,14 +149,14 @@ run_indieauth_test() {
 	redirect=$(echo "${start_resp}" | jq -r '.redirect')
 	if [[ -z "${redirect}" || "${redirect}" == "null" ]]; then
 		log_error "StartAuthFlow returned no redirect: ${start_resp}"
-		log_error "owncast log tail:"; tail -20 "${TEMP_DIR}/owncast.log" 2>/dev/null
+		log_error "djl-stream log tail:"; tail -20 "${TEMP_DIR}/djl-stream.log" 2>/dev/null
 		return 1
 	fi
 	log_info "authorization redirect: ${redirect}"
 
-	log_test "Following the authorization redirect through the fake provider and back to Owncast..."
-	# Like a browser: GET the provider's /auth (302 back to Owncast's callback
-	# with a code), then Owncast's callback exchanges the code with the provider
+	log_test "Following the authorization redirect through the fake provider and back to DJL Stream..."
+	# Like a browser: GET the provider's /auth (302 back to DJL Stream's callback
+	# with a code), then DJL Stream's callback exchanges the code with the provider
 	# and links the identity. -L follows the whole chain; -k because the browser
 	# leg hits the mkcert cert by IP/host.
 	local final_code
@@ -173,7 +173,7 @@ run_indieauth_test() {
 	fi
 	log_error "user ${user_id} is not shown as IndieAuth-authenticated"
 	echo "${users}" | jq --arg id "${user_id}" '.results[] | select(.id==$id)' 2>/dev/null
-	log_error "owncast log tail:"; tail -20 "${TEMP_DIR}/owncast.log" 2>/dev/null
+	log_error "djl-stream log tail:"; tail -20 "${TEMP_DIR}/djl-stream.log" 2>/dev/null
 	return 1
 }
 
@@ -183,10 +183,10 @@ main() {
 	echo "=================================================="
 	setup_temp_dir
 	check_certs
-	build_owncast
+	build_djl_stream
 	start_proxy
-	start_owncast
-	configure_owncast
+	start_djl_stream
+	configure_djl_stream
 
 	if run_indieauth_test; then
 		echo ""

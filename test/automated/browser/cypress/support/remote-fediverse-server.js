@@ -1,7 +1,7 @@
 // A fake remote fediverse server for full end-to-end federation tests.
 //
 // Runs inside the Cypress Node process (wired up as cy.task()s in
-// cypress.config.js) and speaks just enough real ActivityPub for Owncast to
+// cypress.config.js) and speaks just enough real ActivityPub for DJL Stream to
 // treat it as a genuine remote server:
 //
 //   - WebFinger  (GET /.well-known/webfinger)   account -> actor IRI
@@ -9,13 +9,13 @@
 //   - Inbox      (POST /inbox/<name>)           captures deliveries (DMs,
 //                                               Accepts) for assertions
 //
-// It can also SEND signed activities (e.g. Follow) to Owncast's inbox using
+// It can also SEND signed activities (e.g. Follow) to DJL Stream's inbox using
 // draft-cavage HTTP signatures, the same scheme real fediverse servers use.
 //
-// Owncast must run with OWNCAST_ALLOW_INTERNAL_FEDERATION=true and
-// OWNCAST_INSECURE_SKIP_VERIFY=true (set in run.sh) so its SSRF guard and TLS
+// DJL Stream must run with DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true and
+// DJL_STREAM_INSECURE_SKIP_VERIFY=true (set in run.sh) so its SSRF guard and TLS
 // verification accept this loopback, self-signed server. The server listens
-// on https://127.0.0.1:9443: Owncast requires https actor/key IRIs, and the
+// on https://127.0.0.1:9443: DJL Stream requires https actor/key IRIs, and the
 // web UI's account validator requires a dot in the hostname, which 127.0.0.1
 // satisfies and "localhost" does not.
 
@@ -38,7 +38,7 @@ const actors = new Map();
 // The https server needs a TLS certificate; Node cannot mint one natively, so
 // shell out to openssl (present on dev machines and CI runners).
 function makeSelfSignedCert() {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'owncast-fedi-harness-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'djl-stream-fedi-harness-'));
 	const keyPath = path.join(dir, 'key.pem');
 	const certPath = path.join(dir, 'cert.pem');
 	execFileSync(
@@ -149,7 +149,7 @@ function ensureStarted() {
 
 // Create a fresh actor (new name, new keypair, empty inbox). Flow specs
 // create a new actor per test attempt so Cypress retries start clean:
-// Owncast deduplicates repeat follows and OTP requests per account.
+// DJL Stream deduplicates repeat follows and OTP requests per account.
 function createActor() {
 	const name = `feditest${crypto.randomBytes(4).toString('hex')}`;
 	const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
@@ -167,8 +167,8 @@ function createActor() {
 	return { name: actor.name, account: actor.account, iri: actor.iri };
 }
 
-// Sign and deliver an activity to an Owncast inbox with a draft-cavage HTTP
-// signature over (request-target), date and digest — what Owncast verifies.
+// Sign and deliver an activity to a DJL Stream inbox with a draft-cavage HTTP
+// signature over (request-target), date and digest — what DJL Stream verifies.
 async function deliverSignedActivity(actor, inboxUrl, activity) {
 	const body = JSON.stringify(activity);
 	const url = new URL(inboxUrl);
@@ -199,12 +199,12 @@ async function deliverSignedActivity(actor, inboxUrl, activity) {
 		});
 	} catch (err) {
 		throw new Error(
-			`Could not reach the Owncast inbox at ${inboxUrl}: ${err.cause?.message || err.message}. Is Owncast running?`,
+			`Could not reach the DJL Stream inbox at ${inboxUrl}: ${err.cause?.message || err.message}. Is DJL Stream running?`,
 		);
 	}
 	if (response.status >= 400) {
 		throw new Error(
-			`Owncast inbox POST ${inboxUrl} responded ${response.status}: ${await response.text()}`,
+			`DJL Stream inbox POST ${inboxUrl} responded ${response.status}: ${await response.text()}`,
 		);
 	}
 	return response.status;
@@ -224,8 +224,8 @@ async function waitForInboxActivity(actor, description, predicate, timeoutMs) {
 			throw new Error(
 				`Timed out after ${timeoutMs}ms waiting for ${description} in ${actor.account}'s inbox. ` +
 					`Activities received instead: ${seen}. ` +
-					`Check that Owncast is running with OWNCAST_ALLOW_INTERNAL_FEDERATION=true ` +
-					`and OWNCAST_INSECURE_SKIP_VERIFY=true, and see the owncast log for delivery errors.`,
+					`Check that DJL Stream is running with DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true ` +
+					`and DJL_STREAM_INSECURE_SKIP_VERIFY=true, and see the djl-stream log for delivery errors.`,
 			);
 		}
 		// eslint-disable-next-line no-await-in-loop
@@ -255,15 +255,15 @@ const tasks = {
 		return createActor();
 	},
 
-	// Send a signed Follow from the named actor to Owncast and wait for the
+	// Send a signed Follow from the named actor to DJL Stream and wait for the
 	// Accept to be federated back to the actor's inbox. Proves the entire
 	// round trip: signature verification, actor resolution over webfinger-less
 	// direct fetch, follower persistence, and outbound signed delivery.
 	// Returns the Accept activity.
 	async 'fediverse:sendFollow'({
 		actorName,
-		owncastInbox,
-		owncastActorIri,
+		djlStreamInbox,
+		djlStreamActorIri,
 		timeoutMs = 15000,
 	}) {
 		const actor = getActorOrThrow(actorName);
@@ -272,9 +272,9 @@ const tasks = {
 			id: `${BASE_URL}/activities/${crypto.randomUUID()}`,
 			type: 'Follow',
 			actor: actor.iri,
-			object: owncastActorIri,
+			object: djlStreamActorIri,
 		};
-		await deliverSignedActivity(actor, owncastInbox, follow);
+		await deliverSignedActivity(actor, djlStreamInbox, follow);
 		return waitForInboxActivity(
 			actor,
 			'an Accept of the Follow',

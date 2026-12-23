@@ -18,8 +18,8 @@ import Provider from "oidc-provider";
 
 const PORT = Number(process.env.FAKE_OAUTH_PORT || 9876);
 const ISSUER = `http://localhost:${PORT}`;
-const CLIENT_ID = "owncast-oauth-test";
-const CLIENT_SECRET = "owncast-oauth-test-secret";
+const CLIENT_ID = "djl-stream-oauth-test";
+const CLIENT_SECRET = "djl-stream-oauth-test-secret";
 const REDIRECT_URI = "http://localhost:8080/plugins/oauth-gate-test/callback";
 const ACCOUNT = "oauth-test-user";
 

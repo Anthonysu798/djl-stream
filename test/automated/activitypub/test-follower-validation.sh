@@ -8,7 +8,7 @@
 # 2. Keeps valid real followers
 #
 # The test:
-# 1. Builds and starts Owncast with a 20-second validation interval
+# 1. Builds and starts DJL Stream with a 20-second validation interval
 # 2. Configures federation via admin API
 # 3. Inserts 5 fake followers and 5 real followers directly into the database
 # 4. Sets first_validation_failure_at to 8+ days ago for fake followers
@@ -21,7 +21,7 @@ _SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 
 # Configuration
-OWNCAST_PORT="${OWNCAST_PORT:-8080}"
+DJL_STREAM_PORT="${DJL_STREAM_PORT:-8080}"
 ADMIN_USER="admin"
 ADMIN_PASS="abc123"
 FEDERATION_USERNAME="streamer"
@@ -31,11 +31,11 @@ TEST_START_TIME=""
 
 # Directories
 TEMP_DIR=""
-OWNCAST_BIN=""
-OWNCAST_DB=""
+DJL_STREAM_BIN=""
+DJL_STREAM_DB=""
 
 # PIDs
-OWNCAST_PID=""
+DJL_STREAM_PID=""
 
 # Colors
 RED='\033[0;31m'
@@ -63,9 +63,8 @@ check_timeout() {
 
 # Real ActivityPub accounts (these should resolve successfully)
 REAL_ACCOUNTS=(
-    # Original 5
+    # Original 4
     "https://social.gabekangas.com/users/gabek"
-    "https://social.owncast.online/users/owncast"
     "https://sfba.social/users/dnalounge"
     "https://mastodon.social/users/docpop"
     "https://mastodon.social/users/Gargron"
@@ -94,7 +93,7 @@ REAL_ACCOUNTS=(
 
 # Fake follower IRIs (these will fail validation)
 FAKE_ACCOUNTS=(
-    # Original 5
+    # Original 4
     "https://fake-server-1.invalid/users/fakeuser1"
     "https://fake-server-2.invalid/users/fakeuser2"
     "https://fake-server-3.invalid/users/fakeuser3"
@@ -127,9 +126,9 @@ FAKE_ACCOUNTS=(
 cleanup() {
     log_info "Cleaning up..."
 
-    if [[ -n "${OWNCAST_PID}" ]] && kill -0 "${OWNCAST_PID}" 2>/dev/null; then
-        kill "${OWNCAST_PID}" 2>/dev/null || true
-        wait "${OWNCAST_PID}" 2>/dev/null || true
+    if [[ -n "${DJL_STREAM_PID}" ]] && kill -0 "${DJL_STREAM_PID}" 2>/dev/null; then
+        kill "${DJL_STREAM_PID}" 2>/dev/null || true
+        wait "${DJL_STREAM_PID}" 2>/dev/null || true
     fi
 
     if [[ -n "${TEMP_DIR}" ]] && [[ -d "${TEMP_DIR}" ]]; then
@@ -143,69 +142,69 @@ trap cleanup EXIT
 
 setup_temp_dir() {
     TEMP_DIR=$(mktemp -d)
-    OWNCAST_DB="${TEMP_DIR}/owncast.db"
+    DJL_STREAM_DB="${TEMP_DIR}/djl-stream.db"
     log_info "Temp directory: ${TEMP_DIR}"
-    log_info "Database: ${OWNCAST_DB}"
+    log_info "Database: ${DJL_STREAM_DB}"
 }
 
-build_owncast() {
-    log_info "Building Owncast..."
+build_djl_stream() {
+    log_info "Building DJL Stream..."
 
-    OWNCAST_BIN="${TEMP_DIR}/owncast"
+    DJL_STREAM_BIN="${TEMP_DIR}/djl-stream"
     pushd "${REPO_ROOT}" > /dev/null
-    CGO_ENABLED=1 go build -o "${OWNCAST_BIN}" main.go
+    CGO_ENABLED=1 go build -o "${DJL_STREAM_BIN}" main.go
     popd > /dev/null
 
-    log_info "Owncast built: ${OWNCAST_BIN}"
+    log_info "DJL Stream built: ${DJL_STREAM_BIN}"
 }
 
-start_owncast() {
-    log_info "Starting Owncast with ${VALIDATION_INTERVAL}s validation interval..."
+start_djl_stream() {
+    log_info "Starting DJL Stream with ${VALIDATION_INTERVAL}s validation interval..."
 
-    # Start Owncast with test configuration
-    OWNCAST_ALLOW_INTERNAL_FEDERATION=true \
-    OWNCAST_INSECURE_SKIP_VERIFY=true \
-    "${OWNCAST_BIN}" \
-        -database "${OWNCAST_DB}" \
+    # Start DJL Stream with test configuration
+    DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true \
+    DJL_STREAM_INSECURE_SKIP_VERIFY=true \
+    "${DJL_STREAM_BIN}" \
+        -database "${DJL_STREAM_DB}" \
         -followervalidationinterval "${VALIDATION_INTERVAL}" \
         -enableVerboseLogging &
-    OWNCAST_PID=$!
+    DJL_STREAM_PID=$!
 
-    log_info "Owncast started with PID ${OWNCAST_PID}"
+    log_info "DJL Stream started with PID ${DJL_STREAM_PID}"
 
-    # Wait for Owncast to be ready
+    # Wait for DJL Stream to be ready
     local max_attempts=30
     local attempt=0
 
     while [[ ${attempt} -lt ${max_attempts} ]]; do
-        if curl -s "http://localhost:${OWNCAST_PORT}/api/status" > /dev/null 2>&1; then
-            log_info "Owncast is ready"
+        if curl -s "http://localhost:${DJL_STREAM_PORT}/api/status" > /dev/null 2>&1; then
+            log_info "DJL Stream is ready"
             return 0
         fi
         attempt=$((attempt + 1))
         sleep 1
     done
 
-    log_error "Owncast did not become ready"
+    log_error "DJL Stream did not become ready"
     return 1
 }
 
-stop_owncast() {
-    log_info "Stopping Owncast..."
-    if [[ -n "${OWNCAST_PID}" ]] && kill -0 "${OWNCAST_PID}" 2>/dev/null; then
-        kill "${OWNCAST_PID}" 2>/dev/null || true
-        wait "${OWNCAST_PID}" 2>/dev/null || true
-        OWNCAST_PID=""
+stop_djl_stream() {
+    log_info "Stopping DJL Stream..."
+    if [[ -n "${DJL_STREAM_PID}" ]] && kill -0 "${DJL_STREAM_PID}" 2>/dev/null; then
+        kill "${DJL_STREAM_PID}" 2>/dev/null || true
+        wait "${DJL_STREAM_PID}" 2>/dev/null || true
+        DJL_STREAM_PID=""
     fi
     # Give the database time to fully close
     sleep 2
-    log_info "Owncast stopped"
+    log_info "DJL Stream stopped"
 }
 
-configure_owncast() {
-    log_info "Configuring Owncast federation..."
+configure_djl_stream() {
+    log_info "Configuring DJL Stream federation..."
 
-    local base_url="http://localhost:${OWNCAST_PORT}"
+    local base_url="http://localhost:${DJL_STREAM_PORT}"
     local auth
     auth=$(echo -n "${ADMIN_USER}:${ADMIN_PASS}" | base64)
 
@@ -233,7 +232,7 @@ configure_owncast() {
         -H "Content-Type: application/json" \
         -d '{"value": false}' > /dev/null
 
-    log_info "Owncast federation configured"
+    log_info "DJL Stream federation configured"
 }
 
 # Get the domain from an actor IRI
@@ -269,7 +268,7 @@ insert_followers() {
         local shared_inbox="https://${domain}/inbox"
         local request_iri="https://localhost:8080/federation/follow-request-${username}"
 
-        sqlite3 "${OWNCAST_DB}" <<EOF
+        sqlite3 "${DJL_STREAM_DB}" <<EOF
 INSERT INTO ap_followers (iri, inbox, shared_inbox, name, username, image, request, request_object, created_at, approved_at)
 VALUES (
     '${iri}',
@@ -298,7 +297,7 @@ EOF
         local inbox="https://${domain}/inbox"
         local request_iri="https://localhost:8080/federation/follow-request-${username}"
 
-        sqlite3 "${OWNCAST_DB}" <<EOF
+        sqlite3 "${DJL_STREAM_DB}" <<EOF
 INSERT INTO ap_followers (iri, inbox, name, username, image, request, request_object, created_at, approved_at, first_validation_failure_at)
 VALUES (
     '${iri}',
@@ -322,7 +321,7 @@ EOF
 # Get all follower IRIs via the admin API
 # Returns a newline-separated list of follower IRIs
 get_followers_via_api() {
-    local base_url="http://localhost:${OWNCAST_PORT}"
+    local base_url="http://localhost:${DJL_STREAM_PORT}"
     local auth
     auth=$(echo -n "${ADMIN_USER}:${ADMIN_PASS}" | base64)
 
@@ -486,19 +485,19 @@ main() {
 
     # Setup
     setup_temp_dir
-    build_owncast
-    start_owncast
-    configure_owncast
+    build_djl_stream
+    start_djl_stream
+    configure_djl_stream
 
-    # Stop Owncast before inserting test data to avoid database contention
+    # Stop DJL Stream before inserting test data to avoid database contention
     # The database schema is now created, so we can safely insert data
-    stop_owncast
+    stop_djl_stream
 
-    # Insert test data while Owncast is stopped
+    # Insert test data while DJL Stream is stopped
     insert_followers
 
-    # Restart Owncast to run the validation job
-    start_owncast
+    # Restart DJL Stream to run the validation job
+    start_djl_stream
 
     # Verify initial state
     log_info "Initial state:"

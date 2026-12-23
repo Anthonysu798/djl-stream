@@ -8,15 +8,15 @@
 # display names is sanitized before being rendered in chat messages.
 #
 # The test:
-# 1. Starts snac2 + Owncast + HTTPS proxy (same as federation test)
+# 1. Starts snac2 + DJL Stream + HTTPS proxy (same as federation test)
 # 2. Creates snac2 users with malicious display names (HTML, markdown)
 # 3. Enables engagement display in chat
-# 4. Has the malicious users follow Owncast
+# 4. Has the malicious users follow DJL Stream
 # 5. Queries the chat messages from the database
 # 6. Verifies no HTML tags or markdown artifacts appear in stored messages
 #
 # Prerequisites:
-#   Add to /etc/hosts: 127.0.0.1 owncast.local snac.local
+#   Add to /etc/hosts: 127.0.0.1 djl-stream.local snac.local
 
 set -e
 
@@ -29,25 +29,25 @@ CI="${CI:-false}"
 PROXY_PORT="${PROXY_PORT:-8443}"
 SNAC_PORT="${SNAC_PORT:-9080}"
 SNAC_HOSTNAME="snac.local"
-OWNCAST_PORT="${OWNCAST_PORT:-8080}"
-OWNCAST_HOSTNAME="owncast.local"
+DJL_STREAM_PORT="${DJL_STREAM_PORT:-8080}"
+DJL_STREAM_HOSTNAME="djl-stream.local"
 ADMIN_USER="admin"
 ADMIN_PASS="abc123"
 FEDERATION_USERNAME="streamer"
 
 # URLs
 SNAC_URL="https://${SNAC_HOSTNAME}:${PROXY_PORT}"
-OWNCAST_URL="https://${OWNCAST_HOSTNAME}:${PROXY_PORT}"
+DJL_STREAM_URL="https://${DJL_STREAM_HOSTNAME}:${PROXY_PORT}"
 
 # Directories
 TEMP_DIR=""
 SNAC_DATA_DIR=""
 SNAC_BIN=""
-OWNCAST_DB=""
+DJL_STREAM_DB=""
 
 # PIDs
 SNAC_PID=""
-OWNCAST_PID=""
+DJL_STREAM_PID=""
 PROXY_PID=""
 
 # Colors
@@ -124,9 +124,9 @@ cleanup() {
         kill "${PROXY_PID}" 2>/dev/null || true
         wait "${PROXY_PID}" 2>/dev/null || true
     fi
-    if [[ -n "${OWNCAST_PID}" ]] && kill -0 "${OWNCAST_PID}" 2>/dev/null; then
-        kill "${OWNCAST_PID}" 2>/dev/null || true
-        wait "${OWNCAST_PID}" 2>/dev/null || true
+    if [[ -n "${DJL_STREAM_PID}" ]] && kill -0 "${DJL_STREAM_PID}" 2>/dev/null; then
+        kill "${DJL_STREAM_PID}" 2>/dev/null || true
+        wait "${DJL_STREAM_PID}" 2>/dev/null || true
     fi
     if [[ -n "${SNAC_PID}" ]] && kill -0 "${SNAC_PID}" 2>/dev/null; then
         kill "${SNAC_PID}" 2>/dev/null || true
@@ -143,14 +143,14 @@ trap cleanup EXIT
 setup_temp_dir() {
     TEMP_DIR=$(mktemp -d)
     SNAC_DATA_DIR="${TEMP_DIR}/snac-data"
-    OWNCAST_DB="${TEMP_DIR}/owncast.db"
+    DJL_STREAM_DB="${TEMP_DIR}/djl-stream.db"
     log_info "Temp directory: ${TEMP_DIR}"
 }
 
 check_hosts_entry() {
-    if ! grep -q "${OWNCAST_HOSTNAME}" /etc/hosts 2>/dev/null || ! grep -q "${SNAC_HOSTNAME}" /etc/hosts 2>/dev/null; then
+    if ! grep -q "${DJL_STREAM_HOSTNAME}" /etc/hosts 2>/dev/null || ! grep -q "${SNAC_HOSTNAME}" /etc/hosts 2>/dev/null; then
         log_warn "Required /etc/hosts entries not found."
-        log_warn "Please add: 127.0.0.1 ${OWNCAST_HOSTNAME} ${SNAC_HOSTNAME}"
+        log_warn "Please add: 127.0.0.1 ${DJL_STREAM_HOSTNAME} ${SNAC_HOSTNAME}"
         exit 1
     fi
     log_info "Hosts entries verified"
@@ -226,7 +226,7 @@ start_proxy() {
         return 1
     fi
 
-    export PROXY_PORT OWNCAST_PORT SNAC_PORT
+    export PROXY_PORT DJL_STREAM_PORT SNAC_PORT
     export CERT_FILE="${CERT_DIR}/cert.pem"
     export KEY_FILE="${CERT_DIR}/key.pem"
 
@@ -274,38 +274,38 @@ start_snac2() {
     return 1
 }
 
-build_owncast() {
-    log_info "Building Owncast..."
+build_djl_stream() {
+    log_info "Building DJL Stream..."
     pushd "${REPO_ROOT}" > /dev/null
-    CGO_ENABLED=1 go build -o owncast main.go
+    CGO_ENABLED=1 go build -o djl-stream main.go
     popd > /dev/null
-    log_info "Owncast built"
+    log_info "DJL Stream built"
 }
 
-start_owncast() {
-    log_info "Starting Owncast..."
-    OWNCAST_ALLOW_INTERNAL_FEDERATION=true \
-    OWNCAST_INSECURE_SKIP_VERIFY=true \
-    "${REPO_ROOT}/owncast" -database "${OWNCAST_DB}" &
-    OWNCAST_PID=$!
+start_djl_stream() {
+    log_info "Starting DJL Stream..."
+    DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true \
+    DJL_STREAM_INSECURE_SKIP_VERIFY=true \
+    "${REPO_ROOT}/djl-stream" -database "${DJL_STREAM_DB}" &
+    DJL_STREAM_PID=$!
 
     local max_attempts=30
     local attempt=0
     while [[ ${attempt} -lt ${max_attempts} ]]; do
-        if curl -s "http://localhost:${OWNCAST_PORT}/api/status" > /dev/null 2>&1; then
-            log_info "Owncast is ready"
+        if curl -s "http://localhost:${DJL_STREAM_PORT}/api/status" > /dev/null 2>&1; then
+            log_info "DJL Stream is ready"
             return 0
         fi
         attempt=$((attempt + 1))
         sleep 1
     done
-    log_error "Owncast did not become ready"
+    log_error "DJL Stream did not become ready"
     return 1
 }
 
-configure_owncast() {
-    log_info "Configuring Owncast..."
-    local base_url="http://localhost:${OWNCAST_PORT}"
+configure_djl_stream() {
+    log_info "Configuring DJL Stream..."
+    local base_url="http://localhost:${DJL_STREAM_PORT}"
     local auth
     auth=$(echo -n "${ADMIN_USER}:${ADMIN_PASS}" | base64)
 
@@ -313,7 +313,7 @@ configure_owncast() {
     curl -s -X POST "${base_url}/api/admin/config/serverurl" \
         -H "Authorization: Basic ${auth}" \
         -H "Content-Type: application/json" \
-        -d "{\"value\": \"${OWNCAST_URL}\"}" > /dev/null
+        -d "{\"value\": \"${DJL_STREAM_URL}\"}" > /dev/null
 
     # Set federation username
     curl -s -X POST "${base_url}/api/admin/config/federation/username" \
@@ -339,23 +339,23 @@ configure_owncast() {
         -H "Content-Type: application/json" \
         -d '{"value": true}' > /dev/null
 
-    log_info "Owncast configured (engagement display enabled)"
+    log_info "DJL Stream configured (engagement display enabled)"
 }
 
 send_follow_requests() {
     log_info "Sending follow requests from malicious users..."
-    local owncast_actor="${OWNCAST_URL}/federation/user/${FEDERATION_USERNAME}"
+    local djl_stream_actor="${DJL_STREAM_URL}/federation/user/${FEDERATION_USERNAME}"
     local successful=0
 
     for username in "${!MALICIOUS_USERS[@]}"; do
         local full_username="${SNAC_FULL_USERNAMES[$username]}"
         local follow_output
-        follow_output=$("${SNAC_BIN}" follow "${SNAC_DATA_DIR}" "${full_username}" "${owncast_actor}" 2>&1)
+        follow_output=$("${SNAC_BIN}" follow "${SNAC_DATA_DIR}" "${full_username}" "${djl_stream_actor}" 2>&1)
         local follow_exit=$?
 
         if [[ ${follow_exit} -eq 0 ]] && [[ ! "${follow_output}" =~ "cannot" ]]; then
             successful=$((successful + 1))
-            log_info "  ${full_username} followed Owncast"
+            log_info "  ${full_username} followed DJL Stream"
         else
             log_warn "  ${full_username} follow failed: ${follow_output}"
         fi
@@ -381,7 +381,7 @@ verify_chat_sanitization() {
 
     # Query fediverse engagement messages from the database
     local messages
-    messages=$(sqlite3 "${OWNCAST_DB}" \
+    messages=$(sqlite3 "${DJL_STREAM_DB}" \
         "SELECT body FROM messages WHERE eventType IN ('FEDIVERSE_ENGAGEMENT_FOLLOW', 'FEDIVERSE_ENGAGEMENT_LIKE', 'FEDIVERSE_ENGAGEMENT_REPOST');" 2>/dev/null)
 
     if [[ -z "${messages}" ]]; then
@@ -501,9 +501,9 @@ main() {
     create_malicious_users
     start_proxy
     start_snac2
-    build_owncast
-    start_owncast
-    configure_owncast
+    build_djl_stream
+    start_djl_stream
+    configure_djl_stream
     sleep 2
 
     # Send follows from malicious users

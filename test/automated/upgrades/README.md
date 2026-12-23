@@ -11,6 +11,6 @@ Proves that a data directory created by the latest published Owncast release sur
 
 Any failed assertion exits nonzero. Server logs are left in `scratch/` for inspection.
 
-Requires `curl`, `jq`, `unzip`, `sqlite3`, `go`, and `ffmpeg`. Runs in CI via `.github/workflows/upgrade-tests.yml` (weekly, on demand, and on PRs touching this suite).
+Requires `curl`, `jq`, `unzip`, `sqlite3`, `go`, and `ffmpeg`. Runs in CI via `.github/workflows/upgrade-tests.yml` (on every push, weekly, and on demand).
 
 This intentionally tests a single hop: latest release to local HEAD, which is the upgrade every user performs when a release ships. It does not replay the full historical release chain.

@@ -1,6 +1,6 @@
 # ActivityPub Federation Test
 
-This test verifies Owncast's ActivityPub federation by having snac2 users follow the Owncast instance and confirming message delivery.
+This test verifies DJL Stream's ActivityPub federation by having snac2 users follow the DJL Stream instance and confirming message delivery.
 
 All test infrastructure (snac2, Caddy, mkcert, Go) runs inside a Docker container so you don't need to install anything on the host besides Docker.
 
@@ -20,7 +20,7 @@ USER_COUNT=10 ./run.sh
 # Run the follower validation test
 ./run.sh test-follower-validation.sh
 
-# Run the featured streams test (two Owncast instances, no snac2)
+# Run the featured streams test (two DJL Stream instances, no snac2)
 ./run.sh test-featured-streams.sh
 
 # Run the user-authentication tests
@@ -44,8 +44,8 @@ FOLLOW_DELAY=0.2 ./run.sh
 | `CI` | false | Always true inside the container |
 | `PROXY_PORT` | 8443 | HTTPS proxy port |
 | `SNAC_PORT` | 9080 | snac2 HTTP port |
-| `OWNCAST_PORT` | 8080 | Owncast HTTP port |
-| `OWNCAST2_PORT` | 8081 | Second Owncast HTTP port (featured streams test only) |
+| `DJL_STREAM_PORT` | 8080 | DJL Stream HTTP port |
+| `DJL_STREAM2_PORT` | 8081 | Second DJL Stream HTTP port (featured streams test only) |
 
 ## What the Test Does
 
@@ -53,15 +53,15 @@ FOLLOW_DELAY=0.2 ./run.sh
 
 1. Creates a temporary snac2 instance with test users
 2. Starts an HTTPS reverse proxy for TLS termination
-3. Starts Owncast configured for federation
-4. Has all snac2 users follow Owncast
-5. Sends a message from Owncast
+3. Starts DJL Stream configured for federation
+4. Has all snac2 users follow DJL Stream
+5. Sends a message from DJL Stream
 6. Verifies all followers received the message
 
-### `test-featured-streams.sh` (two Owncast instances)
+### `test-featured-streams.sh` (two DJL Stream instances)
 
-The featured-streams "mini-directory" is an Owncast-to-Owncast feature, so
-this test runs two Owncast instances (`owncast.local` and `owncast2.local`)
+The featured-streams "mini-directory" is a DJL Stream-to-DJL Stream feature, so
+this test runs two DJL Stream instances (`djl-stream.local` and `djl-stream2.local`)
 behind the shared proxy. It:
 
 1. Starts both instances with federation enabled and public
@@ -78,7 +78,7 @@ behind the shared proxy. It:
 10. Confirms directory relationships do not inflate follower lists
 
 Interactive runs let you choose which instance streams: `0` skips streaming,
-`1` streams on `owncast.local`, and `2` streams on `owncast2.local` (the default).
+`1` streams on `djl-stream.local`, and `2` streams on `djl-stream2.local` (the default).
 Both live tests use that direction. Test 7 pauses while the stream is live so
 you can inspect the recommendation on the other instance before pressing Enter
 to stop the stream and continue.
@@ -89,7 +89,7 @@ To select Instance 1 in advance and keep the servers running afterward:
 KEEP_RUNNING=true STREAM_INSTANCE=1 bash test-featured-streams.sh
 ```
 
-Open `https://owncast2.local:8443/` during the inspection pause. `CI=true` skips
+Open `https://djl-stream2.local:8443/` during the inspection pause. `CI=true` skips
 the interactive prompts and pause, defaults to Instance 2, and honors
 `STREAM_INSTANCE=0`, `1`, or `2`.
 
@@ -99,11 +99,11 @@ the interactive prompts and pause, defaults to Instance 2, and honors
 End-to-end test of logging in with a Fediverse account, with no backend stubs.
 It:
 
-1. Registers an anonymous chat user on Owncast (gets an access token)
-2. Requests a Fediverse OTP for a snac2 account; Owncast delivers the code as a
+1. Registers an anonymous chat user on DJL Stream (gets an access token)
+2. Requests a Fediverse OTP for a snac2 account; DJL Stream delivers the code as a
    real ActivityPub direct message (webfinger + signed inbox POST)
 3. Reads the delivered code back out of snac2's stored DM
-4. Submits the code to Owncast's verify endpoint
+4. Submits the code to DJL Stream's verify endpoint
 5. Verifies the admin users API now reports the user as authenticated with a
    `Fediverse` provider
 
@@ -114,16 +114,16 @@ the Caddy proxy at `indieauth.local` (see `Caddyfile.indieauth`). The provider
 serves a discovery document, auto-approves the authorization request, and
 returns a canonical `me` on code exchange. The test:
 
-1. Registers an anonymous chat user on Owncast
-2. Starts the IndieAuth flow pointed at the fake provider; Owncast discovers its
+1. Registers an anonymous chat user on DJL Stream
+2. Starts the IndieAuth flow pointed at the fake provider; DJL Stream discovers its
    authorization endpoint and returns a redirect URL
 3. Follows the redirect like a browser would, through the provider and back to
-   Owncast's callback, where Owncast exchanges the code and links the identity
+   DJL Stream's callback, where DJL Stream exchanges the code and links the identity
 4. Verifies the admin users API now reports the user as authenticated with an
    `IndieAuth` provider
 
-Neither auth test changes the backend: `OWNCAST_ALLOW_INTERNAL_FEDERATION` lets
-Owncast accept the local test hosts, and the mkcert CA makes its outbound HTTPS
+Neither auth test changes the backend: `DJL_STREAM_ALLOW_INTERNAL_FEDERATION` lets
+DJL Stream accept the local test hosts, and the mkcert CA makes its outbound HTTPS
 calls trust the test certificates.
 
 ## Test Results
@@ -137,14 +137,14 @@ The test reports:
 
 ## Docker Image Details
 
-The Docker image (`owncast-ap-test`) bundles all dependencies:
-- Go (for building Owncast)
+The Docker image (`djl-stream-ap-test`) bundles all dependencies:
+- Go (for building DJL Stream)
 - snac2 (built from source)
 - Caddy (HTTPS reverse proxy)
 - mkcert (TLS certificates trusted by the container)
 - sqlite3, jq, curl
 
-Go module and build caches are stored in named Docker volumes (`owncast-ap-test-gomod`, `owncast-ap-test-gobuild`) so repeated runs are faster.
+Go module and build caches are stored in named Docker volumes (`djl-stream-ap-test-gomod`, `djl-stream-ap-test-gobuild`) so repeated runs are faster.
 
 ## Troubleshooting
 
@@ -156,7 +156,7 @@ Make sure Docker is running. On macOS, Docker Desktop or a compatible runtime (c
 
 If a previous container didn't shut down cleanly:
 ```bash
-docker ps -a | grep owncast-ap-test
+docker ps -a | grep djl-stream-ap-test
 docker rm -f <container_id>
 ```
 
@@ -164,8 +164,8 @@ docker rm -f <container_id>
 
 ```bash
 # Remove the image
-docker rmi owncast-ap-test
+docker rmi djl-stream-ap-test
 
 # Remove Go caches
-docker volume rm owncast-ap-test-gomod owncast-ap-test-gobuild
+docker volume rm djl-stream-ap-test-gomod djl-stream-ap-test-gobuild
 ```

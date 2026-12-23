@@ -8,7 +8,7 @@ describe(`Basic tests`, () => {
 
 	// Verify the tags show up
 	it('Has correct tags visible', () => {
-		cy.contains('#owncast').should('exist');
+		cy.contains('#djlstream').should('exist');
 		cy.contains('#streaming').should('exist');
 	});
 
@@ -26,14 +26,14 @@ describe(`Basic tests`, () => {
 
 	// Verify content header values
 	it('Has correct content header values', () => {
-		cy.get('.header-title').should('have.text', 'New Owncast Server');
+		cy.get('.header-title').should('have.text', 'New DJL Stream server');
 		cy.get('.header-subtitle').should(
 			'have.text',
-			'This is a new live video streaming server powered by Owncast.'
+			'This is a new live video streaming server powered by DJL Stream.'
 		);
 	});
 
 	it('Has correct global header values', () => {
-		cy.get('#global-header-text').should('have.text', 'New Owncast Server');
+		cy.get('#global-header-text').should('have.text', 'New DJL Stream server');
 	});
 });

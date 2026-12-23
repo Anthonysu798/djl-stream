@@ -2,15 +2,15 @@
 Full end-to-end fediverse chat authentication (OTP over ActivityPub), using
 the fake remote fediverse server in cypress/support/remote-fediverse-server.js.
 
-The whole login loop runs with no mocks inside Owncast: the viewer asks to
-link a fediverse account, Owncast performs a real WebFinger lookup against
+The whole login loop runs with no mocks inside DJL Stream: the viewer asks to
+link a fediverse account, DJL Stream performs a real WebFinger lookup against
 the remote server, resolves the actor, and delivers a signed direct message
 containing a one-time code to the remote inbox. The test reads the code out
 of the harness inbox exactly like a human reading their DMs, submits it, and
 verifies the chat user is visibly authenticated.
 
 The flow is one test on purpose: a retry re-runs the whole journey with a
-fresh remote account (Owncast will not re-send a DM for a still-pending
+fresh remote account (DJL Stream will not re-send a DM for a still-pending
 account, and codes are single-use).
 */
 
@@ -30,7 +30,7 @@ filterTests(['desktop'], () => {
 				// Open the auth modal from the user menu and pick FediAuth. The
 				// auth modal runs on Ant Design v6 (ant- class prefix).
 				cy.get('#user-menu').click();
-				cy.contains('Authenticate').click();
+				cy.contains('Sign in').click();
 				cy.contains('.ant-tabs-tab', 'FediAuth').click();
 
 				// Request a code for the remote account. Scope to the active tab
@@ -49,7 +49,7 @@ filterTests(['desktop'], () => {
 					(code) => {
 						cy.get('.ant-modal .ant-tabs-content-active').within(() => {
 							cy.get('input[placeholder="123456"]').type(code);
-							cy.contains('button', 'Verify Code').click();
+							cy.contains('button', 'Verify code').click();
 						});
 					},
 				);

@@ -8,7 +8,7 @@ const registerChat = require('./lib/chat').registerChat;
 var accessToken = '';
 var webhookID;
 
-const webhook = 'https://super.duper.cool.thing.biz/owncast';
+const webhook = 'https://super.duper.cool.thing.biz/djl-stream';
 const events = ['CHAT'];
 
 test('create webhook', async () => {
@@ -175,5 +175,5 @@ test('send an external integration action using access token expecting failure',
 
 test('test prometheus metrics', async() => {
 	const res = await getAdminResponse('prometheus');
-	expect(res.text).toMatch(/owncast_instance_cpu_usage/);
+	expect(res.text).toMatch(/djl_stream_instance_cpu_usage/);
 });

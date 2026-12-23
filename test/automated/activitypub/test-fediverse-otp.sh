@@ -4,12 +4,12 @@
 #
 # Exercises the real OTP-over-ActivityPub login flow against a live snac2
 # instance, with no stubs:
-#   1. Register an anonymous chat user on Owncast (gets an access token).
-#   2. Ask Owncast to link a Fediverse account; Owncast DMs a one-time code to
+#   1. Register an anonymous chat user on DJL Stream (gets an access token).
+#   2. Ask DJL Stream to link a Fediverse account; DJL Stream DMs a one-time code to
 #      that account over real federation (webfinger + signed inbox POST).
 #   3. Read the code back out of snac2's stored DM (same approach the
 #      federation test uses to confirm message delivery).
-#   4. Submit the code to Owncast's verify endpoint.
+#   4. Submit the code to DJL Stream's verify endpoint.
 #   5. Assert the admin users API now reports the user as authenticated with a
 #      "Fediverse" provider.
 #
@@ -17,8 +17,8 @@
 #   ./run.sh test-fediverse-otp.sh
 #
 # Reuses the activitypub harness's certs (mkcert), Caddy reverse proxy, and
-# snac2 build. No backend code changes are needed: OWNCAST_ALLOW_INTERNAL_FEDERATION
-# and OWNCAST_INSECURE_SKIP_VERIFY let the federated DM flow run against localhost.
+# snac2 build. No backend code changes are needed: DJL_STREAM_ALLOW_INTERNAL_FEDERATION
+# and DJL_STREAM_INSECURE_SKIP_VERIFY let the federated DM flow run against localhost.
 
 set -o pipefail
 
@@ -27,10 +27,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROXY_PORT="${PROXY_PORT:-8443}"
 SNAC_PORT="${SNAC_PORT:-9080}"
 SNAC_HOSTNAME="snac.local"
-OWNCAST_PORT="${OWNCAST_PORT:-8080}"
-OWNCAST_HOSTNAME="owncast.local"
+DJL_STREAM_PORT="${DJL_STREAM_PORT:-8080}"
+DJL_STREAM_HOSTNAME="djl-stream.local"
 
-OWNCAST_URL="https://${OWNCAST_HOSTNAME}:${PROXY_PORT}"
+DJL_STREAM_URL="https://${DJL_STREAM_HOSTNAME}:${PROXY_PORT}"
 
 ADMIN_USER="admin"
 ADMIN_PASS="abc123"
@@ -43,10 +43,10 @@ FEDIVERSE_ACCOUNT="${SNAC_USERNAME}@${SNAC_HOSTNAME}:${PROXY_PORT}"
 TEMP_DIR=""
 SNAC_DATA_DIR=""
 SNAC_BIN=""
-OWNCAST_BIN=""
-OWNCAST_DB=""
+DJL_STREAM_BIN=""
+DJL_STREAM_DB=""
 SNAC_PID=""
-OWNCAST_PID=""
+DJL_STREAM_PID=""
 PROXY_PID=""
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; NC='\033[0m'
@@ -57,7 +57,7 @@ log_test() { echo -e "${CYAN}[TEST]${NC} $1"; }
 # shellcheck disable=SC2329  # invoked via trap
 cleanup() {
 	log_info "Cleaning up..."
-	for pid in "${PROXY_PID}" "${OWNCAST_PID}" "${SNAC_PID}"; do
+	for pid in "${PROXY_PID}" "${DJL_STREAM_PID}" "${SNAC_PID}"; do
 		if [[ -n "${pid}" ]] && kill -0 "${pid}" 2>/dev/null; then
 			kill "${pid}" 2>/dev/null || true
 			wait "${pid}" 2>/dev/null || true
@@ -72,7 +72,7 @@ trap cleanup EXIT
 setup_temp_dir() {
 	TEMP_DIR=$(mktemp -d)
 	SNAC_DATA_DIR="${TEMP_DIR}/snac-data"
-	OWNCAST_DB="${TEMP_DIR}/owncast.db"
+	DJL_STREAM_DB="${TEMP_DIR}/djl-stream.db"
 	log_info "Temp directory: ${TEMP_DIR}"
 }
 
@@ -125,8 +125,8 @@ start_snac() {
 
 start_proxy() {
 	log_info "Starting Caddy reverse proxy..."
-	export PROXY_PORT OWNCAST_PORT SNAC_PORT
-	export OWNCAST2_PORT="${OWNCAST2_PORT:-8081}"
+	export PROXY_PORT DJL_STREAM_PORT SNAC_PORT
+	export DJL_STREAM2_PORT="${DJL_STREAM2_PORT:-8081}"
 	caddy run --config "${SCRIPT_DIR}/Caddyfile" --adapter caddyfile >"${TEMP_DIR}/caddy.log" 2>&1 &
 	PROXY_PID=$!
 	sleep 2
@@ -137,45 +137,45 @@ start_proxy() {
 	log_error "Caddy did not become ready"; return 1
 }
 
-build_owncast() {
-	log_info "Building Owncast..."
-	OWNCAST_BIN="${TEMP_DIR}/owncast"
-	(cd "$(git rev-parse --show-toplevel)" && CGO_ENABLED=1 go build -o "${OWNCAST_BIN}" main.go) ||
-		{ log_error "Owncast build failed"; exit 1; }
+build_djl_stream() {
+	log_info "Building DJL Stream..."
+	DJL_STREAM_BIN="${TEMP_DIR}/djl-stream"
+	(cd "$(git rev-parse --show-toplevel)" && CGO_ENABLED=1 go build -o "${DJL_STREAM_BIN}" main.go) ||
+		{ log_error "DJL Stream build failed"; exit 1; }
 }
 
-start_owncast() {
-	log_info "Starting Owncast..."
-	OWNCAST_ALLOW_INTERNAL_FEDERATION=true \
-		OWNCAST_INSECURE_SKIP_VERIFY=true \
-		"${OWNCAST_BIN}" -database "${OWNCAST_DB}" >"${TEMP_DIR}/owncast.log" 2>&1 &
-	OWNCAST_PID=$!
+start_djl_stream() {
+	log_info "Starting DJL Stream..."
+	DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true \
+		DJL_STREAM_INSECURE_SKIP_VERIFY=true \
+		"${DJL_STREAM_BIN}" -database "${DJL_STREAM_DB}" >"${TEMP_DIR}/djl-stream.log" 2>&1 &
+	DJL_STREAM_PID=$!
 	for _ in $(seq 1 30); do
-		curl -s "http://localhost:${OWNCAST_PORT}/api/status" >/dev/null 2>&1 && { log_info "Owncast ready"; return 0; }
+		curl -s "http://localhost:${DJL_STREAM_PORT}/api/status" >/dev/null 2>&1 && { log_info "DJL Stream ready"; return 0; }
 		sleep 1
 	done
-	log_error "Owncast did not become ready"; return 1
+	log_error "DJL Stream did not become ready"; return 1
 }
 
-owncast_admin_post() {
+djl_stream_admin_post() {
 	local path="$1" body="$2"
-	curl -s -X POST "http://localhost:${OWNCAST_PORT}/api/admin/${path}" \
+	curl -s -X POST "http://localhost:${DJL_STREAM_PORT}/api/admin/${path}" \
 		-u "${ADMIN_USER}:${ADMIN_PASS}" -H "Content-Type: application/json" -d "${body}" >/dev/null
 }
 
-configure_owncast() {
-	log_info "Configuring Owncast federation (${OWNCAST_URL})..."
-	owncast_admin_post "config/serverurl" "{\"value\": \"${OWNCAST_URL}\"}"
-	owncast_admin_post "config/federation/username" "{\"value\": \"${FEDERATION_USERNAME}\"}"
-	owncast_admin_post "config/federation/enable" '{"value": true}'
-	owncast_admin_post "config/federation/private" '{"value": false}'
+configure_djl_stream() {
+	log_info "Configuring DJL Stream federation (${DJL_STREAM_URL})..."
+	djl_stream_admin_post "config/serverurl" "{\"value\": \"${DJL_STREAM_URL}\"}"
+	djl_stream_admin_post "config/federation/username" "{\"value\": \"${FEDERATION_USERNAME}\"}"
+	djl_stream_admin_post "config/federation/enable" '{"value": true}'
+	djl_stream_admin_post "config/federation/private" '{"value": false}'
 	sleep 2
 }
 
 # ---- the actual test ----------------------------------------------------
 
 run_otp_test() {
-	local base="http://localhost:${OWNCAST_PORT}"
+	local base="http://localhost:${DJL_STREAM_PORT}"
 
 	log_test "Registering an anonymous chat user..."
 	local reg user_id token display
@@ -194,7 +194,7 @@ run_otp_test() {
 		-H "Content-Type: application/json" -d "{\"account\": \"${FEDIVERSE_ACCOUNT}\"}")
 	if ! echo "${otp_resp}" | grep -q '"success":true'; then
 		log_error "OTP registration failed: ${otp_resp}"
-		log_error "owncast log tail:"; tail -20 "${TEMP_DIR}/owncast.log" 2>/dev/null
+		log_error "djl-stream log tail:"; tail -20 "${TEMP_DIR}/djl-stream.log" 2>/dev/null
 		return 1
 	fi
 
@@ -211,9 +211,9 @@ run_otp_test() {
 	if [[ -z "${code}" ]]; then
 		log_error "OTP code never arrived in snac2's inbox"
 		log_error "snac2 log tail:"; tail -20 "${TEMP_DIR}/snac2.log" 2>/dev/null
-		log_error "Owncast log tail:"; tail -50 "${TEMP_DIR}/owncast.log" 2>/dev/null
+		log_error "DJL Stream log tail:"; tail -50 "${TEMP_DIR}/djl-stream.log" 2>/dev/null
 		log_error "ActivityPub delivery queue:"
-		sqlite3 "${OWNCAST_DB}" \
+		sqlite3 "${DJL_STREAM_DB}" \
 			"SELECT id, inbox, activity_type, attempts, next_attempt_at, last_error, failed_at, claimed_until FROM ap_delivery_queue;" \
 			2>/dev/null
 		return 1
@@ -249,11 +249,11 @@ main() {
 	check_certs
 	install_snac2
 	setup_snac
-	build_owncast
+	build_djl_stream
 	start_snac
 	start_proxy
-	start_owncast
-	configure_owncast
+	start_djl_stream
+	configure_djl_stream
 
 	if run_otp_test; then
 		echo ""

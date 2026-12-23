@@ -26,7 +26,7 @@ npm install --silent >/dev/null
 # shellcheck disable=SC1091  # tools.sh is sourced at runtime; not available to the linter
 source ../tools.sh
 install_ffmpeg
-start_owncast
+start_djl_stream
 
 # Offline screenshots
 FILE_SUFFIX="offline" node index.js

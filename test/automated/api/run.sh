@@ -10,7 +10,7 @@ npm install --quiet --no-progress
 
 install_ffmpeg
 
-start_owncast
+start_djl_stream
 
 start_stream
 

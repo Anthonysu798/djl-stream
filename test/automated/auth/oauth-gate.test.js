@@ -1,4 +1,4 @@
-// End-to-end OAuth viewer-authentication gate test. Runs against a live Owncast
+// End-to-end OAuth viewer-authentication gate test. Runs against a live DJL Stream
 // instance (started by run.sh) with the `oauth-gate-test` plugin installed and a
 // real OpenID Connect provider (node-oidc-provider, started by run.sh) on :9876.
 //
@@ -11,7 +11,7 @@ request = request('http://127.0.0.1:8080');
 
 const ADMIN = ['admin', 'abc123'];
 const SLUG = 'oauth-gate-test';
-const SESSION_COOKIE = 'owncast_session';
+const SESSION_COOKIE = 'djl_stream_session';
 const LOGIN_PREFIX = `/plugins/${SLUG}/`;
 const CALLBACK_PREFIX = `http://localhost:8080/plugins/${SLUG}/callback`;
 
@@ -27,7 +27,7 @@ function sessionCookieFrom(res) {
 // node-oidc-provider drives login + consent as a chain of redirects backed by
 // session cookies, so plain fetch (no cookie jar) can't complete it. We stop as
 // soon as the provider bounces back to the plugin's callback and let supertest
-// drive that final hop, so we can observe the Set-Cookie Owncast issues.
+// drive that final hop, so we can observe the Set-Cookie DJL Stream issues.
 async function followToCallback(startUrl) {
 	const jar = {};
 	let url = startUrl;
@@ -131,7 +131,7 @@ describe('authenticating via the OAuth provider', () => {
 		const cb = new URL(callbackUrl);
 		expect(cb.searchParams.get('code')).toBeTruthy();
 
-		// 3. Owncast's callback: the plugin exchanges the code for a token, fetches
+		// 3. DJL Stream's callback: the plugin exchanges the code for a token, fetches
 		//    userinfo, registers the identity, and the host grants the session.
 		const res = await request
 			.get(cb.pathname + cb.search)
@@ -161,7 +161,11 @@ describe('authenticating via the OAuth provider', () => {
 
 	test('a tampered cookie is rejected and redirected to login', async () => {
 		const value = sessionCookie.slice(SESSION_COOKIE.length + 1);
-		const flipped = value.slice(0, -1) + (value.endsWith('A') ? 'B' : 'A');
+		// The start of the signature. Its last character has spare bits, so changing
+		// that one does not always change what it decodes to.
+		const at = value.indexOf('.') + 1;
+		const flipped =
+			value.slice(0, at) + (value[at] === 'A' ? 'B' : 'A') + value.slice(at + 1);
 		const res = await request
 			.get('/api/config')
 			.set('Cookie', `${SESSION_COOKIE}=${flipped}`)
@@ -191,7 +195,7 @@ describe('authenticating via the OAuth provider', () => {
 		const setCookie = res.headers['set-cookie'] || [];
 		const cleared = setCookie.find((c) => c.startsWith(`${SESSION_COOKIE}=`));
 		expect(cleared).toBeTruthy();
-		expect(cleared).toMatch(/owncast_session=;|Max-Age=0/i);
+		expect(cleared).toMatch(/djl_stream_session=;|Max-Age=0/i);
 	});
 });
 

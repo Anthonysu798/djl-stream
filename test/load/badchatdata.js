@@ -15,7 +15,7 @@ const messages = [
   const WebSocket = require('ws');
   
   const ws = new WebSocket('ws://localhost:8080/ws', {
-    origin: 'http://watch.owncast.online',
+    origin: 'http://localhost:8080',
   });
   
   ws.on('open', function open() {

@@ -4,7 +4,7 @@ request = request('http://127.0.0.1:8080');
 
 const ADMIN = ['admin', 'abc123'];
 
-// Every example plugin this suite installs. The tests share one Owncast
+// Every example plugin this suite installs. The tests share one DJL Stream
 // instance, so enableOnly() unloads the others to keep each test isolated.
 const ALL = [
 	'profanity-filter',

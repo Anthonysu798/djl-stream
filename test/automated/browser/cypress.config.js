@@ -70,7 +70,7 @@ function recordResults(group, spec, results) {
 }
 
 module.exports = defineConfig({
-	projectId: 'wwi3xe',
+	projectId: process.env.CYPRESS_PROJECT_ID,
 	e2e: {
 		supportFile: 'cypress/support/e2e.js',
 		// The specs in this suite visit the page once per describe block and

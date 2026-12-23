@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Browser test runner. Runs every Cypress group against a real Owncast
+# Browser test runner. Runs every Cypress group against a real DJL Stream
 # instance, then prints a consolidated failure summary.
 #
 #   ./run.sh                    # run all groups
@@ -31,7 +31,6 @@ fi
 echo "Using node $(node -v) / npm $(npm -v) from $(command -v node)"
 
 BUILD_ID=$((RANDOM % 7200 + 600))
-CYPRESS_RECORD_KEY="e9c8b547-7a8f-452d-8c53-fd7531491e3b"
 BROWSER="electron" # Default. Will try to use Google Chrome.
 
 if hash google-chrome 2>/dev/null; then
@@ -46,7 +45,7 @@ fi
 # up front and keep the noisy build output in a log instead of silently
 # swallowing it: a silent multi-minute pause reads as a hang.
 if [ -z "$SKIP_BUILD" ]; then
-	WEB_BUILD_LOG="/tmp/owncast-bundle-web.log"
+	WEB_BUILD_LOG="/tmp/djl-stream-bundle-web.log"
 	echo "Bundling web code into server. This takes a few minutes with no output;"
 	echo "progress is logged to ${WEB_BUILD_LOG}. Use SKIP_BUILD=1 to reuse the current bundle."
 
@@ -97,7 +96,9 @@ run_cypress() {
 	fi
 
 	local args=(--browser "$BROWSER" --env "tags=$tags" --spec "$spec" --config "$config")
-	if [ -n "${CI:-}" ]; then
+	# Runs are only sent to Cypress Cloud when the environment has a key for it,
+	# along with CYPRESS_PROJECT_ID.
+	if [ -n "${CI:-}" ] && [ -n "${CYPRESS_RECORD_KEY:-}" ]; then
 		args+=(--record --key "$CYPRESS_RECORD_KEY" --parallel --ci-build-id "$BUILD_ID" --group "$group" --tag "${group/-/,}")
 	fi
 
@@ -108,15 +109,15 @@ run_cypress() {
 
 # The federation specs drive real signed ActivityPub exchanges between a fake
 # remote fediverse server (cypress/support/remote-fediverse-server.js) and
-# this Owncast instance, both on localhost. These env vars relax Owncast's
+# this DJL Stream instance, both on localhost. These env vars relax DJL Stream's
 # SSRF guard and TLS verification for that loopback federation. They are read
 # once at first use (sync.Once), so they must be set before the server starts.
-export OWNCAST_ALLOW_INTERNAL_FEDERATION=true
-export OWNCAST_INSECURE_SKIP_VERIFY=true
+export DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true
+export DJL_STREAM_INSECURE_SKIP_VERIFY=true
 
 install_ffmpeg
 
-start_owncast
+start_djl_stream
 
 # Start each run with a clean failure/flake ledger (appended to by after:spec
 # in cypress.config.js across all groups). CI retries the whole suite, so

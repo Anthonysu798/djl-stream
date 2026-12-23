@@ -14,7 +14,7 @@ describe('Fediverse tests', () => {
 	// Offline banner
 	it('Has correct offline banner values', () => {
 		cy.contains(
-			'This stream is offline. You can be notified the next time New Owncast Server goes live or follow streamer@testing.biz on the Fediverse.',
+			'This stream is offline. You can be notified the next time New DJL Stream server goes live or follow streamer@testing.biz on the Fediverse.',
 		).should('exist');
 	});
 
@@ -65,7 +65,7 @@ filterTests(['desktop'], () => {
 				.contains('button', 'Follow')
 				.should('not.be.disabled');
 			cy.get('#follow-modal').contains('button', 'Follow').click();
-			cy.get('#follow-modal').contains('Follow Error').should('be.visible');
+			cy.get('#follow-modal').contains('Could not follow').should('be.visible');
 		});
 	});
 });

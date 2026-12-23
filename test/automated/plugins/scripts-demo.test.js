@@ -3,7 +3,7 @@
 // and appends them to the admin's customJavascript at the
 // /customjavascript endpoint, so the viewer loads one <script> tag
 // covering both sources. Verifies the full pipeline against a
-// running Owncast instance.
+// running DJL Stream instance.
 const { test, expect, beforeAll } = require('@jest/globals');
 var request = require('supertest');
 request = request('http://127.0.0.1:8080');

@@ -2,10 +2,10 @@
 
 # Standalone end-to-end plugin integration test.
 #
-# This builds JavaScript examples from the Owncast plugin SDK and a small Rust
-# fixture directly to wasm. It installs all of them into a real Owncast
-# instance, then exercises chat and HTTP through them. Run by CI via the
-# Earthly `+plugin-tests` target.
+# This builds JavaScript examples from the plugin SDK and a small Rust
+# fixture directly to wasm. It installs all of them into a real DJL Stream
+# instance, then exercises chat and HTTP through them. Building the fixture
+# needs Rust with the wasm32-unknown-unknown target.
 #
 # The feature examples come from the SDK so this suite does not duplicate their
 # source. The native-wasm fixture lives here because it tests the core loader
@@ -21,7 +21,7 @@ set -e
 
 # When a git hook (lefthook pre-push) runs this script, git exports GIT_DIR
 # and friends pointing at this repository. They leak into every git command
-# below, so the SDK clone's `git checkout` would target the Owncast repo
+# below, so the SDK clone's `git checkout` would target the DJL Stream repo
 # instead of the clone. From a git worktree GIT_DIR is an absolute path and
 # the checkout fails outright. Drop them so git commands resolve their
 # repository from the working directory.
@@ -126,7 +126,7 @@ cp "${NATIVE_WASM_PROJECT}/plugin.manifest.json" \
 npm install --quiet --no-progress
 
 install_ffmpeg
-start_owncast
+start_djl_stream
 
 # Run the tests against the running instance. Also write machine-readable
 # results for CI artifact upload; jest keeps human-readable progress on stderr.

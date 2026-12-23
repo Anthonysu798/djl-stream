@@ -1,5 +1,5 @@
 // End-to-end: profanity-filter (built from the SDK) filters chat through its
-// filterChatMessage handler in a running Owncast instance.
+// filterChatMessage handler in a running DJL Stream instance.
 const { test, expect, beforeAll } = require('@jest/globals');
 var request = require('supertest');
 request = request('http://127.0.0.1:8080');

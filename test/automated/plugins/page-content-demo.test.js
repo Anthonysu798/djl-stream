@@ -3,7 +3,7 @@
 // bytes from the plugin and prepends them to the admin's rendered
 // extraPageContent on /api/config, so plugin HTML lands at the top
 // of the viewer page's extra-content block. Verifies the full
-// pipeline against a running Owncast instance.
+// pipeline against a running DJL Stream instance.
 const { test, expect, beforeAll } = require('@jest/globals');
 var request = require('supertest');
 request = request('http://127.0.0.1:8080');

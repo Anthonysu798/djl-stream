@@ -1,7 +1,7 @@
 #!/bin/bash
-# Persistent two-instance Owncast federation dev environment.
+# Persistent two-instance DJL Stream federation dev environment.
 #
-# Brings up two Owncast instances (owncast.local + owncast2.local) behind a
+# Brings up two DJL Stream instances (djl-stream.local + djl-stream2.local) behind a
 # shared HTTPS Caddy proxy, both configured for federation, and LEAVES THEM
 # RUNNING so you can iterate on featured streams locally instead of deploying
 # to production. Ctrl-C tears everything down.
@@ -9,18 +9,18 @@
 # This reuses the exact mechanism the CI test (test-featured-streams.sh) relies
 # on -- HTTPS via Caddy + mkcert, plus the two env vars that let federation talk
 # to internal/self-signed hosts:
-#   OWNCAST_ALLOW_INTERNAL_FEDERATION=true  (allow owncast.local / loopback)
-#   OWNCAST_INSECURE_SKIP_VERIFY=true       (accept the mkcert self-signed cert)
+#   DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true  (allow djl-stream.local / loopback)
+#   DJL_STREAM_INSECURE_SKIP_VERIFY=true       (accept the mkcert self-signed cert)
 #
 # One-time prerequisites (see setup.sh):
 #   - caddy, mkcert, jq, ffmpeg, go installed
 #   - mkcert CA trusted:  mkcert -install
-#   - certs present (regenerate to include owncast2.local):
+#   - certs present (regenerate to include djl-stream2.local):
 #       CAROOT="$HOME/.local/share/mkcert" mkcert \
 #         -cert-file certs/cert.pem -key-file certs/key.pem \
-#         owncast.local owncast2.local snac.local localhost 127.0.0.1
+#         djl-stream.local djl-stream2.local snac.local localhost 127.0.0.1
 #   - /etc/hosts entry:
-#       127.0.0.1 owncast.local owncast2.local snac.local
+#       127.0.0.1 djl-stream.local djl-stream2.local snac.local
 #
 # Usage:
 #   ./dev-up.sh              # build, start both instances, leave running
@@ -33,16 +33,16 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 
 PROXY_PORT="${PROXY_PORT:-443}"
-OWNCAST_PORT="${OWNCAST_PORT:-8080}"
-OWNCAST2_PORT="${OWNCAST2_PORT:-8081}"
-OWNCAST_RTMP_PORT="${OWNCAST_RTMP_PORT:-1935}"
-OWNCAST2_RTMP_PORT="${OWNCAST2_RTMP_PORT:-1936}"
+DJL_STREAM_PORT="${DJL_STREAM_PORT:-8080}"
+DJL_STREAM2_PORT="${DJL_STREAM2_PORT:-8081}"
+DJL_STREAM_RTMP_PORT="${DJL_STREAM_RTMP_PORT:-1935}"
+DJL_STREAM2_RTMP_PORT="${DJL_STREAM2_RTMP_PORT:-1936}"
 SNAC_PORT="${SNAC_PORT:-9080}" # unused; keeps the shared Caddyfile valid
 
-OWNCAST_HOSTNAME="owncast.local"
-OWNCAST2_HOSTNAME="owncast2.local"
-OWNCAST_FED_USERNAME="streamerone"
-OWNCAST2_FED_USERNAME="streamertwo"
+DJL_STREAM_HOSTNAME="djl-stream.local"
+DJL_STREAM2_HOSTNAME="djl-stream2.local"
+DJL_STREAM_FED_USERNAME="streamerone"
+DJL_STREAM2_FED_USERNAME="streamertwo"
 
 ADMIN_USER="admin"
 ADMIN_PASS="abc123"
@@ -53,17 +53,17 @@ ADMIN_PASS="abc123"
 # mirrors production. Override PROXY_PORT for a non-privileged port (CLI/curl
 # flow only).
 if [[ "${PROXY_PORT}" == "443" ]]; then
-    OWNCAST_URL="https://${OWNCAST_HOSTNAME}"
-    OWNCAST2_URL="https://${OWNCAST2_HOSTNAME}"
+    DJL_STREAM_URL="https://${DJL_STREAM_HOSTNAME}"
+    DJL_STREAM2_URL="https://${DJL_STREAM2_HOSTNAME}"
 else
-    OWNCAST_URL="https://${OWNCAST_HOSTNAME}:${PROXY_PORT}"
-    OWNCAST2_URL="https://${OWNCAST2_HOSTNAME}:${PROXY_PORT}"
+    DJL_STREAM_URL="https://${DJL_STREAM_HOSTNAME}:${PROXY_PORT}"
+    DJL_STREAM2_URL="https://${DJL_STREAM2_HOSTNAME}:${PROXY_PORT}"
 fi
 
 DEVDATA="${SCRIPT_DIR}/devdata"
 CERT_FILE="${SCRIPT_DIR}/certs/cert.pem"
 KEY_FILE="${SCRIPT_DIR}/certs/key.pem"
-OWNCAST_BIN="${DEVDATA}/owncast"
+DJL_STREAM_BIN="${DEVDATA}/djl-stream"
 
 # Web dev servers (one per instance) so the current web UI can be tested on
 # both without rebuilding the embedded bundle. Set SKIP_WEB=true for backend
@@ -143,9 +143,9 @@ if [[ "${PROXY_PORT}" -lt 1024 ]]; then
         exit 1
     fi
 fi
-if ! grep -q "owncast2.local" /etc/hosts; then
-    err "owncast2.local not in /etc/hosts. Run:"
-    err "  sudo sed -i 's/^127\\.0\\.0\\.1 owncast\\.local snac\\.local/127.0.0.1 owncast.local owncast2.local snac.local/' /etc/hosts"
+if ! grep -q "djl-stream2.local" /etc/hosts; then
+    err "djl-stream2.local not in /etc/hosts. Run:"
+    err "  sudo sed -i 's/^127\\.0\\.0\\.1 djl-stream\\.local snac\\.local/127.0.0.1 djl-stream.local djl-stream2.local snac.local/' /etc/hosts"
     exit 1
 fi
 
@@ -157,17 +157,17 @@ mkdir -p "${DEVDATA}/oc1" "${DEVDATA}/oc2"
 
 # --- build -------------------------------------------------------------------
 if [[ "${1:-}" != "--no-build" ]]; then
-    info "Building Owncast (CGO_ENABLED=1)..."
-    ( cd "${REPO_ROOT}" && CGO_ENABLED=1 go build -o "${OWNCAST_BIN}" main.go )
+    info "Building DJL Stream (CGO_ENABLED=1)..."
+    ( cd "${REPO_ROOT}" && CGO_ENABLED=1 go build -o "${DJL_STREAM_BIN}" main.go )
 else
-    [[ -x "${OWNCAST_BIN}" ]] || { err "--no-build but no binary at ${OWNCAST_BIN}"; exit 1; }
+    [[ -x "${DJL_STREAM_BIN}" ]] || { err "--no-build but no binary at ${DJL_STREAM_BIN}"; exit 1; }
     info "Reusing existing binary (--no-build)."
 fi
 
 # --- caddy -------------------------------------------------------------------
 info "Starting Caddy HTTPS proxy on :${PROXY_PORT}..."
 PROXY_PORT="${PROXY_PORT}" CERT_FILE="${CERT_FILE}" KEY_FILE="${KEY_FILE}" \
-OWNCAST_PORT="${OWNCAST_PORT}" OWNCAST2_PORT="${OWNCAST2_PORT}" SNAC_PORT="${SNAC_PORT}" \
+DJL_STREAM_PORT="${DJL_STREAM_PORT}" DJL_STREAM2_PORT="${DJL_STREAM2_PORT}" SNAC_PORT="${SNAC_PORT}" \
     caddy run --config "${SCRIPT_DIR}/Caddyfile" --adapter caddyfile \
     > "${DEVDATA}/caddy.log" 2>&1 &
 CADDY_PID=$!
@@ -185,9 +185,9 @@ start_instance() {
     (
         cd "${workdir}" || exit 1
         exec env \
-            OWNCAST_ALLOW_INTERNAL_FEDERATION=true \
-            OWNCAST_INSECURE_SKIP_VERIFY=true \
-            "${OWNCAST_BIN}" \
+            DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true \
+            DJL_STREAM_INSECURE_SKIP_VERIFY=true \
+            "${DJL_STREAM_BIN}" \
             -database "${db}" \
             -webserverport "${web_port}" \
             -rtmpport "${rtmp_port}" \
@@ -221,13 +221,13 @@ configure_instance() {
     done
 }
 
-start_instance oc1 "${DEVDATA}/oc1" "${DEVDATA}/oc1.db" "${OWNCAST_PORT}" "${OWNCAST_RTMP_PORT}"
+start_instance oc1 "${DEVDATA}/oc1" "${DEVDATA}/oc1.db" "${DJL_STREAM_PORT}" "${DJL_STREAM_RTMP_PORT}"
 OC1_PID=$_PID
-start_instance oc2 "${DEVDATA}/oc2" "${DEVDATA}/oc2.db" "${OWNCAST2_PORT}" "${OWNCAST2_RTMP_PORT}"
+start_instance oc2 "${DEVDATA}/oc2" "${DEVDATA}/oc2.db" "${DJL_STREAM2_PORT}" "${DJL_STREAM2_RTMP_PORT}"
 OC2_PID=$_PID
 
-configure_instance "${OWNCAST_PORT}"  "${OWNCAST_URL}"  "${OWNCAST_FED_USERNAME}"
-configure_instance "${OWNCAST2_PORT}" "${OWNCAST2_URL}" "${OWNCAST2_FED_USERNAME}"
+configure_instance "${DJL_STREAM_PORT}"  "${DJL_STREAM_URL}"  "${DJL_STREAM_FED_USERNAME}"
+configure_instance "${DJL_STREAM2_PORT}" "${DJL_STREAM2_URL}" "${DJL_STREAM2_FED_USERNAME}"
 
 # start_web LABEL WEB_PORT BACKEND_PORT DISTDIR -> sets _WEBPID
 # Runs `next dev` from web/ proxied to the given backend. Each server uses its
@@ -245,8 +245,8 @@ start_web() {
         # in Next, so this overrides it without editing the shared file.
         exec env \
             PATH="$(dirname "${NPM_BIN}"):${PATH}" \
-            OWNCAST_DEV_BACKEND="http://localhost:${backend_port}" \
-            OWNCAST_DEV_DISTDIR="${distdir}" \
+            DJL_STREAM_DEV_BACKEND="http://localhost:${backend_port}" \
+            DJL_STREAM_DEV_DISTDIR="${distdir}" \
             NEXT_PUBLIC_API_HOST="/" \
             "${NPM_BIN}" run dev -- -p "${web_port}"
     ) > "${log}" 2>&1 &
@@ -265,9 +265,9 @@ start_web() {
 }
 
 if [[ "${SKIP_WEB:-}" != "true" ]]; then
-    start_web webA "${WEB_PORT_A}" "${OWNCAST_PORT}"  ".next"
+    start_web webA "${WEB_PORT_A}" "${DJL_STREAM_PORT}"  ".next"
     WEB_A_PID=$_WEBPID
-    start_web webB "${WEB_PORT_B}" "${OWNCAST2_PORT}" ".next-dev-b"
+    start_web webB "${WEB_PORT_B}" "${DJL_STREAM2_PORT}" ".next-dev-b"
     WEB_B_PID=$_WEBPID
 fi
 
@@ -279,36 +279,36 @@ $(echo -e "${GREEN}=========================================================${NC
 $(echo -e "${GREEN}=========================================================${NC}")
 
  Use these LIVE web UIs (current source, hot-reload, no rebuild):
-   Instance A admin:  http://localhost:${WEB_PORT_A}/admin   -> backend A (:${OWNCAST_PORT})
-   Instance B admin:  http://localhost:${WEB_PORT_B}/admin   -> backend B (:${OWNCAST2_PORT})
+   Instance A admin:  http://localhost:${WEB_PORT_A}/admin   -> backend A (:${DJL_STREAM_PORT})
+   Instance B admin:  http://localhost:${WEB_PORT_B}/admin   -> backend B (:${DJL_STREAM2_PORT})
  Admin login:         ${ADMIN_USER} / ${ADMIN_PASS}
  Logs:                ${DEVDATA}/{oc1,oc2,webA,webB,caddy(.log)}
 
- (Backends also serve their own COMPILED bundle at ${OWNCAST_URL}/admin and
-  ${OWNCAST2_URL}/admin, but that is stale until rebuilt -- use the dev UIs
+ (Backends also serve their own COMPILED bundle at ${DJL_STREAM_URL}/admin and
+  ${DJL_STREAM2_URL}/admin, but that is stale until rebuilt -- use the dev UIs
   above for web work. Run with SKIP_WEB=true to skip the dev servers.)
 
  ----- Drive the featured-streams flow from the CLI -----
 
  # A features B (sends a Follow that B must approve):
- curl -s -X POST http://localhost:${OWNCAST_PORT}/api/admin/federation/servers \\
+ curl -s -X POST http://localhost:${DJL_STREAM_PORT}/api/admin/federation/servers \\
    -H "Authorization: Basic ${A}" -H "Content-Type: application/json" \\
-   -d '{"url": "${OWNCAST2_URL}"}' | jq
+   -d '{"url": "${DJL_STREAM2_URL}"}' | jq
 
  # B sees a pending feature request:
- curl -s http://localhost:${OWNCAST2_PORT}/api/admin/federation/feature-requests \\
+ curl -s http://localhost:${DJL_STREAM2_PORT}/api/admin/federation/feature-requests \\
    -H "Authorization: Basic ${A}" | jq
 
  # B approves A (use the actorIRI from the feature-requests list):
- curl -s -X POST http://localhost:${OWNCAST2_PORT}/api/admin/followers/approve \\
+ curl -s -X POST http://localhost:${DJL_STREAM2_PORT}/api/admin/followers/approve \\
    -H "Authorization: Basic ${A}" -H "Content-Type: application/json" \\
    -d '{"actorIRI": "PASTE_IRI", "approved": true}' | jq
 
  # A's directory (should show B, then flip to accepted + metadata):
- curl -s http://localhost:${OWNCAST_PORT}/api/federation/servers | jq
+ curl -s http://localhost:${DJL_STREAM_PORT}/api/federation/servers | jq
 
  # Make B go live so A's entry flips to live:
- STREAM_KEY=abc123 ${REPO_ROOT}/test/ocTestStream.sh rtmp://localhost:${OWNCAST2_RTMP_PORT}/live
+ STREAM_KEY=abc123 ${REPO_ROOT}/test/ocTestStream.sh rtmp://localhost:${DJL_STREAM2_RTMP_PORT}/live
 
  Ctrl-C to stop everything.
 

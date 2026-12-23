@@ -1,8 +1,8 @@
 /*
 Full end-to-end inbound follow flow, using the fake remote fediverse server
 in cypress/support/remote-fediverse-server.js. Nothing is mocked inside
-Owncast: the harness delivers a real signed Follow activity to the inbox,
-Owncast verifies the HTTP signature, resolves the remote actor over HTTPS,
+DJL Stream: the harness delivers a real signed Follow activity to the inbox,
+DJL Stream verifies the HTTP signature, resolves the remote actor over HTTPS,
 persists the follower, federates a signed Accept back to the harness, and
 broadcasts an engagement event to chat.
 
@@ -11,7 +11,7 @@ Assertions cover both layers:
 	- UI: the follow appears live in chat, in the Followers tab, and in the
 		admin followers table
 
-Each test attempt creates a fresh remote actor because Owncast deduplicates
+Each test attempt creates a fresh remote actor because DJL Stream deduplicates
 repeat follows per actor (a re-follow does not re-fire the chat event).
 */
 
@@ -20,10 +20,10 @@ import filterTests from '../../support/filterTests';
 
 setup();
 
-const OWNCAST_INBOX = 'http://localhost:8080/federation/user/streamer/inbox';
+const DJL_STREAM_INBOX = 'http://localhost:8080/federation/user/streamer/inbox';
 // Actor IRIs are derived from the configured server URL (set to
 // https://testing.biz for the whole suite in support/e2e.js).
-const OWNCAST_ACTOR_IRI = 'https://testing.biz/federation/user/streamer';
+const DJL_STREAM_ACTOR_IRI = 'https://testing.biz/federation/user/streamer';
 
 filterTests(['desktop'], () => {
 	describe('Inbound fediverse follow', () => {
@@ -41,13 +41,13 @@ filterTests(['desktop'], () => {
 			cy.task('fediverse:createActor').then((actor) => {
 				cy.task('fediverse:sendFollow', {
 					actorName: actor.name,
-					owncastInbox: OWNCAST_INBOX,
-					owncastActorIri: OWNCAST_ACTOR_IRI,
+					djlStreamInbox: DJL_STREAM_INBOX,
+					djlStreamActorIri: DJL_STREAM_ACTOR_IRI,
 				}).then((accept) => {
-					// Protocol-level proof: Owncast federated a signed Accept
+					// Protocol-level proof: DJL Stream federated a signed Accept
 					// back to the remote server.
 					expect(accept.type).to.equal('Accept');
-					expect(accept.actor).to.equal(OWNCAST_ACTOR_IRI);
+					expect(accept.actor).to.equal(DJL_STREAM_ACTOR_IRI);
 				});
 
 				// Visual proof: the follow shows up in the chat feed as a

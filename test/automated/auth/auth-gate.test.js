@@ -1,4 +1,4 @@
-// End-to-end viewer-authentication gate test. Runs against a live Owncast
+// End-to-end viewer-authentication gate test. Runs against a live DJL Stream
 // instance (started by run.sh) with the SDK's `basic-auth` example installed.
 // It enables the gate, proves endpoints are blocked until you authenticate,
 // then proves the issued session cookie unlocks them.
@@ -8,12 +8,12 @@ request = request('http://127.0.0.1:8080');
 const ADMIN = ['admin', 'abc123'];
 const SLUG = 'basic-auth';
 const PASSWORD = 'letmein'; // basic-auth manifest default
-const SESSION_COOKIE = 'owncast_session';
+const SESSION_COOKIE = 'djl_stream_session';
 const LOGIN_PREFIX = `/plugins/${SLUG}/`;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Pull the "owncast_session=<value>" pair out of a response's Set-Cookie.
+// Pull the "djl_stream_session=<value>" pair out of a response's Set-Cookie.
 function sessionCookieFrom(res) {
 	const setCookie = res.headers['set-cookie'] || [];
 	const match = setCookie.find((c) => c.startsWith(`${SESSION_COOKIE}=`));
@@ -96,7 +96,11 @@ describe('authenticating', () => {
 
 	test('a tampered cookie is rejected and redirected to login', async () => {
 		const value = sessionCookie.slice(SESSION_COOKIE.length + 1);
-		const flipped = value.slice(0, -1) + (value.endsWith('A') ? 'B' : 'A');
+		// The start of the signature. Its last character has spare bits, so changing
+		// that one does not always change what it decodes to.
+		const at = value.indexOf('.') + 1;
+		const flipped =
+			value.slice(0, at) + (value[at] === 'A' ? 'B' : 'A') + value.slice(at + 1);
 		const res = await request
 			.get('/api/config')
 			.set('Cookie', `${SESSION_COOKIE}=${flipped}`)
@@ -115,7 +119,7 @@ describe('authenticating', () => {
 		const cleared = setCookie.find((c) => c.startsWith(`${SESSION_COOKIE}=`));
 		expect(cleared).toBeTruthy();
 		// A clearing cookie has an empty value and an immediate expiry.
-		expect(cleared).toMatch(/owncast_session=;|Max-Age=0/i);
+		expect(cleared).toMatch(/djl_stream_session=;|Max-Age=0/i);
 	});
 });
 
