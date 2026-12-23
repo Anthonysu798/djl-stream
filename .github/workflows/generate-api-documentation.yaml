@@ -1,35 +1,33 @@
-name: javascript-packages
+# Rebuilds docs/api/index.html from openapi.yaml on develop.
+
+name: Generate API Documentation
+
 on:
   push:
-    paths:
-      - openapi.yaml
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
 
 jobs:
-  run:
-    name: Generate API Documentation
+  generate:
+    if: github.repository == 'Anthonysu798/djl-stream' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out pull request code
-        uses: actions/checkout@v7
-        if: github.event_name == 'pull_request'
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/checkout@v7
 
-      - name: Check out repository code
-        uses: actions/checkout@v7
-        if: github.event_name == 'push'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
 
       - name: Run redoc on openapi.yaml
-        run: |
-          npx @redocly/cli --config docs/api/redocly.yaml build-docs openapi.yaml -o docs/api/index.html
+        run: npx --yes @redocly/cli@2 --config docs/api/redocly.yaml build-docs openapi.yaml -o docs/api/index.html
 
-      - name: Commit changes
-        uses: EndBug/add-and-commit@v11
+      - uses: ./.github/actions/commit-to-develop
         with:
-          author_name: Owncast
-          author_email: owncast@owncast.online
-          message: 'Commit updated API documentation'
-          add: 'docs/api/index.html'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          paths: docs/api/index.html
+          message: 'docs(api): update the generated API documentation'

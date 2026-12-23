@@ -1,58 +1,42 @@
+# Rebuilds THIRD-PARTY-LICENSES.txt from the Go and npm dependencies on develop.
+
 name: Generate Third-Party Licenses
 
 on:
   push:
-    paths:
-      - 'go.mod'
-      - 'go.sum'
-      - 'web/package.json'
-      - 'web/package-lock.json'
-      - 'build/generate-licenses.mjs'
-      - 'static/img/emoji/**/LICENSE.md'
+    branches: [develop]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}
+
 jobs:
-  generate-and-commit:
+  generate:
+    if: github.repository == 'Anthonysu798/djl-stream' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: true
-          fetch-depth: 0
+      - uses: actions/checkout@v7
 
-      - name: Setup Go
-        uses: actions/setup-go@v7
+      - uses: actions/setup-go@v7
         with:
-          go-version: '1.26.5'
-          cache: true
+          go-version-file: go.mod
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24.12.0'
+          node-version: '24.22.3'
           cache: 'npm'
           cache-dependency-path: web/package-lock.json
 
-      - name: Install production web dependencies
-        working-directory: web
-        run: npm ci --omit=dev --ignore-scripts --os=linux --cpu=x64
-
       - name: Generate licenses
         working-directory: web
-        run: npm run licenses
-
-      - name: Commit generated licenses
         run: |
-          if [ -n "$(git status --porcelain THIRD-PARTY-LICENSES.txt)" ]; then
-            git config user.name "Owncast license generator"
-            git config user.email "owncast@owncast.online"
-            git add THIRD-PARTY-LICENSES.txt
-            git commit -m "chore: update third-party licenses"
-            git push origin HEAD
-          else
-            echo "Third-party licenses are current."
-          fi
+          npm ci --omit=dev --ignore-scripts --os=linux --cpu=x64
+          npm run licenses
+
+      - uses: ./.github/actions/commit-to-develop
+        with:
+          paths: THIRD-PARTY-LICENSES.txt
+          message: 'chore: update third-party licenses'

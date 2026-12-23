@@ -1,14 +1,5 @@
-# .github/workflows/chromatic.yml
-
-# This workflow publishes Storybook to Chromatic for visual regression testing
-# Triggers:
-#   - Push/PR with changes to web components, stories, or styles
-# Skips:
-#   - Static files
-#   - Renovate bot PRs
-# Features:
-#   - Uses onlyChanged for efficient testing
-#   - Publishes visual diffs for review
+# Publishes Storybook to Chromatic for visual regression testing. Skipped until
+# the repository secret CHROMATIC_PROJECT_TOKEN exists.
 
 name: 'Chromatic'
 
@@ -16,84 +7,56 @@ on:
   push:
     branches:
       - develop
-    paths:
-      - 'web/components/**'
-      - 'web/stories/**'
-      - 'web/.storybook/**'
-      - 'web/**/*.css'
-      - 'web/**/*.scss'
-      - 'web/i18n/**'
-      - 'web/package.json'
-      - 'web/package-lock.json'
-      - '.github/workflows/chromatic.yml'
   pull_request:
-    paths:
-      - 'web/components/**'
-      - 'web/stories/**'
-      - 'web/.storybook/**'
-      - 'web/**/*.css'
-      - 'web/**/*.scss'
-      - 'web/i18n/**'
-      - 'web/package.json'
-      - 'web/package-lock.json'
-      - '.github/workflows/chromatic.yml'
+  workflow_dispatch:
 
-# List of jobs
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  chromatic-deployment:
-    # Operating System
+  # Secrets cannot be read in a job's `if`, so this passes on whether it is set.
+  config:
     runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+        run: echo "enabled=${TOKEN:+true}" >> "$GITHUB_OUTPUT"
 
+  chromatic-deployment:
+    needs: config
+    if: needs.config.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ./web
-
     steps:
-      - id: skip_check
-        uses: fkirc/skip-duplicate-actions@v5
+      # onlyChanged compares with earlier builds through the git history.
+      - uses: actions/checkout@v7
         with:
-          concurrent_skipping: 'same_content_newer'
-
-      - name: Check out repository code (Push)
-        if: github.event_name == 'push'
-        uses: actions/checkout@v7
-
-      - name: Check out pull request code (PR)
-        if: github.event_name == 'pull_request'
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
-      - name: Fetch base branch for comparison
-        if: github.event_name == 'pull_request'
-        run: |
-          git remote add upstream https://github.com/${{ github.event.pull_request.base.repo.full_name }}.git || true
-          git fetch upstream ${{ github.event.pull_request.base.ref }}
-
-      - name: Get changed files
-        id: changed-files-yaml
-        uses: tj-actions/changed-files@v47
+      - uses: actions/setup-node@v7
         with:
-          path: 'web'
-          files_ignore: |
-            static/**
-            web/next.config.js
-          files_yaml: |
-            src:
-              - '**/*.{js,ts,tsx,jsx,md,css,scss,json}'
+          node-version: '24.22.3'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
-        if: ${{ github.actor != 'renovate[bot]' && github.actor != 'renovate' && github.event.pull_request.user.login != 'renovate[bot]' && github.event.pull_request.user.login != 'renovate' && steps.changed-files-yaml.outputs.src_any_changed == 'true' }}
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Publish to Chromatic
-        if: ${{ github.actor != 'renovate[bot]' && github.actor != 'renovate' && github.event.pull_request.user.login != 'renovate[bot]' && github.event.pull_request.user.login != 'renovate' && steps.changed-files-yaml.outputs.src_any_changed == 'true' }}
         uses: chromaui/action@v18
         with:
           workingDir: web
-          projectToken: f47410569b62
+          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           onlyChanged: true
           branch: ${{ github.head_ref || github.ref_name }}
           sha: ${{ github.event.pull_request.head.sha || github.sha }}

@@ -1,56 +1,33 @@
-# This workflow checks shell scripts for common issues using shellcheck
-# Triggers:
-#   - Push/PR to develop with changes to .sh files
-# Checks:
-#   - All shell scripts recursively
-#   - Reports info-level severity and above
-#   - Follows sourced files with -x flag
+# Runs on every branch push, and on pull requests from other repositories. A pull
+# request from a branch of this repository already has the checks of its push.
+# There are no path filters: GitHub gives up on them for large diffs.
 
-name: Lint
+name: Shell lint
 
 on:
   push:
-    branches:
-      - develop
-    paths:
-      - '**.sh'
+    branches: ['**']
   pull_request:
-    branches:
-      - develop
-    paths:
-      - '**.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' }}
 
 jobs:
   shellcheck:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
-    env:
-      LANG: C.UTF-8
-    container:
-      image: docker.io/ubuntu:26.04
     steps:
-      - id: skip_check
-        uses: fkirc/skip-duplicate-actions@v5
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
         with:
-          concurrent_skipping: 'same_content_newer'
-          cancel_others: 'true'
-          skip_after_successful_duplicate: 'true'
-
-      - name: Check out pull request code
-        uses: actions/checkout@v7
-        if: github.event_name == 'pull_request'
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-
-      - name: Check out repository code
-        uses: actions/checkout@v7
-        if: github.event_name == 'push'
-
-      - name: Install shellcheck
-        run: apt update && apt install -y shellcheck bash && shellcheck --version
+          go-version-file: tools/go.mod
+          cache-dependency-path: tools/go.sum
 
       - name: Check shell scripts
-        # SC2329 (function never invoked) is excluded: shellcheck 0.11.0 added it
-        # but does not recognize functions invoked indirectly via `trap` (e.g. the
-        # cleanup() handlers in these test scripts), producing false positives.
-        run: shopt -s globstar && ls **/*.sh && shellcheck -x -P "SCRIPTDIR" --severity=info --exclude=SC2329 **/*.sh
-        shell: bash
+        run: make lint-shell

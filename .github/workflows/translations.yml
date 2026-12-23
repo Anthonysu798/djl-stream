@@ -1,38 +1,45 @@
-# This workflow manages internationalization (i18n) with Crowdin
-# Triggers:
-#   - Hourly schedule to sync translations
-#   - Push with changes to translation files or config
+# This workflow manages internationalization (i18n) with Crowdin. It is skipped
+# until the repository secrets CROWDIN_PROJECT_ID and CROWDIN_PERSONAL_TOKEN
+# exist. Creating the pull request also needs "Allow GitHub Actions to create and
+# approve pull requests" in the repository's Actions settings.
 # Process:
 #   1. Extracts translatable strings from source code
 #   2. Uploads source strings to Crowdin
 #   3. Downloads translated strings from Crowdin
 #   4. Creates PR with updated translations
-# Note: Uses concurrency control to prevent overlapping runs
 
 name: Translation job
 
 on:
   workflow_dispatch:
   schedule:
-    # Run the workflow every hour
-    - cron: '0 * * * *'
-  push:
-    branches:
-      - develop
-    paths:
-      - 'web/i18n/en/translation.json'
-      - 'web/**/*.tsx'
-      - 'web/**/*.js'
-      - 'crowdin.yml'
-      - '.github/workflows/translations.yml'
-      - 'web/i18next-parser.config.mjs'
+    - cron: '0 5 * * *'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
+  # Secrets cannot be read in a job's `if`, so this passes on whether it is set.
+  config:
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+        run: echo "enabled=${TOKEN:+true}" >> "$GITHUB_OUTPUT"
+
   generate-translations:
+    needs: config
+    if: needs.config.outputs.enabled == 'true' && github.ref == 'refs/heads/develop'
+    permissions:
+      contents: write
+      pull-requests: write
     defaults:
       run:
         working-directory: ./web
@@ -42,16 +49,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
 
       - name: Configure Git
         run: |
-          git config --global user.name "Owncast"
-          git config --global user.email "owncast@owncast.online"
+          git config --global user.name "DJL Stream"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci --no-audit --no-fund
 
       - name: Generate translation files
         run: npm run translate
@@ -92,10 +104,10 @@ jobs:
           cd ..
           git add web/i18n/
           if git diff --cached --quiet; then
-            echo "has_changes=false" >> $GITHUB_OUTPUT
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
             echo "No translation changes detected"
           else
-            echo "has_changes=true" >> $GITHUB_OUTPUT
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
             echo "Translation changes detected"
           fi
 
@@ -120,8 +132,8 @@ jobs:
             ---
             This PR was created automatically by the translation workflow.
           commit-message: 'chore(i18n): update translations from Crowdin'
-          author: 'Owncast <owncast@owncast.online>'
-          committer: 'Owncast <owncast@owncast.online>'
+          author: 'DJL Stream <41898282+github-actions[bot]@users.noreply.github.com>'
+          committer: 'DJL Stream <41898282+github-actions[bot]@users.noreply.github.com>'
           add-paths: |
             web/i18n/**
           delete-branch: true

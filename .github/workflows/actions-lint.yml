@@ -1,31 +1,30 @@
-name: Lint
+# Runs on every branch push, and on pull requests from other repositories. A pull
+# request from a branch of this repository already has the checks of its push.
+# There are no path filters: GitHub gives up on them for large diffs.
+
+name: Workflow lint
 
 on:
   push:
-    branches:
-      - develop
-    paths:
-      - '.github/workflows/*'
+    branches: ['**']
   pull_request:
-    paths:
-      - '.github/workflows/*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' }}
 
 jobs:
   actionlint:
     name: GitHub actions
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Check out pull request code
-        uses: actions/checkout@v7
-        if: github.event_name == 'pull_request'
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: actions/checkout@v7
 
-      - name: Check out repository code
-        uses: actions/checkout@v7
-        if: github.event_name == 'push'
-
-      - uses: docker://rhysd/actionlint:latest
+      - uses: docker://rhysd/actionlint:1.7.12
         with:
-          args: -shellcheck= -color
+          args: -color

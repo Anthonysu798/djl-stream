@@ -1,78 +1,43 @@
-# This workflow checks CSS/SCSS code quality and formatting
-# Triggers:
-#   - Push/PR with changes to web/ directory
-# Checks:
-#   - Prettier formatting for CSS/SCSS files
-#   - Stylelint rules for code quality
-# Note: Only runs when CSS or SCSS files are changed
+# Runs on every branch push, and on pull requests from other repositories. A pull
+# request from a branch of this repository already has the checks of its push.
+# There are no path filters: GitHub gives up on them for large diffs.
 
 name: CSS Lint and Formatting
 
 on:
   push:
-    branches:
-      - develop
-    paths:
-      - 'web/**'
+    branches: ['**']
   pull_request:
-    paths:
-      - 'web/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' }}
 
 jobs:
   css-lint:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ./web
-
     steps:
-      - name: Check out pull request code
-        uses: actions/checkout@v7
-        if: github.event_name == 'pull_request'
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
         with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.ref }}
-          fetch-depth: 0
-
-      - name: Fetch base branch for comparison
-        if: github.event_name == 'pull_request'
-        run: |
-          git remote add upstream https://github.com/${{ github.event.pull_request.base.repo.full_name }}.git || true
-          git fetch upstream ${{ github.event.pull_request.base.ref }}
-
-      - name: Check out repository code
-        uses: actions/checkout@v7
-        if: github.event_name == 'push'
-
-      - name: Get changed files
-        id: changed-files-yaml
-        uses: tj-actions/changed-files@v47
-        with:
-          path: 'web'
-          # Negation patterns must live inside the files_yaml group; the
-          # top-level files_ignore option is not applied when files_yaml is
-          # used. These two are generated style-dictionary outputs and are in
-          # .stylelintignore, so passing them to stylelint aborts the run with
-          # AllFilesIgnoredError.
-          files_yaml: |
-            src:
-              - '**/*.{css,scss}'
-              - '!public/styles/plugin.css'
-              - '!styles/variables.css'
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24.12.0'
+          node-version: '24.22.3'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
-        if: steps.changed-files-yaml.outputs.src_any_changed == 'true'
-        run: npm install
-
-      - name: Run Prettier
-        if: steps.changed-files-yaml.outputs.src_any_changed == 'true'
-        run: npx prettier --check ${{ steps.changed-files-yaml.outputs.src_all_changed_files }}
+        run: npm ci --no-audit --no-fund
 
       - name: Run Stylelint
-        if: steps.changed-files-yaml.outputs.src_any_changed == 'true'
-        run: npx stylelint --allow-empty-input ${{ steps.changed-files-yaml.outputs.src_all_changed_files }}
+        run: npx stylelint '**/*.{css,scss}'
+
+      - name: Run Prettier
+        run: npx prettier --check '**/*.{css,scss}'

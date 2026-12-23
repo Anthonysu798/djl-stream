@@ -1,34 +1,30 @@
-name: Lint
+# Runs on every branch push, and on pull requests from other repositories. A pull
+# request from a branch of this repository already has the checks of its push.
+
+name: Dockerfile lint
 
 on:
   push:
-    branches:
-      - develop
-    paths:
-      - 'Dockerfile'
+    branches: ['**']
   pull_request:
-    branches:
-      - develop
-    paths:
-      - 'Dockerfile'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' }}
 
 jobs:
   trivy:
     name: Dockerfile
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     container:
-      image: aquasec/trivy
+      image: aquasec/trivy:0.77.0
     steps:
-      - name: Check out pull request code
-        uses: actions/checkout@v7
-        if: github.event_name == 'pull_request'
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          ref: ${{ github.event.pull_request.head.ref }}
-
-      - name: Check out repository code
-        uses: actions/checkout@v7
-        if: github.event_name == 'push'
+      - uses: actions/checkout@v7
 
       - name: Check critical issues
         run: trivy config --exit-code 1 --severity "HIGH,CRITICAL" ./Dockerfile

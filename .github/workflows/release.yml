@@ -1,0 +1,88 @@
+# Publishes a GitHub release when a version tag such as v0.5.0 is pushed. A tag
+# with a suffix, such as v0.5.0-rc1, becomes a pre-release. See docs/Release.md.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'Anthonysu798/djl-stream'
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platforms: linux-64bit linux-32bit linux-arm64 linux-arm7
+            native: linux-64bit
+          - os: macos-latest
+            platforms: macOS-64bit macOS-arm64
+            native: macOS-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      # Newest patch release rather than the minimum in go.mod, because this
+      # toolchain's standard library ships in the binaries.
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          check-latest: true
+
+      - uses: ./.github/actions/web-bundle
+
+      - uses: docker/setup-buildx-action@v4
+        if: runner.os == 'Linux'
+
+      - name: Build archives
+        env:
+          PLATFORMS: ${{ matrix.platforms }}
+        run: |
+          read -r -a platforms <<< "$PLATFORMS"
+          ./build/release/build.sh "$GITHUB_REF_NAME" "${platforms[@]}"
+
+      - name: Check that the binary runs
+        env:
+          NATIVE: ${{ matrix.native }}
+        run: |
+          unzip -q "dist/djl-stream-${GITHUB_REF_NAME#v}-$NATIVE.zip" -d "$RUNNER_TEMP/native"
+          "$RUNNER_TEMP/native/djl-stream" -help
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: archives-${{ matrix.os }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd dist && sha256sum -- *.zip > SHA256SUMS)
+          # A re-run replaces the files of a release that already exists.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            exit 0
+          fi
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --generate-notes "${flags[@]}"

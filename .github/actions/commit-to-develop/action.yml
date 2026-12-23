@@ -1,0 +1,43 @@
+# Several workflows commit generated files after the same push to develop, so a
+# push can lose the race and has to be rebased and tried again.
+name: Commit generated files to develop
+description: Commits and pushes the given paths to develop when they changed.
+
+inputs:
+  paths:
+    description: Space-separated paths to commit.
+    required: true
+  message:
+    description: Commit message, in Conventional Commits format.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PATHS: ${{ inputs.paths }}
+        MESSAGE: ${{ inputs.message }}
+      run: |
+        if [ "$GITHUB_REF" != "refs/heads/develop" ]; then
+          echo "Refusing to commit to $GITHUB_REF." >&2
+          exit 1
+        fi
+        read -r -a paths <<< "$PATHS"
+        git add --all -- "${paths[@]}"
+        if git diff --cached --quiet; then
+          echo "Nothing changed."
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git commit --quiet -m "$MESSAGE"
+        for attempt in 1 2 3 4 5; do
+          if git pull --quiet --rebase --autostash origin develop && git push origin HEAD:develop; then
+            exit 0
+          fi
+          git rebase --abort 2>/dev/null || true
+          echo "Push attempt $attempt failed."
+          sleep $((attempt * 3))
+        done
+        exit 1

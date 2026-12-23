@@ -1,0 +1,37 @@
+# The copy of static/web in git can be older than web/, and the Go binary embeds
+# whatever is in static/web. Everything that ships or tests the UI uses this to
+# replace it with a bundle of the checked-out source first.
+name: Build the web bundle
+description: Replaces static/web with a bundle built from the checked-out web source.
+
+runs:
+  using: composite
+  steps:
+    # Every workflow pins this version because `npm ci` refuses a lock file that
+    # its npm would have written differently, and this one comes with npm 11.19.1,
+    # which wrote web/package-lock.json.
+    - name: Set up Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24.22.3'
+        cache: 'npm'
+        cache-dependency-path: web/package-lock.json
+
+    - name: Remove the committed bundle
+      shell: bash
+      run: rm -rf static/web
+
+    # Keyed on the whole source, so a hit is a bundle of exactly this code.
+    - name: Look for a bundle of this source
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: static/web
+        key: web-bundle-${{ hashFiles('web/**', 'build/web/bundleWeb.sh') }}
+
+    - name: Bundle web app
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        npm ci --prefix web --no-audit --no-fund
+        ./build/web/bundleWeb.sh --offline

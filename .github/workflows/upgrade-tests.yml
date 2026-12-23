@@ -1,24 +1,30 @@
-# This workflow proves a data directory created by the latest published
-# Owncast release survives an upgrade to the current checkout.
-# See test/automated/upgrades/run.sh for the assertions performed.
-# Triggers:
-#   - Weekly schedule (new releases and new migrations both land between PRs)
-#   - Manual dispatch
-#   - PRs touching the upgrade suite or this workflow
+# Proves that a data directory created by the latest published Owncast release
+# survives an upgrade to this checkout. See test/automated/upgrades/run.sh.
+#
+# Runs on every branch push, and on pull requests from other repositories. A pull
+# request from a branch of this repository already has the checks of its push.
+# The weekly run catches new upstream releases.
 
 name: Upgrade Tests
 
 on:
+  push:
+    branches: ['**']
+  pull_request:
   schedule:
     - cron: '20 6 * * 1'
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'test/automated/upgrades/**'
-      - '.github/workflows/upgrade-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' }}
 
 jobs:
   upgrade-test:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -31,8 +37,7 @@ jobs:
       - name: Install go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.26.5'
-          cache: true
+          go-version-file: go.mod
 
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y ffmpeg sqlite3 jq unzip

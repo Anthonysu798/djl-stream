@@ -1,288 +1,69 @@
+# Runs on every branch push, and on pull requests from other repositories. A pull
+# request from a branch of this repository already has the checks of its push.
+# There are no path filters: GitHub gives up on them for large diffs.
+
 name: ActivityPub Tests
 
 on:
   push:
-    branches:
-      - develop
-    paths:
-      - "services/activitypub/**"
-      - "services/chat/**"
-      - "config/**"
-      - "main.go"
-      - "go.mod"
-      - "go.sum"
-      - "webserver/**"
-      - "auth/**"
-      - "persistence/**"
-      - "test/automated/activitypub/**"
-      - ".github/workflows/activitypub-tests.yaml"
+    branches: ['**']
   pull_request:
-    paths:
-      - "services/activitypub/**"
-      - "services/chat/**"
-      - "config/**"
-      - "main.go"
-      - "go.mod"
-      - "go.sum"
-      - "webserver/**"
-      - "auth/**"
-      - "persistence/**"
-      - "test/automated/activitypub/**"
-      - ".github/workflows/activitypub-tests.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' }}
 
 jobs:
-  federation-test:
+  test:
+    name: ${{ matrix.test }}
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - federation
+          - chat-sanitization
+          - follower-validation
+          - featured-streams
+          - fediverse-otp
+          - indieauth
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - id: skip_check
-        uses: fkirc/skip-duplicate-actions@v5
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
         with:
-          concurrent_skipping: "same_content_newer"
+          go-version-file: go.mod
 
-      - name: Check out repository code
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: "1.26.5"
-          cache: true
-
-      - name: Install Caddy
-        run: |
-          curl -sfL https://github.com/caddyserver/caddy/releases/download/v2.11.7/caddy_2.11.7_linux_amd64.tar.gz -o caddy.tar.gz
-          tar -xzf caddy.tar.gz caddy
-          sudo mv caddy /usr/local/bin/caddy
+      # The other tests only use the API.
+      - uses: ./.github/actions/web-bundle
+        if: matrix.test == 'featured-streams'
 
       - name: Install dependencies
         run: |
-          sudo apt-get install -y snac2 ffmpeg
-
-      - name: Run setup
-        env:
-          # Authenticates the mkcert download in setup.sh against github.com
-          # to avoid the anonymous, shared-per-IP rate limit on CI runners.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cd test/automated/activitypub
-          # Preserve GITHUB_TOKEN across sudo (sudo strips env by default) so
-          # setup.sh's github.com downloads use it.
-          sudo --preserve-env=GITHUB_TOKEN ./setup.sh
-
-      - name: Run federation test
-        run: |
-          cd test/automated/activitypub
-          CI=true USER_COUNT=20 ./test-federation.sh
-
-  chat-sanitization-test:
-    runs-on: ubuntu-latest
-    steps:
-      - id: skip_check
-        uses: fkirc/skip-duplicate-actions@v5
-        with:
-          concurrent_skipping: "same_content_newer"
-
-      - name: Check out repository code
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: "1.26.5"
-          cache: true
-
-      - name: Install Caddy
-        run: |
-          curl -sfL https://github.com/caddyserver/caddy/releases/download/v2.11.7/caddy_2.11.7_linux_amd64.tar.gz -o caddy.tar.gz
-          tar -xzf caddy.tar.gz caddy
-          sudo mv caddy /usr/local/bin/caddy
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get install -y snac2 ffmpeg
-
-      - name: Run setup
-        env:
-          # Authenticates the mkcert download in setup.sh against github.com
-          # to avoid the anonymous, shared-per-IP rate limit on CI runners.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cd test/automated/activitypub
-          # Preserve GITHUB_TOKEN across sudo (sudo strips env by default) so
-          # setup.sh's github.com downloads use it.
-          sudo --preserve-env=GITHUB_TOKEN ./setup.sh
-
-      - name: Run chat sanitization test
-        run: |
-          cd test/automated/activitypub
-          CI=true ./test-chat-sanitization.sh
-
-  follower-validation-test:
-    runs-on: ubuntu-latest
-    steps:
-      - id: skip_check
-        uses: fkirc/skip-duplicate-actions@v5
-        with:
-          concurrent_skipping: "same_content_newer"
-
-      - name: Check out repository code
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: "1.26.5"
-          cache: true
-
-      - name: Install dependencies
-        run: |
+          curl -sfL --retry 5 --retry-all-errors https://github.com/caddyserver/caddy/releases/download/v2.11.7/caddy_2.11.7_linux_amd64.tar.gz |
+            sudo tar -xz -C /usr/local/bin caddy
           sudo apt-get update
-          sudo apt-get install -y sqlite3 ffmpeg jq
-
-      - name: Run follower validation test
-        timeout-minutes: 15
-        run: |
-          cd test/automated/activitypub
-          ./test-follower-validation.sh
-
-  featured-streams-test:
-    runs-on: ubuntu-latest
-    steps:
-      - id: skip_check
-        uses: fkirc/skip-duplicate-actions@v5
-        with:
-          concurrent_skipping: "same_content_newer"
-
-      - name: Check out repository code
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: "1.26.5"
-          cache: true
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24.12.0"
-          cache: "npm"
-          cache-dependency-path: web/package-lock.json
-
-      - name: Install Caddy
-        run: |
-          curl -sfL https://github.com/caddyserver/caddy/releases/download/v2.11.7/caddy_2.11.7_linux_amd64.tar.gz -o caddy.tar.gz
-          tar -xzf caddy.tar.gz caddy
-          sudo mv caddy /usr/local/bin/caddy
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get install -y snac2 ffmpeg jq
-          npm ci --prefix web --ignore-scripts
+          sudo apt-get install -y snac2 ffmpeg jq sqlite3 fonts-dejavu-core
 
       - name: Run setup
         env:
           # Authenticates the mkcert download in setup.sh against github.com
           # to avoid the anonymous, shared-per-IP rate limit on CI runners.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cd test/automated/activitypub
-          # Preserve GITHUB_TOKEN across sudo (sudo strips env by default) so
-          # setup.sh's github.com downloads use it.
-          sudo --preserve-env=GITHUB_TOKEN ./setup.sh
+        # sudo strips the environment by default.
+        run: sudo --preserve-env=GITHUB_TOKEN test/automated/activitypub/setup.sh
 
-      - name: Run featured streams test
-        timeout-minutes: 15
-        run: |
-          cd test/automated/activitypub
-          CI=true ./test-featured-streams.sh
-
-  fediverse-auth-test:
-    runs-on: ubuntu-latest
-    steps:
-      - id: skip_check
-        uses: fkirc/skip-duplicate-actions@v5
-        with:
-          concurrent_skipping: "same_content_newer"
-
-      - name: Check out repository code
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: "1.26.5"
-          cache: true
-
-      - name: Install Caddy
-        run: |
-          curl -sfL https://github.com/caddyserver/caddy/releases/download/v2.11.7/caddy_2.11.7_linux_amd64.tar.gz -o caddy.tar.gz
-          tar -xzf caddy.tar.gz caddy
-          sudo mv caddy /usr/local/bin/caddy
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get install -y snac2 ffmpeg jq
-
-      - name: Run setup
+      - name: Run test
         env:
-          # Authenticates the mkcert download in setup.sh against github.com
-          # to avoid the anonymous, shared-per-IP rate limit on CI runners.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cd test/automated/activitypub
-          # Preserve GITHUB_TOKEN across sudo (sudo strips env by default) so
-          # setup.sh's github.com downloads use it.
-          sudo --preserve-env=GITHUB_TOKEN ./setup.sh
-
-      - name: Run Fediverse OTP auth test
-        timeout-minutes: 15
-        run: |
-          cd test/automated/activitypub
-          CI=true ./test-fediverse-otp.sh
-
-  indieauth-auth-test:
-    runs-on: ubuntu-latest
-    steps:
-      - id: skip_check
-        uses: fkirc/skip-duplicate-actions@v5
-        with:
-          concurrent_skipping: "same_content_newer"
-
-      - name: Check out repository code
-        uses: actions/checkout@v7
-
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version: "1.26.5"
-          cache: true
-
-      - name: Install Caddy
-        run: |
-          curl -sfL https://github.com/caddyserver/caddy/releases/download/v2.11.7/caddy_2.11.7_linux_amd64.tar.gz -o caddy.tar.gz
-          tar -xzf caddy.tar.gz caddy
-          sudo mv caddy /usr/local/bin/caddy
-
-      - name: Install dependencies
-        run: |
-          # snac2 is installed so setup.sh's dependency check is satisfied; the
-          # IndieAuth test itself only needs Caddy + jq (no federation peer).
-          sudo apt-get install -y snac2 ffmpeg jq
-
-      - name: Run setup
-        env:
-          # Authenticates the mkcert download in setup.sh against github.com
-          # to avoid the anonymous, shared-per-IP rate limit on CI runners.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cd test/automated/activitypub
-          # Preserve GITHUB_TOKEN across sudo (sudo strips env by default) so
-          # setup.sh's github.com downloads use it.
-          sudo --preserve-env=GITHUB_TOKEN ./setup.sh
-
-      - name: Run IndieAuth auth test
-        timeout-minutes: 15
-        run: |
-          cd test/automated/activitypub
-          CI=true ./test-indieauth.sh
+          CI: 'true'
+          USER_COUNT: '20'
+          SKIP_WEB_BUILD: 'true'
+          TEST: ${{ matrix.test }}
+        working-directory: test/automated/activitypub
+        run: ./test-"$TEST".sh

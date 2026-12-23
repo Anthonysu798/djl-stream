@@ -21,21 +21,19 @@ jobs:
 
              - It's self contained as a single feature or change.
              - Is clear when it's complete.
-             - You do not need deep knowledge of Owncast to accomplish it.
+             - You do not need deep knowledge of DJL Stream to accomplish it.
 
 
              ### Next Steps
 
              1. Comment on this issue before starting work so it can be assigned to you. Also, this issue may have been filed with limited detail or changes may have occurred that are worth sharing with you before you start work.
-             2. Drop by our [community chat](https://owncast.rocket.chat/) if you'd like to be involved in more real-time discussion around Owncast to talk about this change.
-             3. Follow the project's getting started tips to make sure you can [build and run the project from source](https://owncast.online/development).
+             2. Follow the README to [build and run the project from source](https://github.com/Anthonysu798/djl-stream#run-it).
 
              ### Notes
 
              - Development takes place on the `develop` branch.
-             - We use Storybook for testing and developing React components. `npm run storybook`. A hosted version [is available for viewing](https://owncast.online/components).
-             - If you need to install the Go programming language to run the Owncast backend it's simple from [here](https://go.dev/dl/).
-             - Active contributors get an Owncast t-shirt! Ask about it if you feel like you've been contributing and haven't yet been given one.
+             - We use Storybook for testing and developing React components. `npm run storybook`.
+             - If you need to install the Go programming language to run the DJL Stream backend it's simple from [here](https://go.dev/dl/).
 
              ### New to Git?
 

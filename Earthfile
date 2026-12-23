@@ -79,14 +79,14 @@ build:
 
   WORKDIR /build
   # MacOSX disallows static executables, so we omit the static flag on this platform
-  RUN go build -a -installsuffix cgo -ldflags "$([ "$GOOS"z != darwinz ] && echo "-linkmode external -extldflags -static ") -s -w -X github.com/owncast/owncast/config.GitCommit=$EARTHLY_GIT_HASH -X github.com/owncast/owncast/config.VersionNumber=$version -X github.com/owncast/owncast/config.BuildPlatform=$NAME" -tags sqlite_omit_load_extension -o owncast main.go
+  RUN go build -a -installsuffix cgo -ldflags "$([ "$GOOS"z != darwinz ] && echo "-linkmode external -extldflags -static ") -s -w -X github.com/Anthonysu798/djl-stream/config.GitCommit=$EARTHLY_GIT_HASH -X github.com/Anthonysu798/djl-stream/config.VersionNumber=$version -X github.com/Anthonysu798/djl-stream/config.BuildPlatform=$NAME" -tags sqlite_omit_load_extension -o djl-stream main.go
 
 	# Decrease the size of the shipped binary. But only for non-Apple platforms.
   # See https://github.com/upx/upx/issues/612
   IF [ "$GOOS" != "darwin" ]
-	  RUN upx --best --lzma owncast
+	  RUN upx --best --lzma djl-stream
 	  # Test the binary integrity
-	  RUN upx -t owncast
+	  RUN upx -t djl-stream
   END
 
   # Sanity check: verify the binary runs without immediate crash.
@@ -97,28 +97,28 @@ build:
     IF [ "$TARGETPLATFORM" = "linux/amd64" ]
       # Native architecture - run directly
       RUN curl -sL -o /usr/local/bin/ffmpeg https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-x64 && chmod +x /usr/local/bin/ffmpeg
-      RUN ./owncast & PID=$!; sleep 3; if kill -0 $PID 2>/dev/null; then kill $PID; echo "Sanity check passed: binary runs on linux/amd64"; else echo "Sanity check FAILED: binary crashed on linux/amd64"; exit 1; fi
+      RUN ./djl-stream & PID=$!; sleep 3; if kill -0 $PID 2>/dev/null; then kill $PID; echo "Sanity check passed: binary runs on linux/amd64"; else echo "Sanity check FAILED: binary crashed on linux/amd64"; exit 1; fi
     ELSE IF [ "$TARGETPLATFORM" = "linux/arm64" ]
       # ARM64 - use QEMU
       RUN apk add --no-cache qemu-aarch64 >> /dev/null
       RUN curl -sL -o /usr/local/bin/ffmpeg https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-arm64 && chmod +x /usr/local/bin/ffmpeg
-      RUN qemu-aarch64 ./owncast & PID=$!; sleep 3; if kill -0 $PID 2>/dev/null; then kill $PID; echo "Sanity check passed: binary runs on linux/arm64"; else echo "Sanity check FAILED: binary crashed on linux/arm64"; exit 1; fi
+      RUN qemu-aarch64 ./djl-stream & PID=$!; sleep 3; if kill -0 $PID 2>/dev/null; then kill $PID; echo "Sanity check passed: binary runs on linux/arm64"; else echo "Sanity check FAILED: binary crashed on linux/arm64"; exit 1; fi
     ELSE IF [ "$TARGETPLATFORM" = "linux/arm/v7" ]
       # ARMv7 - use QEMU
       RUN apk add --no-cache qemu-arm >> /dev/null
       RUN curl -sL -o /usr/local/bin/ffmpeg https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-arm && chmod +x /usr/local/bin/ffmpeg
-      RUN qemu-arm ./owncast & PID=$!; sleep 3; if kill -0 $PID 2>/dev/null; then kill $PID; echo "Sanity check passed: binary runs on linux/arm/v7"; else echo "Sanity check FAILED: binary crashed on linux/arm/v7"; exit 1; fi
+      RUN qemu-arm ./djl-stream & PID=$!; sleep 3; if kill -0 $PID 2>/dev/null; then kill $PID; echo "Sanity check passed: binary runs on linux/arm/v7"; else echo "Sanity check FAILED: binary crashed on linux/arm/v7"; exit 1; fi
     ELSE IF [ "$TARGETPLATFORM" = "linux/386" ]
       # 32-bit x86 - use QEMU
       RUN apk add --no-cache qemu-i386 >> /dev/null
       RUN curl -sL -o /usr/local/bin/ffmpeg https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-ia32 && chmod +x /usr/local/bin/ffmpeg
-      RUN qemu-i386 ./owncast & PID=$!; sleep 3; if kill -0 $PID 2>/dev/null; then kill $PID; echo "Sanity check passed: binary runs on linux/386"; else echo "Sanity check FAILED: binary crashed on linux/386"; exit 1; fi
+      RUN qemu-i386 ./djl-stream & PID=$!; sleep 3; if kill -0 $PID 2>/dev/null; then kill $PID; echo "Sanity check passed: binary runs on linux/386"; else echo "Sanity check FAILED: binary crashed on linux/386"; exit 1; fi
     END
   ELSE
     RUN echo "Skipping sanity check for $TARGETPLATFORM (cannot execute on Linux)"
   END
 
-  SAVE ARTIFACT --keep-ts owncast owncast
+  SAVE ARTIFACT --keep-ts djl-stream djl-stream
 
 package:
   RUN apk add --update --no-cache zip >> /dev/null
@@ -140,26 +140,26 @@ package:
     ARG NAME=custom
   END
 
-  COPY --keep-ts (+build/owncast --platform $TARGETPLATFORM) /build/dist/owncast
-  ENV ZIPNAME owncast-$version-$NAME.zip
-  RUN cd /build/dist && zip -r -q -8 /build/dist/owncast.zip .
-  SAVE ARTIFACT --keep-ts /build/dist/owncast.zip owncast.zip AS LOCAL dist/$ZIPNAME
+  COPY --keep-ts (+build/djl-stream --platform $TARGETPLATFORM) /build/dist/djl-stream
+  ENV ZIPNAME djl-stream-$version-$NAME.zip
+  RUN cd /build/dist && zip -r -q -8 /build/dist/djl-stream.zip .
+  SAVE ARTIFACT --keep-ts /build/dist/djl-stream.zip djl-stream.zip AS LOCAL dist/$ZIPNAME
 
 docker-image:
   # Internal target that builds the docker image. Used by +docker for testing.
   ARG TARGETPLATFORM
   FROM --platform=$TARGETPLATFORM alpine:3.24.0
   RUN apk update && apk add --no-cache ffmpeg ffmpeg-libs ca-certificates unzip && update-ca-certificates
-  RUN addgroup -g 101 -S owncast && adduser -u 101 -S owncast -G owncast
+  RUN addgroup -g 101 -S djl-stream && adduser -u 101 -S djl-stream -G djl-stream
   WORKDIR /app
-  COPY --keep-ts --platform=$TARGETPLATFORM +package/owncast.zip /app
-  RUN unzip -x owncast.zip && mkdir data
+  COPY --keep-ts --platform=$TARGETPLATFORM +package/djl-stream.zip /app
+  RUN unzip -x djl-stream.zip && mkdir data
 
 	# temporarily disable until we figure out how to move forward
-  # RUN chown -R owncast:owncast /app
-  # USER owncast
+  # RUN chown -R djl-stream:djl-stream /app
+  # USER djl-stream
 
-  ENTRYPOINT ["/app/owncast"]
+  ENTRYPOINT ["/app/djl-stream"]
   EXPOSE 8080 1935
 
 docker:
@@ -167,20 +167,20 @@ docker:
 	# in as space separated strings using the full account/repo:tag format.
 	# https://github.com/earthly/earthly/blob/aea38448fa9c0064b1b70d61be717ae740689fb9/docs/earthfile/earthfile.md#assigning-multiple-image-names
   ARG TARGETPLATFORM
-  ARG images=ghcr.io/owncast/owncast:testing
+  ARG images=ghcr.io/anthonysu798/djl-stream:testing
 
   # Sanity check: run the container to verify it starts without crashing.
   # Only run for linux/amd64 as other architectures would need QEMU emulation.
   IF [ "$TARGETPLATFORM" = "linux/amd64" ]
-    WITH DOCKER --load owncast:sanity-test=+docker-image
-      RUN docker run -d --name owncast-sanity-test owncast:sanity-test && \
+    WITH DOCKER --load djl-stream:sanity-test=+docker-image
+      RUN docker run -d --name djl-stream-sanity-test djl-stream:sanity-test && \
           sleep 5 && \
-          if docker ps | grep -q owncast-sanity-test; then \
+          if docker ps | grep -q djl-stream-sanity-test; then \
             echo "Docker sanity check passed: container runs on $TARGETPLATFORM"; \
-            docker stop owncast-sanity-test; \
+            docker stop djl-stream-sanity-test; \
           else \
             echo "Docker sanity check FAILED: container crashed on $TARGETPLATFORM"; \
-            docker logs owncast-sanity-test; \
+            docker logs djl-stream-sanity-test; \
             exit 1; \
           fi
     END

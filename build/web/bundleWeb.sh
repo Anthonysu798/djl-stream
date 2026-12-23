@@ -21,13 +21,13 @@ cd "$(git rev-parse --show-toplevel)"
 cd web
 
 if [ ! "$OFFLINE" ]; then
-	echo "Installing npm modules for the owncast web..."
+	echo "Installing npm modules for the DJL Stream web interface..."
 	# Keep stderr: discarding it turns real failures (wrong node version,
 	# missing npm, registry errors) into a silent exit.
 	npm --silent install
 fi
 
-echo "Building owncast web..."
+echo "Building the DJL Stream web interface..."
 rm -rf .next out
 # No output filtering: piping through grep hid real build errors, and under
 # pipefail a successful build with no matching lines would fail the script.

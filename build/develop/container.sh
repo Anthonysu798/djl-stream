@@ -8,7 +8,7 @@ set -e
 #   $EARTHLY_BUILD_BRANCH: git branch to checkout
 #   $EARTHLY_BUILD_TAG: tag for container image
 
-EARTHLY_IMAGE_NAME="owncast"
+EARTHLY_IMAGE_NAME="djl-stream"
 BUILD_TAG=${EARTHLY_BUILD_TAG:-develop}
 DATE=$(date +"%Y%m%d")
 VERSION="${DATE}-${BUILD_TAG}"
@@ -21,4 +21,4 @@ if [ -n "${EARTHLY_BUILD_BRANCH}" ]; then
 	git checkout "${EARTHLY_BUILD_BRANCH}" || exit
 fi
 
-earthly -P --ci +docker-all --images="ghcr.io/owncast/${EARTHLY_IMAGE_NAME}:${BUILD_TAG}" --version="${VERSION}"
+earthly -P --ci +docker-all --images="ghcr.io/anthonysu798/${EARTHLY_IMAGE_NAME}:${BUILD_TAG}" --version="${VERSION}"

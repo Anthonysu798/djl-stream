@@ -1,52 +1,38 @@
+# Adds strings used in the web code to the default translation file on develop.
+
 name: Extract Default Translations
 
 on:
   push:
-    paths:
-      - '.github/workflows/add-default-web-localizations.yml'
-      - 'web/**/*.ts'
-      - 'web/**/*.tsx'
-      - 'web/**/*.js'
-      - 'web/**/*.jsx'
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}
 
 jobs:
-  extract-and-commit:
+  generate:
+    if: github.repository == 'Anthonysu798/djl-stream' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: web
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: true
-          fetch-depth: 0 # Required to push back to same branch
+      - uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '24.22.3'
           cache: 'npm'
           cache-dependency-path: web/package-lock.json
 
-      - name: Install dependencies
-        # Keep lockfile validation on the project's declared npm version.
-        run: npx --yes "npm@$(node -p 'require("./package.json").engines.npm')" ci
-
-      - name: Run translation extraction
-        run: npm run translate
-
-      - name: Commit and push changes
+      - name: Extract translations
+        working-directory: web
         run: |
-          git config --global user.name "Owncast default web localizations"
-          git config --global user.email "owncast@owncast.online"
+          npm ci --no-audit --no-fund
+          npm run translate
 
-          if [ -n "$(git status --porcelain i18n/)" ]; then
-            git add i18n/
-            git commit -m "chore: update extracted translations"
-            git push origin HEAD
-          else
-            echo "No translation changes to commit."
-          fi
+      - uses: ./.github/actions/commit-to-develop
+        with:
+          paths: web/i18n
+          message: 'chore(i18n): update extracted translations'

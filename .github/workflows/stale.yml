@@ -1,11 +1,14 @@
 name: 'Close stale issues and PRs'
 on:
   schedule:
-    - cron: '30 */2 * * *'
+    - cron: '30 6 * * *'
 
 jobs:
   stale:
     runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
     steps:
       - uses: actions/stale@v11
         with:
@@ -22,15 +25,13 @@ jobs:
             unlikely to get implemented due to lack of interest. If others also
             want to see this feature then now is the time to say something! If this
             is a bug report or you have questions that still need answering, please say
-            something. Feel free to drop by [our chat](https://owncast.rocket.chat) if
-            you'd like to discuss in real-time with people.
+            something.
           close-issue-message: >
             This issue has been automatically closed due to inactivity. This isn't done
             to be a jerk, or because the project doesn't care. But simply to keep the focus
             on things that are actively discussed, and has continued interest from the community and
-            Owncast developers. Feel free to to comment if there is still discussion to be
-            had, or if you plan to work on it. Feel free to drop by [our chat](https://owncast.rocket.chat)
-            if you'd like to discuss in real-time with people. Thank you for being involved!
+            DJL Stream developers. Feel free to to comment if there is still discussion to be
+            had, or if you plan to work on it. Thank you for being involved!
 
           days-before-pr-stale: 30
           days-before-pr-close: 37

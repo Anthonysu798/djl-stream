@@ -1,4 +1,4 @@
-# Owncast
+# DJL Stream
 
 Agent instructions for this repository live in `AGENTS.md` at the repo root. There are no Copilot-specific rules.
 

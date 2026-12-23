@@ -7,7 +7,7 @@
 - [ ] I have personally tested these changes and verified they work as intended.
 - [ ] I understand the code I'm submitting and can explain how it works if asked.
 - [ ] I included a screenshot, logs, example payload to demonstrate the change, or it really doesn't need it.
-- [ ] This is a frontend change and it supports [translations](https://docs.owncast.dev/web-translations), or it's not a frontend change.
+- [ ] This is a frontend change and it supports [translations](https://github.com/Anthonysu798/djl-stream/blob/develop/CONTRIBUTING.md), or it's not a frontend change.
 - [ ] The code has been run through the proper linters and/or formatters for the language.
 - [ ] There is an issue discussing this change and it's assigned to me.
 <!-- REQUIRED-CHECKLIST:END -->
@@ -26,9 +26,9 @@ Additionally, when attributing credit in releases, we use issues to determine wh
 
 ## Resources
 
-- [Developing Owncast](https://docs.owncast.dev/development)
-- [How We Develop Frontend React Components](https://docs.owncast.dev/develop-frontend-components)
-- [Supporting Translations](https://docs.owncast.dev/web-translations)
+- [Developing DJL Stream](https://github.com/Anthonysu798/djl-stream/blob/develop/CONTRIBUTING.md)
+- [How We Develop Frontend React Components](https://github.com/Anthonysu798/djl-stream/blob/develop/CONTRIBUTING.md)
+- [Supporting Translations](https://github.com/Anthonysu798/djl-stream/blob/develop/CONTRIBUTING.md)
 
 ## Description
 
@@ -50,6 +50,6 @@ Some things you might want to mention:
 2. Explain how it works and decisions you made.
 3. If you're fixing something, what was wrong? How should we stop from having this issue happen again?
 4. If this is a new feature or addition to functionality, why should it be added? What are the use cases? Who was asking for this functionality?
-5. If this is a frontend change, does the text support [translation](https://docs.owncast.dev/web-translations)?
+5. If this is a frontend change, does the text support [translation](https://github.com/Anthonysu798/djl-stream/blob/develop/CONTRIBUTING.md)?
 
-Thank you so much for contributing to Owncast! 🎉
+Thank you so much for contributing to DJL Stream! 🎉

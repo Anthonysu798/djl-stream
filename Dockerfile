@@ -1,37 +1,51 @@
-# IMPORTANT: This Dockerfile has been provided for the sake of convenience.
-# Currently, functionality of the containers built based on this file
-# is not a part of our continuous testing. Although, patches to keep it
-# up to date are always welcome.
+# Builds the container image, and the Linux binaries attached to a release
+# (`--target binary`, see build/release/build.sh).
 #
-# See ‘Earthfile’ for the recipes used in official builds.
+# The web interface is embedded from static/web, so run build/web/bundleWeb.sh
+# before building this.
 
-FROM golang:alpine AS build
+FROM --platform=$BUILDPLATFORM tonistiigi/xx:1.10.0 AS xx
 
-RUN apk update && apk add --no-cache git gcc build-base linux-headers
+# Cross-compiles from the build machine's own platform, so only the runtime
+# stage at the end needs emulation.
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+COPY --from=xx / /
+RUN apk add --no-cache clang lld file
 
 WORKDIR /build
-COPY . /build
+COPY go.mod go.sum ./
+RUN go mod download
 
-ARG VERSION=dev
-ENV VERSION=${VERSION}
-ARG GIT_COMMIT
-ENV GIT_COMMIT=${GIT_COMMIT}
+ARG TARGETPLATFORM
+RUN xx-apk add --no-cache gcc musl-dev
+
+COPY . .
+
+# Without a version the binary reports the one in config/constants.go.
+ARG VERSION=""
+ARG GIT_COMMIT=""
 ARG NAME=docker
-ENV NAME=${NAME}
+RUN --mount=type=cache,target=/root/.cache/go-build \
+	pkg=github.com/Anthonysu798/djl-stream/config && \
+	CGO_ENABLED=1 xx-go build \
+		-tags sqlite_omit_load_extension \
+		-ldflags "-linkmode external -extldflags -static -s -w -X $pkg.GitCommit=$GIT_COMMIT -X $pkg.BuildPlatform=$NAME ${VERSION:+-X $pkg.VersionNumber=$VERSION}" \
+		-o /out/djl-stream . && \
+	xx-verify --static /out/djl-stream
 
-RUN CGO_ENABLED=1 GOOS=linux go build -a -installsuffix cgo -ldflags "-extldflags \"-static\" -s -w -X github.com/owncast/owncast/config.GitCommit=$GIT_COMMIT -X github.com/owncast/owncast/config.VersionNumber=$VERSION -X github.com/owncast/owncast/config.BuildPlatform=$NAME" -o owncast .
+FROM scratch AS binary
+COPY --from=build /out/djl-stream /djl-stream
 
-# Create the image by copying the result of the build into a new alpine image
 FROM alpine:3.24.0
-RUN apk update && apk add --no-cache ffmpeg ffmpeg-libs ca-certificates && update-ca-certificates
+RUN apk add --no-cache ffmpeg ca-certificates && \
+	addgroup -g 101 -S djl-stream && \
+	adduser -u 101 -S djl-stream -G djl-stream && \
+	mkdir -p /app/data && \
+	chown -R djl-stream:djl-stream /app
 
-RUN addgroup -g 101 -S owncast && adduser -u 101 -S owncast -G owncast
-
-# Copy owncast assets
 WORKDIR /app
-COPY --from=build /build/owncast /app/owncast
-RUN mkdir /app/data
-RUN chown -R owncast:owncast /app
-USER owncast
-ENTRYPOINT ["/app/owncast"]
+COPY --from=build /out/djl-stream /app/djl-stream
+USER djl-stream
+VOLUME /app/data
+ENTRYPOINT ["/app/djl-stream"]
 EXPOSE 8080 1935

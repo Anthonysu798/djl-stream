@@ -1,0 +1,12 @@
+# Only the Go source and the bundled web interface in static/web are needed.
+.git
+.github
+bin
+data
+dist
+djl-stream
+docs
+ffmpeg
+test
+tools
+web

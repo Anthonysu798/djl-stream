@@ -1,6 +1,6 @@
 # This is the configuration file for pre-push and pre-commit hooks that can
-# be optionally run to assist in Owncast development.
-# This file should be placed in the root of the Owncast repository.
+# be optionally run to assist in DJL Stream development.
+# This file should be placed in the root of the DJL Stream repository.
 # It will perform code linting, formatting, run tests, and other checks.
 #
 # To enable, run:
@@ -28,7 +28,7 @@ pre-push:
       root: web/
       run: npm run build
     # End-to-end plugin suite: builds the SDK example plugins, installs them
-    # into a real Owncast instance, and asserts on the live HTTP/API surface.
+    # into a real DJL Stream instance, and asserts on the live HTTP/API surface.
     # `go test` and the web build don't cover this — a change to the plugin
     # API contract (e.g. moving plugin CSS out of /api/config customStyles
     # into a separate pluginStyles field) leaves both green while breaking
@@ -98,7 +98,7 @@ pre-commit:
       run: go test ./... > /dev/null
     shellcheck:
       glob: '*.sh'
-      run: ./bin/shellcheck {staged_files}
+      run: ./bin/shellcheck -x -P SCRIPTDIR --severity=info --exclude=SC2329 {staged_files}
     js-test:
       glob: '*.{js,ts,jsx}'
       root: web/
