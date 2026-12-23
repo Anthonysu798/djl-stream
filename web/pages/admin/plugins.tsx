@@ -1,9 +1,9 @@
 import { ReactElement, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, message, Space, Tabs, Typography, Upload } from 'antd';
+import { Alert, Button, message, Upload } from 'antd';
 import type { UploadProps } from 'antd';
-import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
-import { useTranslation } from 'next-export-i18n';
+import { RefreshIcon, Upload04Icon } from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../utils/useTranslation';
 import { AdminLayout } from '../../components/layouts/AdminLayout';
 import {
   ADMIN_CSRF_HEADER,
@@ -19,13 +19,13 @@ import { PluginsContext } from '../../utils/plugins-context';
 import { PluginsList } from '../../components/admin/plugins/PluginsList';
 import { BrowseRegistry, RegistryPlugin } from '../../components/admin/plugins/BrowseRegistry';
 import { InstallConfirmModal } from '../../components/admin/plugins/InstallConfirmModal';
+import { PageHeader } from '../../components/admin/ui/AdminPage';
+import { AdminTabs } from '../../components/admin/ui/AdminTabs';
+import { Icon } from '../../components/ui/Icon/Icon';
 import { Localization } from '../../types/localization';
 import s from './plugins.module.scss';
 
-const { Title, Paragraph } = Typography;
-
-const ReloadOutlined = dynamic(() => import('@ant-design/icons/ReloadOutlined'), { ssr: false });
-const UploadOutlined = dynamic(() => import('@ant-design/icons/UploadOutlined'), { ssr: false });
+const { Plugins: P } = Localization.Admin;
 
 const Plugins = () => {
   const { t } = useTranslation();
@@ -51,9 +51,6 @@ const Plugins = () => {
   const [reloadingNames, setReloadingNames] = useState<Set<string>>(new Set());
   // And for the Uninstall button.
   const [uninstallingNames, setUninstallingNames] = useState<Set<string>>(new Set());
-  // Tracks which tab is active so the tab-bar extras (Upload +
-  // Refresh) only show when they're contextually relevant to the
-  // Installed view.
   const [activeTab, setActiveTab] = useState('installed');
   // The just-installed plugin awaiting an enable/cancel decision in
   // the InstallConfirmModal. Null when no modal is open.
@@ -179,7 +176,8 @@ const Plugins = () => {
           throw new Error(detail || `upload failed: ${res.status}`);
         }
         const entry = (await res.json()) as Plugin;
-        message.success(t(Localization.Admin.Plugins.uploadSuccess, { name: entry.name }));
+        setError(null);
+        message.success(t(P.uploadSuccess, { name: entry.name }));
         await loadPlugins();
         onSuccess?.(entry);
       } catch (e) {
@@ -199,7 +197,7 @@ const Plugins = () => {
     });
     try {
       await fetchData(pluginActionUrl(plugin.slug, 'uninstall'), { method: 'POST' });
-      message.success(t(Localization.Admin.Plugins.uninstallSuccess, { name: plugin.name }));
+      message.success(t(P.uninstallSuccess, { name: plugin.name }));
       await loadPlugins();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -241,7 +239,7 @@ const Plugins = () => {
     if (!plugin) return;
     try {
       await fetchData(pluginActionUrl(plugin.slug, 'enable'), { method: 'POST' });
-      message.success(t(Localization.Admin.Plugins.installEnabledSuccess, { name: plugin.name }));
+      message.success(t(P.installEnabledSuccess, { name: plugin.name }));
       await loadPlugins();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -278,7 +276,7 @@ const Plugins = () => {
           data: { slug, version },
         })) as Plugin;
         setError(null);
-        message.success(t(Localization.Admin.Plugins.uploadSuccess, { name: entry.name }));
+        message.success(t(P.uploadSuccess, { name: entry.name }));
         await loadPlugins();
         await loadRegistry();
         // Prompt only when there's a decision to make: a fresh install
@@ -310,6 +308,7 @@ const Plugins = () => {
       onUninstall={handleUninstall}
       onUpdate={(plugin, version) => installFromRegistry(plugin.slug, version)}
       onSelect={p => router.push({ pathname: '/admin/plugins/configure', query: { id: p.slug } })}
+      emptyAction={<Button onClick={() => setActiveTab('browse')}>{t(P.browseCatalog)}</Button>}
     />
   );
 
@@ -324,49 +323,45 @@ const Plugins = () => {
     />
   );
 
-  // Tab-bar actions for the Installed view: Upload + Refresh. Lives
-  // in the AntD Tabs `tabBarExtraContent` slot so the buttons sit
-  // inline with the tab labels on the right edge. We hide them on
-  // the Browse tab since neither action applies there.
-  const installedActions = (
-    <Space>
-      <Upload {...uploadProps}>
-        <Button icon={<UploadOutlined />}>{t(Localization.Admin.Plugins.uploadButton)}</Button>
-      </Upload>
-      <Button icon={<ReloadOutlined />} onClick={loadPlugins}>
-        {t(Localization.Admin.Plugins.refresh)}
-      </Button>
-    </Space>
-  );
+  const failure = error || pluginsLoadError;
 
   return (
     <div>
-      <Title>{t(Localization.Admin.Plugins.pageTitle)}</Title>
-      <Paragraph>{t(Localization.Admin.Plugins.pageDescription)}</Paragraph>
+      <PageHeader
+        title={t(P.pageTitle)}
+        description={t(P.pageDescription)}
+        actions={
+          <>
+            <Button icon={<Icon icon={RefreshIcon} size={16} />} onClick={loadPlugins}>
+              {t(P.refresh)}
+            </Button>
+            <Upload {...uploadProps}>
+              <Button type="primary" icon={<Icon icon={Upload04Icon} size={16} />}>
+                {t(P.uploadButton)}
+              </Button>
+            </Upload>
+          </>
+        }
+      />
 
-      {(error || pluginsLoadError) && (
+      {failure && (
         <Alert
           type="error"
           showIcon
           closable
-          message={t(Localization.Admin.Plugins.errorTitle)}
-          description={error || pluginsLoadError}
+          title={t(P.errorTitle)}
+          description={failure}
           onClose={() => setError(null)}
           className={s.errorAlert}
         />
       )}
 
-      <Tabs
+      <AdminTabs
         activeKey={activeTab}
         onChange={setActiveTab}
-        tabBarExtraContent={activeTab === 'installed' ? installedActions : undefined}
         items={[
-          {
-            key: 'installed',
-            label: t(Localization.Admin.Plugins.tabInstalled),
-            children: installedTab,
-          },
-          { key: 'browse', label: t(Localization.Admin.Plugins.tabBrowse), children: browseTab },
+          { key: 'installed', label: t(P.tabInstalled), children: installedTab },
+          { key: 'browse', label: t(P.tabBrowse), children: browseTab },
         ]}
       />
 

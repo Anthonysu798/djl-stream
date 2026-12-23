@@ -10,8 +10,8 @@ const featuredServer: FederatedServerResponse = {
   displayName: 'Game That Tune Radio',
   streamDescription: 'Video game deep cuts and listener requests',
   streamTitle: 'Always-on video game music radio',
-  logoUrl: 'https://watch.owncast.online/logo',
-  thumbnailUrl: 'https://watch.owncast.online/thumbnail.jpg',
+  logoUrl: '/img/djl-mark-on-dark.png',
+  thumbnailUrl: '/img/djl-mark-on-light.png',
   isOnline: true,
   addedAt: new Date().toISOString(),
   priority: 1,
@@ -56,19 +56,19 @@ const OfflineRecommendationStory = ({
 }) => (
   <div className={styles.viewerFrame}>
     <header className={styles.viewerHeader}>
-      <strong>Gabek&apos;s Owncast</strong>
+      <strong>Gabek&apos;s DJL Stream</strong>
       <span>gabek</span>
     </header>
     <main className={styles.offlineStage}>
       <div className={server ? styles.splitPanel : styles.offlineOnly}>
         <OfflineBanner
           showsHeader={false}
-          streamName="Gabek's Owncast"
+          streamName="Gabek's DJL Stream"
           customText="No stream today. I'll be back Thursday for a live Q&amp;A and project update."
           notificationsEnabled={false}
           lastLive={lastLive}
         />
-        {server && <OfflineRecommendation localStreamName="Gabek's Owncast" server={server} />}
+        {server && <OfflineRecommendation localStreamName="Gabek's DJL Stream" server={server} />}
       </div>
     </main>
     <section className={styles.viewerContent}>
@@ -78,7 +78,7 @@ const OfflineRecommendationStory = ({
         <span>Featured</span>
       </nav>
       <div className={styles.viewerSummary}>
-        <h2>Gabek&apos;s Owncast</h2>
+        <h2>Gabek&apos;s DJL Stream</h2>
         <p>Independent live video, community updates, and project streams.</p>
       </div>
     </section>
@@ -86,10 +86,10 @@ const OfflineRecommendationStory = ({
 );
 
 const meta = {
-  title: 'owncast/Layout/Offline Recommendation Concepts',
+  title: 'DJL Stream/Layout/Offline Recommendation Concepts',
   component: OfflineRecommendation,
   args: {
-    localStreamName: "Gabek's Owncast",
+    localStreamName: "Gabek's DJL Stream",
     server: featuredServer,
   },
   parameters: {

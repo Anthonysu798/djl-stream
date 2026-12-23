@@ -4,12 +4,12 @@ import { Button } from 'antd';
 import { FeatureStreamModal, FeatureStreamModalProps } from './FeatureStreamModal';
 
 export default {
-  title: 'owncast/Admin/FeatureStreamModal',
+  title: 'DJL Stream/Admin/Featured streams/FeatureStreamModal',
   component: FeatureStreamModal,
   parameters: {
     docs: {
       description: {
-        component: 'Modal for featuring/adding Owncast streams with URL validation.',
+        component: 'Features a stream on another DJL Stream server, checking its address first.',
       },
     },
   },

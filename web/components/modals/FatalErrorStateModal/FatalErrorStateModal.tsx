@@ -1,5 +1,11 @@
-import { Modal } from 'antd';
+import { Button } from 'antd';
 import { FC, useState } from 'react';
+import { useTranslation } from 'next-export-i18n';
+import { Alert02Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../../ui/Icon/Icon';
+import { Modal } from '../../ui/Modal/Modal';
+import { Localization } from '../../../types/localization';
+import styles from './FatalErrorStateModal.module.scss';
 
 export type FatalErrorStateModalProps = {
   title: string;
@@ -7,30 +13,29 @@ export type FatalErrorStateModalProps = {
 };
 
 export const FatalErrorStateModal: FC<FatalErrorStateModalProps> = ({ title, message }) => {
+  const { t } = useTranslation();
   const [isOpen, setOpen] = useState(true);
-
-  const handleCancel = () => {
-    setOpen(false);
-  };
-
-  const handleOk = () => {
-    setOpen(false);
-  };
 
   return (
     <Modal
-      title={title}
-      footer={null}
-      closable
+      title={
+        <span className={styles.title}>
+          <span className={styles.icon}>
+            <Icon icon={Alert02Icon} size={20} />
+          </span>
+          {title}
+        </span>
+      }
       keyboard={false}
-      width={900}
-      centered
       open={isOpen}
-      onCancel={handleCancel}
-      onOk={handleOk}
-      className="modal"
+      handleCancel={() => setOpen(false)}
+      footer={
+        <Button type="primary" onClick={() => window.location.reload()}>
+          {t(Localization.Frontend.FatalError.reload)}
+        </Button>
+      }
     >
-      <p style={{ fontSize: '1.3rem' }}>{message}</p>
+      <p className={styles.message}>{message}</p>
     </Modal>
   );
 };

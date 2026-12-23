@@ -21,14 +21,18 @@ export const ContentHeader: FC<ContentHeaderProps> = ({ name, summary, logo, tag
         <Logo src={logo} />
       </div>
       <div className={styles.titleSection}>
-        <h2 className={cn(styles.title, styles.row, 'header-title')}>{name}</h2>
-        <h3 className={cn(styles.subtitle, styles.row, 'header-subtitle')}>
+        <h2 className={cn(styles.title, 'header-title')}>{name}</h2>
+        <h3 className={cn(styles.subtitle, 'header-subtitle')}>
           <Linkify>{summary}</Linkify>
         </h3>
-        <div className={cn(styles.tagList, styles.row)}>
-          {tags.length > 0 && tags.map(tag => <span key={tag}>#{tag}&nbsp;</span>)}
-        </div>
-        <div className={cn(styles.socialLinks, styles.row)}>
+        <div className={styles.meta}>
+          {tags.length > 0 && (
+            <div className={styles.tagList}>
+              {tags.map(tag => (
+                <span key={tag}>#{tag}</span>
+              ))}
+            </div>
+          )}
           <SocialLinks links={links} />
         </div>
       </div>

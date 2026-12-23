@@ -1,6 +1,6 @@
 import { Button } from 'antd';
-import classNames from 'classnames';
-import { FC, useContext, useEffect, useState } from 'react';
+import { FC, useContext, useEffect, useRef, useState } from 'react';
+import { useTranslation } from '../../utils/useTranslation';
 import { UpdateArgs } from '../../types/config-section';
 import { postConfigUpdateToAPI, RESET_TIMEOUT } from '../../utils/config-constants';
 import {
@@ -11,8 +11,11 @@ import {
   STATUS_SUCCESS,
 } from '../../utils/input-statuses';
 import { ServerStatusContext } from '../../utils/server-status-context';
+import { useUnsavedChanges } from '../../utils/unsavedChanges';
 import { FormStatusIndicator } from './FormStatusIndicator';
 import { TextField, TextFieldProps } from './TextField';
+import { FieldFooter } from './ui/Field';
+import { Localization } from '../../types/localization';
 
 export const TEXTFIELD_TYPE_TEXTAREA = 'textarea';
 export const TEXTFIELD_TYPE_URL = 'url';
@@ -22,6 +25,8 @@ export type TextFieldWithSubmitProps = TextFieldProps & {
   configPath?: string;
   initialValue?: string;
   hasComplexityRequirements?: boolean;
+  // Returns what is wrong with a value the server would accept but not work with.
+  validate?: (value: string) => string | undefined;
 };
 
 export const TextFieldWithSubmit: FC<TextFieldWithSubmitProps> = ({
@@ -30,39 +35,34 @@ export const TextFieldWithSubmit: FC<TextFieldWithSubmitProps> = ({
   initialValue = '',
   useTrim,
   useTrimLead,
+  validate,
   ...textFieldProps // rest of props
 }) => {
+  const { t } = useTranslation();
   const [submitStatus, setSubmitStatus] = useState<StatusState>(null);
 
-  const [hasChanged, setHasChanged] = useState(false);
+  // The value last accepted by the server, for callers whose initialValue does
+  // not follow a save.
+  const [savedValue, setSavedValue] = useState<string | number>();
 
   const serverStatusData = useContext(ServerStatusContext);
   const { setFieldInConfigState } = serverStatusData || {};
 
-  let resetTimer = null;
+  const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(resetTimer.current), []);
 
-  const { fieldName, required, tip, status, value, hasComplexityRequirements, onChange, onSubmit } =
+  const { fieldName, required, status, type, value, onChange, onPressEnter, onSubmit } =
     textFieldProps;
 
-  // Clear out any validation states and messaging
-  const resetStates = () => {
-    setSubmitStatus(null);
-    setHasChanged(false);
-    clearTimeout(resetTimer);
-    resetTimer = null;
-  };
+  const isMissing = required && (value === '' || value === null);
+  const hasChanged = !isMissing && value !== initialValue && value !== savedValue;
 
+  useUnsavedChanges(hasChanged);
+
+  // A status belongs to the value it was given for.
   useEffect(() => {
-    // TODO: Add native validity checks here, somehow
-    // https://developer.mozilla.org/en-US/docs/Web/API/ValidityState
-    // const hasValidity = (type !== TEXTFIELD_TYPE_NUMBER && e.target.validity.valid) || type === TEXTFIELD_TYPE_NUMBER ;
-    if ((required && (value === '' || value === null)) || value === initialValue) {
-      setHasChanged(false);
-    } else {
-      // show submit button
-      resetStates();
-      setHasChanged(true);
-    }
+    clearTimeout(resetTimer.current);
+    setSubmitStatus(null);
   }, [value]);
 
   // if field is required but value is empty, or equals initial value, then don't show submit/update button. otherwise clear out any result messaging and display button.
@@ -90,6 +90,11 @@ export const TextFieldWithSubmit: FC<TextFieldWithSubmitProps> = ({
 
   // how to get current value of input
   const handleSubmit = async () => {
+    const problem = validate?.(`${value}`);
+    if (problem) {
+      setSubmitStatus(createInputStatus(STATUS_ERROR, problem));
+      return;
+    }
     if ((required && value !== '') || value !== initialValue) {
       setSubmitStatus(createInputStatus(STATUS_PROCESSING));
 
@@ -98,57 +103,66 @@ export const TextFieldWithSubmit: FC<TextFieldWithSubmitProps> = ({
         data: { value },
         onSuccess: () => {
           setFieldInConfigState({ fieldName, value, path: configPath });
+          setSavedValue(value);
           setSubmitStatus(createInputStatus(STATUS_SUCCESS));
+          clearTimeout(resetTimer.current);
+          resetTimer.current = setTimeout(() => setSubmitStatus(null), RESET_TIMEOUT);
+          onSubmit?.();
         },
         onError: (message: string) => {
-          setSubmitStatus(createInputStatus(STATUS_ERROR, `There was an error: ${message}`));
+          setSubmitStatus(
+            createInputStatus(
+              STATUS_ERROR,
+              t(Localization.Admin.StatusMessages.thereWasAnError, { message }),
+            ),
+          );
         },
       });
-      resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
-
-      // if an extra onSubmit handler was sent in as a prop, let's run that too.
-      if (onSubmit) {
-        onSubmit();
-      }
     }
   };
 
-  const textfieldContainerClass = classNames({
-    'textfield-with-submit-container': true,
-    submittable: hasChanged,
-  });
+  const handlePressEnter = () => {
+    onPressEnter?.();
+    if (hasChanged && type !== TEXTFIELD_TYPE_TEXTAREA) {
+      handleSubmit();
+    }
+  };
+
+  const currentStatus = status || submitStatus;
 
   return (
-    <div className={textfieldContainerClass}>
-      <div className="textfield-component">
-        <TextField
-          {...textFieldProps}
-          onSubmit={null}
-          onBlur={handleBlur}
-          onChange={handleChange}
-          onHandleSubmit={handleSubmit}
-        />
-      </div>
-      <div className="formfield-container lower-container">
-        <p className="label-spacer" />
-        <div className="lower-content">
-          <div className="field-tip">{tip}</div>
-          <FormStatusIndicator status={status || submitStatus} />
-          <div className="update-button-container">
-            {!hasComplexityRequirements && (
+    <TextField
+      {...textFieldProps}
+      status={currentStatus}
+      onSubmit={null}
+      onBlur={handleBlur}
+      onChange={handleChange}
+      onPressEnter={handlePressEnter}
+      onHandleSubmit={handleSubmit}
+      footer={
+        <FieldFooter open={hasChanged || !!currentStatus}>
+          <FormStatusIndicator status={currentStatus} />
+          {hasChanged && (
+            <>
+              <Button
+                size="small"
+                type="text"
+                onClick={() => onChange?.({ fieldName, value: initialValue })}
+              >
+                {t(Localization.Admin.Form.reset)}
+              </Button>
               <Button
                 type="primary"
                 size="small"
-                className="submit-button"
                 onClick={handleSubmit}
-                disabled={!hasChanged}
+                loading={submitStatus?.type === STATUS_PROCESSING}
               >
-                Update
+                {t(Localization.Admin.Form.save)}
               </Button>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+            </>
+          )}
+        </FieldFooter>
+      }
+    />
   );
 };

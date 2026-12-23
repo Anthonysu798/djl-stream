@@ -1,26 +1,31 @@
-import { format, parseISO, isValid } from 'date-fns';
-import { FC, useState } from 'react';
-import { Table, Button, Space, Tag, Popconfirm, message, Tooltip } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { format, isValid, parseISO } from 'date-fns';
+import { FC, useRef, useState } from 'react';
+import { Button, message, Popconfirm } from 'antd';
 import {
-  DeleteOutlined,
-  LinkOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  ClockCircleOutlined,
-  ArrowUpOutlined,
-  ArrowDownOutlined,
-} from '@ant-design/icons';
-import { ColumnsType } from 'antd/es/table';
-import { Translation } from '../../ui/Translation/Translation';
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+  StarIcon,
+} from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../../utils/useTranslation';
 import { Localization } from '../../../types/localization';
-import styles from './FederatedServersTable.module.scss';
+import { Icon } from '../../ui/Icon/Icon';
+import { DataColumn, DataTable } from '../data/DataTable';
+import { formatWhen } from '../data/formatWhen';
+import { Peer } from '../data/Peer';
+import { Pill } from '../data/Pill';
+import { RowAction, RowActions } from '../data/RowActions';
+import { useRowGlide } from '../data/useRowGlide';
+import { EmptyState } from '../ui/AdminPage';
+import styles from './FederatedServers.module.scss';
 
 export interface FederatedServerData {
   id: number;
   iri: string;
   name?: string;
   displayName?: string;
+  logoUrl?: string;
   isOnline: boolean;
   streamTitle?: string;
   lastStatusUpdate?: string;
@@ -36,10 +41,21 @@ export interface FederatedServersTableProps {
   onReorder: (id: number, direction: 'up' | 'down') => Promise<void>;
 }
 
+const { FeaturedStreams: F } = Localization.Admin;
+
 // Prefer the human-friendly display name, fall back to the federation
-// username so the column is never blank for an accepted server.
+// username, then the address, so the column is never blank.
 const serverLabel = (server: FederatedServerData): string =>
-  server.displayName || server.name || '';
+  server.displayName || server.name || server.iri.replace(/^https?:\/\//, '');
+
+// Servers from before the follow status existed have none, and are listed.
+const isAccepted = (server: FederatedServerData) => server.followStatus === 'accepted';
+const isWaiting = (server: FederatedServerData) => server.followStatus && !isAccepted(server);
+
+const formatDate = (value: string | undefined, write: (date: Date) => string) => {
+  const date = value ? parseISO(value) : null;
+  return date && isValid(date) ? write(date) : '';
+};
 
 export const FederatedServersTable: FC<FederatedServersTableProps> = ({
   servers,
@@ -51,277 +67,155 @@ export const FederatedServersTable: FC<FederatedServersTableProps> = ({
   const [removingId, setRemovingId] = useState<number | null>(null);
   const [reorderingId, setReorderingId] = useState<number | null>(null);
 
+  // Accepted servers first, in the order viewers see them.
+  const accepted = servers.filter(isAccepted);
+  const sorted = [...accepted, ...servers.filter(server => !isAccepted(server))];
+
+  const container = useRef<HTMLDivElement>(null);
+  useRowGlide(container, sorted.map(({ id }) => id).join());
+
   const handleRemove = async (id: number) => {
     setRemovingId(id);
     try {
       await onRemove(id);
-      message.success(t(Localization.Admin.FeaturedStreams.streamUnfeaturedSuccess));
+      message.success(t(F.streamUnfeaturedSuccess));
     } catch {
-      message.error(t(Localization.Admin.FeaturedStreams.failedToUnfeature));
+      message.error(t(F.failedToUnfeature));
     } finally {
       setRemovingId(null);
     }
   };
 
-  const acceptedCount = servers.filter(s => s.followStatus === 'accepted').length;
+  const handleReorder = async (id: number, direction: 'up' | 'down') => {
+    if (reorderingId !== null) return;
+    setReorderingId(id);
+    try {
+      await onReorder(id, direction);
+    } catch {
+      message.error(t(F.failedToReorder));
+    } finally {
+      setReorderingId(null);
+    }
+  };
 
-  // Sort: accepted servers first (in priority/API order), then pending, then rejected.
-  // Defined before columns so the Priority column render can reference it.
-  const sortedServers = [
-    ...servers.filter(s => s.followStatus === 'accepted'),
-    ...servers.filter(s => s.followStatus !== 'accepted'),
-  ];
-  const columns: ColumnsType<FederatedServerData> = [
+  const columns: DataColumn<FederatedServerData>[] = [
     {
-      title: (
-        <Translation
-          translationKey={Localization.Admin.FeaturedStreams.streamName}
-          defaultText="Stream Name"
-        />
-      ),
-      dataIndex: 'name',
+      title: t(F.streamName),
       key: 'name',
-      render: (_: string, record: FederatedServerData) => (
-        <Space>
-          <span>{serverLabel(record)}</span>
-          <a
-            href={record.iri}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={e => e.stopPropagation()}
-          >
-            <LinkOutlined />
-          </a>
-        </Space>
-      ),
-    },
-    {
-      title: (
-        <Translation translationKey={Localization.Admin.FeaturedStreams.url} defaultText="URL" />
-      ),
-      dataIndex: 'iri',
-      key: 'iri',
-      ellipsis: true,
-    },
-    {
-      title: (
-        <Translation
-          translationKey={Localization.Admin.FeaturedStreams.status}
-          defaultText="Status"
+      width: '32%',
+      narrow: 'block',
+      render: (_, server) => (
+        <Peer
+          name={serverLabel(server)}
+          href={server.iri}
+          image={server.logoUrl}
+          detail={server.iri}
         />
       ),
-      dataIndex: 'isOnline',
-      key: 'isOnline',
-      render: (isOnline: boolean, record: FederatedServerData) => {
-        // A server we've requested to feature but which hasn't accepted our
-        // follow yet isn't live anywhere yet -- surface that it's awaiting the
-        // remote server's approval instead of showing a misleading Offline.
-        if (record.followStatus && record.followStatus !== 'accepted') {
+    },
+    {
+      title: t(F.status),
+      key: 'status',
+      narrow: 'block',
+      render: (_, server) => {
+        // Nobody sees a server that has not accepted yet, so "Offline" would
+        // be misleading.
+        if (isWaiting(server)) {
           return (
-            <Tag icon={<ClockCircleOutlined />} color="warning">
-              <Translation
-                translationKey={Localization.Admin.FeaturedStreams.pendingApproval}
-                defaultText="Pending approval"
-              />
-            </Tag>
+            <Pill tone="warning" icon={Clock01Icon}>
+              {t(F.pendingApproval)}
+            </Pill>
           );
         }
         return (
-          <Tag
-            icon={isOnline ? <CheckCircleOutlined /> : <CloseCircleOutlined />}
-            color={isOnline ? 'success' : 'default'}
-          >
-            {isOnline ? (
-              <Translation
-                translationKey={Localization.Admin.FeaturedStreams.online}
-                defaultText="Online"
-              />
-            ) : (
-              <Translation
-                translationKey={Localization.Admin.FeaturedStreams.offline}
-                defaultText="Offline"
-              />
+          <span className={styles.status}>
+            <Pill
+              tone={server.isOnline ? 'ok' : 'neutral'}
+              icon={server.isOnline ? CheckmarkCircle02Icon : undefined}
+            >
+              {t(server.isOnline ? F.online : F.offline)}
+            </Pill>
+            {/* An offline server still reports the title of its last stream. */}
+            {server.isOnline && server.streamTitle && (
+              <span className={styles.title}>{server.streamTitle}</span>
             )}
-          </Tag>
+          </span>
         );
       },
     },
     {
-      title: (
-        <Translation
-          translationKey={Localization.Admin.FeaturedStreams.streamTitle}
-          defaultText="Stream Title"
-        />
-      ),
-      dataIndex: 'streamTitle',
-      key: 'streamTitle',
-      ellipsis: true,
-      // Only a live server has a current stream title; hide it for offline or
-      // pending servers so a stale title isn't shown.
-      render: (streamTitle: string, record: FederatedServerData) =>
-        record.isOnline ? streamTitle || '' : '',
-    },
-    {
-      title: (
-        <Translation
-          translationKey={Localization.Admin.FeaturedStreams.lastChecked}
-          defaultText="Last Checked"
-        />
-      ),
+      title: t(F.lastChecked),
       dataIndex: 'lastStatusUpdate',
       key: 'lastStatusUpdate',
-      render: (text: string) =>
-        text && isValid(parseISO(text)) ? (
-          format(parseISO(text), 'MMM d, yyyy HH:mm')
-        ) : (
-          <Translation
-            translationKey={Localization.Admin.FeaturedStreams.never}
-            defaultText="Never"
-          />
-        ),
+      width: '9.5rem',
+      render: value => (
+        <span className={styles.when}>{formatDate(value, formatWhen) || t(F.never)}</span>
+      ),
     },
     {
-      title: (
-        <Translation
-          translationKey={Localization.Admin.FeaturedStreams.added}
-          defaultText="Added"
-        />
-      ),
+      title: t(F.added),
       dataIndex: 'addedAt',
       key: 'addedAt',
-      render: (text: string) =>
-        text && isValid(parseISO(text)) ? format(parseISO(text), 'MMM d, yyyy') : (text ?? ''),
+      width: '8.5rem',
+      render: value => (
+        <span className={styles.when}>{formatDate(value, date => format(date, 'PP'))}</span>
+      ),
     },
     {
-      title: (
-        <Translation
-          translationKey={Localization.Admin.FeaturedStreams.priority}
-          defaultText="Priority"
-        />
-      ),
-      key: 'priority',
-      render: (_: unknown, record: FederatedServerData) => {
-        if (record.followStatus !== 'accepted') return null;
-        const acceptedServers = sortedServers.filter(s => s.followStatus === 'accepted');
-        const acceptedIdx = acceptedServers.findIndex(s => s.id === record.id);
-        const isFirst = acceptedIdx === 0;
-        const isLast = acceptedIdx === acceptedServers.length - 1;
+      key: 'actions',
+      width: accepted.length > 1 ? '12rem' : '8rem',
+      narrow: 'block',
+      render: (_, server) => {
+        const position = accepted.findIndex(({ id }) => id === server.id);
         return (
-          <Space size="small">
-            <Tooltip
-              title={
-                <Translation
-                  translationKey={Localization.Admin.FeaturedStreams.moveUp}
-                  defaultText="Move up"
+          <RowActions pinned>
+            {accepted.length > 1 && position >= 0 && (
+              <>
+                <RowAction
+                  icon={ArrowUp01Icon}
+                  label={t(F.moveUp)}
+                  disabled={position === 0}
+                  onClick={() => handleReorder(server.id, 'up')}
                 />
-              }
-            >
-              <Button
-                size="small"
-                icon={<ArrowUpOutlined />}
-                disabled={isFirst || reorderingId === record.id}
-                loading={reorderingId === record.id}
-                onClick={async () => {
-                  setReorderingId(record.id);
-                  try {
-                    await onReorder(record.id, 'up');
-                  } catch {
-                    message.error(t(Localization.Admin.FeaturedStreams.failedToReorder));
-                  } finally {
-                    setReorderingId(null);
-                  }
-                }}
-                aria-label={t(Localization.Admin.FeaturedStreams.moveUp)}
-              />
-            </Tooltip>
-            <Tooltip
-              title={
-                <Translation
-                  translationKey={Localization.Admin.FeaturedStreams.moveDown}
-                  defaultText="Move down"
+                <RowAction
+                  icon={ArrowDown01Icon}
+                  label={t(F.moveDown)}
+                  disabled={position === accepted.length - 1}
+                  onClick={() => handleReorder(server.id, 'down')}
                 />
-              }
+              </>
+            )}
+            <Popconfirm
+              title={t(F.unfeatureConfirm, { name: serverLabel(server) })}
+              okText={t(F.confirmYes)}
+              cancelText={t(F.confirmNo)}
+              placement="topRight"
+              onConfirm={() => handleRemove(server.id)}
             >
-              <Button
-                size="small"
-                icon={<ArrowDownOutlined />}
-                disabled={isLast || reorderingId === record.id}
-                loading={reorderingId === record.id}
-                onClick={async () => {
-                  setReorderingId(record.id);
-                  try {
-                    await onReorder(record.id, 'down');
-                  } catch {
-                    message.error(t(Localization.Admin.FeaturedStreams.failedToReorder));
-                  } finally {
-                    setReorderingId(null);
-                  }
-                }}
-                aria-label={t(Localization.Admin.FeaturedStreams.moveDown)}
-              />
-            </Tooltip>
-          </Space>
+              <Button danger type="text" size="small" loading={removingId === server.id}>
+                {t(F.unfeatureButton)}
+              </Button>
+            </Popconfirm>
+          </RowActions>
         );
       },
-    },
-    {
-      title: (
-        <Translation
-          translationKey={Localization.Admin.FeaturedStreams.actions}
-          defaultText="Actions"
-        />
-      ),
-      key: 'actions',
-      render: (_: unknown, record: FederatedServerData) => (
-        <Popconfirm
-          title={
-            <Translation
-              translationKey={Localization.Admin.FeaturedStreams.unfeatureConfirm}
-              defaultText="Unfeature {{name}}?"
-              vars={{ name: serverLabel(record) }}
-            />
-          }
-          onConfirm={() => handleRemove(record.id)}
-          okText={
-            <Translation
-              translationKey={Localization.Admin.FeaturedStreams.confirmYes}
-              defaultText="Yes"
-            />
-          }
-          cancelText={
-            <Translation
-              translationKey={Localization.Admin.FeaturedStreams.confirmNo}
-              defaultText="No"
-            />
-          }
-        >
-          <Button danger size="small" icon={<DeleteOutlined />} loading={removingId === record.id}>
-            <Translation
-              translationKey={Localization.Admin.FeaturedStreams.unfeatureButton}
-              defaultText="Unfeature"
-            />
-          </Button>
-        </Popconfirm>
-      ),
     },
   ];
 
-  // Hide the Priority column entirely when there is only one server — move
-  // buttons would both be disabled and the column is just visual noise.
-  const visibleColumns = acceptedCount > 1 ? columns : columns.filter(c => c.key !== 'priority');
-
   return (
-    <Table
-      className={styles.table}
-      columns={visibleColumns}
-      dataSource={sortedServers}
-      rowKey="id"
-      loading={loading}
-      pagination={{
-        pageSize: 10,
-        showSizeChanger: true,
-        showTotal: (total: number) => `Total ${total} streams`,
-      }}
-    />
+    <div ref={container} className={styles.table}>
+      <DataTable
+        columns={columns}
+        dataSource={sorted}
+        rowKey="id"
+        loading={loading}
+        pagination={{ defaultPageSize: 10, showSizeChanger: true, hideOnSinglePage: true }}
+        empty={
+          <EmptyState icon={<Icon icon={StarIcon} size={20} />} title={t(F.noStreams)}>
+            {t(F.noStreamsHint)}
+          </EmptyState>
+        }
+      />
+    </div>
   );
 };

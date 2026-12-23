@@ -5,7 +5,7 @@ import Help from '../../pages/admin/help';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Help',
+  title: 'DJL Stream/Admin/Pages/Help',
   component: Help,
 } satisfies Meta<typeof Help>;
 

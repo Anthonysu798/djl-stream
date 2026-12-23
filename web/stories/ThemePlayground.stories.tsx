@@ -226,7 +226,7 @@ const ThemePlayground: FC<ThemePlaygroundProps> = ({ theme }) => {
 };
 
 export default {
-  title: 'owncast/Style Guide/Theme playground',
+  title: 'DJL Stream/Style Guide/Theme playground',
   component: ThemePlayground,
   parameters: {
     layout: 'fullscreen',

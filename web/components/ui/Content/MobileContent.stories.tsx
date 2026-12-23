@@ -12,7 +12,7 @@ const makePluginTabs = (count: number): PluginTab[] =>
   }));
 
 const meta = {
-  title: 'owncast/Components/Mobile content',
+  title: 'DJL Stream/Components/Mobile content',
   component: MobileContent,
   tags: ['screenshot-mobile'],
   globals: {
@@ -60,7 +60,6 @@ const defaultArgs: MobileContentProps = {
   pluginTabs: [],
   setShowFollowModal: () => {},
   showFollowersTab: false,
-  online: false,
   federatedServers: [],
 };
 

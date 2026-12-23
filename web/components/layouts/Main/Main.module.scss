@@ -1,15 +1,8 @@
-@use '../../../styles/mixins' as *;
-
 .layout {
-  // this margin is for fixed header
+  // Clears the fixed header.
   padding-top: var(--header-height);
-  background-color: var(--theme-color-main-background);
-  height: 100vh;
+  background-color: var(--theme-color-main-background, var(--ui-bg));
+  height: 100dvh;
   display: flex;
   position: relative;
-
-  // add some spacing between the last row of content and the footer
-  .footerContainer {
-    margin-top: 5em;
-  }
 }

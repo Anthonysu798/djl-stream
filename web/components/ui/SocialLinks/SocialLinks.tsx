@@ -9,6 +9,9 @@ export type SocialLinksProps = {
   links: SocialLink[];
 };
 
+// Platforms are stored as keys, like "mastodon".
+const nameOf = ({ platform }: SocialLink) => platform.charAt(0).toUpperCase() + platform.slice(1);
+
 export const SocialLinks: FC<SocialLinksProps> = ({ links }) => {
   if (!links?.length) {
     return null;
@@ -31,17 +34,17 @@ export const SocialLinks: FC<SocialLinksProps> = ({ links }) => {
             key={link.platform}
             href={link.url}
             className={styles.linkBackground}
-            title={link.platform}
+            title={nameOf(link)}
             target="_blank"
             // eslint-disable-next-line react/no-invalid-html-attribute
             rel="noreferrer me"
           >
             <Image
               src={link.icon || '/img/platformlogos/default.svg'}
-              alt={link.platform}
+              alt={nameOf(link)}
               className={styles.link}
-              width="30"
-              height="30"
+              width="20"
+              height="20"
             />
           </a>
         ))}

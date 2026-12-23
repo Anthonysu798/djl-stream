@@ -1,31 +1,44 @@
 import { ReactElement } from 'react';
-import { Tabs } from 'antd';
+import { useTranslation } from 'next-export-i18n';
 
 import GeneralConfig from '../../../../components/admin/config/general/GeneralConfig';
 import AppearanceConfig from '../../../../components/admin/config/general/AppearanceConfig';
-
-import { AdminLayout } from '../../../../components/layouts/AdminLayout';
 import { EditCustomJavascript } from '../../../../components/admin/EditCustomJavascript';
+import { PageHeader } from '../../../../components/admin/ui/AdminPage';
+import { AdminTabs } from '../../../../components/admin/ui/AdminTabs';
+import { AdminLayout } from '../../../../components/layouts/AdminLayout';
+import { Translation } from '../../../../components/ui/Translation/Translation';
+import { Localization } from '../../../../types/localization';
 
 export default function PublicFacingDetails() {
+  const { t } = useTranslation();
+
   return (
     <div className="config-public-details-page">
-      <Tabs
+      <PageHeader
+        title={t(Localization.Admin.General.title)}
+        description={
+          <Translation
+            translationKey={Localization.Admin.General.description}
+            defaultText="What people see on your page."
+          />
+        }
+      />
+      <AdminTabs
         defaultActiveKey="1"
-        centered
         items={[
           {
-            label: `General`,
+            label: t(Localization.Admin.General.tabGeneral),
             key: '1',
             children: <GeneralConfig />,
           },
           {
-            label: `Appearance`,
+            label: t(Localization.Admin.General.tabAppearance),
             key: '2',
             children: <AppearanceConfig />,
           },
           {
-            label: `Custom Scripting`,
+            label: t(Localization.Admin.General.tabScripting),
             key: '3',
             children: <EditCustomJavascript />,
           },

@@ -1,21 +1,20 @@
 {
     "Admin": {
         "EditInstanceDetails": {
-            "directoryDescription": "Increase your audience by appearing in the <a href=\"https://owncast.directory\" target=\"_blank\" rel=\"noreferrer\"><strong>Owncast Directory</strong></a>. This is an external service run by the Owncast project. <a href=\"https://owncast.online/docs/directory/?source=admin\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more</a>.",
-            "offlineMessageDescription": "The offline message is displayed to your page visitors when you're not streaming. Markdown is supported.",
-            "serverUrlRequiredForDirectory": "You must set your <strong>Server URL</strong> above to enable the directory."
+            "directoryDescription": "This server is listed in a public directory of live streams that somebody else runs. Turn this off to stop sending your stream there.",
+            "offlineMessageDescription": "The offline message is displayed to your page visitors when you're not streaming. Markdown is supported."
         }
     },
     "Common": {
-        "poweredByOwncastVersion": "Powered by <a href='https://owncast.online'>Owncast v{{versionNumber}}</a>"
+        "poweredByVersion": "Powered by <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>"
     },
     "Frontend": {
         "BrowserNotifyModal": {
             "allowButton": "Allow",
             "blockButton": "Block",
-            "deniedDescription": "To enable push notifications from {{hostname}} access your browser permissions for this site and turn on notifications. Then reload this page to apply your updated settings on this site. <a href='https://owncast.online/docs/notifications'>Learn more.</a>",
+            "deniedDescription": "To enable push notifications from {{hostname}} access your browser permissions for this site and turn on notifications. Then reload this page to apply your updated settings on this site. <a href='https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#notifications'>Learn more.</a>",
             "deniedTitle": "Notifications are blocked on your device",
-            "enabledDescription": "To disable push notifications from {{hostname}} access your browser permissions for this site and turn off notifications. <a href='https://owncast.online/docs/notifications'>Learn more.</a>",
+            "enabledDescription": "To disable push notifications from {{hostname}} access your browser permissions for this site and turn off notifications. <a href='https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#notifications'>Learn more.</a>",
             "enabledTitle": "Notifications are enabled",
             "errorTitle": "Browser Notification Error",
             "iosAddButton": "Add",

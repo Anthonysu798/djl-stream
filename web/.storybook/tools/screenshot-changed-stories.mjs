@@ -14,7 +14,7 @@
  *   CHANGED_FILES    whitespace-separated paths relative to web/ (required)
  *   STATIC_URL       URL serving this branch's storybook-static (required)
  *   BASELINE_URL     published Storybook to diff against
- *                    (default https://ui.owncast.online)
+ *                    (default http://localhost:6006)
  *   PUBLIC_BASE_URL  public URL prefix where the PNGs will be hosted
  *   OUT_DIR          output directory (default screenshot-diff)
  *   CHROME           chrome binary (default google-chrome)
@@ -37,7 +37,7 @@ function required(name) {
 }
 
 const STATIC_URL = required('STATIC_URL');
-const BASELINE_URL = process.env.BASELINE_URL || 'https://ui.owncast.online';
+const BASELINE_URL = process.env.BASELINE_URL || 'http://localhost:6006';
 const PUBLIC_BASE_URL = process.env.PUBLIC_BASE_URL || '';
 const OUT_DIR = process.env.OUT_DIR || 'screenshot-diff';
 // puppeteer-core stats executablePath literally, so resolve bare command

@@ -5,7 +5,7 @@ import PluginConfigure from '../../pages/admin/plugins/configure';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Plugin Configure',
+  title: 'DJL Stream/Admin/Pages/Plugin Configure',
   component: PluginConfigure,
 } satisfies Meta<typeof PluginConfigure>;
 

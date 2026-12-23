@@ -1,14 +1,25 @@
-import { Popover } from 'antd';
-import React, { FC, useEffect, useState } from 'react';
+import React, { FC, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import sanitizeHtml from 'sanitize-html';
 import Graphemer from 'graphemer';
+import { Button } from 'antd';
+import { ArrowUp02Icon, Sent02Icon, SmileIcon, SquareLock02Icon } from '@hugeicons/core-free-icons';
+import { useTranslation } from 'next-export-i18n';
 
 import dynamic from 'next/dynamic';
 import classNames from 'classnames';
 import ContentEditable from './ContentEditable';
-import { websocketServiceAtom, chatInputDraftAtom } from '../../stores/ClientConfigStore';
+import { CharacterMeter } from './CharacterMeter';
+import { CustomEmoji, EmojiSuggestions } from './EmojiSuggestions';
+import {
+  websocketServiceAtom,
+  chatInputDraftAtom,
+  chatAuthenticatedAtom,
+  clientConfigStateAtom,
+} from '../../stores/ClientConfigStore';
 import { MessageType } from '../../../interfaces/socket-events';
+import { Icon } from '../../ui/Icon/Icon';
+import { Localization } from '../../../types/localization';
 import styles from './ChatTextField.module.scss';
 
 // Lazy loaded components
@@ -17,13 +28,14 @@ const EmojiPicker = dynamic(() => import('./EmojiPicker').then(mod => mod.EmojiP
   ssr: false,
 });
 
-const SendOutlined = dynamic(() => import('@ant-design/icons/SendOutlined'), {
-  ssr: false,
-});
+const AuthModal = dynamic(
+  () => import('../../modals/AuthModal/AuthModal').then(mod => mod.AuthModal),
+  {
+    ssr: false,
+  },
+);
 
-const SmileOutlined = dynamic(() => import('@ant-design/icons/SmileOutlined'), {
-  ssr: false,
-});
+const copy = Localization.Frontend.Chat;
 
 export type ChatTextFieldProps = {
   defaultText?: string;
@@ -34,6 +46,7 @@ export type ChatTextFieldProps = {
 
 const characterLimit = 300;
 const maxNodeDepth = 10;
+const maxSuggestions = 6;
 const graphemer = new Graphemer();
 
 const getNodeTextContent = (node, depth) => {
@@ -119,17 +132,60 @@ const getTextContent = node => {
   return text;
 };
 
+type EmojiQuery = { node: Text; start: number; end: number; text: string };
+
+// The ":name" being typed at the caret, if there is one.
+const findEmojiQuery = (editor: HTMLElement): EmojiQuery | null => {
+  const selection = window.getSelection();
+  const node = selection?.anchorNode;
+  if (!selection?.isCollapsed || node?.nodeType !== Node.TEXT_NODE || !editor.contains(node)) {
+    return null;
+  }
+  const end = selection.anchorOffset;
+  const match = node.nodeValue.slice(0, end).match(/(?:^|\s):([\w+-]{2,})$/);
+  if (!match) return null;
+  const text = match[1].toLowerCase();
+  return { node: node as Text, start: end - text.length - 1, end, text };
+};
+
+const createEmojiImage = (name: string, src: string) => {
+  const image = document.createElement('img');
+  image.src = src;
+  image.alt = `:${name}:`;
+  image.title = `:${name}:`;
+  image.className = 'emoji';
+  return image;
+};
+
 export const ChatTextField: FC<ChatTextFieldProps> = ({
   defaultText,
   enabled,
   focusInput,
   disabledPlaceholder,
 }) => {
+  const { t } = useTranslation();
   const [inputDraft, setInputDraft] = useAtom(chatInputDraftAtom);
-  const [characterCount, setCharacterCount] = useState(defaultText?.length);
+  const [characterCount, setCharacterCount] = useState(defaultText?.length ?? 0);
   const websocketService = useAtomValue(websocketServiceAtom);
-  const [contentEditable, setContentEditable] = useState(null);
-  const [customEmoji, setCustomEmoji] = useState([]);
+  const authenticated = useAtomValue(chatAuthenticatedAtom);
+  const { chatRequireAuthentication } = useAtomValue(clientConfigStateAtom);
+  const [contentEditable, setContentEditable] = useState<HTMLElement>(null);
+  const [customEmoji, setCustomEmoji] = useState<CustomEmoji[]>([]);
+  const [suggestions, setSuggestions] = useState<CustomEmoji[]>([]);
+  const [activeSuggestion, setActiveSuggestion] = useState(0);
+  const [showPicker, setShowPicker] = useState(false);
+  // The picker is heavy, so it mounts on first use and then stays.
+  const [pickerMounted, setPickerMounted] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Where the caret was when focus moved to the picker.
+  const caret = useRef<Range>(null);
+  const dismissedQuery = useRef<string>(null);
+  const preloaded = useRef(false);
+  const suggestionsId = useId();
+
+  const ready = characterCount > 0 && characterCount <= characterLimit;
+  const suggesting = suggestions.length > 0;
 
   const onRootRef = el => {
     setContentEditable(el);
@@ -140,9 +196,19 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
     return graphemer.countGraphemes(message);
   };
 
+  const focusEditor = () => {
+    contentEditable?.focus({ preventScroll: true });
+    if (caret.current && contentEditable?.contains(caret.current.startContainer)) {
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(caret.current);
+    }
+  };
+
   const sendMessage = () => {
-    if (!websocketService) {
-      console.log('websocketService is not defined');
+    // Sending on a closed socket loses the message, so the text stays put and
+    // the connection notice above says what is going on.
+    if (!websocketService?.isConnected()) {
       return;
     }
 
@@ -153,23 +219,94 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
     websocketService.send({ type: MessageType.CHAT, body: message });
     contentEditable.innerHTML = '';
     setInputDraft('');
+    setSuggestions([]);
+    setShowPicker(false);
   };
 
-  const insertTextAtEnd = (textToInsert: string) => {
-    contentEditable.innerHTML += textToInsert;
-  };
-
-  const onEmojiSelect = emoji => {
-    if (emoji.native) {
-      insertTextAtEnd(emoji.native);
+  const insertAtCaret = (node: Node) => {
+    const range = caret.current;
+    if (range && contentEditable.contains(range.startContainer)) {
+      range.deleteContents();
+      range.insertNode(node);
+      range.setStartAfter(node);
+      range.collapse(true);
     } else {
-      // Custom emoji images
-      const html = `<img src="${emoji.src}" alt=":${emoji.name}:" title=":${emoji.name}:" class="emoji" />`;
-      insertTextAtEnd(html);
+      contentEditable.appendChild(node);
+      const end = document.createRange();
+      end.selectNodeContents(contentEditable);
+      end.collapse(false);
+      caret.current = end;
     }
   };
 
+  const onEmojiSelect = useCallback(
+    emoji => {
+      insertAtCaret(
+        emoji.native
+          ? document.createTextNode(emoji.native)
+          : createEmojiImage(emoji.name, emoji.src),
+      );
+    },
+    [contentEditable],
+  );
+
+  const updateSuggestions = () => {
+    const query = contentEditable && findEmojiQuery(contentEditable);
+    if (!query || query.text === dismissedQuery.current) {
+      setSuggestions([]);
+      if (!query) dismissedQuery.current = null;
+      return;
+    }
+    dismissedQuery.current = null;
+    const matches = customEmoji.filter(({ name }) => name.toLowerCase().includes(query.text));
+    matches.sort(
+      (a, b) =>
+        Number(b.name.toLowerCase().startsWith(query.text)) -
+        Number(a.name.toLowerCase().startsWith(query.text)),
+    );
+    setSuggestions(matches.slice(0, maxSuggestions));
+    setActiveSuggestion(0);
+  };
+
+  const acceptSuggestion = (emoji: CustomEmoji) => {
+    const query = findEmojiQuery(contentEditable);
+    setSuggestions([]);
+    if (!query) return;
+    const range = document.createRange();
+    range.setStart(query.node, query.start);
+    range.setEnd(query.node, query.end);
+    caret.current = range;
+    insertAtCaret(createEmojiImage(emoji.name, emoji.url));
+    // A no-break space: a plain one collapses at the end of the field.
+    insertAtCaret(document.createTextNode('\u00a0'));
+    focusEditor();
+  };
+
   const onKeyDown = (e: React.KeyboardEvent) => {
+    // Enter confirms a word while an input method is composing.
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+
+    if (suggesting) {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (step) {
+        e.preventDefault();
+        setActiveSuggestion(current => (current + step + suggestions.length) % suggestions.length);
+        return;
+      }
+      if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) {
+        e.preventDefault();
+        acceptSuggestion(suggestions[activeSuggestion]);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        dismissedQuery.current = findEmojiQuery(contentEditable)?.text ?? null;
+        setSuggestions([]);
+        return;
+      }
+    }
+
     if (e.key === 'Enter' && !(e.shiftKey || e.metaKey || e.ctrlKey || e.altKey)) {
       e.preventDefault();
       sendMessage();
@@ -228,16 +365,19 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
       }
     }
 
+    updateSuggestions();
+
     // Persist draft to the shared draft atom so it survives mobile/desktop mode switches
     setInputDraft(contentEditable.innerHTML);
   };
 
-  // Focus the input when the component mounts.
+  // Focus the input when someone opens the chat. On a page load nobody has asked
+  // for it yet, and it would take the page's shortcuts and skip links.
   useEffect(() => {
-    if (!focusInput) {
+    if (!focusInput || !navigator.userActivation?.hasBeenActive) {
       return;
     }
-    document.getElementById('chat-input-content-editable').focus({ preventScroll: true });
+    document.getElementById('chat-input-content-editable')?.focus({ preventScroll: true });
   }, []);
 
   // Restore draft from the shared draft atom when component mounts (e.g., after mobile/desktop switch)
@@ -245,22 +385,69 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
     if (contentEditable && inputDraft) {
       contentEditable.innerHTML = inputDraft;
       setCharacterCount(graphemer.countGraphemes(getTextContent(contentEditable)));
+      if (document.activeElement === contentEditable) {
+        window.getSelection().selectAllChildren(contentEditable);
+        window.getSelection().collapseToEnd();
+      }
     }
   }, [contentEditable]);
+
+  useEffect(() => {
+    if (!contentEditable) return undefined;
+    const rememberCaret = () => {
+      const selection = window.getSelection();
+      if (selection?.rangeCount && contentEditable.contains(selection.anchorNode)) {
+        caret.current = selection.getRangeAt(0).cloneRange();
+      }
+    };
+    document.addEventListener('selectionchange', rememberCaret);
+    return () => document.removeEventListener('selectionchange', rememberCaret);
+  }, [contentEditable]);
+
+  const closePicker = useCallback(() => setShowPicker(false), []);
+
+  useEffect(() => {
+    if (!showPicker) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement;
+      if (!rootRef.current?.contains(target)) closePicker();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [showPicker]);
+
+  // There can be hundreds of custom emoji, so they only load once someone
+  // reaches for the picker.
+  const preloadCustomEmoji = () => {
+    if (preloaded.current) return;
+    preloaded.current = true;
+    customEmoji.forEach(({ url }) => {
+      const link = document.createElement('link');
+      link.href = url;
+      link.rel = 'preload';
+      link.as = 'image';
+      document.head.appendChild(link);
+    });
+  };
+
+  const togglePicker = () => {
+    preloadCustomEmoji();
+    setPickerMounted(true);
+    setSuggestions([]);
+    setShowPicker(!showPicker);
+  };
+
+  const onPickerKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    closePicker();
+    focusEditor();
+  };
 
   const getCustomEmoji = async () => {
     try {
       const response = await fetch(`/api/emoji`);
-      const emoji = await response.json();
-      setCustomEmoji(emoji);
-
-      emoji.forEach(e => {
-        const preImg = document.createElement('link');
-        preImg.href = e.url;
-        preImg.rel = 'preload';
-        preImg.as = 'image';
-        document.head.appendChild(preImg);
-      });
+      setCustomEmoji(await response.json());
     } catch (e) {
       console.error('cannot fetch custom emoji', e);
     }
@@ -270,63 +457,114 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
     getCustomEmoji();
   }, []);
 
+  const offersAuthentication = !enabled && chatRequireAuthentication && !authenticated;
+
   return (
-    <div id="chat-input" className={styles.root}>
+    <div id="chat-input" className={styles.root} ref={rootRef}>
+      {suggesting && (
+        <EmojiSuggestions
+          id={suggestionsId}
+          emoji={suggestions}
+          active={activeSuggestion}
+          onHover={setActiveSuggestion}
+          onSelect={acceptSuggestion}
+        />
+      )}
+      {enabled && pickerMounted && (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+        <div
+          className={styles.picker}
+          role="dialog"
+          aria-label={t(copy.emojiPickerLabel)}
+          data-open={showPicker || undefined}
+          // Capturing, because the picker keeps Escape to itself.
+          onKeyDownCapture={onPickerKeyDown}
+        >
+          <EmojiPicker customEmoji={customEmoji} onEmojiSelect={onEmojiSelect} open={showPicker} />
+        </div>
+      )}
       <div
-        className={classNames(
-          styles.inputWrap,
-          characterCount > characterLimit && styles.maxCharacters,
-        )}
+        className={classNames(styles.field, {
+          [styles.maxCharacters]: characterCount > characterLimit,
+          [styles.disabled]: !enabled,
+        })}
       >
+        {!enabled && (
+          <span className={styles.lock}>
+            <Icon icon={SquareLock02Icon} size={16} />
+          </span>
+        )}
         <ContentEditable
           id="chat-input-content-editable"
           html={defaultText || ''}
           placeholder={
-            enabled ? 'Send a message to chat' : disabledPlaceholder || 'Chat is disabled'
+            enabled
+              ? t(copy.placeholder)
+              : disabledPlaceholder || t(Localization.Frontend.chatDisabled)
           }
           disabled={!enabled}
           onKeyDown={onKeyDown}
+          onKeyUp={event =>
+            event.key.match(/^(Arrow(Left|Right)|Home|End)$/) && updateSuggestions()
+          }
+          onBlur={() => setSuggestions([])}
           onContentChange={handleChange}
           onPaste={onPaste}
           onRootRef={onRootRef}
-          style={{ whiteSpace: 'pre-wrap', width: '100%' }}
+          className={styles.editor}
           role="textbox"
-          aria-label="Chat text input"
+          aria-label={t(copy.inputLabel)}
+          aria-multiline="true"
+          aria-disabled={!enabled}
+          aria-autocomplete="list"
+          aria-controls={suggesting ? suggestionsId : undefined}
+          aria-activedescendant={suggesting ? `${suggestionsId}-${activeSuggestion}` : undefined}
+          enterKeyHint="send"
         />
         {enabled && (
-          <div style={{ display: 'flex', paddingLeft: '5px' }}>
-            <Popover
-              content={
-                <div className={styles.emojiPickerContainer}>
-                  <EmojiPicker customEmoji={customEmoji} onEmojiSelect={onEmojiSelect} />
-                </div>
-              }
-              trigger="click"
-              placement="topRight"
-            >
-              <button
-                type="button"
-                aria-label="Emoji picker"
-                id="owncast-emoji-picker-button"
-                className={styles.emojiButton}
-                title="Emoji picker button"
-              >
-                <SmileOutlined />
-              </button>
-            </Popover>
+          <div className={styles.actions}>
+            <CharacterMeter count={characterCount} limit={characterLimit} />
             <button
               type="button"
-              aria-label="Send message"
-              id="owncast-send-message-button"
+              aria-label={t(copy.emojiButton)}
+              aria-expanded={showPicker}
+              aria-haspopup="dialog"
+              id="djl-stream-emoji-picker-button"
+              className={styles.emojiButton}
+              title={t(copy.emojiButton)}
+              onPointerEnter={preloadCustomEmoji}
+              onClick={togglePicker}
+            >
+              <Icon icon={SmileIcon} size={20} />
+            </button>
+            {/* Keeping the press from taking focus holds the phone keyboard open between messages. */}
+            <button
+              type="button"
+              aria-label={t(copy.sendButton)}
+              aria-disabled={!ready}
+              id="djl-stream-send-message-button"
               className={styles.sendButton}
-              title="Send message Button"
+              data-ready={ready || undefined}
+              title={t(copy.sendButton)}
+              onMouseDown={event => event.preventDefault()}
               onClick={sendMessage}
             >
-              <SendOutlined />
+              <span className={styles.sendIdle}>
+                <Icon icon={Sent02Icon} size={18} />
+              </span>
+              <span className={styles.sendReady}>
+                <Icon icon={ArrowUp02Icon} size={18} />
+              </span>
             </button>
           </div>
         )}
+        {offersAuthentication && (
+          <Button size="small" type="primary" onClick={() => setShowAuthModal(true)}>
+            {t(copy.authenticateAction)}
+          </Button>
+        )}
       </div>
+      {showAuthModal && <AuthModal open handleClose={() => setShowAuthModal(false)} />}
     </div>
   );
 };

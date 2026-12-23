@@ -1,14 +1,15 @@
+@use '../author';
+
 .badge {
-  color: white;
-  background-color: var(--color-owncast-palette-0);
-  height: 16px;
-  width: 16px;
-  border-radius: calc(0.4 * var(--theme-rounded-corners));
-  text-align: center;
-  padding: 2px;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  overflow: hidden;
-  font-size: 0.65rem;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: -0.1875rem;
+
+  @include author.color;
 }

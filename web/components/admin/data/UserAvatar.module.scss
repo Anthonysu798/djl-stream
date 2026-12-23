@@ -1,0 +1,43 @@
+@use '../../chat/author' as author;
+
+.avatar {
+  --author: var(--ui-text-2);
+
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--author) 17%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+
+  @include author.color;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+:global(:root[data-theme='light']) .avatar {
+  --author-l-min: 0;
+  --author-l-max: 0.5;
+}
+
+.md {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.875rem;
+}
+
+.lg {
+  width: 3.25rem;
+  height: 3.25rem;
+  font-size: 1.25rem;
+}

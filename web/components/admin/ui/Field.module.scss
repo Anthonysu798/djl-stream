@@ -1,0 +1,129 @@
+.field {
+  container-type: inline-size;
+  margin: 0;
+
+  // Settings in the same panel are split by a hairline.
+  & + & {
+    border-top: 1px solid var(--ui-line);
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 30rem);
+  gap: 0.625rem 2.5rem;
+  align-items: start;
+  justify-content: space-between;
+  padding: 1.125rem 0;
+}
+
+.field:first-child > .grid {
+  padding-top: 0.25rem;
+}
+
+.field:last-child > .grid {
+  padding-bottom: 0.25rem;
+}
+
+.stacked,
+.bare {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.compact {
+  grid-template-columns: minmax(0, 34rem) auto;
+  align-items: center;
+}
+
+@container (width < 38rem) {
+  .grid:not(.compact) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.text {
+  min-width: 0;
+}
+
+.grid:not(.stacked, .compact, .bare) .text {
+  // Lines the label up with the text inside a single-line control.
+  padding-top: 0.4375rem;
+}
+
+@container (width < 38rem) {
+  .grid:not(.stacked, .compact, .bare) .text {
+    padding-top: 0;
+  }
+}
+
+.label {
+  color: var(--ui-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.required {
+  margin-inline-start: 0.1875rem;
+  color: var(--ui-text-2);
+}
+
+.tip {
+  margin-top: 0.125rem;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.control {
+  min-width: 0;
+}
+
+.compact .control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+// Height without layout jumps: the row animates from 0fr to 1fr.
+.footer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--ui-base) var(--ui-ease-out),
+    opacity var(--ui-base) var(--ui-ease-out);
+}
+
+.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.footerClip {
+  // Room for the focus ring, which the clip would cut.
+  margin: 0 -0.25rem;
+  padding: 0 0.25rem;
+  overflow: hidden;
+}
+
+.footerRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.625rem 0 0.25rem;
+
+  > :first-child[role='status'] {
+    margin-inline-end: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer {
+    transition: none;
+  }
+}

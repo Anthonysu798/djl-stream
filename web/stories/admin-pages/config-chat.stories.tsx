@@ -5,7 +5,7 @@ import ConfigChat from '../../pages/admin/config-chat';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Config Chat',
+  title: 'DJL Stream/Admin/Pages/Config Chat',
   component: ConfigChat,
 } satisfies Meta<typeof ConfigChat>;
 

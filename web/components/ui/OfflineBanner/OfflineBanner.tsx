@@ -1,20 +1,13 @@
 /* eslint-disable react/no-danger */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
-import { Divider } from 'antd';
-import React, { FC } from 'react';
+import React, { FC, ReactNode } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import dynamic from 'next/dynamic';
 import classNames from 'classnames';
 import { useTranslation } from 'next-export-i18n';
+import { LiveBadge } from '../LiveBadge/LiveBadge';
 import { Translation } from '../Translation/Translation';
 import { Localization } from '../../../types/localization';
 import styles from './OfflineBanner.module.scss';
-
-// Lazy loaded components
-
-const ClockCircleOutlined = dynamic(() => import('@ant-design/icons/ClockCircleOutlined'), {
-  ssr: false,
-});
 
 export type OfflineBannerProps = {
   streamName: string;
@@ -25,6 +18,8 @@ export type OfflineBannerProps = {
   showsHeader?: boolean;
   onNotifyClick?: () => void;
   onFollowClick?: () => void;
+  // Buttons for what a visitor can do while they wait.
+  actions?: ReactNode;
   className?: string;
 };
 
@@ -37,6 +32,7 @@ export const OfflineBanner: FC<OfflineBannerProps> = ({
   showsHeader = true,
   onNotifyClick,
   onFollowClick,
+  actions,
   className,
 }) => {
   const { t } = useTranslation();
@@ -89,33 +85,24 @@ export const OfflineBanner: FC<OfflineBannerProps> = ({
   return (
     <div id="offline-banner" className={classNames(styles.outerContainer, className)}>
       <div className={styles.innerContainer}>
-        {showsHeader && (
-          <>
-            <div className={styles.header}>{streamName}</div>
-            <Divider className={styles.separator} />
-          </>
-        )}
+        <LiveBadge online={false} />
+        {showsHeader && <div className={styles.header}>{streamName}</div>}
         {customText ? (
           <div className={styles.bodyText} dangerouslySetInnerHTML={{ __html: text }} />
         ) : (
-          <div
-            className={styles.bodyText}
-            onClick={handleSpanClick}
-            role="presentation"
-            style={{ cursor: 'pointer' }}
-          >
+          <div className={styles.bodyText} onClick={handleSpanClick} role="presentation">
             {text}
           </div>
         )}
 
         {lastLive && (
           <div className={styles.lastLiveDate}>
-            <ClockCircleOutlined className={styles.clockIcon} />
-            <span id="owncast-offline-last-live-text">
+            <span id="djl-stream-offline-last-live-text">
               {`${t(Localization.Frontend.lastLiveAgo, { timeAgo: formatDistanceToNow(new Date(lastLive)) })}`}
             </span>
           </div>
         )}
+        {actions && <div className={styles.actions}>{actions}</div>}
       </div>
     </div>
   );

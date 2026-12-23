@@ -2,7 +2,7 @@ import { Meta } from '@storybook/nextjs';
 import { ChatNameChangeMessage } from './ChatNameChangeMessage';
 
 const meta = {
-  title: 'owncast/Chat/Messages/Chat name change',
+  title: 'DJL Stream/Chat/Messages/Chat name change',
   component: ChatNameChangeMessage,
 } satisfies Meta<typeof ChatNameChangeMessage>;
 

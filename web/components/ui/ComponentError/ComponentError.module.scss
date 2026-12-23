@@ -1,0 +1,45 @@
+.root {
+  display: flex;
+  gap: 0.75rem;
+  max-width: 40rem;
+  padding: 1rem 1.125rem;
+  border-radius: var(--ui-radius);
+  background: var(--ui-wash);
+  color: var(--ui-text);
+  font-size: 0.875rem;
+}
+
+.icon {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--ui-error);
+}
+
+.body {
+  min-width: 0;
+
+  p {
+    margin: 0.125rem 0 0;
+    color: var(--ui-text-2);
+  }
+}
+
+.title {
+  font-weight: 600;
+}
+
+.details {
+  display: grid;
+  gap: 0.125rem;
+  margin-top: 0.75rem;
+  color: var(--ui-text-2);
+  font-family: var(--ui-mono);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}

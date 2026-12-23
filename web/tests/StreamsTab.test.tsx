@@ -109,7 +109,7 @@ describe('StreamsTab', () => {
   it('renders correct number of StreamCard components', () => {
     const { container } = render(<StreamsTab servers={mockServers} />);
 
-    const cards = container.querySelectorAll('.ant-card');
+    const cards = container.querySelectorAll('[role="article"]');
     expect(cards).toHaveLength(mockServers.length);
   });
 });

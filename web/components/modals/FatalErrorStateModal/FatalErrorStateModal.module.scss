@@ -1,0 +1,17 @@
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  color: var(--ui-error);
+}
+
+.message {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

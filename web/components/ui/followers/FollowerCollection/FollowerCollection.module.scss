@@ -1,36 +1,37 @@
-@use '../../../../styles/mixins' as *;
-
 .followers {
   width: 100%;
-  padding: 5px;
-  margin: 0 auto;
   min-height: 20vh;
+}
 
-  .followerRow {
-    display: grid;
-    gap: 16px 0;
-    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-    grid-auto-rows: min-content;
-
-    > * {
-      min-width: 0;
-    }
-  }
-
-  @include screen(mobile) {
-    .followerRow {
-      display: block;
-      justify-content: center;
-    }
-  }
+.followerRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(17.5rem, 100%), 1fr));
+  gap: 0.25rem 0.75rem;
+  margin: 0 -0.75rem;
 }
 
 .noFollowers {
-  padding: var(--content-padding);
-  border-radius: var(--theme-rounded-corners);
-  width: 100%;
+  max-width: 34rem;
+
+  p {
+    margin: 0 0 0.75rem;
+    color: var(--ui-text-2);
+    line-height: 1.6;
+  }
+
+  button {
+    margin-top: 0.5rem;
+  }
+}
+
+.noFollowers .title {
+  margin: 0 0 0.5rem;
+  font-family: var(--theme-text-display-font-family);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.018em;
 }
 
 .pagination {
-  margin: 1rem;
+  margin-top: 1.25rem;
 }

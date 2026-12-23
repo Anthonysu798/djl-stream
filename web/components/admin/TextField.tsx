@@ -1,9 +1,15 @@
-import { FC, useEffect, useState } from 'react';
-import classNames from 'classnames';
-import { Input, Form, InputNumber, Button } from 'antd';
+import { FC, ReactNode, useState } from 'react';
+import { useTranslation } from 'next-export-i18n';
+import { Input, InputNumber, Button } from 'antd';
+import { CircleIcon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { FieldUpdaterFunc } from '../../types/config-section';
-import { StatusState } from '../../utils/input-statuses';
+import { StatusState, STATUS_ERROR } from '../../utils/input-statuses';
 import { FormStatusIndicator } from './FormStatusIndicator';
+import { Field as FieldRow, FieldFooter } from './ui/Field';
+import { Reveal } from './ui/Reveal';
+import { Icon } from '../ui/Icon/Icon';
+import { Localization } from '../../types/localization';
+import styles from './TextField.module.scss';
 import { PASSWORD_COMPLEXITY_RULES, REGEX_PASSWORD } from '../../utils/config-constants';
 
 export const TEXTFIELD_TYPE_TEXT = 'default';
@@ -32,9 +38,18 @@ export type TextFieldProps = {
   useTrimLead?: boolean;
   value?: string | number;
   hasComplexityRequirements?: boolean;
+  // Replaces the status line under the control.
+  footer?: ReactNode;
   onBlur?: FieldUpdaterFunc;
   onChange?: FieldUpdaterFunc;
 };
+
+type PasswordRule = { min?: number; max?: number; pattern?: RegExp };
+
+const meetsRule = ({ min, max, pattern }: PasswordRule, password: string) =>
+  (!min || password.length >= min) &&
+  (!max || password.length <= max) &&
+  (!pattern || pattern.test(password));
 
 export const TextField: FC<TextFieldProps> = ({
   className = '',
@@ -55,28 +70,18 @@ export const TextField: FC<TextFieldProps> = ({
   useTrim = false,
   value = '',
   hasComplexityRequirements = false,
+  footer,
 }) => {
-  const [hasPwdChanged, setHasPwdChanged] = useState(false);
-  const [showPwdButton, setShowPwdButton] = useState(false);
-  const [form] = Form.useForm();
+  const { t } = useTranslation();
+  const [isEditingPassword, setIsEditingPassword] = useState(false);
   const handleChange = (e: any) => {
     // if an extra onChange handler was sent in as a prop, let's run that too.
     if (onChange) {
       const val = type === TEXTFIELD_TYPE_NUMBER ? e : e.target.value;
-      setShowPwdButton(true);
-      if (hasComplexityRequirements && REGEX_PASSWORD.test(val)) {
-        setHasPwdChanged(true);
-      } else {
-        setHasPwdChanged(false);
-      }
-
+      setIsEditingPassword(true);
       onChange({ fieldName, value: useTrim ? val.trim() : val });
     }
   };
-
-  useEffect(() => {
-    form.setFieldsValue({ inputFieldPassword: value });
-  }, [value]);
 
   // if you blur a required field with an empty value, restore its original value in state (parent's state), if an onChange from parent is available.
   const handleBlur = (e: any) => {
@@ -91,8 +96,6 @@ export const TextField: FC<TextFieldProps> = ({
       onPressEnter();
     }
   };
-  // Password Complexity rules
-  const passwordComplexityRules = [];
   // display the appropriate Ant text field
   let Field = Input as
     typeof Input | typeof InputNumber | typeof Input.TextArea | typeof Input.Password;
@@ -100,12 +103,9 @@ export const TextField: FC<TextFieldProps> = ({
   if (type === TEXTFIELD_TYPE_TEXTAREA) {
     Field = Input.TextArea;
     fieldProps = {
-      autoSize: true,
+      autoSize: { minRows: 3, maxRows: 12 },
     };
   } else if (type === TEXTFIELD_TYPE_PASSWORD) {
-    PASSWORD_COMPLEXITY_RULES.forEach(element => {
-      passwordComplexityRules.push(element);
-    });
     Field = Input.Password;
     fieldProps = {
       visibilityToggle: true,
@@ -126,86 +126,77 @@ export const TextField: FC<TextFieldProps> = ({
 
   const fieldId = `field-${fieldName}`;
 
-  const { type: statusType } = status || {};
+  const isInvalid = status?.type === STATUS_ERROR;
+  const isStacked = type === TEXTFIELD_TYPE_TEXTAREA;
 
-  const containerClass = classNames({
-    'formfield-container': true,
-    'textfield-container': true,
-    [`type-${type}`]: true,
-    required,
-    [`status-${statusType}`]: status,
-  });
+  if (hasComplexityRequirements) {
+    const password = `${value ?? ''}`;
+    const isValidPassword = REGEX_PASSWORD.test(password);
+    return (
+      <FieldRow label={label} tip={tip} htmlFor={fieldId} required={required}>
+        <Input.Password
+          id={fieldId}
+          className={`field ${className} ${fieldId}`}
+          autoComplete="new-password"
+          onChange={handleChange}
+          onBlur={handleBlur}
+          placeholder={placeholder}
+          onPressEnter={() => isValidPassword && onHandleSubmit()}
+          disabled={disabled}
+          aria-describedby={`${fieldId}-rules`}
+          value={password}
+        />
+        <Reveal open={isEditingPassword && !isValidPassword}>
+          <ul className={styles.rules} id={`${fieldId}-rules`}>
+            {PASSWORD_COMPLEXITY_RULES.map(rule => {
+              const isMet = meetsRule(rule, password);
+              return (
+                <li key={rule.message} data-met={isMet || undefined}>
+                  <Icon icon={isMet ? Tick02Icon : CircleIcon} size={14} />
+                  {rule.message}
+                </li>
+              );
+            })}
+          </ul>
+        </Reveal>
+        <FieldFooter open={isEditingPassword || !!status}>
+          <FormStatusIndicator status={status} />
+          <Button type="primary" size="small" onClick={onHandleSubmit} disabled={!isValidPassword}>
+            {t(Localization.Admin.Form.save)}
+          </Button>
+        </FieldFooter>
+      </FieldRow>
+    );
+  }
 
   return (
-    <div className={containerClass}>
-      {label ? (
-        <div className="label-side">
-          <label htmlFor={fieldId} className="formfield-label">
-            {label}
-          </label>
-        </div>
-      ) : null}
-
-      {!hasComplexityRequirements ? (
-        <div className="input-side">
-          <div className="input-group">
-            <Field
-              id={fieldId}
-              className={`field ${className} ${fieldId}`}
-              {...fieldProps}
-              {...(type !== TEXTFIELD_TYPE_NUMBER && { allowClear: true })}
-              placeholder={placeholder}
-              maxLength={maxLength}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              onPressEnter={handlePressEnter}
-              disabled={disabled}
-              value={value as number | (readonly string[] & number)}
-            />
-          </div>
-          <FormStatusIndicator status={status} />
-          <p className="field-tip">{tip}</p>
-        </div>
-      ) : (
-        <div className="input-side">
-          <div className="input-group">
-            <Form
-              name="basic"
-              form={form}
-              initialValues={{ inputFieldPassword: value }}
-              style={{ width: '100%' }}
-            >
-              <Form.Item name="inputFieldPassword" rules={passwordComplexityRules}>
-                <Input.Password
-                  id={fieldId}
-                  className={`field ${className} ${fieldId}`}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder={placeholder}
-                  onPressEnter={handlePressEnter}
-                  disabled={disabled}
-                  value={value as number | (readonly string[] & number)}
-                />
-              </Form.Item>
-              {showPwdButton && (
-                <div style={{ display: 'flex', flexDirection: 'row-reverse' }}>
-                  <Button
-                    type="primary"
-                    size="small"
-                    className="submit-button"
-                    onClick={onHandleSubmit}
-                    disabled={!hasPwdChanged}
-                  >
-                    Update
-                  </Button>
-                </div>
-              )}
-              <FormStatusIndicator status={status} />
-              <p className="field-tip">{tip}</p>
-            </Form>
-          </div>
-        </div>
-      )}
-    </div>
+    <FieldRow
+      label={label}
+      tip={tip}
+      htmlFor={fieldId}
+      required={required}
+      stacked={isStacked}
+      footer={
+        footer ?? (
+          <FieldFooter open={!!status}>{<FormStatusIndicator status={status} />}</FieldFooter>
+        )
+      }
+    >
+      <Field
+        id={fieldId}
+        className={`field ${className} ${fieldId} ${styles.input}`}
+        {...fieldProps}
+        {...(type !== TEXTFIELD_TYPE_NUMBER && { allowClear: true })}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        onPressEnter={handlePressEnter}
+        disabled={disabled}
+        aria-required={required || undefined}
+        aria-invalid={isInvalid || undefined}
+        value={value as number | (readonly string[] & number)}
+      />
+    </FieldRow>
   );
 };

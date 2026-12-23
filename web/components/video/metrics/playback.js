@@ -105,14 +105,19 @@ class PlaybackMetrics {
     this.handleBuffering = this.handleBuffering.bind(this);
     this.handleNoLongerBuffering = this.handleNoLongerBuffering.bind(this);
 
-    this.player.on('play', this.handlePlay);
-    this.player.on('playing', this.handlePlaying);
-    this.player.on('pause', this.handlePause);
-    this.player.on('ended', this.handleEnded);
-    this.player.on('error', this.handleError);
-    this.player.on('stalled', this.handleBuffering);
-    this.player.on('waiting', this.handleBuffering);
-    this.player.on('canplaythrough', this.handleNoLongerBuffering);
+    this.stop = this.stop.bind(this);
+    this.listeners = {
+      play: this.handlePlay,
+      playing: this.handlePlaying,
+      pause: this.handlePause,
+      ended: this.handleEnded,
+      error: this.handleError,
+      stalled: this.handleBuffering,
+      waiting: this.handleBuffering,
+      canplaythrough: this.handleNoLongerBuffering,
+      dispose: this.stop,
+    };
+    Object.entries(this.listeners).forEach(([event, listener]) => this.player.on(event, listener));
 
     // Decorate every media request with CMCD request-mode data and time
     // segment downloads for ttlb reporting. Keep a reference of the
@@ -168,14 +173,21 @@ class PlaybackMetrics {
     }, EVENT_REPORT_INTERVAL);
   }
 
+  // Runs when the player is disposed or its component unmounts, whichever comes
+  // first. After the first the player can no longer be asked anything.
   stop() {
+    if (this.stopped) {
+      return;
+    }
+    this.stopped = true;
     clearInterval(this.eventReportTimer);
     // Component teardown does not reliably emit Video.js's ended event.
     // Preserve the terminal state while its viewer is still active.
     if (this.hasStartedPlaying && !this.player.ended()) {
       this.sendEventReport('ps', { sta: 'e' });
     }
-    this.player.off();
+    // Only our own: others still wait for the player's dispose event.
+    Object.entries(this.listeners).forEach(([event, listener]) => this.player.off(event, listener));
   }
 
   // Keep our client clock in sync with the server clock to determine

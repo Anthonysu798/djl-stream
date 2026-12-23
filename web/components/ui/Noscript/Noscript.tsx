@@ -1,22 +1,26 @@
 import { FC } from 'react';
-import { OwncastLogo } from '../../common/OwncastLogo/OwncastLogo';
+import { BrandMark } from '../../common/BrandMark/BrandMark';
 import styles from './Noscript.module.scss';
 
 export const Noscript: FC = () => (
   <noscript className={styles.noscript}>
     <div className={styles.scrollContainer}>
       <div className={styles.content}>
-        <OwncastLogo className={styles.logo} />
+        <BrandMark size={56} className={styles.logo} />
         <br />
         <p>
           This website is powered by&nbsp;
-          <a href="https://owncast.online" rel="noopener noreferrer" target="_blank">
-            Owncast
+          <a
+            href="https://github.com/Anthonysu798/djl-stream"
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            DJL Stream
           </a>
           .
         </p>
         <p>
-          Owncast uses JavaScript for playing the HTTP Live Streaming (HLS) video, and its chat
+          DJL Stream uses JavaScript for playing the HTTP Live Streaming (HLS) video, and its chat
           client. But your web browser does not seem to support JavaScript, or you have it disabled.
         </p>
         <p>

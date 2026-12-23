@@ -1,14 +1,10 @@
 import React, { useState, useEffect, FC } from 'react';
-import dynamic from 'next/dynamic';
 import { useTranslation } from 'next-export-i18n';
+import { Cancel01Icon } from '@hugeicons/core-free-icons';
+import { Localization } from '../../../types/localization';
+import { Icon } from '../Icon/Icon';
 import styles from './NotifyReminderPopup.module.scss';
 import { Popover } from '../Popover/Popover';
-
-// Lazy loaded components
-
-const CloseOutlined = dynamic(() => import('@ant-design/icons/CloseOutlined'), {
-  ssr: false,
-});
 
 export type NotifyReminderPopupProps = {
   open: boolean;
@@ -35,11 +31,18 @@ export const NotifyReminderPopup: FC<NotifyReminderPopupProps> = ({
     setMounted(true);
   }, []);
 
-  const title = <div className={styles.title}>{t('Stay updated!')}</div>;
+  const title = <div className={styles.title}>{t(Localization.Frontend.NotifyReminder.title)}</div>;
 
   const popupClicked = e => {
     e.stopPropagation();
     notificationClicked();
+  };
+
+  const popupKeyDown = e => {
+    // The close button inside answers its own keys.
+    if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    popupClicked(e);
   };
 
   const popupClosed = e => {
@@ -49,16 +52,18 @@ export const NotifyReminderPopup: FC<NotifyReminderPopupProps> = ({
   };
 
   const content = (
-    <div onClick={popupClicked} onKeyDown={popupClicked} role="menuitem" tabIndex={0}>
+    <div onClick={popupClicked} onKeyDown={popupKeyDown} role="button" tabIndex={0}>
       <button
         type="button"
-        aria-label="Follow"
+        aria-label={t(Localization.Frontend.Page.close)}
         className={styles.closebutton}
         onClick={popupClosed}
       >
-        <CloseOutlined />
+        <Icon icon={Cancel01Icon} size={16} />
       </button>
-      <div className={styles.contentbutton}>{t('Click and never miss future streams!')}</div>
+      <div className={styles.contentbutton}>
+        {t(Localization.Frontend.NotifyReminder.description)}
+      </div>
     </div>
   );
 

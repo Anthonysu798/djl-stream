@@ -1,0 +1,12 @@
+// The vendored counter brings its own display type. Here a number takes the
+// type of whatever it sits in.
+.root {
+  display: inline-flex;
+}
+
+.root > span {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: 1.2;
+}

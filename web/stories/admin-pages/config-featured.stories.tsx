@@ -9,7 +9,7 @@ import ConfigFeatured from '../../pages/admin/config-featured';
 // The page's hooks fetch three admin endpoints on mount; without handlers the
 // failures pop error toasts that race the snapshot and make the story flaky.
 const meta = {
-  title: 'owncast/Admin/Pages/Config Featured Streams',
+  title: 'DJL Stream/Admin/Pages/Config Featured Streams',
   component: ConfigFeatured,
   parameters: {
     msw: {

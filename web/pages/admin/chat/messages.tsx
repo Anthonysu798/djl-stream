@@ -1,269 +1,273 @@
-import { useState, useEffect, ReactElement } from 'react';
-import { Table, Typography, Button } from 'antd';
-import classNames from 'classnames';
-import { ColumnsType } from 'antd/es/table';
+import { ReactElement, useEffect, useMemo, useState } from 'react';
+import { Button, Select } from 'antd';
+import cn from 'classnames';
 import { format } from 'date-fns';
-
-import dynamic from 'next/dynamic';
-import { useTranslation } from 'next-export-i18n';
+import { BubbleChatIcon, ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../../utils/useTranslation';
 import { MessageType } from '../../../types/chat';
-import {
-  CHAT_HISTORY,
-  fetchData,
-  FETCH_INTERVAL,
-  UPDATE_CHAT_MESSGAE_VIZ,
-} from '../../../utils/apis';
+import { CHAT_HISTORY, fetchData, FETCH_INTERVAL } from '../../../utils/apis';
 import { isEmptyObject } from '../../../utils/format';
+import { Localization } from '../../../types/localization';
+import SegmentedControl from '../../../components/arc/segmented-control/segmented-control';
+import { DataColumn, DataTable } from '../../../components/admin/data/DataTable';
+import { formatWhen } from '../../../components/admin/data/formatWhen';
+import { LoadFailed } from '../../../components/admin/data/LoadFailed';
+import { NoMatches } from '../../../components/admin/data/NoMatches';
+import { Pill } from '../../../components/admin/data/Pill';
+import { SelectionBar } from '../../../components/admin/data/SelectionBar';
+import { Count, SearchField, Toolbar } from '../../../components/admin/data/Toolbar';
+import { useMessageVisibility } from '../../../components/admin/data/useMessageVisibility';
 import { MessageVisiblityToggle } from '../../../components/admin/MessageVisiblityToggle';
+import { EmptyState, PageHeader, Panel } from '../../../components/admin/ui/AdminPage';
 import { UserPopover } from '../../../components/admin/UserPopover';
-
 import { AdminLayout } from '../../../components/layouts/AdminLayout';
+import { Icon } from '../../../components/ui/Icon/Icon';
+import listStyles from '../../../components/admin/data/pages.module.scss';
+import styles from '../../../components/admin/data/messages.module.scss';
 
-const { Title } = Typography;
+const { Messages: M } = Localization.Admin;
 
-// Lazy loaded components
+// The history marks a hidden message with the time it was hidden and leaves
+// `visible` out; `visible` is set here once an admin changes it.
+type Message = MessageType & { hiddenAt?: string | null };
 
-const CheckCircleFilled = dynamic(() => import('@ant-design/icons/CheckCircleFilled'), {
-  ssr: false,
-});
+type View = 'all' | 'visible' | 'hidden';
 
-const ExclamationCircleFilled = dynamic(() => import('@ant-design/icons/ExclamationCircleFilled'), {
-  ssr: false,
-});
+const isShown = (message: Message) => message.visible ?? !message.hiddenAt;
 
-function createUserNameFilters(messages: MessageType[]) {
-  const filtered = messages.reduce((acc, curItem) => {
-    const curAuthor = curItem.user.id;
-    if (!acc.some(item => item.text === curAuthor)) {
-      acc.push({ text: curAuthor, value: curAuthor });
-    }
-    return acc;
-  }, []);
-
-  // sort by name
-  return filtered.sort((a, b) => {
-    const nameA = a.text.toUpperCase(); // ignore upper and lowercase
-    const nameB = b.text.toUpperCase(); // ignore upper and lowercase
-    if (nameA < nameB) {
-      return -1;
-    }
-    if (nameA > nameB) {
-      return 1;
-    }
-    // names must be equal
-    return 0;
-  });
-}
-export const OUTCOME_TIMEOUT = 3000;
+const plainText = (html: string) => html.replace(/<[^>]+>/g, ' ').toLowerCase();
 
 export default function Chat() {
-  const [messages, setMessages] = useState([]);
-  const [selectedRowKeys, setSelectedRows] = useState([]);
-  const [bulkProcessing, setBulkProcessing] = useState(false);
-  const [bulkOutcome, setBulkOutcome] = useState(null);
-  const [bulkAction, setBulkAction] = useState('');
   const { t } = useTranslation();
-  let outcomeTimeout = null;
-  let chatReloadInterval = null;
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState<'show' | 'hide' | null>(null);
+  const [view, setView] = useState<View>('all');
+  const [query, setQuery] = useState('');
+  const [author, setAuthor] = useState<string>();
 
   const getInfo = async () => {
     try {
       const result = await fetchData(CHAT_HISTORY, { auth: true });
-      if (isEmptyObject(result)) {
-        setMessages([]);
-      } else {
-        setMessages(result);
-      }
+      setMessages(isEmptyObject(result) ? [] : result);
+      setFailed(false);
     } catch (error) {
-      console.log('==== error', error);
+      // eslint-disable-next-line no-console
+      console.error('error fetching chat messages', error);
+      setFailed(true);
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     getInfo();
-
-    chatReloadInterval = setInterval(() => {
-      getInfo();
-    }, FETCH_INTERVAL);
-
-    return () => {
-      clearTimeout(outcomeTimeout);
-      clearTimeout(chatReloadInterval);
-    };
+    const interval = setInterval(getInfo, FETCH_INTERVAL);
+    return () => clearInterval(interval);
   }, []);
 
-  const nameFilters = createUserNameFilters(messages);
+  const markVisibility = (ids: string[], visible: boolean) =>
+    setMessages(current =>
+      current.map(message =>
+        ids.includes(message.id)
+          ? { ...message, visible, hiddenAt: visible ? null : new Date().toISOString() }
+          : message,
+      ),
+    );
+  const setVisibility = useMessageVisibility(markVisibility);
 
-  const rowSelection = {
-    selectedRowKeys,
-    onChange: (selectedKeys: string[]) => {
-      setSelectedRows(selectedKeys);
-    },
+  const authors = useMemo(() => {
+    const byId = new Map(messages.map(({ user }) => [user.id, user.displayName]));
+    return [...byId]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [messages]);
+
+  const hiddenCount = messages.filter(message => !isShown(message)).length;
+  const counts: Record<View, number> = {
+    all: messages.length,
+    visible: messages.length - hiddenCount,
+    hidden: hiddenCount,
   };
 
-  const updateMessage = message => {
-    const messageIndex = messages.findIndex(m => m.id === message.id);
-    messages.splice(messageIndex, 1, message);
-    setMessages([...messages]);
+  const search = query.trim().toLowerCase();
+  const rows = messages.filter(
+    message =>
+      (view === 'all' || isShown(message) === (view === 'visible')) &&
+      (!author || message.user.id === author) &&
+      (!search ||
+        plainText(message.body).includes(search) ||
+        message.user.displayName.toLowerCase().includes(search)),
+  );
+
+  // Only what can be seen can be acted on, whatever was ticked before.
+  const active = rows.filter(message => selected.includes(message.id));
+
+  const submitBulk = async (visible: boolean) => {
+    setBusy(visible ? 'show' : 'hide');
+    const ids = active.filter(message => isShown(message) !== visible).map(({ id }) => id);
+    if (await setVisibility(ids, visible)) setSelected([]);
+    setBusy(null);
   };
 
-  const resetBulkOutcome = () => {
-    outcomeTimeout = setTimeout(() => {
-      setBulkOutcome(null);
-      setBulkAction('');
-    }, OUTCOME_TIMEOUT);
-  };
-  const handleSubmitBulk = async bulkVisibility => {
-    setBulkProcessing(true);
-    const result = await fetchData(UPDATE_CHAT_MESSGAE_VIZ, {
-      auth: true,
-      method: 'POST',
-      data: {
-        visible: bulkVisibility,
-        idArray: selectedRowKeys,
-      },
-    });
-
-    if (result.success && result.message === 'changed') {
-      setBulkOutcome(<CheckCircleFilled />);
-      resetBulkOutcome();
-
-      // update messages
-      const updatedList = [...messages];
-      selectedRowKeys.map(key => {
-        const messageIndex = updatedList.findIndex(m => m.id === key);
-        const newMessage = { ...messages[messageIndex], visible: bulkVisibility };
-        updatedList.splice(messageIndex, 1, newMessage);
-        return null;
-      });
-      setMessages(updatedList);
-      setSelectedRows([]);
-    } else {
-      setBulkOutcome(<ExclamationCircleFilled />);
-      resetBulkOutcome();
-    }
-    setBulkProcessing(false);
-  };
-  const handleSubmitBulkShow = () => {
-    setBulkAction('show');
-    handleSubmitBulk(true);
-  };
-  const handleSubmitBulkHide = () => {
-    setBulkAction('hide');
-    handleSubmitBulk(false);
+  const clearFilters = () => {
+    setQuery('');
+    setAuthor(undefined);
+    setView('all');
   };
 
-  const chatColumns: ColumnsType<MessageType> = [
+  const empty = () => {
+    if (messages.length > 0) return <NoMatches onClear={clearFilters} />;
+    if (failed) return <LoadFailed onRetry={getInfo} />;
+    return (
+      <EmptyState icon={<Icon icon={BubbleChatIcon} size={20} />} title={t(M.empty)}>
+        {t(M.emptyHint)}
+      </EmptyState>
+    );
+  };
+
+  const columns: DataColumn<Message>[] = [
     {
-      title: t('Time'),
-      dataIndex: 'timestamp',
-      key: 'timestamp',
-      className: 'timestamp-col',
-      defaultSortOrder: 'descend',
-      render: timestamp => {
-        const dateObject = new Date(timestamp);
-        return format(dateObject, 'PP pp');
-      },
-      sorter: (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
-      width: 90,
-    },
-    {
-      title: t('User'),
+      title: t(M.user),
       dataIndex: 'user',
       key: 'user',
-      className: 'name-col',
-      filters: nameFilters,
-      onFilter: (value, record) => record.user.id === value,
+      width: '14rem',
+      narrow: 'lead',
       sorter: (a, b) => a.user.displayName.localeCompare(b.user.displayName),
       sortDirections: ['ascend', 'descend'],
-      ellipsis: true,
-      render: user => {
-        const { displayName } = user;
-        return <UserPopover user={user}>{displayName}</UserPopover>;
-      },
-      width: 110,
+      render: user => (
+        <UserPopover user={user} onChanged={getInfo}>
+          {user.displayName}
+        </UserPopover>
+      ),
     },
     {
-      title: t('Message'),
+      title: t(M.message),
       dataIndex: 'body',
       key: 'body',
-      className: 'message-col',
-      width: 320,
-      render: body => (
-        <div
-          className="message-contents"
-          // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: body }}
+      narrow: 'block',
+      render: (body, message) => (
+        <div className={styles.message}>
+          <div
+            className={cn('message-contents', styles.body)}
+            // eslint-disable-next-line react/no-danger
+            dangerouslySetInnerHTML={{ __html: body }}
+          />
+          {!isShown(message) && <Pill icon={ViewOffSlashIcon}>{t(M.hidden)}</Pill>}
+        </div>
+      ),
+    },
+    {
+      title: t(M.time),
+      dataIndex: 'timestamp',
+      key: 'timestamp',
+      width: '10rem',
+      narrow: 'block',
+      defaultSortOrder: 'descend',
+      sorter: (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
+      render: timestamp => {
+        const date = new Date(timestamp);
+        return (
+          <time className={listStyles.meta} dateTime={timestamp} title={format(date, 'PP pp')}>
+            {formatWhen(date)}
+          </time>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      width: '4rem',
+      narrow: 'actions',
+      render: (_, message) => (
+        <MessageVisiblityToggle
+          isVisible={isShown(message)}
+          message={message}
+          setMessage={({ id, visible }) => markVisibility([id], visible)}
         />
       ),
     },
-    {
-      title: '',
-      dataIndex: 'hiddenAt',
-      key: 'hiddenAt',
-      className: 'toggle-col',
-      filters: [
-        { text: t('Visible messages'), value: true },
-        { text: t('Hidden messages'), value: false },
-      ],
-      onFilter: (value, record) => record.visible === value,
-      render: (hiddenAt, record) => (
-        <MessageVisiblityToggle isVisible={!hiddenAt} message={record} setMessage={updateMessage} />
-      ),
-      width: 30,
-    },
   ];
-
-  const bulkDivClasses = classNames({
-    'bulk-editor': true,
-    active: selectedRowKeys.length,
-  });
 
   return (
     <div className="chat-messages">
-      <Title>{t('Chat Messages')}</Title>
-      <p>{t('Manage the messages from viewers that show up on your stream.')}</p>
-      <div className={bulkDivClasses}>
-        <span className="label">
-          {t('Check multiple messages to change their visibility to:')}{' '}
-        </span>
+      <PageHeader title={t(M.title)} description={t(M.description)} />
 
-        <Button
-          type="primary"
-          size="small"
-          shape="round"
-          className="button"
-          loading={bulkAction === 'show' && bulkProcessing}
-          icon={bulkAction === 'show' && bulkOutcome}
-          disabled={!selectedRowKeys.length || (bulkAction && bulkAction !== 'show')}
-          onClick={handleSubmitBulkShow}
+      <Panel flush>
+        <Toolbar
+          end={
+            <SegmentedControl
+              label={t(M.show)}
+              value={view}
+              onValueChange={value => setView(value as View)}
+              options={[
+                { value: 'all', label: t(M.viewAll), accessory: <Count value={counts.all} /> },
+                {
+                  value: 'visible',
+                  label: t(M.viewVisible),
+                  accessory: <Count value={counts.visible} />,
+                },
+                {
+                  value: 'hidden',
+                  label: t(M.viewHidden),
+                  accessory: <Count value={counts.hidden} />,
+                },
+              ]}
+            />
+          }
         >
-          {t('Show')}
+          <SearchField value={query} onChange={setQuery} label={t(M.search)} />
+          <Select
+            allowClear
+            showSearch={{ optionFilterProp: 'label' }}
+            className={styles.author}
+            placeholder={t(M.anyone)}
+            aria-label={t(M.fromUser)}
+            value={author}
+            onChange={setAuthor}
+            options={authors}
+          />
+        </Toolbar>
+
+        <DataTable
+          columns={columns}
+          dataSource={rows}
+          loading={loading}
+          rowKey="id"
+          rowClassName={message => (isShown(message) ? '' : styles.hidden)}
+          rowSelection={{
+            selectedRowKeys: active.map(({ id }) => id),
+            onChange: keys => setSelected(keys as string[]),
+            getCheckboxProps: message => ({
+              'aria-label': t(M.select, { name: message.user.displayName }),
+            }),
+          }}
+          pagination={{ defaultPageSize: 100, showSizeChanger: true, hideOnSinglePage: true }}
+          empty={empty()}
+        />
+      </Panel>
+
+      <SelectionBar count={active.length} onClear={() => setSelected([])}>
+        <Button
+          type="text"
+          loading={busy === 'show'}
+          disabled={!!busy || active.every(isShown)}
+          icon={<Icon icon={ViewIcon} size={16} />}
+          onClick={() => submitBulk(true)}
+        >
+          {t(M.showAction)}
         </Button>
         <Button
-          type="primary"
-          size="small"
-          shape="round"
-          className="button"
-          loading={bulkAction === 'hide' && bulkProcessing}
-          icon={bulkAction === 'hide' && bulkOutcome}
-          disabled={!selectedRowKeys.length || (bulkAction && bulkAction !== 'hide')}
-          onClick={handleSubmitBulkHide}
+          type="text"
+          loading={busy === 'hide'}
+          disabled={!!busy || !active.some(isShown)}
+          icon={<Icon icon={ViewOffSlashIcon} size={16} />}
+          onClick={() => submitBulk(false)}
         >
-          {t('Hide')}
+          {t(M.hideAction)}
         </Button>
-      </div>
-      <Table
-        size="small"
-        className="table-container"
-        pagination={{ defaultPageSize: 100, showSizeChanger: true }}
-        scroll={{ y: 540 }}
-        rowClassName={record => (record.hiddenAt ? 'hidden' : '')}
-        dataSource={messages}
-        columns={chatColumns}
-        rowKey={row => row.id}
-        rowSelection={rowSelection}
-      />
+      </SelectionBar>
     </div>
   );
 }

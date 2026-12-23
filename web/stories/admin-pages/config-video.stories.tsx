@@ -5,7 +5,7 @@ import ConfigVideo from '../../pages/admin/config-video';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Config Video',
+  title: 'DJL Stream/Admin/Pages/Config Video',
   component: ConfigVideo,
 } satisfies Meta<typeof ConfigVideo>;
 

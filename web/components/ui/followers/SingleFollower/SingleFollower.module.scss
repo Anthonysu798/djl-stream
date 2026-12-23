@@ -1,64 +1,64 @@
-@use '../../../../../web/styles/mixins' as *;
-
 .follower {
-  border-color: rgb(0 0 0 / 30%);
-  border-width: 1px;
-  border-style: solid;
-  padding: 10px;
-  border-radius: 15px;
-  background-color: var(--theme-color-background-main);
-  margin: 0.5em;
-  font-size: 1rem;
-  line-height: 1.5rem;
-  height: 100%;
+  display: flex;
   align-items: center;
-  overflow: hidden;
-  transition: border-color 0.2s ease-in-out;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: var(--ui-radius);
+  color: var(--ui-text);
+  text-decoration: none;
+  transition: background-color var(--ui-fast) var(--ui-ease-out);
 
   &:hover {
-    border-color: var(--theme-text-link);
+    background: var(--ui-wash);
+    color: var(--ui-text);
   }
+}
 
-  .avatar {
-    height: 60px;
-    width: 60px;
-    border-color: rgb(0 0 0 / 30%);
-    border-width: 1px;
-    border-style: solid;
-    font-size: 1.8rem;
-  }
+.avatar {
+  flex: none;
+  background: var(--ui-raised);
+  color: var(--ui-text-2);
+  font-weight: 600;
+}
 
-  .avatarColumn {
-    max-width: 75px;
-    min-width: 75px;
-  }
+.text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
 
-  .account {
-    display: block;
-    color: var(--theme-color-components-text-on-light);
-    font-size: 0.7rem;
-    line-height: 1.2;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+.username,
+.account {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-  .username {
-    font-family: var(--theme-text-display-font-family);
-    font-weight: 600;
-    color: var(--theme-color-components-text-on-light);
-    font-size: 1rem;
-    line-height: 1.1;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    margin-bottom: 5px;
-    overflow: hidden;
-  }
+.username {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
 
-  .textColumn {
-    flex: 1;
-    min-width: 0;
-  }
+.account {
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.arrow {
+  flex: none;
+  color: var(--ui-text-2);
+  opacity: 0;
+  transform: translate(-0.25rem, 0.25rem);
+  transition:
+    opacity var(--ui-base) var(--ui-ease-out),
+    transform var(--ui-base) var(--ui-ease-out);
+}
+
+.follower:hover .arrow,
+.follower:focus-visible .arrow {
+  opacity: 1;
+  transform: none;
 }

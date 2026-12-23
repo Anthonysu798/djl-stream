@@ -1,11 +1,25 @@
 .button {
   font-weight: 600;
+}
 
-  .icon {
-    max-height: 18px;
-    height: 90%;
-    margin-right: 5px;
-    margin-left: -3px;
-    margin-bottom: 1%;
+.icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.beat,
+.ring {
+  transition: transform var(--ui-slow) var(--ui-ease-out);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .button:hover .beat {
+    transform: scale(1.14);
+  }
+
+  .button:hover .ring {
+    transform: rotate(-12deg);
   }
 }

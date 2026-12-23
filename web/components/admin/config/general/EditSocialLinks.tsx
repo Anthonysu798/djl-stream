@@ -1,47 +1,38 @@
 import { useState, useContext, useEffect } from 'react';
-import { Typography, Table, Button, Modal, Input } from 'antd';
-import { ColumnsType } from 'antd/lib/table';
-import dynamic from 'next/dynamic';
+import { Button, Input, Modal } from 'antd';
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  ArrowDown01Icon,
+  ArrowUp01Icon,
+  Delete02Icon,
+  Link04Icon,
+  PlusSignIcon,
+} from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../../../utils/useTranslation';
+import { Icon } from '../../../ui/Icon/Icon';
 import { SocialDropdown } from '../../SocialDropdown';
 import { fetchData, SOCIAL_PLATFORMS_LIST } from '../../../../utils/apis';
 import { ServerStatusContext } from '../../../../utils/server-status-context';
 import {
   API_SOCIAL_HANDLES,
   postConfigUpdateToAPI,
-  RESET_TIMEOUT,
   DEFAULT_SOCIAL_HANDLE,
   OTHER_SOCIAL_HANDLE_OPTION,
 } from '../../../../utils/config-constants';
-import { SocialHandle, UpdateArgs } from '../../../../types/config-section';
+import { UpdateArgs } from '../../../../types/config-section';
 import {
   isValidAccount,
   isValidUrl,
   DEFAULT_TEXTFIELD_URL_PATTERN,
 } from '../../../../utils/validators';
 import { TextField } from '../../TextField';
-import {
-  createInputStatus,
-  STATUS_ERROR,
-  STATUS_PROCESSING,
-  STATUS_SUCCESS,
-} from '../../../../utils/input-statuses';
+import { STATUS_ERROR, STATUS_PROCESSING, STATUS_SUCCESS } from '../../../../utils/input-statuses';
+import { useSubmitStatus } from '../../../../utils/useSubmitStatus';
+import { Localization } from '../../../../types/localization';
 import { FormStatusIndicator } from '../../FormStatusIndicator';
-
-const { Title } = Typography;
-
-// Lazy loaded components
-
-const CaretDownOutlined = dynamic(() => import('@ant-design/icons/CaretDownOutlined'), {
-  ssr: false,
-});
-
-const CaretUpOutlined = dynamic(() => import('@ant-design/icons/CaretUpOutlined'), {
-  ssr: false,
-});
-
-const DeleteOutlined = dynamic(() => import('@ant-design/icons/DeleteOutlined'), {
-  ssr: false,
-});
+import { EmptyState, Panel } from '../../ui/AdminPage';
+import { Field } from '../../ui/Field';
+import styles from './EditSocialLinks.module.scss';
 
 // eslint-disable-next-line react/function-component-definition
 export default function EditSocialLinks() {
@@ -56,15 +47,15 @@ export default function EditSocialLinks() {
   // current data inside modal
   const [modalDataState, setModalDataState] = useState(DEFAULT_SOCIAL_HANDLE);
 
-  const [submitStatus, setSubmitStatus] = useState(null);
+  const { t } = useTranslation();
+  const reduceMotion = useReducedMotion();
+  const [submitStatus, setSubmitStatus] = useSubmitStatus();
 
   const serverStatusData = useContext(ServerStatusContext);
   const { serverConfig, setFieldInConfigState } = serverStatusData || {};
 
   const { instanceDetails } = serverConfig;
   const { socialHandles: initialSocialHandles } = instanceDetails;
-
-  let resetTimer = null;
 
   const PLACEHOLDERS = {
     mastodon: 'https://mastodon.social/@username',
@@ -89,8 +80,9 @@ export default function EditSocialLinks() {
     availableIconsList.find(item => item.key === platform) || false;
 
   const selectedOther =
-    modalDataState.platform !== '' &&
-    !availableIconsList.find(item => item.key === modalDataState.platform);
+    displayOther ||
+    (modalDataState.platform !== '' &&
+      !availableIconsList.find(item => item.key === modalDataState.platform));
 
   useEffect(() => {
     getAvailableIcons();
@@ -102,11 +94,6 @@ export default function EditSocialLinks() {
     }
   }, [instanceDetails]);
 
-  const resetStates = () => {
-    setSubmitStatus(null);
-    resetTimer = null;
-    clearTimeout(resetTimer);
-  };
   const resetModal = () => {
     setDisplayModal(false);
     setEditId(-1);
@@ -147,8 +134,7 @@ export default function EditSocialLinks() {
   const postUpdateToAPI = async (postValue: any) => {
     if (!displayModal) {
       // only create the processing status if the modal is inactive
-      resetTimer = null;
-      setSubmitStatus(createInputStatus(STATUS_PROCESSING));
+      setSubmitStatus(STATUS_PROCESSING);
     }
     await postConfigUpdateToAPI({
       apiPath: API_SOCIAL_HANDLES,
@@ -164,14 +150,14 @@ export default function EditSocialLinks() {
         setModalProcessing(false);
         handleModalCancel();
 
-        setSubmitStatus(createInputStatus(STATUS_SUCCESS));
-
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
+        setSubmitStatus(STATUS_SUCCESS);
       },
       onError: (message: string) => {
-        setSubmitStatus(createInputStatus(STATUS_ERROR, `There was an error: ${message}`));
+        setSubmitStatus(
+          STATUS_ERROR,
+          t(Localization.Admin.StatusMessages.thereWasAnError, { message }),
+        );
         setModalProcessing(false);
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
       },
     });
   };
@@ -218,86 +204,15 @@ export default function EditSocialLinks() {
     postUpdateToAPI(postData);
   };
 
-  const socialHandlesColumns: ColumnsType<SocialHandle> = [
-    {
-      title: 'Social Link',
-      dataIndex: '',
-      key: 'combo',
-      render: (_, record) => {
-        const { platform, url } = record;
-        const platformInfo = isPredefinedSocial(platform);
-
-        // custom platform case
-        if (!platformInfo) {
-          return (
-            <div className="social-handle-cell">
-              <p className="option-label">
-                <strong>{platform}</strong>
-                <span className="handle-url" title={url}>
-                  {url}
-                </span>
-              </p>
-            </div>
-          );
-        }
-        const { icon, platform: platformName } = platformInfo;
-        return (
-          <div className="social-handle-cell">
-            <span className="option-icon">
-              <img src={icon} alt="" className="option-icon" />
-            </span>
-            <p className="option-label">
-              <strong>{platformName}</strong>
-              <span className="handle-url" title={url}>
-                {url}
-              </span>
-            </p>
-          </div>
-        );
-      },
-    },
-    {
-      title: '',
-      dataIndex: '',
-      key: 'edit',
-      render: (_, _record, index) => (
-        <div className="actions">
-          <Button
-            size="small"
-            onClick={() => {
-              const platformInfo = currentSocialHandles[index];
-              setEditId(index);
-              setModalDataState({ ...platformInfo });
-              setDisplayModal(true);
-              if (!isPredefinedSocial(platformInfo.platform)) {
-                setDisplayOther(true);
-              }
-            }}
-          >
-            Edit
-          </Button>
-          <Button
-            icon={<CaretUpOutlined />}
-            size="small"
-            hidden={index === 0}
-            onClick={() => handleMoveItemUp(index)}
-          />
-          <Button
-            icon={<CaretDownOutlined />}
-            size="small"
-            hidden={index === currentSocialHandles.length - 1}
-            onClick={() => handleMoveItemDown(index)}
-          />
-          <Button
-            className="delete-button"
-            icon={<DeleteOutlined />}
-            size="small"
-            onClick={() => handleDeleteItem(index)}
-          />
-        </div>
-      ),
-    },
-  ];
+  const handleEditItem = (index: number) => {
+    const platformInfo = currentSocialHandles[index];
+    setEditId(index);
+    setModalDataState({ ...platformInfo });
+    setDisplayModal(true);
+    if (!isPredefinedSocial(platformInfo.platform)) {
+      setDisplayOther(true);
+    }
+  };
 
   const isValid = (url: string, platform: string) => {
     if (platform === '') {
@@ -314,78 +229,140 @@ export default function EditSocialLinks() {
     disabled: !isValid(modalDataState.url, modalDataState.platform),
   };
 
-  const otherField = (
-    <div className="other-field-container formfield-container">
-      <div className="label-side" />
-      <div className="input-side">
-        <Input
-          placeholder="Other platform name"
-          defaultValue={modalDataState.platform}
-          onChange={handleOtherNameChange}
-        />
-      </div>
-    </div>
+  const addButton = (
+    <Button
+      size="small"
+      icon={<Icon icon={PlusSignIcon} size={16} />}
+      onClick={() => {
+        resetModal();
+        setDisplayModal(true);
+      }}
+    >
+      {t(Localization.Admin.SocialLinks.add)}
+    </Button>
   );
 
   return (
-    <div className="social-links-edit-container">
-      <Title level={3} className="section-title">
-        Your Social Handles
-      </Title>
-      <p className="description">
-        Add all your social media handles and links to your other profiles here.
-      </p>
-
-      <FormStatusIndicator status={submitStatus} />
-
-      <Table
-        className="social-handles-table"
-        pagination={false}
-        size="small"
-        rowKey={record => `${record.platform}-${record.url}`}
-        columns={socialHandlesColumns}
-        dataSource={currentSocialHandles}
-      />
+    <Panel
+      title={t(Localization.Admin.SocialLinks.title)}
+      description={t(Localization.Admin.SocialLinks.description)}
+      actions={
+        <>
+          {!displayModal && <FormStatusIndicator status={submitStatus} />}
+          {currentSocialHandles.length > 0 && addButton}
+        </>
+      }
+    >
+      {currentSocialHandles.length === 0 ? (
+        <EmptyState
+          icon={<Icon icon={Link04Icon} size={22} />}
+          title={t(Localization.Admin.SocialLinks.emptyTitle)}
+          action={addButton}
+        >
+          {t(Localization.Admin.SocialLinks.emptyText)}
+        </EmptyState>
+      ) : (
+        <ul className={styles.list}>
+          {currentSocialHandles.map(({ platform, url }, index) => {
+            const known = isPredefinedSocial(platform);
+            const label = known ? known.platform : platform;
+            return (
+              <motion.li
+                key={`${platform}-${url}`}
+                layout={reduceMotion ? false : 'position'}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className={styles.item}
+              >
+                <span className={styles.icon}>
+                  {known ? <img src={known.icon} alt="" /> : <Icon icon={Link04Icon} size={16} />}
+                </span>
+                <span className={styles.text}>
+                  <strong>{label}</strong>
+                  <span title={url}>{url}</span>
+                </span>
+                <span className={styles.actions}>
+                  <Button
+                    type="text"
+                    size="small"
+                    disabled={index === 0}
+                    icon={<Icon icon={ArrowUp01Icon} size={16} />}
+                    aria-label={t(Localization.Admin.SocialLinks.moveUp, { name: label })}
+                    onClick={() => handleMoveItemUp(index)}
+                  />
+                  <Button
+                    type="text"
+                    size="small"
+                    disabled={index === currentSocialHandles.length - 1}
+                    icon={<Icon icon={ArrowDown01Icon} size={16} />}
+                    aria-label={t(Localization.Admin.SocialLinks.moveDown, { name: label })}
+                    onClick={() => handleMoveItemDown(index)}
+                  />
+                  <Button type="text" size="small" onClick={() => handleEditItem(index)}>
+                    {t(Localization.Admin.SocialLinks.edit)}
+                  </Button>
+                  <Button
+                    type="text"
+                    size="small"
+                    danger
+                    icon={<Icon icon={Delete02Icon} size={16} />}
+                    aria-label={t(Localization.Admin.Form.remove, { name: label })}
+                    onClick={() => handleDeleteItem(index)}
+                  />
+                </span>
+              </motion.li>
+            );
+          })}
+        </ul>
+      )}
 
       <Modal
-        title="Edit Social Handle"
+        title={t(
+          editId === -1
+            ? Localization.Admin.SocialLinks.addTitle
+            : Localization.Admin.SocialLinks.editTitle,
+        )}
+        width={480}
         open={displayModal}
         onOk={handleModalOk}
+        okText={t(Localization.Admin.Form.save)}
+        cancelText={t(Localization.Admin.SocialLinks.cancel)}
         onCancel={handleModalCancel}
         confirmLoading={modalProcessing}
         okButtonProps={okButtonProps}
       >
-        <div className="social-handle-modal-content">
-          <SocialDropdown
-            iconList={availableIconsList}
-            selectedOption={selectedOther ? OTHER_SOCIAL_HANDLE_OPTION : modalDataState.platform}
-            onSelected={handleDropdownSelect}
-          />
-          {displayOther && otherField}
-          <br />
-          <TextField
-            fieldName="social-url"
-            label="URL"
-            placeholder={PLACEHOLDERS[modalDataState.platform] || 'Url to page'}
-            value={modalDataState.url}
-            onChange={handleUrlChange}
-            useTrim
-            type="url"
-            pattern={DEFAULT_TEXTFIELD_URL_PATTERN}
-          />
-          <FormStatusIndicator status={submitStatus} />
-        </div>
+        <SocialDropdown
+          iconList={availableIconsList}
+          selectedOption={selectedOther ? OTHER_SOCIAL_HANDLE_OPTION : modalDataState.platform}
+          onSelected={handleDropdownSelect}
+        />
+        {displayOther && (
+          <Field
+            label={t(Localization.Admin.SocialLinks.otherName)}
+            htmlFor="social-other-name"
+            stacked
+          >
+            <Input
+              id="social-other-name"
+              value={modalDataState.platform}
+              onChange={handleOtherNameChange}
+            />
+          </Field>
+        )}
+        <TextField
+          fieldName="social-url"
+          label={t(Localization.Admin.SocialLinks.url)}
+          placeholder={
+            PLACEHOLDERS[modalDataState.platform] ||
+            t(Localization.Admin.SocialLinks.urlPlaceholder)
+          }
+          value={modalDataState.url}
+          onChange={handleUrlChange}
+          useTrim
+          type="url"
+          pattern={DEFAULT_TEXTFIELD_URL_PATTERN}
+          status={submitStatus?.type === STATUS_ERROR ? submitStatus : null}
+        />
       </Modal>
-      <br />
-      <Button
-        type="primary"
-        onClick={() => {
-          resetModal();
-          setDisplayModal(true);
-        }}
-      >
-        Add a new social link
-      </Button>
-    </div>
+    </Panel>
   );
 }

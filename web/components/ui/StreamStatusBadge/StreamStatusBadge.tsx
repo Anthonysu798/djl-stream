@@ -1,6 +1,6 @@
 import type { FC } from 'react';
-import { Badge } from 'antd';
 import classNames from 'classnames';
+import { LiveBadge } from '../LiveBadge/LiveBadge';
 import styles from './StreamStatusBadge.module.scss';
 
 export type StreamStatusBadgeProps = {
@@ -8,10 +8,11 @@ export type StreamStatusBadgeProps = {
   className?: string;
 };
 
+// LiveBadge for use over a stream's thumbnail.
 export const StreamStatusBadge: FC<StreamStatusBadgeProps> = ({ isOnline, className }) => (
-  <Badge
-    status={isOnline ? 'success' : 'default'}
-    text={isOnline ? 'LIVE' : 'OFFLINE'}
-    className={classNames(styles.badge, { [styles.online]: isOnline }, className)}
+  <LiveBadge
+    online={isOnline}
+    onMedia
+    className={classNames({ [styles.online]: isOnline }, className)}
   />
 );

@@ -5,7 +5,7 @@ import FederationFollowers from '../../pages/admin/federation/followers';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Federation Followers',
+  title: 'DJL Stream/Admin/Pages/Federation Followers',
   component: FederationFollowers,
 } satisfies Meta<typeof FederationFollowers>;
 

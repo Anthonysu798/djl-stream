@@ -5,7 +5,7 @@ import ConfigNotify from '../../pages/admin/config-notify';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Config Notifications',
+  title: 'DJL Stream/Admin/Pages/Config Notifications',
   component: ConfigNotify,
 } satisfies Meta<typeof ConfigNotify>;
 

@@ -2,7 +2,7 @@ import { Meta, StoryFn } from '@storybook/nextjs';
 import { BrowseRegistry, BrowseRegistryProps, RegistryPlugin } from './BrowseRegistry';
 
 export default {
-  title: 'owncast/Admin/Plugins/BrowseRegistry',
+  title: 'DJL Stream/Admin/Plugins/BrowseRegistry',
   component: BrowseRegistry,
   parameters: {
     docs: {
@@ -25,7 +25,7 @@ const plugins: RegistryPlugin[] = [
     authorURL: 'https://gabekangas.com',
     summary: 'Greets new chat participants with a configurable message when they join.',
     // Plugin homepage: rendered as a hostname link under the summary.
-    homepage: 'https://github.com/owncast/welcome-bot',
+    homepage: 'https://github.com/example/welcome-bot',
     tags: ['chat', 'moderation'],
     // Category slug from the canonical taxonomy; rendered as a Tag on
     // the card and drives the category filter in the filter bar.
@@ -40,7 +40,7 @@ const plugins: RegistryPlugin[] = [
     slug: 'now-playing',
     name: 'Now Playing',
     // authorName without authorURL: plain, unlinked "by ..." line.
-    authorName: 'Owncast Community',
+    authorName: 'Community',
     summary: 'Shows the currently playing track pulled from an external music service.',
     tags: ['overlay'],
     category: 'overlays',
@@ -127,5 +127,5 @@ export const CatalogUnavailable = Template.bind({});
 CatalogUnavailable.args = {
   ...WithAuthors.args,
   registry: [],
-  registryError: 'dial tcp: lookup registry.owncast.online: no such host',
+  registryError: 'dial tcp: lookup registry.example.com: no such host',
 };

@@ -1,14 +1,13 @@
+import { SecurityCheckIcon } from '@hugeicons/core-free-icons';
 import { Translation } from '../../ui/Translation/Translation';
 import { Localization } from '../../../types/localization';
-import styles from './ChatModeratorNotification.module.scss';
-import Icon from '../../../assets/images/moderator.svg';
+import { ChatNotice } from '../ChatNotice/ChatNotice';
 
 export const ChatModeratorNotification = () => (
-  <div className={styles.chatModerationNotification}>
-    <Icon className={styles.icon} />
+  <ChatNotice icon={SecurityCheckIcon} tone="raised">
     <Translation
       translationKey={Localization.Frontend.Chat.moderatorNotification}
       defaultText="You are now a moderator."
     />
-  </div>
+  </ChatNotice>
 );

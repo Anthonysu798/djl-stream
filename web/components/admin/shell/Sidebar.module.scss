@@ -1,0 +1,276 @@
+.sidebar {
+  --rail-inset: 0.75rem;
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+  height: var(--admin-bar-height, 3.75rem);
+  padding: 0 0.875rem;
+  color: var(--ui-text);
+  text-decoration: none;
+  border-radius: var(--ui-radius);
+
+  &:hover {
+    color: var(--ui-text);
+  }
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
+.brandName {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.scroller {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 0.25rem var(--rail-inset) 1rem;
+  mask-image: linear-gradient(transparent, #000 0.5rem, #000 calc(100% - 1.25rem), transparent);
+}
+
+.groups {
+  position: relative;
+  margin: 0;
+}
+
+.group {
+  margin: 0;
+
+  & + & {
+    margin-top: 0.75rem;
+  }
+}
+
+.groupLabel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 1.625rem;
+  margin: 0;
+  padding: 0 0.6875rem;
+  color: var(--ui-text-3);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+
+  span {
+    transition: opacity var(--ui-base) var(--ui-ease-out);
+  }
+
+  // Takes the label's place when the sidebar is a rail.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0.6875rem auto;
+    height: 1px;
+    background: var(--ui-line-strong);
+    opacity: 0;
+  }
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row.row {
+  margin: 1px 0;
+}
+
+.indicator {
+  position: absolute;
+  inset: 0 0 auto;
+  border-radius: 10px;
+  background: var(--ui-raised);
+  box-shadow:
+    var(--ui-edge-light),
+    0 1px 2px rgb(0 0 0 / 16%);
+  opacity: 0;
+
+  &[data-settled] {
+    transition:
+      transform 340ms var(--ui-spring),
+      height var(--ui-slow) var(--ui-spring),
+      opacity var(--ui-base) var(--ui-ease-out);
+  }
+
+  &[data-shown] {
+    opacity: 1;
+  }
+}
+
+:global(:root[data-theme='light']) .indicator {
+  background: var(--ui-surface);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+  height: 2rem;
+  padding: 0 0.6875rem;
+  border-radius: 10px;
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+  font-weight: 450;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    color var(--ui-fast) var(--ui-ease-out),
+    background-color var(--ui-fast) var(--ui-ease-out);
+
+  &:hover {
+    color: var(--ui-text);
+    background: var(--ui-wash);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &:active .icon {
+    transform: scale(0.88);
+  }
+
+  &[aria-current='page'] {
+    color: var(--ui-text);
+    background: transparent;
+    font-weight: 500;
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  transition: transform var(--ui-base) var(--ui-ease-out);
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity var(--ui-base) var(--ui-ease-out);
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-action);
+  color: var(--ui-on-action);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  animation: pop var(--ui-slow) var(--ui-spring);
+}
+
+.prominent {
+  color: var(--ui-text);
+  box-shadow: inset 0 0 0 1px var(--ui-line-strong);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+  margin: 0;
+  padding: 0.625rem var(--rail-inset) 0.75rem;
+  border-top: 1px solid var(--ui-line);
+
+  .item {
+    flex: 1 1 auto;
+    height: 2.25rem;
+  }
+}
+
+.sidebar[data-rail] {
+  .brandName,
+  .label,
+  .groupLabel span {
+    opacity: 0;
+    transition-duration: var(--ui-fast);
+  }
+
+  .label {
+    text-overflow: clip;
+  }
+
+  // Waits for the words to be gone, or it would strike them through.
+  .groupLabel::after {
+    opacity: 1;
+    transition: opacity var(--ui-base) var(--ui-ease-out) var(--ui-fast);
+  }
+
+  .group:first-child .groupLabel::after {
+    opacity: 0;
+  }
+
+  .count {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.125rem;
+    min-width: 0.5rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .foot {
+    flex-direction: column;
+    align-items: stretch;
+
+    .item {
+      flex: none;
+    }
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@media (pointer: coarse) {
+  .item,
+  .foot .item {
+    height: 2.75rem;
+  }
+}

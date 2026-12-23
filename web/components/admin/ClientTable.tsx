@@ -1,74 +1,78 @@
-import { Input, Table } from 'antd';
+import { Input } from 'antd';
 import { FilterDropdownProps, SortOrder } from 'antd/lib/table/interface';
-import { ColumnsType } from 'antd/es/table';
 import { formatDistanceToNow } from 'date-fns';
 import { FC } from 'react';
-import dynamic from 'next/dynamic';
+import cn from 'classnames';
+import { useTranslation } from 'next-export-i18n';
+import { Search01Icon, UserMultiple02Icon } from '@hugeicons/core-free-icons';
+import { Localization } from '../../types/localization';
 import { Client } from '../../types/chat';
 import { UserPopover } from './UserPopover';
 import { BanUserButton } from './BanUserButton';
 import { formatUAstring } from '../../utils/format';
-
-// Lazy loaded components
-
-const SearchOutlined = dynamic(() => import('@ant-design/icons/SearchOutlined'), {
-  ssr: false,
-});
+import { Icon } from '../ui/Icon/Icon';
+import { EmptyState } from './ui/AdminPage';
+import { DataColumn, DataTable } from './data/DataTable';
+import styles from './ClientTable.module.scss';
 
 export type ClientTableProps = {
   data: Client[];
+  // Called after someone was banned or given another role.
+  onChanged?: () => void;
 };
 
-export const ClientTable: FC<ClientTableProps> = ({ data }) => {
-  const columns: ColumnsType<Client> = [
+export const ClientTable: FC<ClientTableProps> = ({ data, onChanged }) => {
+  const { t } = useTranslation();
+  const { Clients } = Localization.Admin;
+  const columns: DataColumn<Client>[] = [
     {
-      title: 'Display Name',
+      title: t(Clients.name),
       key: 'username',
+      narrow: 'lead',
       // eslint-disable-next-line react/destructuring-assignment
       render: (client: Client) => {
         const { user, connectedAt, messageCount, userAgent } = client;
         const connectionInfo = { connectedAt, messageCount, userAgent };
         return (
-          <UserPopover user={user} connectionInfo={connectionInfo}>
+          <UserPopover user={user} connectionInfo={connectionInfo} onChanged={onChanged}>
             <span className="display-name">{user.displayName}</span>
           </UserPopover>
         );
       },
-      sorter: (a: any, b: any) => b.user.displayName.localeCompare(a.user.displayName),
-      filterIcon: <SearchOutlined />,
+      sorter: (a: any, b: any) => a.user.displayName.localeCompare(b.user.displayName),
+      filterIcon: <Icon icon={Search01Icon} size={14} />,
       // eslint-disable-next-line react/no-unstable-nested-components
-      filterDropdown: ({ setSelectedKeys, selectedKeys, confirm }: FilterDropdownProps) => {
-        if (selectedKeys.length === 0) {
-          return null;
-        }
-        return (
-          <div style={{ padding: 8 }}>
-            <Input
-              placeholder="Search display names..."
-              value={selectedKeys[0].toString()} // Convert selectedKeys[0] to string
-              onChange={e => {
-                setSelectedKeys(e.target.value ? [e.target.value] : []);
-                confirm({ closeDropdown: false });
-              }}
-            />
-          </div>
-        );
-      },
-      onFilter: (value: string, record: Client) => record.user.displayName.includes(value),
-      sortDirections: ['descend', 'ascend'] as SortOrder[],
+      filterDropdown: ({ setSelectedKeys, selectedKeys, confirm }: FilterDropdownProps) => (
+        <div className={styles.filter}>
+          <Input
+            autoFocus
+            allowClear
+            placeholder={t(Clients.searchName)}
+            aria-label={t(Clients.searchName)}
+            value={`${selectedKeys[0] ?? ''}`}
+            onChange={e => {
+              setSelectedKeys(e.target.value ? [e.target.value] : []);
+              confirm({ closeDropdown: false });
+            }}
+            onPressEnter={() => confirm()}
+          />
+        </div>
+      ),
+      onFilter: (value: string, record: Client) =>
+        record.user.displayName.toLowerCase().includes(value.toLowerCase()),
+      sortDirections: ['ascend', 'descend'] as SortOrder[],
     },
     {
-      title: 'Messages sent',
+      title: t(Clients.messagesSent),
       dataIndex: 'messageCount',
       key: 'messageCount',
       className: 'number-col',
-      width: '12%',
+      align: 'right',
       sorter: (a: any, b: any) => a.messageCount - b.messageCount,
       sortDirections: ['descend', 'ascend'] as SortOrder[],
-      render: (count: number) => <div style={{ textAlign: 'center' }}>{count}</div>,
     },
     {
-      title: 'Connected Time',
+      title: t(Clients.connected),
       dataIndex: 'connectedAt',
       key: 'connectedAt',
       defaultSortOrder: 'ascend',
@@ -78,32 +82,43 @@ export const ClientTable: FC<ClientTableProps> = ({ data }) => {
       sortDirections: ['descend', 'ascend'] as SortOrder[],
     },
     {
-      title: 'User Agent',
+      title: t(Clients.browser),
       dataIndex: 'userAgent',
       key: 'userAgent',
+      width: '12rem',
       render: (ua: string) => formatUAstring(ua),
     },
     {
-      title: 'Location',
+      title: t(Clients.location),
       dataIndex: 'geo',
       key: 'geo',
       render: geo => (geo ? `${geo.regionName}, ${geo.countryCode}` : '-'),
     },
     {
-      title: '',
+      title: <span className={styles.srOnly}>{t(Clients.actions)}</span>,
       key: 'block',
+      narrow: 'actions',
       className: 'actions-col',
-      render: (_, row) => <BanUserButton user={row.user} isEnabled={!row.user.disabledAt} />,
+      render: (_, row) => (
+        <BanUserButton user={row.user} isEnabled={!row.user.disabledAt} onClick={onChanged} />
+      ),
     },
   ];
 
+  if (!data?.length) {
+    return (
+      <EmptyState icon={<Icon icon={UserMultiple02Icon} size={20} />} title={t(Clients.empty)}>
+        {t(Clients.emptyHint)}
+      </EmptyState>
+    );
+  }
+
   return (
-    <Table
-      className="table-container"
+    <DataTable
+      className={cn('table-container', styles.table)}
       pagination={{ hideOnSinglePage: true }}
       columns={columns}
       dataSource={data}
-      size="small"
       rowKey="id"
     />
   );

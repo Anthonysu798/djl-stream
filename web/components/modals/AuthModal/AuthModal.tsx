@@ -1,6 +1,8 @@
-import { Modal, Tabs } from 'antd';
+import { Tabs } from 'antd';
 import { useAtomValue } from 'jotai';
 import { FC } from 'react';
+import { useTranslation } from 'next-export-i18n';
+import { AtIcon, Globe02Icon } from '@hugeicons/core-free-icons';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { IndieAuthModal } from '../IndieAuthModal/IndieAuthModal';
 import { FediAuthModal } from '../FediAuthModal/FediAuthModal';
@@ -14,6 +16,9 @@ import {
   clientConfigStateAtom,
 } from '../../stores/ClientConfigStore';
 import { ComponentError } from '../../ui/ComponentError/ComponentError';
+import { Icon } from '../../ui/Icon/Icon';
+import { Modal } from '../../ui/Modal/Modal';
+import { Localization } from '../../../types/localization';
 
 export type AuthModalProps = {
   open: boolean;
@@ -22,6 +27,7 @@ export type AuthModalProps = {
 };
 
 export const AuthModal: FC<AuthModalProps> = ({ open, handleClose, forceTabs }) => {
+  const { t } = useTranslation();
   const authenticated = useAtomValue(chatAuthenticatedAtom);
   const accessToken = useAtomValue(accessTokenAtom);
   const currentUser = useAtomValue(currentUserAtom);
@@ -34,39 +40,39 @@ export const AuthModal: FC<AuthModalProps> = ({ open, handleClose, forceTabs }) 
   const { federation } = clientConfig;
   const { enabled: fediverseEnabled } = federation;
 
-  const indieAuthTabTitle = (
-    <span className={styles.tabContent}>
-      <img className={styles.icon} src="/img/indieauth.png" alt="IndieAuth" />
-      IndieAuth
-    </span>
-  );
-
-  const indieAuthTab = (
-    <IndieAuthModal
-      authenticated={authenticated}
-      displayName={displayName}
-      accessToken={accessToken}
-    />
-  );
-
-  const fediAuthTabTitle = (
-    <span className={styles.tabContent}>
-      <img className={styles.icon} src="/img/fediverse-black.png" alt="Fediverse auth" />
-      FediAuth
-    </span>
-  );
-
-  const fediAuthTab = (
-    <FediAuthModal
-      authenticated={authenticated}
-      displayName={displayName}
-      accessToken={accessToken}
-    />
-  );
-
   const items = [
-    { label: indieAuthTabTitle, key: '1', children: indieAuthTab },
-    { label: fediAuthTabTitle, key: '2', children: fediAuthTab },
+    {
+      key: '1',
+      label: (
+        <span className={styles.tab}>
+          <Icon icon={Globe02Icon} size={16} />
+          IndieAuth
+        </span>
+      ),
+      children: (
+        <IndieAuthModal
+          authenticated={authenticated}
+          displayName={displayName}
+          accessToken={accessToken}
+        />
+      ),
+    },
+    {
+      key: '2',
+      label: (
+        <span className={styles.tab}>
+          <Icon icon={AtIcon} size={16} />
+          FediAuth
+        </span>
+      ),
+      children: (
+        <FediAuthModal
+          authenticated={authenticated}
+          displayName={displayName}
+          accessToken={accessToken}
+        />
+      ),
+    },
   ];
 
   // If a fediverse verification is still in progress (restored after a reload),
@@ -75,14 +81,15 @@ export const AuthModal: FC<AuthModalProps> = ({ open, handleClose, forceTabs }) 
   const defaultActiveKey = fediverseEnabled && getPendingFediverseAuth() ? '2' : '1';
 
   return (
+    // A stray tap outside must not cost someone the code they are entering, so
+    // the mask does not close this one and its content survives closing.
     <Modal
-      title="Authenticate"
+      title={t(Localization.Frontend.AuthModal.title)}
       open={open}
-      onCancel={handleClose}
+      handleCancel={handleClose}
       maskClosable={false}
-      zIndex={999}
-      footer={null}
-      centered
+      destroyOnClose={false}
+      width="460px"
     >
       <ErrorBoundary
         // eslint-disable-next-line react/no-unstable-nested-components
@@ -94,15 +101,12 @@ export const AuthModal: FC<AuthModalProps> = ({ open, handleClose, forceTabs }) 
           />
         )}
       >
-        <div>
-          <Tabs
-            defaultActiveKey={defaultActiveKey}
-            items={items}
-            type="card"
-            size="small"
-            renderTabBar={fediverseEnabled || forceTabs ? undefined : () => null}
-          />
-        </div>
+        <Tabs
+          className={styles.tabs}
+          defaultActiveKey={defaultActiveKey}
+          items={items}
+          renderTabBar={fediverseEnabled || forceTabs ? undefined : () => null}
+        />
       </ErrorBoundary>
     </Modal>
   );

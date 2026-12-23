@@ -1,6 +1,6 @@
-# Owncast Web Frontend
+# DJL Stream Web Frontend
 
-The Owncast web frontend is a [Next.js](https://nextjs.org/) project with [React](https://reactjs.org/) components, [TypeScript](https://www.typescriptlang.org/), [Sass](https://sass-lang.com/) styling, using [Ant Design](https://ant.design/) UI components.
+The DJL Stream web frontend is a [Next.js](https://nextjs.org/) project with [React](https://reactjs.org/) components, [TypeScript](https://www.typescriptlang.org/), [Sass](https://sass-lang.com/) styling, using [Ant Design](https://ant.design/) UI components.
 
 ## Getting Started
 
@@ -19,20 +19,15 @@ isolation.
 
 ## Contribute
 
-1. Find a component that hasn't yet been worked on by looking through the [UIv2 milestone](https://github.com/owncast/owncast/milestone/18) and the sidebar of components in storybook.
-1. See if you can have an example of this functionality in action via the [Owncast Demo Server](https://watch.owncast.online) or [Owncast Nightly Build](https://nightly.owncast.online) so you know how it's supposed to work if it's interactive.
-1. Visit the `Docs` tab to read any specific documentation that may have been written about how this component works.
-1. Go to the `Canvas` tab of the component you selected and see if there's a Design attached to it.
-1. If there is a design, then that's a starting point you can use to start building out the component.
-1. If there isn't, then visit the [Owncast Demo Server](https://watch.owncast.online), the [Owncast Nightly Build](https://nightly.owncast.online), or the proposed [v2 design](https://www.figma.com/file/B6ICOn1J3dyYeoZM5kPM2A/Owncast---Review?node-id=0%3A1) for some ways to start.
-1. If no design exists, then you can ask around the Owncast chat for help, or come up with your own ideas!
-1. No designs are stuck in stone, and we're using this as an opportunity to level up the UI of Owncast, so all ideas are welcome.
+1. Find the component in the Storybook sidebar and read its `Docs` tab.
+1. Follow the design system in [DESIGN.md](../DESIGN.md).
+1. Keep the component standalone, with a story beside it.
 
 See the extra how-to guide for components here: [Components How-to](./components/_COMPONENT_HOW_TO.md).
 
 ### Run the web project
 
-Make sure you're running an instance of Owncast on localhost:8080, as your copy of the admin will look to use that as the API.
+Make sure you're running an instance of DJL Stream on localhost:8080, as your copy of the admin will look to use that as the API.
 
 **Next**, start the web project with npm.
 
@@ -40,14 +35,13 @@ Make sure you're running an instance of Owncast on localhost:8080, as your copy 
 
 ### Update the project
 
-You can add or edit a pages by modifying `pages/something.js`. The page auto-updates as you edit the file.
+Pages are the `.tsx` files in `pages/`. The browser updates as you edit them.
 
-[Routes](https://nextjs.org/docs/api-reference/next/router) will automatically be available for this new page components.
+A new file in `pages/` gets a route with the same name.
 
-Since this project hits API endpoints you should make requests in [`componentDidMount`](https://reactjs.org/docs/react-component.html#componentdidmount), and not in [`getStaticProps`](https://nextjs.org/docs/basic-features/data-fetching), since they're not static and we don't want to fetch them at build time, but instead at runtime.
+The site is exported as static files, so request data from the API in the browser, in an effect, and not in `getStaticProps`, which runs at build time.
 
-A list of API end points can be found here:
-https://owncast.online/api/development/
+The API endpoints are in [openapi.yaml](../openapi.yaml).
 
 ### Admin Authentication
 

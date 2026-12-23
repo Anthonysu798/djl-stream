@@ -1,0 +1,94 @@
+{
+  "cssVar": {
+    "key": "djl-light"
+  },
+  "token": {
+    "colorPrimary": "#26251e",
+    "colorLink": "#26251e",
+    "colorLinkHover": "#5d5c55",
+    "colorLinkActive": "#26251e",
+    "colorInfo": "#1f5fa8",
+    "colorSuccess": "#15803d",
+    "colorWarning": "#8f5f00",
+    "colorError": "#b91c3b",
+    "colorBgBase": "#ffffff",
+    "colorTextBase": "#26251e",
+    "colorBgLayout": "#f7f7f4",
+    "colorBgContainer": "#ffffff",
+    "colorBgElevated": "#ffffff",
+    "colorText": "#26251e",
+    "colorTextSecondary": "#5d5c55",
+    "colorTextTertiary": "#66655d",
+    "colorTextLightSolid": "#f7f7f4",
+    "colorBorder": "#d3d2ca",
+    "colorBorderSecondary": "#e6e5de",
+    "colorWarningBg": "#fbf4e2",
+    "colorWarningBorder": "#ecd9a8",
+    "colorErrorBg": "#fdf0f1",
+    "colorErrorBorder": "#f3c9d0",
+    "colorSuccessBg": "#edf7f0",
+    "colorSuccessBorder": "#bfe0ca",
+    "colorInfoBg": "#eff4fa",
+    "colorInfoBorder": "#c5d8ed",
+    "colorPrimaryBorder": "#26251e",
+    "colorTextPlaceholder": "#66655d"
+  },
+  "components": {
+    "Button": {
+      "primaryColor": "#f7f7f4"
+    },
+    "Modal": {
+      "headerBg": "#ffffff",
+      "titleColor": "#26251e",
+      "colorIcon": "#5d5c55",
+      "colorIconHover": "#26251e",
+      "contentBg": "#ffffff"
+    },
+    "Tabs": {
+      "itemColor": "#66655d",
+      "itemActiveColor": "#26251e",
+      "itemSelectedColor": "#26251e",
+      "itemHoverColor": "#26251e",
+      "inkBarColor": "#26251e",
+      "colorBorderSecondary": "#e6e5de"
+    },
+    "Menu": {
+      "popupBg": "#ffffff",
+      "itemColor": "#5d5c55",
+      "itemHoverColor": "#26251e",
+      "itemHoverBg": "rgba(38, 37, 30, 0.05)",
+      "itemActiveBg": "rgba(38, 37, 30, 0.08)",
+      "itemSelectedColor": "#26251e",
+      "itemSelectedBg": "rgba(38, 37, 30, 0.08)"
+    },
+    "Table": {
+      "headerColor": "#66655d",
+      "rowHoverBg": "rgba(38, 37, 30, 0.03)",
+      "borderColor": "#e6e5de"
+    },
+    "Switch": {
+      "handleBg": "#ffffff"
+    },
+    "Tooltip": {
+      "colorBgSpotlight": "#26251e",
+      "colorTextLightSolid": "#f7f7f4"
+    },
+    "Slider": {
+      "railSize": 4,
+      "railBg": "#e6e5de",
+      "railHoverBg": "#e6e5de",
+      "trackBg": "#26251e",
+      "trackHoverBg": "#26251e",
+      "handleColor": "#26251e",
+      "handleActiveColor": "#26251e",
+      "handleActiveOutlineColor": "rgba(128, 126, 118, 0.25)",
+      "handleSize": 14,
+      "handleSizeHover": 16,
+      "handleLineWidth": 2,
+      "handleLineWidthHover": 3,
+      "dotBorderColor": "#e6e5de",
+      "dotActiveBorderColor": "#26251e",
+      "dotSize": 8
+    }
+  }
+}

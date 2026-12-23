@@ -1,4 +1,4 @@
-import { FC, ReactNode } from 'react';
+import { FC, ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import styles from './Popover.module.scss';
 
 export type PopoverProps = {
@@ -11,26 +11,29 @@ export type PopoverProps = {
 /// Replace Popover from antd with a custom popover implementation.
 ///
 /// The popover is positioned relative to its parent (unlike antd's popover,
-/// which uses absolute positioning on the page).
-//
-// TODO the following properties of antd's popover have not been implemented
-//  placement ("topRight" is used as default)
-//  defaultOpen
-//  destroyTooltipOnHide
-//  overlayInnerStyle
-//  color (it uses var(--theme-color-components-primary-button-background))
+/// which uses absolute positioning on the page), so it scrolls with it.
+/// It opens below its trigger, clear of the player and the stream's title or
+/// offline message, and above it where the window ends first. It is aligned to
+/// the trigger's right edge.
+export const Popover: FC<PopoverProps> = ({ open, title, content, children }) => {
+  const popover = useRef<HTMLDivElement>(null);
+  const [above, setAbove] = useState(false);
 
-export const Popover: FC<PopoverProps> = ({ open, title, content, children }) => (
-  <div style={{ width: 'max-content', height: 'max-content' }}>
-    {open && (
-      <div className={styles.anchor}>
-        <div className={styles.popover}>
+  useLayoutEffect(() => {
+    if (!open) return;
+    const trigger = popover.current.parentElement.getBoundingClientRect();
+    setAbove(trigger.bottom + popover.current.offsetHeight + 24 > window.innerHeight);
+  }, [open]);
+
+  return (
+    <div className={styles.root}>
+      {open && (
+        <div ref={popover} className={styles.popover} data-above={above || undefined}>
           <div className={styles.title}>{title}</div>
-          <hr style={{ color: 'var(--color-owncast-palette-4)' }} />
           <div className={styles.content}>{content}</div>
         </div>
-      </div>
-    )}
-    {children}
-  </div>
-);
+      )}
+      {children}
+    </div>
+  );
+};

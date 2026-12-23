@@ -7,7 +7,7 @@ import { DEFAULT_VARIANT_STATE } from '../../utils/config-constants';
 // these widgets render broken, stream output configuration is broken, so
 // this form gets its own visual baseline.
 const meta = {
-  title: 'owncast/Admin/Video variant form',
+  title: 'DJL Stream/Admin/Video variant form',
   component: VideoVariantForm,
 } satisfies Meta<typeof VideoVariantForm>;
 

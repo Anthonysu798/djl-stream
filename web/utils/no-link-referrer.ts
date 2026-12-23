@@ -1,8 +1,8 @@
 /*
-Due to Owncast's goal of being private by default, we don't want any external
-links to leak the instance of Owncast as a referrer.
+Due to DJL Stream's goal of being private by default, we don't want any external
+links to leak the instance of DJL Stream as a referrer.
 This observer attempts to catch any anchor tags and automatically add the
-noopener and noreferrer attributes to them so the instance of Owncast isn't
+noopener and noreferrer attributes to them so the instance of DJL Stream isn't
 passed along in the headers.
 
 This should should be fired somewhere relatively high level in the DOM and live

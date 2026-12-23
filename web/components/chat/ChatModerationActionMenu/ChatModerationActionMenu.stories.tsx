@@ -46,7 +46,7 @@ const mockUserData = {
 };
 
 const meta = {
-  title: 'owncast/Chat/Moderation menu',
+  title: 'DJL Stream/Chat/Moderation menu',
   component: ChatModerationActionMenu,
   parameters: {
     msw: {

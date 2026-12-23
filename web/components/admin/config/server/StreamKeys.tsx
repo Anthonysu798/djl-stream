@@ -1,39 +1,27 @@
-import { useContext, useState } from 'react';
-import { Table, Space, Button, Typography, Alert, Input, Form, message } from 'antd';
-import dynamic from 'next/dynamic';
+import { FC, useContext, useState } from 'react';
+import { Alert, Button, Form, Input, Modal, Popconfirm, Tooltip } from 'antd';
+import { useTranslation } from 'next-export-i18n';
+import {
+  Delete02Icon,
+  Key01Icon,
+  PlusSignIcon,
+  ViewIcon,
+  ViewOffIcon,
+} from '@hugeicons/core-free-icons';
 import { ServerStatusContext } from '../../../../utils/server-status-context';
-
 import { fetchData, UPDATE_STREAM_KEYS } from '../../../../utils/apis';
 import { STREAM_KEY_COMPLEXITY_RULES, REGEX_STREAM_KEY } from '../../../../utils/config-constants';
+import { Localization } from '../../../../types/localization';
+import { CopyButton } from '../../../arc/copy-button/copy-button';
+import { Icon } from '../../../ui/Icon/Icon';
+import { Translation } from '../../../ui/Translation/Translation';
+import { EmptyState, Panel } from '../../ui/AdminPage';
+import styles from './StreamKeys.module.scss';
 
-const { Paragraph } = Typography;
+const { StreamKeys: Text } = Localization.Admin;
 
-// Lazy loaded components
+type StreamKey = { key: string; comment: string };
 
-const DeleteOutlined = dynamic(() => import('@ant-design/icons/DeleteOutlined'), {
-  ssr: false,
-});
-
-const EyeOutlined = dynamic(() => import('@ant-design/icons/EyeOutlined'), {
-  ssr: false,
-});
-
-const PlusOutlined = dynamic(() => import('@ant-design/icons/PlusOutlined'), {
-  ssr: false,
-});
-
-const saveKeys = async (keys, setError) => {
-  try {
-    await fetchData(UPDATE_STREAM_KEYS, {
-      method: 'POST',
-      auth: true,
-      data: { value: keys },
-    });
-  } catch (error) {
-    console.error(error);
-    setError(error.message);
-  }
-};
 export const generateRndKey = () => {
   let defaultKey = '';
   let isValidStreamKey = false;
@@ -51,204 +39,203 @@ export const generateRndKey = () => {
   return defaultKey;
 };
 
-const AddKeyForm = ({ setShowAddKeyForm, setFieldInConfigState, streamKeys, setError }) => {
-  const [hasChanged, setHasChanged] = useState(true);
-  const [form] = Form.useForm();
-  const { Item } = Form;
+type AddKeyDialogProps = {
+  keys: StreamKey[];
+  onAdd: (key: StreamKey) => Promise<boolean>;
+  onClose: () => void;
+};
 
-  const handleAddKey = (newkey: any) => {
-    const updatedKeys = [...streamKeys, newkey];
+const AddKeyDialog: FC<AddKeyDialogProps> = ({ keys, onAdd, onClose }) => {
+  const { t } = useTranslation();
+  const [form] = Form.useForm<StreamKey>();
+  const [isSaving, setIsSaving] = useState(false);
+  const [initialKey] = useState(generateRndKey);
 
-    setFieldInConfigState({
-      fieldName: 'streamKeys',
-      value: updatedKeys,
-    });
-
-    saveKeys(updatedKeys, setError);
-
-    setShowAddKeyForm(false);
+  const submit = async (value: StreamKey) => {
+    setIsSaving(true);
+    const saved = await onAdd({ key: value.key, comment: value.comment?.trim() ?? '' });
+    setIsSaving(false);
+    if (saved) onClose();
   };
-
-  const handleInputChange = (event: any) => {
-    const val = event.target.value;
-    if (REGEX_STREAM_KEY.test(val)) {
-      setHasChanged(true);
-    } else {
-      setHasChanged(false);
-    }
-  };
-
-  // Default auto-generated key
-  const defaultKey = generateRndKey();
 
   return (
-    <Form
-      layout="horizontal"
-      autoComplete="off"
-      onFinish={handleAddKey}
-      form={form}
-      style={{ display: 'flex', flexDirection: 'row' }}
-      initialValues={{ key: defaultKey, comment: 'My new key' }}
+    <Modal
+      open
+      width={480}
+      title={t(Text.addTitle)}
+      okText={t(Text.add)}
+      cancelText={t(Localization.Common.cancel)}
+      confirmLoading={isSaving}
+      onOk={form.submit}
+      onCancel={onClose}
     >
-      <Item
-        style={{ width: '60%', marginRight: '5px' }}
-        label="Key"
-        name="key"
-        tooltip={
-          <p>
-            The key you provide your broadcasting software. Please note that the key must be a
-            minimum of eight characters and must include at least one uppercase letter, at least one
-            lowercase letter, and at least one number.
-          </p>
-        }
-        rules={STREAM_KEY_COMPLEXITY_RULES}
+      <Form
+        form={form}
+        layout="vertical"
+        autoComplete="off"
+        requiredMark={false}
+        initialValues={{ key: initialKey, comment: '' }}
+        onFinish={submit}
       >
-        <Input placeholder="your key" onChange={handleInputChange} />
-      </Item>
-      <Item
-        style={{ width: '60%', marginRight: '5px' }}
-        label="Comment"
-        name="comment"
-        tooltip="For remembering why you added this key"
-      >
-        <Input placeholder="My OBS Key" />
-      </Item>
-      <Button type="primary" htmlType="submit" disabled={!hasChanged}>
-        Add
-      </Button>
-    </Form>
+        <Form.Item label={t(Text.comment)} name="comment" extra={t(Text.commentTip)}>
+          <Input autoFocus placeholder={t(Text.commentPlaceholder)} />
+        </Form.Item>
+        <Form.Item
+          label={t(Text.key)}
+          name="key"
+          extra={t(Text.keyTip)}
+          rules={[
+            ...STREAM_KEY_COMPLEXITY_RULES,
+            {
+              validator: (_, value) =>
+                keys.some(({ key }) => key === value)
+                  ? Promise.reject(new Error(t(Text.duplicate)))
+                  : Promise.resolve(),
+            },
+          ]}
+        >
+          <Input className={styles.keyInput} spellCheck={false} />
+        </Form.Item>
+        <Button
+          size="small"
+          onClick={() => {
+            form.setFieldValue('key', generateRndKey());
+            form.validateFields(['key']);
+          }}
+        >
+          {t(Text.generate)}
+        </Button>
+      </Form>
+    </Modal>
   );
 };
 
-const AddKeyButton = ({ setShowAddKeyForm }) => (
-  <Button type="default" onClick={() => setShowAddKeyForm(true)}>
-    <PlusOutlined />
-  </Button>
-);
-
-const StreamKeys = () => {
-  const serverStatusData = useContext(ServerStatusContext);
-  const { serverConfig, setFieldInConfigState } = serverStatusData || {};
-  const { streamKeys } = serverConfig;
-  const [showAddKeyForm, setShowAddKeyForm] = useState(false);
-  const [showKeyMap, setShowKeyMap] = useState({});
-  const [error, setError] = useState(null);
-
-  const handleDeleteKey = keyToRemove => {
-    const newKeys = streamKeys.filter(k => k !== keyToRemove);
-    setFieldInConfigState({
-      fieldName: 'streamKeys',
-      value: newKeys,
-    });
-    saveKeys(newKeys, setError);
-  };
-
-  const handleToggleShowKey = key => {
-    setShowKeyMap({
-      ...showKeyMap,
-      [key]: !showKeyMap[key],
-    });
-  };
-
-  const columns = [
-    {
-      title: 'Key',
-      dataIndex: 'key',
-      key: 'key',
-      render: key => (
-        <Space direction="horizontal">
-          <Paragraph
-            copyable={{
-              text: key,
-              onCopy: () => message.success('Copied to clipboard'),
-            }}
-          >
-            {showKeyMap[key] ? key : '**********'}
-          </Paragraph>
-
-          <Button
-            type="link"
-            style={{ top: '-7px' }}
-            icon={<EyeOutlined />}
-            onClick={() => handleToggleShowKey(key)}
-          />
-        </Space>
-      ),
-    },
-    {
-      title: 'Comment',
-      dataIndex: 'comment',
-      key: 'comment',
-    },
-    {
-      title: '',
-      key: 'delete',
-      render: text => (
-        <Button
-          disabled={streamKeys.length === 1}
-          onClick={() => handleDeleteKey(text)}
-          icon={<DeleteOutlined />}
-        />
-      ),
-    },
-  ];
+const StreamKeyRow: FC<{ streamKey: StreamKey; isLast: boolean; onDelete: () => void }> = ({
+  streamKey: { key, comment },
+  isLast,
+  onDelete,
+}) => {
+  const { t } = useTranslation();
+  const [isShown, setIsShown] = useState(false);
+  const name = comment || t(Text.unnamed);
 
   return (
-    <div>
-      <Paragraph>
-        A streaming key is used with your broadcasting software to authenticate itself to Owncast.
-        Most people will only need one. However, if you share a server with others or you want
-        different keys for different broadcasting sources you can add more here.
-      </Paragraph>
-      <Paragraph>
-        These keys are unrelated to the admin password and will not grant you access to make changes
-        to Owncast&apos;s configuration.
-      </Paragraph>
-      <Paragraph>
-        Read more about broadcasting at{' '}
-        <a
-          href="https://owncast.online/docs/broadcasting/?source=admin"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          the documentation
-        </a>
-        .
-      </Paragraph>
-
-      <Space direction="vertical" style={{ width: '70%' }}>
-        {error && <Alert type="error" message="Saving Keys Error" description={error} />}
-
-        {streamKeys.length === 0 && (
-          <Alert
-            message="No stream keys!"
-            description="You will not be able to stream until you create at least one stream key and add it to your broadcasting software."
-            type="error"
+    <li className={styles.item}>
+      <span className={styles.icon}>
+        <Icon icon={Key01Icon} size={18} />
+      </span>
+      <span className={styles.text}>
+        <strong>{name}</strong>
+        <code>{isShown ? key : '\u2022'.repeat(16)}</code>
+      </span>
+      <span className={styles.actions}>
+        <Tooltip title={t(isShown ? Text.hide : Text.show)}>
+          <Button
+            type="text"
+            aria-label={`${t(isShown ? Text.hide : Text.show)}: ${name}`}
+            aria-pressed={isShown}
+            icon={<Icon icon={isShown ? ViewOffIcon : ViewIcon} size={18} />}
+            onClick={() => setIsShown(!isShown)}
           />
-        )}
+        </Tooltip>
+        <CopyButton value={key} label={t(Text.copy)} iconOnly variant="plain" />
+        {/* No tooltip unless disabled: it would cover the confirmation's buttons. */}
+        <Popconfirm
+          title={t(Text.deleteConfirm)}
+          okText={t(Text.delete)}
+          cancelText={t(Localization.Common.cancel)}
+          okButtonProps={{ danger: true }}
+          onConfirm={onDelete}
+          disabled={isLast}
+          placement="topRight"
+        >
+          <Tooltip title={isLast && t(Text.lastKey)}>
+            <Button
+              type="text"
+              danger
+              disabled={isLast}
+              aria-label={`${t(Text.delete)}: ${name}`}
+              icon={<Icon icon={Delete02Icon} size={18} />}
+            />
+          </Tooltip>
+        </Popconfirm>
+      </span>
+    </li>
+  );
+};
 
-        <Table
-          rowKey="key"
-          columns={columns}
-          dataSource={streamKeys}
-          pagination={false}
-          // eslint-disable-next-line react/no-unstable-nested-components
-          footer={() =>
-            showAddKeyForm ? (
-              <AddKeyForm
-                setShowAddKeyForm={setShowAddKeyForm}
-                streamKeys={streamKeys}
-                setFieldInConfigState={setFieldInConfigState}
-                setError={setError}
-              />
-            ) : (
-              <AddKeyButton setShowAddKeyForm={setShowAddKeyForm} />
-            )
-          }
+const StreamKeys = () => {
+  const { t } = useTranslation();
+  const { serverConfig, setFieldInConfigState } = useContext(ServerStatusContext) || {};
+  const streamKeys = serverConfig.streamKeys as StreamKey[];
+  const [isAdding, setIsAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const saveKeys = async (keys: StreamKey[]) => {
+    setError(null);
+    try {
+      await fetchData(UPDATE_STREAM_KEYS, { method: 'POST', auth: true, data: { value: keys } });
+      setFieldInConfigState({ fieldName: 'streamKeys', value: keys });
+      return true;
+    } catch (e) {
+      setError(e.message);
+      return false;
+    }
+  };
+
+  const addButton = (
+    <Button icon={<Icon icon={PlusSignIcon} size={16} />} onClick={() => setIsAdding(true)}>
+      {t(Text.add)}
+    </Button>
+  );
+
+  return (
+    <Panel
+      title={t(Text.title)}
+      description={
+        <Translation
+          translationKey={Text.description}
+          defaultText="Your broadcasting software uses a key to connect."
         />
-        <br />
-      </Space>
-    </div>
+      }
+      actions={streamKeys.length > 0 && addButton}
+    >
+      {error && (
+        <Alert
+          type="error"
+          showIcon
+          title={t(Localization.Admin.StatusMessages.failed)}
+          description={error}
+        />
+      )}
+      {streamKeys.length === 0 ? (
+        <EmptyState
+          icon={<Icon icon={Key01Icon} size={22} />}
+          title={t(Text.emptyTitle)}
+          action={addButton}
+        >
+          {t(Text.emptyText)}
+        </EmptyState>
+      ) : (
+        <ul className={styles.list}>
+          {streamKeys.map(streamKey => (
+            <StreamKeyRow
+              key={streamKey.key}
+              streamKey={streamKey}
+              isLast={streamKeys.length === 1}
+              onDelete={() => saveKeys(streamKeys.filter(other => other !== streamKey))}
+            />
+          ))}
+        </ul>
+      )}
+      {isAdding && (
+        <AddKeyDialog
+          keys={streamKeys}
+          onAdd={newKey => saveKeys([...streamKeys, newKey])}
+          onClose={() => setIsAdding(false)}
+        />
+      )}
+    </Panel>
   );
 };
 export default StreamKeys;

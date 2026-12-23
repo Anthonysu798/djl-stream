@@ -5,7 +5,7 @@ import ConfigServer from '../../pages/admin/config/server';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Config Server',
+  title: 'DJL Stream/Admin/Pages/Config Server',
   component: ConfigServer,
 } satisfies Meta<typeof ConfigServer>;
 

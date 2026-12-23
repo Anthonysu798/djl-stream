@@ -2,7 +2,7 @@ import { Meta } from '@storybook/nextjs';
 import { Logo } from '../components/ui/Logo/Logo';
 
 const meta = {
-  title: 'owncast/Components/Page Logo',
+  title: 'DJL Stream/Components/Page Logo',
   component: Logo,
   parameters: {
     chromatic: { diffThreshold: 0.8 },
@@ -17,9 +17,9 @@ export const LocalServer = {
   },
 };
 
-export const DemoServer = {
+export const DefaultLogo = {
   args: {
-    src: 'https://watch.owncast.online/logo',
+    src: 'img/logo.png',
   },
 };
 

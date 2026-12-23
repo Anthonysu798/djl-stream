@@ -3,7 +3,7 @@ import { InstallConfirmModal, InstallConfirmModalProps } from './InstallConfirmM
 import { Plugin, PluginPermission } from '../../../interfaces/plugin';
 
 export default {
-  title: 'owncast/Admin/Plugins/InstallConfirmModal',
+  title: 'DJL Stream/Admin/Plugins/InstallConfirmModal',
   component: InstallConfirmModal,
   parameters: {
     docs: {

@@ -2,8 +2,8 @@
 import { useAtomValue } from 'jotai';
 import { useEffect } from 'react';
 import Head from 'next/head';
-import { useTranslation } from 'next-export-i18n';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
+import { useTranslation } from '../../../../utils/useTranslation';
 import { ChatContainer } from '../../../../components/chat/ChatContainer/ChatContainer';
 import {
   ClientConfigStore,
@@ -39,9 +39,11 @@ export default function ReadWriteChatEmbed() {
     isChatAvailable &&
     (!chatRequireAuthentication || isUserAuthenticated || currentUser?.isModerator)
   );
-  const chatInputDisabledMessage = chatRequireAuthentication
-    ? t(Localization.Frontend.Chat.authenticateToChat)
-    : t(Localization.Frontend.chatDisabled);
+  const getDisabledMessage = () => {
+    if (chatDisabled) return Localization.Frontend.chatDisabled;
+    if (!isChatAvailable) return Localization.Frontend.chatOffline;
+    return Localization.Frontend.Chat.authenticateToChat;
+  };
   const { videoAvailable } = appState;
   const { streamTitle, online } = clientStatus;
 
@@ -71,20 +73,10 @@ export default function ReadWriteChatEmbed() {
             height: 100dvh;
             overflow: hidden;
           }
-          .embed-container > #chat-container {
+          .embed-chat {
             flex: 1;
             min-height: 0;
-            display: flex;
-            flex-direction: column;
-          }
-          .embed-container #chat-container #chat-container {
-            flex: 1 1 0;
-            min-height: 0;
-          }
-          .embed-container #chat-container #virtuoso {
-            flex: 1;
-            min-height: 0;
-            height: auto !important;
+            margin: 0;
           }
         `}
       </style>
@@ -104,7 +96,7 @@ export default function ReadWriteChatEmbed() {
             online={videoAvailable}
           />
           {currentUser && (
-            <div id="chat-container">
+            <div className="embed-chat">
               <ChatContainer
                 messages={messages}
                 usernameToHighlight={currentUser.displayName}
@@ -114,7 +106,7 @@ export default function ReadWriteChatEmbed() {
                 height="100%"
                 chatAvailable={isChatAvailable}
                 inputEnabled={chatInputEnabled}
-                inputDisabledPlaceholder={chatInputDisabledMessage}
+                inputDisabledPlaceholder={t(getDisabledMessage())}
               />
             </div>
           )}

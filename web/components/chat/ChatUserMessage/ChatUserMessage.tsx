@@ -1,20 +1,22 @@
-import { FC, ReactNode } from 'react';
+import { FC, memo, useMemo } from 'react';
 import cn from 'classnames';
 import { Tooltip } from 'antd';
 import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
 import { Interweave } from 'interweave';
 import { UrlMatcher } from 'interweave-autolink';
+import { useTranslation } from '../../../utils/useTranslation';
 import { ChatMessageHighlightMatcher } from './customMatcher';
 import { ChatMessageEmojiMatcher } from './emojiMatcher';
 import styles from './ChatUserMessage.module.scss';
-import { formatTimestamp } from './messageFmt';
+import { formatClock, formatTimestamp, isOnlyEmoji } from './messageFmt';
 import { ChatMessage } from '../../../interfaces/chat-message.model';
 import { accessTokenAtom } from '../../stores/ClientConfigStore';
-import { User } from '../../../interfaces/user.model';
 import { AuthedUserBadge } from '../ChatUserBadge/AuthedUserBadge';
 import { ModerationBadge } from '../ChatUserBadge/ModerationBadge';
 import { BotUserBadge } from '../ChatUserBadge/BotUserBadge';
+import { authorStyle } from '../useAuthorGround';
+import { Localization } from '../../../types/localization';
 
 // Lazy loaded components
 
@@ -34,100 +36,103 @@ export type ChatUserMessageProps = {
   highlightString: string;
   sentBySelf: boolean;
   sameUserAsLast: boolean;
+  sameUserAsNext?: boolean;
   isAuthorModerator: boolean;
   isAuthorAuthenticated: boolean;
   isAuthorBot: boolean;
 };
 
-export type UserTooltipProps = {
-  user: User;
-  children: ReactNode;
-};
+const urlMatcher = new UrlMatcher('url', { customTLDs: ['online'] });
+const emojiMatcher = new ChatMessageEmojiMatcher('emoji', { className: 'emoji' });
 
-const UserTooltip: FC<UserTooltipProps> = ({ children, user }) => {
-  const { displayName, createdAt } = user;
-  const content = `${displayName} first joined ${formatTimestamp(createdAt)}`;
-
-  return (
-    <Tooltip title={content} placement="topLeft" mouseEnterDelay={1}>
-      {children}
-    </Tooltip>
-  );
-};
-
-export const ChatUserMessage: FC<ChatUserMessageProps> = ({
+const Message: FC<ChatUserMessageProps> = ({
   message,
   highlightString,
   showModeratorMenu,
-  sentBySelf, // Move the border to the right and render a background
+  sentBySelf,
   sameUserAsLast,
+  sameUserAsNext = false,
   isAuthorModerator,
   isAuthorAuthenticated,
   isAuthorBot,
 }) => {
+  const { t } = useTranslation();
   const { id: messageId, body, user, timestamp } = message;
-  const { id: userId, displayName, displayColor } = user;
+  const { id: userId, displayName, displayColor, createdAt } = user;
   const accessToken = useAtomValue(accessTokenAtom);
 
-  const color = `var(--theme-color-users-${displayColor})`;
-  const formattedTimestamp = `Sent ${formatTimestamp(timestamp)}`;
+  const { matchers, isMention, isJumbo } = useMemo(() => {
+    const highlightMatcher = new ChatMessageHighlightMatcher('highlight', { highlightString });
+    const plainText = body.replace(/<[^>]+>/g, '');
+    return {
+      matchers: [urlMatcher, highlightMatcher, emojiMatcher],
+      isMention: !sentBySelf && !!highlightMatcher.match(plainText),
+      isJumbo: isOnlyEmoji(body),
+    };
+  }, [body, highlightString, sentBySelf]);
 
-  const badgeNodes = [];
-  if (isAuthorModerator) {
-    badgeNodes.push(<ModerationBadge key="mod" userColor={displayColor} />);
-  }
-  if (isAuthorAuthenticated) {
-    badgeNodes.push(<AuthedUserBadge key="auth" userColor={displayColor} />);
-  }
-  if (isAuthorBot) {
-    badgeNodes.push(<BotUserBadge key="bot" userColor={displayColor} />);
-  }
+  const clock = formatClock(timestamp);
+  const fullTimestamp = formatTimestamp(timestamp);
 
   return (
     <div
       className={cn(
-        styles.messagePadding,
-        sameUserAsLast && styles.messagePaddingCollapsed,
+        styles.message,
+        {
+          [styles.grouped]: sameUserAsLast,
+          [styles.continues]: sameUserAsNext,
+          [styles.own]: sentBySelf,
+          [styles.mention]: isMention,
+          [styles.moderated]: showModeratorMenu,
+        },
         'chat-message_user',
       )}
+      style={authorStyle(displayColor)}
     >
-      <div
-        className={cn(styles.root, {
-          [styles.ownMessage]: sentBySelf,
-        })}
-        style={{ borderColor: color }}
-        title={formattedTimestamp}
-      >
-        <div className={styles.background} style={{ color }} />
-
-        <UserTooltip user={user}>
-          <div className={sameUserAsLast ? styles.repeatUser : styles.user} style={{ color }}>
-            <span className={styles.userName}>{displayName}</span>
-            <span className={styles.userBadges}>{badgeNodes}</span>
-          </div>
-        </UserTooltip>
-        <Tooltip mouseEnterDelay={1}>
-          <Interweave
-            className={styles.message}
-            content={body}
-            matchers={[
-              new UrlMatcher('url', { customTLDs: ['online'] }),
-              new ChatMessageHighlightMatcher('highlight', { highlightString }),
-              new ChatMessageEmojiMatcher('emoji', { className: 'emoji' }),
-            ]}
-          />
+      <div className={styles.header}>
+        <Tooltip
+          title={t(Localization.Frontend.Chat.firstJoined, {
+            name: displayName,
+            date: formatTimestamp(createdAt),
+          })}
+          placement="topLeft"
+          mouseEnterDelay={0.8}
+        >
+          <span className={styles.name}>{displayName}</span>
         </Tooltip>
+        {isAuthorModerator && <ModerationBadge userColor={displayColor} />}
+        {isAuthorAuthenticated && <AuthedUserBadge userColor={displayColor} />}
+        {isAuthorBot && <BotUserBadge userColor={displayColor} />}
+        <span className={styles.touchTime} aria-hidden="true">
+          {clock}
+        </span>
+      </div>
+      <Interweave
+        className={cn(styles.body, isJumbo && styles.jumbo)}
+        content={body}
+        matchers={matchers}
+      />
+      <div className={styles.tools}>
+        {clock && (
+          <time
+            className={styles.time}
+            dateTime={new Date(timestamp).toISOString()}
+            title={fullTimestamp}
+          >
+            {clock}
+          </time>
+        )}
         {showModeratorMenu && (
-          <div className={styles.modMenuWrapper}>
-            <ChatModerationActionMenu
-              messageID={messageId}
-              accessToken={accessToken}
-              userID={userId}
-              userDisplayName={displayName}
-            />
-          </div>
+          <ChatModerationActionMenu
+            messageID={messageId}
+            accessToken={accessToken}
+            userID={userId}
+            userDisplayName={displayName}
+          />
         )}
       </div>
     </div>
   );
 };
+
+export const ChatUserMessage = memo(Message);

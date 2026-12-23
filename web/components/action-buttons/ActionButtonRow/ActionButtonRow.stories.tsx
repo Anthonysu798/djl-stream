@@ -4,12 +4,12 @@ import { ActionButtonRow } from './ActionButtonRow';
 import { ActionButton } from '../ActionButton/ActionButton';
 
 const meta = {
-  title: 'owncast/Components/Action Buttons/Buttons Row',
+  title: 'DJL Stream/Components/Action Buttons/Buttons Row',
   component: ActionButtonRow,
   parameters: {
     docs: {
       description: {
-        component: `This is a horizontal row of buttons that could be statically created by the Owncast application (such as Notify, Follow) or are user-generated external actions (Donate, Learn more, etc).
+        component: `This is a horizontal row of buttons that could be statically created by the DJL Stream application (such as Notify, Follow) or are user-generated external actions (Donate, Learn more, etc).
         There can be any number of buttons, including zero. They should wrap if needed and handle resizing.`,
       },
     },
@@ -25,18 +25,18 @@ const Template: StoryFn<typeof ActionButtonRow> = args => {
 
 const actions = [
   {
-    url: 'https://owncast.online/docs',
+    url: 'https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md',
     title: 'Documentation',
-    description: 'Owncast Documentation',
-    icon: 'https://owncast.online/images/logo.svg',
+    description: 'DJL Stream Documentation',
+    icon: '/img/djl-mark-on-dark.png',
     color: '#5232c8',
     openExternally: false,
   },
   {
-    url: 'https://opencollective.com/embed/owncast/donate',
-    title: 'Support Owncast',
-    description: 'Contribute to Owncast',
-    icon: 'https://opencollective.com/static/images/opencollective-icon.svg',
+    url: 'https://example.com/donate',
+    title: 'Support DJL Stream',
+    description: 'Contribute to DJL Stream',
+    icon: '/img/djl-mark-on-dark.png',
     color: '#2b4863',
     openExternally: false,
   },

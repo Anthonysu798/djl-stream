@@ -50,6 +50,6 @@ describe('test fediverse account validation', () => {
     expect(isValidFediverseAccount('@live.retrospection.みんな')).toBe(false);
     expect(isValidFediverseAccount('retrots3m@live.retrospection.みんな/path')).toBe(false);
     expect(isValidFediverseAccount('retrots3m@localhost')).toBe(false);
-    expect(isValidFediverseAccount('retrots3m@owncast')).toBe(false);
+    expect(isValidFediverseAccount('retrots3m@djl-stream')).toBe(false);
   });
 });

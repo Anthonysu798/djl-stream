@@ -1,0 +1,124 @@
+.set {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+// Floated, because a legend otherwise refuses to share its line.
+.legend {
+  float: left;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.75rem;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 1.75rem;
+  margin: 0 0 0.375rem;
+}
+
+.hint {
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.all.all {
+  flex: none;
+  margin-inline: auto -0.4375rem;
+}
+
+.rows {
+  margin: 0;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  overflow: clip;
+}
+
+.row.row {
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.6875rem 0.875rem;
+  transition: background-color var(--ui-fast) var(--ui-ease-out);
+
+  & + & {
+    border-top: 1px solid var(--ui-line);
+  }
+
+  &:hover {
+    background: var(--ui-wash);
+  }
+
+  &:has(input:checked) {
+    background: var(--ui-wash);
+  }
+
+  :global(.ant-checkbox) {
+    margin-top: 0.1875rem;
+    align-self: flex-start;
+  }
+
+  // The box is paper-white in the dark theme, so a white tick would vanish.
+  :global(.ant-checkbox-checked)::after {
+    border-color: var(--ui-on-action);
+  }
+
+  :global(.ant-checkbox-label) {
+    flex: 1;
+    padding-inline: 0.75rem 0;
+  }
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.5rem;
+  font-weight: 500;
+}
+
+.description {
+  display: block;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.error {
+  margin: 0.375rem 0 0;
+  color: var(--ui-error);
+  font-size: 0.8125rem;
+}
+
+.set[data-dense] {
+  .legend {
+    color: var(--ui-text-2);
+    font-size: 0.8125rem;
+  }
+
+  .row {
+    padding-block: 0.4375rem;
+  }
+
+  :global(.ant-checkbox-label) {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+  }
+
+  & + & {
+    margin-top: 1rem;
+  }
+}

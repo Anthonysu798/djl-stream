@@ -32,7 +32,7 @@ import { spidermanUser } from '../../../interfaces/user.fixture';
 import { exampleChatHistory } from '../../../interfaces/chat-message.fixture';
 
 const meta = {
-  title: 'owncast/Layout/Main',
+  title: 'DJL Stream/Layout/Main',
 } satisfies Meta<typeof Main>;
 
 export default meta;

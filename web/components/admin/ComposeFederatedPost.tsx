@@ -1,10 +1,13 @@
-import { FC, useState } from 'react';
-
+import { FC, useEffect, useRef, useState } from 'react';
 import { Button, Input, Modal } from 'antd';
-import { STATUS_ERROR, STATUS_SUCCESS } from '../../utils/input-statuses';
+import { useTranslation } from 'next-export-i18n';
+import { Localization } from '../../types/localization';
 import { fetchData, FEDERATION_MESSAGE_SEND } from '../../utils/apis';
+import { useToastStack } from '../arc/toast-stack/toast-stack';
+import styles from './ComposeFederatedPost.module.scss';
 
 const { TextArea } = Input;
+const MAX_LENGTH = 500;
 
 export type ComposeFederatedPostProps = {
   open: boolean;
@@ -12,72 +15,87 @@ export type ComposeFederatedPostProps = {
 };
 
 export const ComposeFederatedPost: FC<ComposeFederatedPostProps> = ({ open, handleClose }) => {
+  const { t } = useTranslation();
+  const { toast } = useToastStack();
+  const { Compose } = Localization.Admin;
   const [content, setContent] = useState('');
-  const [postPending, setPostPending] = useState(false);
-  const [postSuccessState, setPostSuccessState] = useState(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const sending = useRef(false);
 
-  function handleEditorChange(e) {
-    setContent(e.target.value);
-  }
+  useEffect(() => {
+    if (open) setError('');
+  }, [open]);
 
-  function close() {
-    setPostPending(false);
-    setPostSuccessState(null);
-    handleClose();
-  }
-
-  async function sendButtonClicked() {
-    setPostPending(true);
-
-    const data = {
-      value: content,
-    };
+  const send = async () => {
+    // A ref, because a second key press can arrive before the next render.
+    if (sending.current || !content.trim()) return;
+    sending.current = true;
+    setPending(true);
+    setError('');
     try {
       await fetchData(FEDERATION_MESSAGE_SEND, {
-        data,
+        data: { value: content },
         method: 'POST',
         auth: true,
       });
-      setPostSuccessState(STATUS_SUCCESS);
-      setTimeout(close, 1000);
+      setContent('');
+      toast({ type: 'success', title: t(Compose.sent) });
+      handleClose();
     } catch (e) {
-      // eslint-disable-next-line no-console
       console.error(e);
-      setPostSuccessState(STATUS_ERROR);
+      setError(e.message);
+    } finally {
+      sending.current = false;
+      setPending(false);
     }
-    setPostPending(false);
-  }
+  };
 
   return (
     <Modal
-      destroyOnClose
-      width={600}
-      title="Post to Followers"
+      // The field takes focus when it is created, so each opening needs a new one.
+      destroyOnHidden
+      width={560}
+      title={t(Compose.title)}
       open={open}
       onCancel={handleClose}
       footer={[
-        <Button onClick={() => handleClose()}>Cancel</Button>,
+        <Button key="cancel" onClick={handleClose}>
+          {t(Compose.cancel)}
+        </Button>,
         <Button
+          key="post"
           type="primary"
-          onClick={sendButtonClicked}
-          disabled={postPending || postSuccessState}
-          loading={postPending}
+          onClick={send}
+          disabled={!content.trim()}
+          loading={pending}
         >
-          {postSuccessState?.toUpperCase() || 'Post'}
+          {t(Compose.post)}
         </Button>,
       ]}
     >
-      <h3>
-        Tell the world about your future streaming plans or let your followers know to tune in.
-      </h3>
-      <TextArea
-        placeholder="I'm still live, come join me!"
-        size="large"
-        showCount
-        maxLength={500}
-        style={{ height: '150px', width: '100%' }}
-        onChange={handleEditorChange}
-      />
+      <p className={styles.description}>{t(Compose.description)}</p>
+      <div className={styles.field}>
+        <TextArea
+          autoFocus
+          aria-label={t(Compose.message)}
+          placeholder={t(Compose.placeholder)}
+          showCount
+          maxLength={MAX_LENGTH}
+          autoSize={{ minRows: 5, maxRows: 12 }}
+          value={content}
+          status={error ? 'error' : undefined}
+          onChange={event => setContent(event.target.value)}
+          onKeyDown={event => {
+            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') send();
+          }}
+        />
+      </div>
+      {error && (
+        <p className={styles.error} role="alert">
+          {t(Compose.failed)}: {error}
+        </p>
+      )}
     </Modal>
   );
 };

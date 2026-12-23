@@ -85,9 +85,9 @@ export const TEXTFIELD_PROPS_SERVER_NAME = {
   apiPath: API_SERVER_NAME,
   configPath: 'instanceDetails',
   maxLength: TEXT_MAXLENGTH,
-  placeholder: 'Owncast site name', // like "gothland"
+  placeholder: 'Harbour Sessions',
   label: 'Name',
-  tip: 'The name of your Owncast server',
+  tip: 'Shown at the top of your page and whenever it is shared.',
   required: true,
   useTrimLead: true,
 };
@@ -96,8 +96,8 @@ export const TEXTFIELD_PROPS_STREAM_TITLE = {
   configPath: 'instanceDetails',
   maxLength: 100,
   placeholder: 'Doing cool things...',
-  label: 'Stream Title',
-  tip: 'What is your stream about today?',
+  label: 'Stream title',
+  tip: 'What the stream is about today.',
 };
 export const TEXTFIELD_PROPS_SERVER_SUMMARY = {
   apiPath: API_SERVER_SUMMARY,
@@ -105,22 +105,14 @@ export const TEXTFIELD_PROPS_SERVER_SUMMARY = {
   maxLength: 500,
   placeholder: '',
   label: 'About',
-  tip: 'A brief blurb about you, your server, or what your stream is about.',
-};
-export const TEXTFIELD_PROPS_SERVER_OFFLINE_MESSAGE = {
-  apiPath: API_SERVER_OFFLINE_MESSAGE,
-  configPath: 'instanceDetails',
-  maxLength: 2500,
-  placeholder: 'An optional message you can leave people when your stream is not live.',
-  label: 'Offline Message',
-  tip: 'An optional message you can leave people when your stream is not live.',
+  tip: 'A short introduction to you and what you stream.',
 };
 export const TEXTFIELD_PROPS_SERVER_WELCOME_MESSAGE = {
   apiPath: API_SERVER_WELCOME_MESSAGE,
   configPath: 'instanceDetails',
   maxLength: 2500,
   placeholder: '',
-  label: 'Welcome Message',
+  label: 'Welcome message',
   tip: 'A system chat message sent to viewers when they first connect to chat. Leave blank to disable.',
 };
 export const TEXTFIELD_PROPS_LOGO = {
@@ -143,9 +135,9 @@ export const TEXTFIELD_PROPS_ADMIN_PASSWORD = {
   apiPath: API_STREAM_KEY,
   configPath: '',
   maxLength: TEXT_MAXLENGTH,
-  placeholder: 'abc123',
-  label: 'Admin Password',
-  tip: 'Save this password somewhere safe, you will need it to login to the admin dashboard!',
+  placeholder: '',
+  label: 'Admin password',
+  tip: 'Keep this somewhere safe. You need it to sign in here.',
   required: true,
   hasComplexityRequirements: true,
 };
@@ -154,8 +146,8 @@ export const TEXTFIELD_PROPS_FFMPEG = {
   configPath: '',
   maxLength: TEXT_MAXLENGTH,
   placeholder: '/usr/local/bin/ffmpeg',
-  label: 'FFmpeg Path',
-  tip: 'Absolute file path of the FFMPEG application on your server',
+  label: 'FFmpeg path',
+  tip: 'The absolute path of FFmpeg on this server.',
   required: true,
   hasComplexityRequirements: false,
 };
@@ -164,8 +156,8 @@ export const TEXTFIELD_PROPS_WEB_PORT = {
   configPath: '',
   maxLength: 6,
   placeholder: '8080',
-  label: 'Owncast port',
-  tip: 'What port is your Owncast web server listening? Default is 8080',
+  label: 'Web port',
+  tip: 'The port the web server listens on. Default is 8080.',
   required: true,
   hasComplexityRequirements: false,
 };
@@ -175,7 +167,7 @@ export const TEXTFIELD_PROPS_RTMP_PORT = {
   maxLength: 6,
   placeholder: '1935',
   label: 'RTMP port',
-  tip: 'What port should accept inbound broadcasts? Default is 1935',
+  tip: 'The port that accepts broadcasts. Default is 1935.',
   required: true,
   hasComplexityRequirements: false,
 };
@@ -185,7 +177,7 @@ export const TEXTFIELD_PROPS_RTMP_ADDRESS = {
   maxLength: 30,
   placeholder: '0.0.0.0',
   label: 'RTMP address',
-  tip: 'What address/interface should accept inbound broadcasts? Default is 0.0.0.0',
+  tip: 'The address or interface that accepts broadcasts. Default is 0.0.0.0.',
   required: true,
   hasComplexityRequirements: false,
 };
@@ -193,9 +185,9 @@ export const TEXTFIELD_PROPS_INSTANCE_URL = {
   apiPath: API_INSTANCE_URL,
   configPath: 'yp',
   maxLength: 255,
-  placeholder: 'https://owncast.mysite.com',
+  placeholder: 'https://stream.example.com',
   label: 'Server URL',
-  tip: 'The full url to your Owncast server.',
+  tip: 'The full public address of this server, including https://.',
   type: TEXTFIELD_TYPE_URL,
   pattern: DEFAULT_TEXTFIELD_URL_PATTERN,
   useTrim: true,
@@ -205,9 +197,9 @@ export const TEXTFIELD_PROPS_SOCKET_HOST_OVERRIDE = {
   apiPath: API_SOCKET_HOST_OVERRIDE,
   configPath: '',
   maxLength: 255,
-  placeholder: 'https://owncast.mysite.com',
+  placeholder: 'https://stream.example.com',
   label: 'Websocket host override',
-  tip: 'The direct URL of your Owncast server.',
+  tip: 'The direct URL of this server, for chat to connect to when a content delivery network sits in front of it.',
   type: TEXTFIELD_TYPE_URL,
   pattern: DEFAULT_TEXTFIELD_URL_PATTERN,
   useTrim: true,
@@ -216,10 +208,10 @@ export const TEXTFIELD_PROPS_SOCKET_HOST_OVERRIDE = {
 export const TEXTFIELD_PROPS_VIDEO_SERVING_ENDPOINT = {
   apiPath: API_VIDEO_SERVING_ENDPOINT,
   fieldName: 'videoServingEndpoint',
-  label: 'Serving Endpoint',
+  label: 'Serving endpoint',
   maxLength: 255,
-  placeholder: 'http://cdn.provider.endpoint.com',
-  tip: 'Optional URL that video content should be accessed from instead of the default.  Used with CDNs and specific storage providers. Generally not required.',
+  placeholder: 'https://cdn.example.com',
+  tip: 'Optional URL that video content should be accessed from instead of the default. Used with CDNs and specific storage providers. Generally not required.',
   type: TEXTFIELD_TYPE_URL,
   pattern: DEFAULT_TEXTFIELD_URL_PATTERN,
   useTrim: true,
@@ -230,7 +222,7 @@ export const FIELD_PROPS_TAGS = {
   apiPath: API_TAGS,
   configPath: 'instanceDetails',
   maxLength: 24,
-  placeholder: 'Add a new tag',
+  placeholder: 'Add a tag',
   required: true,
   label: '',
   tip: '',
@@ -239,29 +231,29 @@ export const FIELD_PROPS_TAGS = {
 export const FIELD_PROPS_NSFW = {
   apiPath: API_NSFW_SWITCH,
   configPath: 'instanceDetails',
-  label: 'NSFW?',
-  tip: "Turn this ON if you plan to stream explicit or adult content. Please respectfully set this flag so unexpected eyes won't accidentally see it in the Directory.",
+  label: 'Not safe for work',
+  tip: 'Turn this on if you stream explicit or adult content, so your Fediverse posts are marked as sensitive.',
 };
 
 export const FIELD_PROPS_YP = {
   apiPath: API_YP_SWITCH,
   configPath: 'yp',
-  label: 'Enable directory',
-  tip: 'Turn this ON to request to show up in the directory.',
+  label: 'List in the directory',
+  tip: 'Ask to be listed in the DJL Stream Directory.',
 };
 
 export const FIELD_PROPS_HIDE_VIEWER_COUNT = {
   apiPath: API_HIDE_VIEWER_COUNT,
   configPath: '',
   label: 'Hide viewer count',
-  tip: 'Turn this ON to hide the viewer count on the web page.',
+  tip: 'Viewers will not see how many others are watching.',
 };
 
 export const FIELD_PROPS_DISABLE_SEARCH_INDEXING = {
   apiPath: API_DISABLE_SEARCH_INDEXING,
   configPath: '',
-  label: 'Disable search engine indexing',
-  tip: 'Turn this ON to ask search engines to not index this site.',
+  label: 'Hide from search engines',
+  tip: 'Ask search engines not to index this site.',
 };
 
 export const DEFAULT_VARIANT_STATE: VideoVariant = {
@@ -280,22 +272,22 @@ export const FIELD_PROPS_DISABLE_CHAT = {
   apiPath: API_CHAT_DISABLE,
   configPath: '',
   label: 'Chat',
-  tip: 'Turn the chat functionality on/off on your Owncast server.',
+  tip: 'Let viewers chat while you stream.',
   useSubmit: true,
 };
 
 export const FIELD_PROPS_ENABLE_SPAM_PROTECTION = {
   apiPath: API_CHAT_SPAM_PROTECTION_ENABLED,
   configPath: '',
-  label: 'Spam Protection',
-  tip: 'Limits how quickly messages can be sent to prevent spamming.',
+  label: 'Spam protection',
+  tip: 'Limits how quickly one person can send messages.',
   useSubmit: true,
 };
 
 export const FIELD_PROPS_CHAT_JOIN_MESSAGES_ENABLED = {
   apiPath: API_CHAT_JOIN_MESSAGES_ENABLED,
   configPath: '',
-  label: 'Join Messages',
+  label: 'Join messages',
   tip: 'Show when a viewer joins the chat.',
   useSubmit: true,
 };
@@ -319,31 +311,15 @@ export const CHAT_ESTABLISHED_USER_MODE = {
 export const FIELD_PROPS_CHAT_REQUIRE_AUTHENTICATION = {
   apiPath: API_CHAT_REQUIRE_AUTHENTICATION,
   configPath: '',
-  label: 'Require Authentication',
+  label: 'Require sign-in',
   tip: 'Only users who have authenticated may chat.',
   useSubmit: true,
-};
-
-export const TEXTFIELD_PROPS_CHAT_FORBIDDEN_USERNAMES = {
-  apiPath: API_CHAT_FORBIDDEN_USERNAMES,
-  placeholder: 'username',
-  label: 'Forbidden usernames',
-  tip: 'A list of words in chat usernames you disallow.',
-};
-
-export const TEXTFIELD_PROPS_CHAT_SUGGESTED_USERNAMES = {
-  apiPath: API_CHAT_SUGGESTED_USERNAMES,
-  placeholder: 'username',
-  label: 'Default usernames',
-  tip: 'An optional list of chat usernames that new users get assigned. If the list holds less then 10 items, random names will be generated.  Users can change their usernames afterwards and the same username may be given out multple times.',
-  min_not_reached: 'At least 10 items are required for this feature.',
-  no_entries: 'The default name generator is used.',
 };
 
 export const FIELD_PROPS_ENABLE_FEDERATION = {
   apiPath: API_FEDERATION_ENABLED,
   configPath: 'federation',
-  label: 'Enable Social Features',
+  label: 'Social features',
   tip: 'Send and receive activities on the Fediverse.',
   useSubmit: false,
 };
@@ -385,27 +361,26 @@ export const TEXTFIELD_PROPS_FEDERATION_LIVE_MESSAGE = {
   configPath: 'federation',
   maxLength: 500,
   placeholder: 'My stream has started, tune in!',
-  label: 'Now Live message',
-  tip: 'The message sent announcing that your live stream has begun. Tags will be automatically added. Leave blank to disable.',
+  label: 'Live message',
+  tip: 'Posted to your followers when you go live. Your tags are added to it. Leave it blank to post nothing.',
 };
 
 export const TEXTFIELD_PROPS_FEDERATION_DEFAULT_USER = {
   apiPath: API_FEDERATION_USERNAME,
   configPath: 'federation',
   maxLength: 10,
-  placeholder: 'owncast',
-  default: 'owncast',
+  placeholder: 'live',
   label: 'Username',
-  tip: 'The username used for sending and receiving activities from the Fediverse. For example, if you use "bob" as a username you would send messages to the fediverse from @bob@yourserver. Once people start following your instance you should not change this.\nNote: Username cannot have special characters. ',
+  tip: 'The first part of your address. Letters, numbers and underscores only. Do not change it once people follow you.',
 };
 
 export const TEXTFIELD_PROPS_FEDERATION_INSTANCE_URL = {
   apiPath: API_INSTANCE_URL,
   configPath: 'yp',
   maxLength: 255,
-  placeholder: 'https://owncast.mysite.com',
+  placeholder: 'https://stream.example.com',
   label: 'Server URL',
-  tip: 'The full url to your Owncast server is required to enable social features. Must use SSL (https). Once people start following your instance you should not change this.',
+  tip: 'The public address of this server. Social features need one that starts with https://. Do not change it once people follow you.',
   type: TEXTFIELD_TYPE_URL,
   pattern: DEFAULT_TEXTFIELD_URL_PATTERN,
   useTrim: true,
@@ -414,48 +389,8 @@ export const TEXTFIELD_PROPS_FEDERATION_INSTANCE_URL = {
 export const FIELD_PROPS_FEDERATION_NSFW = {
   apiPath: API_NSFW_SWITCH,
   configPath: 'instanceDetails',
-  label: 'Potentially NSFW',
-  tip: 'Turn this ON if you plan to stream explicit or adult content so previews of your stream can be marked as potentially sensitive.',
-};
-
-export const FIELD_PROPS_FEDERATION_BLOCKED_DOMAINS = {
-  apiPath: API_FEDERATION_BLOCKED_DOMAINS,
-  configPath: 'federation',
-  label: 'Blocked domains',
-  placeholder: 'bad.domain.biz',
-  tip: 'You can block specific domains from interacting with you.',
-};
-
-export const VIDEO_VARIANT_SETTING_DEFAULTS = {
-  // this one is currently unused
-  audioBitrate: {
-    min: 600,
-    max: 1200,
-    defaultValue: 800,
-    unit: 'kbps',
-    incrementBy: 100,
-    tip: 'nothing to see here',
-  },
-  videoPassthrough: {
-    tip: 'If enabled, all other settings will be disabled. Otherwise configure as desired.',
-  },
-  audioPassthrough: {
-    tip: 'If No is selected, then you should set your desired Audio Bitrate.',
-  },
-  scaledWidth: {
-    fieldName: 'scaledWidth',
-    label: 'Resized Width',
-    maxLength: 4,
-    placeholder: '1280',
-    tip: "Optionally resize this content's width.",
-  },
-  scaledHeight: {
-    fieldName: 'scaledHeight',
-    label: 'Resized Height',
-    maxLength: 4,
-    placeholder: '720',
-    tip: "Optionally resize this content's height.",
-  },
+  label: 'Not safe for work',
+  tip: 'Marks previews of your stream as sensitive. Turn this on if you stream explicit or adult content.',
 };
 
 // VIDEO VARIANT FORM - framerate
@@ -476,15 +411,6 @@ export const FRAMERATE_SLIDER_MARKS = {
   90: ' ',
   [FRAMERATE_DEFAULTS.max]: `${FRAMERATE_DEFAULTS.max} ${FRAMERATE_DEFAULTS.unit}`,
 };
-export const FRAMERATE_TOOLTIPS = {
-  [FRAMERATE_DEFAULTS.min]: `${FRAMERATE_DEFAULTS.min}fps - Good for film, presentations, music, low power/bandwidth servers.`,
-  25: '25fps - Good for film, presentations, music, low power/bandwidth servers.',
-  30: '30fps - Good for slow/casual games, chat, general purpose.',
-  50: '50fps - Good for fast/action games, sports, HD video.',
-  60: '60fps - Good for fast/action games, sports, HD video.',
-  90: '90fps - Good for newer fast games and hardware.',
-  [FRAMERATE_DEFAULTS.max]: `${FRAMERATE_DEFAULTS.max}fps - Use at your own risk!`,
-};
 // VIDEO VARIANT FORM - bitrate
 export const VIDEO_BITRATE_DEFAULTS = {
   min: 400,
@@ -500,7 +426,7 @@ export const VIDEO_NAME_DEFAULTS = {
   label: 'Name',
   maxLength: 15,
   placeholder: 'HD or Low',
-  tip: 'Human-readable name for for displaying in the player.',
+  tip: 'Shown in the player.',
 };
 
 export const VIDEO_BITRATE_SLIDER_MARKS = {
@@ -522,30 +448,6 @@ export const VIDEO_BITRATE_SLIDER_MARKS = {
 };
 // VIDEO VARIANT FORM - encoder preset
 // CPU
-export const ENCODER_PRESET_SLIDER_MARKS = {
-  0: {
-    style: {
-      marginLeft: '15px',
-    },
-    label: 'lowest',
-  },
-  1: ' ',
-  2: ' ',
-  3: ' ',
-  4: {
-    style: {
-      marginLeft: '-15px',
-    },
-    label: 'highest',
-  },
-};
-export const ENCODER_PRESET_TOOLTIPS = {
-  0: 'Lowest hardware usage - lowest quality video',
-  1: 'Low hardware usage - low quality video',
-  2: 'Medium hardware usage - average quality video',
-  3: 'High hardware usage - high quality video',
-  4: 'Highest hardware usage - higher quality video',
-};
 
 export const ENCODER_RECOMMENDATION_THRESHOLD = {
   VIDEO_HEIGHT: 1080,
@@ -564,9 +466,9 @@ export const OTHER_SOCIAL_HANDLE_OPTION = 'OTHER_SOCIAL_HANDLE_OPTION';
 export const S3_TEXT_FIELDS_INFO = {
   accessKey: {
     fieldName: 'accessKey',
-    label: 'Access Key',
+    label: 'Access key',
     maxLength: 255,
-    placeholder: 'access key 123',
+    placeholder: '',
     tip: '',
   },
   acl: {
@@ -574,21 +476,21 @@ export const S3_TEXT_FIELDS_INFO = {
     label: 'ACL',
     maxLength: 255,
     placeholder: '',
-    tip: 'Optional specific access control value to add to your content.  Generally not required.',
+    tip: 'An access control value to add to your files. Generally not required.',
   },
   bucket: {
     fieldName: 'bucket',
     label: 'Bucket',
     maxLength: 255,
-    placeholder: 'bucket 123',
-    tip: 'Create a new bucket for each Owncast instance you may be running.',
+    placeholder: 'my-stream',
+    tip: 'Create a new bucket for each server you run.',
   },
   endpoint: {
     fieldName: 'endpoint',
     label: 'Endpoint',
     maxLength: 255,
-    placeholder: 'https://your.s3.provider.endpoint.com',
-    tip: 'The full URL (with "https://") endpoint from your storage provider.',
+    placeholder: 'https://s3.example.com',
+    tip: 'The full address from your storage provider, including https://.',
     useTrim: true,
     type: TEXTFIELD_TYPE_URL,
     pattern: DEFAULT_TEXTFIELD_URL_PATTERN,
@@ -597,7 +499,7 @@ export const S3_TEXT_FIELDS_INFO = {
     fieldName: 'region',
     label: 'Region',
     maxLength: 255,
-    placeholder: 'region 123',
+    placeholder: 'us-east-1',
     tip: '',
   },
   secret: {
@@ -605,7 +507,7 @@ export const S3_TEXT_FIELDS_INFO = {
     label: 'Secret key',
     type: 'password',
     maxLength: 255,
-    placeholder: 'your secret key',
+    placeholder: '',
     tip: '',
   },
   pathPrefix: {
@@ -613,12 +515,12 @@ export const S3_TEXT_FIELDS_INFO = {
     label: 'Path prefix',
     maxLength: 255,
     placeholder: '/my/custom/path',
-    tip: 'Optionally prepend a custom path for the final URL',
+    tip: 'A folder to put before the final path of each file.',
   },
   forcePathStyle: {
     fieldName: 'forcePathStyle',
     label: 'Force path-style',
-    tip: "If your S3 provider doesn't support virtual-hosted-style URLs set this to ON (i.e. Oracle Cloud Object Storage)",
+    tip: 'Turn this on if your provider does not support virtual-hosted-style URLs, such as Oracle Cloud Object Storage.',
   },
 };
 
@@ -635,9 +537,9 @@ export const DISCORD_CONFIG_FIELDS = {
   },
   goLiveMessage: {
     fieldName: 'goLiveMessage',
-    label: 'Go Live Text',
+    label: 'Message',
     maxLength: 300,
-    tip: 'The text to send when you go live.',
+    tip: 'Sent each time you go live.',
     placeholder: `I've gone live! Come watch!`,
   },
 };
@@ -645,35 +547,35 @@ export const DISCORD_CONFIG_FIELDS = {
 export const BROWSER_PUSH_CONFIG_FIELDS = {
   goLiveMessage: {
     fieldName: 'goLiveMessage',
-    label: 'Go Live Text',
+    label: 'Message',
     maxLength: 200,
-    tip: 'The text to send when you go live.',
+    tip: 'Sent each time you go live.',
     placeholder: `I've gone live! Come watch!`,
   },
 };
 
 export const PASSWORD_COMPLEXITY_RULES = [
-  { min: 8, message: '- minimum 8 characters' },
-  { max: 192, message: '- maximum 192 characters' },
+  { min: 8, message: 'At least 8 characters' },
+  { max: 192, message: 'At most 192 characters' },
   {
     pattern: /^(?=.*[a-z])/,
-    message: '- at least one lowercase letter',
+    message: 'A lowercase letter',
   },
   {
     pattern: /^(?=.*[A-Z])/,
-    message: '- at least one uppercase letter',
+    message: 'An uppercase letter',
   },
   {
     pattern: /\d/,
-    message: '- at least one digit',
+    message: 'A number',
   },
   {
     pattern: /^(?=.*?[#?!@$%^&*])/,
-    message: '- at least one special character: !@#$%^&*',
+    message: 'A special character: !@#$%^&*',
   },
   {
     pattern: /^[^-]+$/,
-    message: '- must NOT contain a dash: -',
+    message: 'No dashes',
   },
 ];
 
@@ -682,23 +584,23 @@ export const REGEX_PASSWORD = /^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[!@#$%
 // Stream key validation rules - same as password but WITHOUT special character requirement
 // This is needed because some broadcasting software (e.g., Prism Live Studio) strips special characters
 export const STREAM_KEY_COMPLEXITY_RULES = [
-  { min: 8, message: '- minimum 8 characters' },
-  { max: 192, message: '- maximum 192 characters' },
+  { min: 8, message: 'Use at least 8 characters' },
+  { max: 192, message: 'Use at most 192 characters' },
   {
     pattern: /^(?=.*[a-z])/,
-    message: '- at least one lowercase letter',
+    message: 'Add a lowercase letter',
   },
   {
     pattern: /^(?=.*[A-Z])/,
-    message: '- at least one uppercase letter',
+    message: 'Add an uppercase letter',
   },
   {
     pattern: /\d/,
-    message: '- at least one digit',
+    message: 'Add a number',
   },
   {
     pattern: /^[^-]+$/,
-    message: '- must NOT contain a dash: -',
+    message: 'Dashes are not allowed',
   },
 ];
 

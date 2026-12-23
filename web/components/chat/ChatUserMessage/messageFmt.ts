@@ -2,7 +2,7 @@ import { getDiffInDaysFromNow } from '../../../utils/helpers';
 
 export function formatTimestamp(sentAt: Date) {
   const now = new Date(sentAt);
-  if (Number.isNaN(now)) return '';
+  if (Number.isNaN(now.getTime())) return '';
 
   const diffInDays = getDiffInDaysFromNow(sentAt);
 
@@ -14,4 +14,38 @@ export function formatTimestamp(sentAt: Date) {
   }
 
   return `${now.toLocaleTimeString()}`;
+}
+
+export function formatClock(sentAt: Date) {
+  const date = new Date(sentAt);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+const MAX_JUMBO_EMOJI = 6;
+let pictographs: RegExp;
+try {
+  // Built at runtime: a literal is a syntax error where \p is unsupported.
+  // eslint-disable-next-line prefer-regex-literals
+  pictographs = new RegExp(
+    '(?:\\p{Extended_Pictographic}|\\p{Regional_Indicator}{2})(?:\\uFE0F|\\u200D|\\p{Emoji_Modifier}|\\p{Extended_Pictographic})*',
+    'gu',
+  );
+} catch {
+  pictographs = /$^/g;
+}
+
+// A message of only a few emoji is a reaction, and is drawn larger.
+export function isOnlyEmoji(body: string): boolean {
+  let count = 0;
+  const tally = () => {
+    count += 1;
+    return '';
+  };
+  const rest = body
+    .replace(/<img\b[^>]*\bemoji\b[^>]*>/g, tally)
+    .replace(/<[^>]+>|&nbsp;/g, '')
+    .replace(pictographs, tally)
+    .trim();
+  return rest === '' && count > 0 && count <= MAX_JUMBO_EMOJI;
 }

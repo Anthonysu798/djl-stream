@@ -1,40 +1,44 @@
-/* eslint-disable @next/next/no-css-tags */
 import { FC, ReactElement } from 'react';
 import ServerStatusProvider from '../../utils/server-status-context';
 import AlertMessageProvider from '../../utils/alert-message-context';
 import PluginsProvider from '../../utils/plugins-context';
+import { useTranslation } from '../../utils/useTranslation';
+import { Localization } from '../../types/localization';
+import { useApplyUiTheme } from '../theme/uiTheme';
 import { MainLayout } from '../admin/MainLayout';
+import { ToastStack, ToastStackProvider } from '../arc/toast-stack/toast-stack';
 
-/*
-NOTE: A bunch of compiled css is loaded here for the Admin UI.
-These are old stylesheets that were converted from sass and should not be
-edited or maintained. Instead we are using css modules everywhere. So if you
-need to change a style rewrite the css file as a css module and import it
-into the component that needs it, removing it from this global list.
-*/
+const { Toast } = Localization.Admin;
 
 type AdminLayoutProps = {
   page: ReactElement;
 };
 
-export const AdminLayout: FC<AdminLayoutProps> = ({ page }) => (
-  <>
-    <link rel="stylesheet" href="/styles/admin/main-layout.css" />
-    <link rel="stylesheet" href="/styles/admin/form-textfields.css" />
-    <link rel="stylesheet" href="/styles/admin/config-socialhandles.css" />
-    <link rel="stylesheet" href="/styles/admin/config-storage.css" />
-    <link rel="stylesheet" href="/styles/admin/config-edit-string-tags.css" />
-    <link rel="stylesheet" href="/styles/admin/config-video-variants.css" />
-    <link rel="stylesheet" href="/styles/admin/config-public-details.css" />
-    <link rel="stylesheet" href="/styles/admin/home.css" />
-    <link rel="stylesheet" href="/styles/admin/chat.css" />
-
-    <ServerStatusProvider>
-      <AlertMessageProvider>
-        <PluginsProvider>
-          <MainLayout>{page}</MainLayout>
-        </PluginsProvider>
-      </AlertMessageProvider>
-    </ServerStatusProvider>
-  </>
-);
+export const AdminLayout: FC<AdminLayoutProps> = ({ page }) => {
+  useApplyUiTheme();
+  const { t } = useTranslation();
+  return (
+    <>
+      <ToastStackProvider>
+        <ServerStatusProvider>
+          <AlertMessageProvider>
+            <PluginsProvider>
+              <MainLayout>{page}</MainLayout>
+            </PluginsProvider>
+          </AlertMessageProvider>
+        </ServerStatusProvider>
+        <ToastStack
+          label={t(Toast.region)}
+          dismissLabel={t(Toast.dismiss)}
+          typeLabels={{
+            success: t(Toast.success),
+            info: t(Toast.info),
+            warning: t(Toast.warning),
+            error: t(Toast.error),
+            loading: t(Toast.loading),
+          }}
+        />
+      </ToastStackProvider>
+    </>
+  );
+};

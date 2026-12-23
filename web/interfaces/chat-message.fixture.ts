@@ -7,15 +7,13 @@ export const createMessages = (
   basicMessages: Array<{ body: string; user: User }>,
 ): Array<ChatMessage> => {
   const baseDate = new Date(2022, 1, 3).valueOf();
-  return basicMessages.map(
-    ({ body, user }, index): ChatMessage => ({
-      body,
-      user,
-      id: index.toString(),
-      type: MessageType.CHAT,
-      timestamp: new Date(baseDate + 1_000 * index),
-    }),
-  );
+  return basicMessages.map(({ body, user }, index): ChatMessage => ({
+    body,
+    user,
+    id: index.toString(),
+    type: MessageType.CHAT,
+    timestamp: new Date(baseDate + 1_000 * index),
+  }));
 };
 
 export const exampleChatHistory = createMessages([

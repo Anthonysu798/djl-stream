@@ -5,29 +5,30 @@
   align-items: center;
   flex-flow: row wrap;
   justify-content: space-between;
-  background-color: var(--theme-color-background-header);
-  color: var(--theme-color-components-text-on-dark);
-  font-family: var(--theme-text-body-font-family);
-  padding: 0.6rem var(--footer-padding-x);
-  font-size: 0.75rem;
-  font-weight: 400;
-  border-top: 1px solid rgb(214 211 211 / 50%);
+  gap: 0.5rem 1.5rem;
+  flex: none;
   width: 100%;
+  padding: 1.25rem 0.5rem;
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
 
   @include screen(tablet) {
-    font-size: 10px;
+    padding: 1.25rem 1rem calc(5rem + env(safe-area-inset-bottom));
   }
 
   a {
-    color: var(--theme-color-components-text-on-dark);
+    color: var(--ui-text-2);
     text-decoration: none;
-  }
+    transition: color var(--ui-fast) var(--ui-ease-out);
 
-  .links {
-    column-gap: 2rem;
-    width: auto;
-    display: flex;
-    justify-content: space-between;
-    flex-direction: row;
+    &:hover {
+      color: var(--ui-text);
+    }
   }
+}
+
+.links {
+  display: flex;
+  gap: 1.25rem;
 }

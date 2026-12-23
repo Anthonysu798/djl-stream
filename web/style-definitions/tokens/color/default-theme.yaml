@@ -5,7 +5,7 @@
 
 theme:
   rounded-corners:
-    value: 9px
+    value: 12px
     comment: 'How much corners are rounded in places in the UI.'
   unknown-1:
     value: 'green'
@@ -14,105 +14,104 @@ theme:
     value: 'red'
     comment: 'This should never be used and it means something is wrong.'
   text-body-font-family:
-    value: 'var(--font-owncast-body)'
+    value: 'var(--font-djl-body)'
     comment: 'The font family used for the body text.'
   text-display-font-family:
-    value: 'var(--font-owncast-display)'
+    value: 'var(--font-djl-display)'
     comment: 'The font family used for the display/header text.'
 
   color:
     users:
       comment: 'Colors used to display chat users.'
       0:
-        value: 'var(--color-owncast-user-0)'
+        value: 'var(--color-djl-user-0)'
       1:
-        value: 'var(--color-owncast-user-1)'
+        value: 'var(--color-djl-user-1)'
       2:
-        value: 'var(--color-owncast-user-2)'
+        value: 'var(--color-djl-user-2)'
       3:
-        value: 'var(--color-owncast-user-3)'
+        value: 'var(--color-djl-user-3)'
       4:
-        value: 'var(--color-owncast-user-4)'
+        value: 'var(--color-djl-user-4)'
       5:
-        value: 'var(--color-owncast-user-5)'
+        value: 'var(--color-djl-user-5)'
       6:
-        value: 'var(--color-owncast-user-6)'
+        value: 'var(--color-djl-user-6)'
       7:
-        value: 'var(--color-owncast-user-7)'
+        value: 'var(--color-djl-user-7)'
 
     palette:
       comment: 'Colors used in the user interface for the default theme.'
       0:
-        value: 'var(--color-owncast-palette-0)'
+        value: 'var(--color-djl-palette-0)'
         comment: 'Dark primary'
       1:
-        value: 'var(--color-owncast-palette-1)'
+        value: 'var(--color-djl-palette-1)'
         comment: 'Dark secondary'
       2:
-        value: 'var(--color-owncast-palette-2)'
+        value: 'var(--color-djl-palette-2)'
         comment: 'Dark alternate'
       3:
-        value: 'var(--color-owncast-palette-3)'
+        value: 'var(--color-djl-palette-3)'
         comment: 'Light primary'
       4:
-        value: 'var(--color-owncast-palette-4)'
+        value: 'var(--color-djl-palette-4)'
         comment: 'Light secondary'
       5:
-        value: 'var(--color-owncast-palette-5)'
+        value: 'var(--color-djl-palette-5)'
         comment: 'Light alternate'
       6:
-        value: 'var(--color-owncast-palette-6)'
+        value: 'var(--color-djl-palette-6)'
         comment: 'Text link/secondary light text'
       7:
-        value: 'var(--color-owncast-palette-7)'
+        value: 'var(--color-djl-palette-7)'
         comment: 'Text link hover'
       8:
-        value: 'var(--color-owncast-palette-8)'
+        value: 'var(--color-djl-palette-8)'
         comment: 'Disabled background'
       9:
-        value: 'var(--color-owncast-palette-9)'
+        value: 'var(--color-djl-palette-9)'
         comment: 'Neutral dark'
       10:
-        value: 'var(--color-owncast-palette-10)'
+        value: 'var(--color-djl-palette-10)'
         comment: 'Neutral gray light'
       11:
-        value: 'var(--color-owncast-palette-11)'
+        value: 'var(--color-djl-palette-11)'
         comment: 'Fun color 1'
       12:
-        value: 'var(--color-owncast-palette-12)'
+        value: 'var(--color-djl-palette-12)'
         comment: 'Fun color 2'
       13:
-        value: 'var(--color-owncast-palette-13)'
+        value: 'var(--color-djl-palette-13)'
         comment: 'Fun color 3'
       14:
-        value: 'var(--color-owncast-palette-14)'
+        value: 'var(--color-djl-palette-14)'
         comment: 'Light background'
       15:
-        value: 'var(--color-owncast-palette-15)'
+        value: 'var(--color-djl-palette-15)'
         comment: 'Lighter background'
       error:
-        value: 'var(--color-owncast-palette-error)'
+        value: 'var(--color-djl-palette-error)'
         comment: 'Error'
       warning:
-        value: 'var(--color-owncast-palette-warning)'
+        value: 'var(--color-djl-palette-warning)'
         comment: 'Warning'
 
     background:
       main:
-        value: 'var(--theme-color-palette-3)'
-        comment: 'Light primary'
+        value: 'var(--theme-color-palette-0)'
+        comment: 'Page ground'
       light:
-        value: 'var(--theme-color-palette-3)'
-        comment: 'Light primary'
+        value: 'var(--theme-color-palette-15)'
+        comment: 'Surface'
       header:
         value: 'var(--theme-color-palette-0)'
-        comment: 'Dark primary'
-      # Secondary dark surface, a lighter dark blue than the near-black
-      # header/footer. Used by surfaces that sit on top of the page rather than
-      # framing it, such as the modal header.
+        comment: 'Page ground'
+      # Surfaces that sit on top of the page rather than framing it, such as
+      # the modal header.
       secondary:
-        value: 'var(--theme-color-palette-1)'
-        comment: 'Dark secondary'
+        value: 'var(--theme-color-palette-15)'
+        comment: 'Surface'
 
     action:
       value: 'var(--theme-color-palette-6)'
@@ -133,11 +132,11 @@ theme:
 
     components:
       text-on-light:
-        value: 'var(--theme-color-palette-0)'
-        comment: 'Dark primary'
+        value: 'var(--theme-color-palette-3)'
+        comment: 'Text on page and content surfaces'
       text-on-dark:
         value: 'var(--theme-color-palette-3)'
-        comment: 'Light primary'
+        comment: 'Text on the header, modals and video'
 
       primary-button:
         background:
@@ -147,8 +146,8 @@ theme:
           value: 'var(--theme-color-action-disabled)'
           comment: 'Disabled background'
         text:
-          value: 'var(--theme-color-palette-4)'
-          comment: 'Light secondary'
+          value: 'var(--theme-color-palette-0)'
+          comment: 'Page ground'
         text-disabled:
           value: 'var(--theme-color-palette-10)'
           comment: 'Neutral gray light'
@@ -161,49 +160,47 @@ theme:
 
       secondary-button:
         background:
-          value: 'var(--theme-color-palette-4)'
-          comment: 'Light secondary'
+          value: 'color-mix(in oklab, var(--theme-color-components-content-background), var(--theme-color-components-text-on-light) 6%)'
+          comment: 'Raised surface'
         background-disabled:
           value: 'transparent'
         text:
-          value: 'var(--theme-color-action-disabled)'
-          comment: 'Disabled background'
+          value: 'var(--theme-color-components-text-on-light)'
+          comment: 'Text'
         text-disabled:
           value: 'var(--theme-color-action-disabled)'
           comment: 'Disabled background'
         border:
-          value: 'var(--theme-color-action)'
-          comment: 'Text link/secondary light text'
+          value: 'var(--theme-color-palette-8)'
+          comment: 'Neutral'
         border-disabled:
           value: 'var(--theme-color-action-disabled)'
           comment: 'Disabled background'
 
       chat:
         background:
-          value: 'var(--theme-color-palette-1)'
-          comment: 'Dark secondary'
-        text:
           value: 'var(--theme-color-palette-15)'
-          comment: 'Lighter background'
+          comment: 'Surface'
+        text:
+          value: 'var(--theme-color-palette-3)'
+          comment: 'Text'
 
       content:
         background:
-          value: 'var(--theme-color-palette-15)'
-          comment: 'Lighter background'
+          value: 'color-mix(in oklab, var(--theme-color-background-main), var(--theme-color-components-text-on-light) 4%)'
+          comment: 'Surface, a step up from the page'
 
-      # Modal colors follow the admin-configurable theme rather than fixed
-      # palette entries so modals respect a custom appearance. The header is the
-      # secondary dark surface (a dark blue, distinct from the near-black page
-      # header/footer) and the body mirrors the page content area, including
-      # their respective text colors.
+      # Everything below that opens over or sits inside the page derives from
+      # the page's surface and text, never from fixed palette entries. Someone
+      # who sets a light page then gets light dialogs, menus and fields too.
       modal:
         header:
           background:
-            value: 'var(--theme-color-background-secondary)'
-            comment: 'Dark secondary'
+            value: 'var(--theme-color-components-content-background)'
+            comment: 'Same surface as the body'
           text:
-            value: 'var(--theme-color-components-text-on-dark)'
-            comment: 'Light primary'
+            value: 'var(--theme-color-components-text-on-light)'
+            comment: 'Text'
         content:
           background:
             value: 'var(--theme-color-components-content-background)'
@@ -214,44 +211,46 @@ theme:
 
       menu:
         background:
-          value: 'var(--theme-color-palette-3)'
-          comment: 'Light primary'
+          value: 'color-mix(in oklab, var(--theme-color-components-content-background), var(--theme-color-components-text-on-light) 3%)'
+          comment: 'Overlay surface'
         item:
           text:
-            value: 'var(--theme-color-palette-0)'
-            comment: 'Dark primary'
+            value: 'var(--theme-color-components-text-on-light)'
+            comment: 'Text'
           bg:
             value: 'transparent'
           hover-bg:
-            value: 'rgba(0, 0, 0, 0.05)'
+            value: 'color-mix(in oklab, transparent, var(--theme-color-components-text-on-light) 7%)'
+            comment: 'Text wash'
           focus-bg:
-            value: 'rgba(0, 0, 0, 0.1)'
+            value: 'color-mix(in oklab, transparent, var(--theme-color-components-text-on-light) 11%)'
+            comment: 'Text wash'
 
       form-field:
         background:
-          value: 'var(--theme-color-palette-4)'
-          comment: 'Light secondary'
+          value: 'color-mix(in oklab, var(--theme-color-components-content-background), var(--theme-color-components-text-on-light) 6%)'
+          comment: 'Raised surface'
         placeholder:
-          value: 'var(--theme-color-action-disabled)'
-          comment: 'Disabled background'
+          value: 'color-mix(in oklab, var(--theme-color-components-content-background), var(--theme-color-components-text-on-light) 64%)'
+          comment: 'Muted text'
         text:
-          value: 'var(--theme-color-palette-0)'
-          comment: 'Dark primary'
+          value: 'var(--theme-color-components-text-on-light)'
+          comment: 'Text'
         border:
-          value: 'var(--theme-color-palette-0)'
-          comment: 'Dark primary'
+          value: 'var(--theme-color-palette-8)'
+          comment: 'Neutral'
 
       video:
         background:
           value: 'var(--theme-color-palette-2)'
           comment: 'Dark alternate'
         live-indicator:
-          value: 'var(--theme-color-action)'
-          comment: 'The Live dot indicator in the control bar of the video player'
+          value: 'var(--theme-color-palette-11)'
+          comment: 'Ember: on air'
         status-bar:
           background:
-            value: 'var(--theme-color-palette-2)'
-            comment: 'The background color of the video status bar'
+            value: 'var(--theme-color-palette-0)'
+            comment: 'Page ground'
           foreground:
-            value: 'var(--theme-color-palette-4)'
-            comment: 'The foreground color of the video status bar'
+            value: 'var(--theme-color-palette-3)'
+            comment: 'Text'

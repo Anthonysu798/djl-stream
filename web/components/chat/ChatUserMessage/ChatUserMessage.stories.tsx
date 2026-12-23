@@ -5,7 +5,7 @@ import { ChatMessage } from '../../../interfaces/chat-message.model';
 import Mock from '../../../stories/assets/mocks/chatmessage-user.png';
 
 const meta = {
-  title: 'owncast/Chat/Messages/Standard user',
+  title: 'DJL Stream/Chat/Messages/Standard user',
   component: ChatUserMessage,
   parameters: {
     design: {
@@ -15,7 +15,7 @@ const meta = {
     },
     docs: {
       description: {
-        component: `This is the standard text message design that is used when a user sends a message in Owncast chat.`,
+        component: `This is the standard text message design that is used when a user sends a message in DJL Stream chat.`,
       },
     },
   },
@@ -57,7 +57,7 @@ const messageWithLinkAndCustomEmoji: ChatMessage = JSON.parse(`{
 			"nameChangedAt": "2022-04-26T23:56:05.531287897Z",
 			"scopes": []
 		},
-		"body": "Test message with a link https://owncast.online and a custom emoji <img src='/img/emoji/mutant/skull.svg' width='30px'/> ."}`);
+		"body": "Test message with a link https://github.com/Anthonysu798/djl-stream and a custom emoji <img src='/img/emoji/mutant/skull.svg' width='30px'/> ."}`);
 
 const moderatorMessage: ChatMessage = JSON.parse(`{
     "type": "CHAT",

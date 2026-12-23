@@ -1,17 +1,33 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Space, Spin, Table, Tabs, Tag, Typography } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert } from 'antd';
 import { useTranslation } from 'next-export-i18n';
-import dynamic from 'next/dynamic';
 import ReactMarkdown from 'react-markdown';
+import {
+  DashboardSquare01Icon,
+  File01Icon,
+  InformationCircleIcon,
+  Notification01Icon,
+  Settings02Icon,
+  SquareLock02Icon,
+  UserIcon,
+  Wrench01Icon,
+} from '@hugeicons/core-free-icons';
 import { Plugin, PluginCommand, PluginPermission } from '../../../interfaces/plugin';
 import { Localization } from '../../../types/localization';
 import { fetchText, pluginInstructionsUrl } from '../../../utils/apis';
-import { permissionDescriptionKey } from './permissionDescriptions';
-import { PluginConfigForm } from './PluginConfigForm';
+import { Icon, IconProps } from '../../ui/Icon/Icon';
+import { DataColumn, DataTable } from '../data/DataTable';
+import { Pill } from '../data/Pill';
+import { AdminTabs } from '../ui/AdminTabs';
+import { EmptyState, PageHeader, Panel } from '../ui/AdminPage';
 import { AuthGateSettingsForm } from './AuthGateSettingsForm';
+import { PluginConfigForm } from './PluginConfigForm';
+import { PluginIcon } from './PluginIcon';
+import { PluginPermissions } from './PluginPermissions';
+import { PluginStatus, PluginStatusHint } from './PluginStatus';
 import s from './PluginDetail.module.scss';
 
-const { Title, Text, Paragraph } = Typography;
+const { Plugins: P } = Localization.Admin;
 
 type CommandRow = {
   key: string;
@@ -21,57 +37,33 @@ type CommandRow = {
   modOnly: boolean;
 };
 
-// Manifest `icon` fields are short semantic names. Map them to AntD icons
-// so the gear/wrench/etc. a plugin author wrote shows up on the tab. Names
-// without a mapping fall through to no icon (and we'll just show the
-// title), which is what we'd otherwise have rendered anyway.
-const SettingOutlined = dynamic(() => import('@ant-design/icons/SettingOutlined'), { ssr: false });
-const ToolOutlined = dynamic(() => import('@ant-design/icons/ToolOutlined'), { ssr: false });
-const UserOutlined = dynamic(() => import('@ant-design/icons/UserOutlined'), { ssr: false });
-const LockOutlined = dynamic(() => import('@ant-design/icons/LockOutlined'), { ssr: false });
-const InfoCircleOutlined = dynamic(() => import('@ant-design/icons/InfoCircleOutlined'), {
-  ssr: false,
-});
-const AppstoreOutlined = dynamic(() => import('@ant-design/icons/AppstoreOutlined'), {
-  ssr: false,
-});
-const FileTextOutlined = dynamic(() => import('@ant-design/icons/FileTextOutlined'), {
-  ssr: false,
-});
-const BellOutlined = dynamic(() => import('@ant-design/icons/BellOutlined'), { ssr: false });
-
-const pageIconForName = (name?: string): React.ReactNode => {
-  if (!name) return null;
-  switch (name.toLowerCase()) {
-    case 'gear':
-    case 'settings':
-    case 'cog':
-      return <SettingOutlined />;
-    case 'wrench':
-    case 'tool':
-      return <ToolOutlined />;
-    case 'user':
-    case 'users':
-      return <UserOutlined />;
-    case 'lock':
-    case 'security':
-      return <LockOutlined />;
-    case 'info':
-    case 'about':
-      return <InfoCircleOutlined />;
-    case 'apps':
-    case 'plugin':
-      return <AppstoreOutlined />;
-    case 'docs':
-    case 'page':
-      return <FileTextOutlined />;
-    case 'bell':
-    case 'notifications':
-      return <BellOutlined />;
-    default:
-      return null;
-  }
+// Manifests name their page icons in one word. Unknown names get no icon.
+const PAGE_ICONS: Record<string, IconProps['icon']> = {
+  gear: Settings02Icon,
+  settings: Settings02Icon,
+  cog: Settings02Icon,
+  wrench: Wrench01Icon,
+  tool: Wrench01Icon,
+  user: UserIcon,
+  users: UserIcon,
+  lock: SquareLock02Icon,
+  security: SquareLock02Icon,
+  info: InformationCircleIcon,
+  about: InformationCircleIcon,
+  apps: DashboardSquare01Icon,
+  plugin: DashboardSquare01Icon,
+  docs: File01Icon,
+  page: File01Icon,
+  bell: Notification01Icon,
+  notifications: Notification01Icon,
 };
+
+const TabLabel = ({ icon, children }: { icon?: IconProps['icon']; children: string }) => (
+  <span className={s.tab}>
+    {icon && <Icon icon={icon} size={16} />}
+    {children}
+  </span>
+);
 
 export type PluginDetailProps = {
   plugin: Plugin;
@@ -129,18 +121,13 @@ const PluginInstructions = ({ slug }: { slug: string }) => {
     };
   }, [slug]);
 
-  if (error) {
-    return (
-      <Alert type="error" showIcon message={t(Localization.Admin.Plugins.instructionsLoadError)} />
-    );
-  }
-  if (markdown === null) {
-    return <Spin />;
-  }
+  if (error) return <Alert type="error" showIcon title={t(P.instructionsLoadError)} />;
   return (
-    <div className={s.instructions}>
-      <ReactMarkdown>{markdown}</ReactMarkdown>
-    </div>
+    <Panel>
+      <div className={s.instructions} aria-busy={markdown === null || undefined}>
+        <ReactMarkdown>{markdown ?? ''}</ReactMarkdown>
+      </div>
+    </Panel>
   );
 };
 
@@ -165,104 +152,31 @@ export const PluginDetail = ({ plugin }: PluginDetailProps) => {
       });
   }, [plugin.adminPages, plugin.slug]);
 
-  const pendingSet = useMemo(
-    () => new Set(plugin.pendingPermissions ?? []),
-    [plugin.pendingPermissions],
-  );
-
-  const permissionRows = useMemo(
-    () =>
-      (plugin.permissions ?? []).map(perm => {
-        const key = permissionDescriptionKey[perm];
-        return {
-          key: perm,
-          permission: perm,
-          description: key ? t(key) : '-',
-          // network.fetch carries an extra dimension to the trust
-          // decision: which hosts the plugin is allowed to reach.
-          // Surface manifest.network.allowedHosts on this row so the
-          // admin sees the host scope alongside the permission.
-          allowedHosts:
-            perm === PluginPermission.NetworkFetch ? (plugin.allowedHosts ?? []) : undefined,
-          pending: pendingSet.has(perm),
-        };
-      }),
-    [plugin.permissions, plugin.allowedHosts, pendingSet, t],
-  );
-
-  const permissionsTab = useMemo(
-    () => ({
+  const permissionsTab = useMemo(() => {
+    const permissions = plugin.permissions ?? [];
+    return {
       key: '__permissions',
-      label: t(Localization.Admin.Plugins.permissionsTab),
-      children:
-        permissionRows.length === 0 ? (
-          <Alert
-            type="info"
-            showIcon
-            message={t(Localization.Admin.Plugins.noPermissionsTitle)}
-            description={t(Localization.Admin.Plugins.noPermissionsDescription)}
-          />
-        ) : (
-          <Space direction="vertical" size={12} style={{ width: '100%' }}>
-            {pendingSet.size > 0 && (
-              <Alert
-                type="warning"
-                showIcon
-                message={t(Localization.Admin.Plugins.statusPendingApproval)}
-                description={t(Localization.Admin.Plugins.statusPendingApprovalTooltip)}
-              />
-            )}
-            <Table
-              dataSource={permissionRows}
-              pagination={false}
-              size="middle"
-              columns={[
-                {
-                  title: t(Localization.Admin.Plugins.permissionColumnHeader),
-                  dataIndex: 'permission',
-                  key: 'permission',
-                  width: 220,
-                  render: (v: string, row: { pending: boolean; allowedHosts?: string[] }) =>
-                    row.pending ? (
-                      <Space size={6}>
-                        <code>{v}</code>
-                        <Tag color="orange">
-                          {t(Localization.Admin.Plugins.statusPendingApproval)}
-                        </Tag>
-                      </Space>
-                    ) : (
-                      <code>{v}</code>
-                    ),
-                },
-                {
-                  title: t(Localization.Admin.Plugins.descriptionColumnHeader),
-                  dataIndex: 'description',
-                  key: 'description',
-                  render: (v: string, row: { allowedHosts?: string[]; pending: boolean }) =>
-                    row.allowedHosts && row.allowedHosts.length > 0 ? (
-                      <Space direction="vertical" size={4}>
-                        <span>{v}</span>
-                        <span>
-                          {t(Localization.Admin.Plugins.allowedHostsLabel)}{' '}
-                          {row.allowedHosts.map((host, idx) => (
-                            <React.Fragment key={host}>
-                              {idx > 0 && ', '}
-                              <code>{host}</code>
-                            </React.Fragment>
-                          ))}
-                        </span>
-                      </Space>
-                    ) : (
-                      v
-                    ),
-                },
-              ]}
+      label: <TabLabel>{t(P.permissionsTab)}</TabLabel>,
+      children: (
+        <Panel>
+          {permissions.length === 0 ? (
+            <EmptyState
+              icon={<Icon icon={SquareLock02Icon} size={20} />}
+              title={t(P.noPermissionsTitle)}
+            >
+              {t(P.noPermissionsDescription)}
+            </EmptyState>
+          ) : (
+            <PluginPermissions
+              permissions={permissions}
+              pending={plugin.pendingPermissions}
+              allowedHosts={plugin.allowedHosts}
             />
-          </Space>
-        ),
-    }),
-    [permissionRows, pendingSet, t],
-  );
+          )}
+        </Panel>
+      ),
+    };
+  }, [plugin.permissions, plugin.pendingPermissions, plugin.allowedHosts, t]);
 
   // Chat commands the plugin registered (reported via register(), so only
   // present once the plugin is loaded). Shown as its own tab when non-empty.
@@ -278,72 +192,56 @@ export const PluginDetail = ({ plugin }: PluginDetailProps) => {
     [plugin.commands],
   );
 
-  const commandsTab = useMemo(
-    () =>
-      commandRows.length === 0
-        ? null
-        : {
-            key: '__commands',
-            label: t(Localization.Admin.Plugins.commandsTab),
-            children: (
-              <Table
-                dataSource={commandRows}
-                pagination={false}
-                size="middle"
-                columns={[
-                  {
-                    title: t(Localization.Admin.Plugins.commandColumnHeader),
-                    dataIndex: 'command',
-                    key: 'command',
-                    width: 220,
-                    render: (v: string, row: CommandRow) => (
-                      <Space size={6}>
-                        <code>{v}</code>
-                        {row.modOnly && (
-                          <Tag color="blue">{t(Localization.Admin.Plugins.modOnlyTag)}</Tag>
-                        )}
-                      </Space>
-                    ),
-                  },
-                  {
-                    title: t(Localization.Admin.Plugins.descriptionColumnHeader),
-                    dataIndex: 'description',
-                    key: 'description',
-                    render: (v: string, row: CommandRow) =>
-                      row.usage ? (
-                        <Space direction="vertical" size={2}>
-                          <span>{v}</span>
-                          <Text type="secondary">
-                            <code>{row.usage}</code>
-                          </Text>
-                        </Space>
-                      ) : (
-                        v
-                      ),
-                  },
-                ]}
-              />
-            ),
-          },
-    [commandRows, t],
-  );
+  const commandsTab = useMemo(() => {
+    if (commandRows.length === 0) return null;
+    const columns: DataColumn<CommandRow>[] = [
+      {
+        title: t(P.commandColumnHeader),
+        dataIndex: 'command',
+        key: 'command',
+        width: '16rem',
+        narrow: 'lead',
+        render: (command, row) => (
+          <span className={s.command}>
+            <code>{command}</code>
+            {row.modOnly && <Pill>{t(P.modOnlyTag)}</Pill>}
+          </span>
+        ),
+      },
+      {
+        title: t(P.descriptionColumnHeader),
+        dataIndex: 'description',
+        key: 'description',
+        narrow: 'block',
+        render: (description, row) => (
+          <>
+            {description}
+            {row.usage && <code className={s.usage}>{row.usage}</code>}
+          </>
+        ),
+      },
+    ];
+    return {
+      key: '__commands',
+      label: <TabLabel>{t(P.commandsTab)}</TabLabel>,
+      children: (
+        <Panel flush>
+          <DataTable columns={columns} dataSource={commandRows} rowKey="key" />
+        </Panel>
+      ),
+    };
+  }, [commandRows, t]);
 
   const pageTabs = useMemo(
     () =>
       uniquePages.map(page => {
-        const icon = pageIconForName(page.icon);
+        const icon = PAGE_ICONS[page.icon?.toLowerCase()];
         return {
           key: page.url,
-          label: icon ? (
-            <span>
-              {icon} {page.title}
-            </span>
-          ) : (
-            page.title
-          ),
+          label: <TabLabel icon={icon}>{page.title}</TabLabel>,
           children: (
             <iframe
-              title={`${plugin.name} – ${page.title}`}
+              title={`${plugin.name}: ${page.title}`}
               src={page.url}
               // allow-downloads: plugin admin pages can trigger file
               // downloads (e.g. exporting data the plugin stored).
@@ -366,11 +264,7 @@ export const PluginDetail = ({ plugin }: PluginDetailProps) => {
       plugin.hasInstructions
         ? {
             key: '__instructions',
-            label: (
-              <span>
-                <FileTextOutlined /> {t(Localization.Admin.Plugins.instructionsTab)}
-              </span>
-            ),
+            label: <TabLabel icon={File01Icon}>{t(P.instructionsTab)}</TabLabel>,
             children: <PluginInstructions slug={plugin.slug} />,
           }
         : null,
@@ -385,11 +279,7 @@ export const PluginDetail = ({ plugin }: PluginDetailProps) => {
       plugin.config && Object.keys(plugin.config).length > 0
         ? {
             key: '__config',
-            label: (
-              <span>
-                <SettingOutlined /> {t(Localization.Admin.Plugins.configTab)}
-              </span>
-            ),
+            label: <TabLabel icon={Settings02Icon}>{t(P.configTab)}</TabLabel>,
             children: <PluginConfigForm plugin={plugin} />,
           }
         : null,
@@ -400,11 +290,7 @@ export const PluginDetail = ({ plugin }: PluginDetailProps) => {
       plugin.permissions?.includes(PluginPermission.AuthGate)
         ? {
             key: '__auth-settings',
-            label: (
-              <span>
-                <LockOutlined /> {t(Localization.Admin.Plugins.authSettingsTab)}
-              </span>
-            ),
+            label: <TabLabel icon={SquareLock02Icon}>{t(P.authSettingsTab)}</TabLabel>,
             children: <AuthGateSettingsForm plugin={plugin} />,
           }
         : null,
@@ -426,39 +312,36 @@ export const PluginDetail = ({ plugin }: PluginDetailProps) => {
   }, [instructionsTab, pageTabs, permissionsTab, authGateSettingsTab, configTab, commandsTab]);
 
   return (
-    <div>
-      <Space direction="vertical" size={16} className={s.container}>
-        <Space direction="vertical" size={4}>
-          <Title level={3} className={s.title}>
+    <>
+      <PageHeader
+        title={
+          <span className={s.title}>
+            <PluginIcon plugin={plugin} size="list" />
             {plugin.name}
-            {plugin.version && (
-              <Text type="secondary" className={s.version}>
-                v{plugin.version}
-              </Text>
-            )}
-          </Title>
-          {plugin.description && <Paragraph>{plugin.description}</Paragraph>}
-        </Space>
+            <PluginStatus plugin={plugin} />
+          </span>
+        }
+        description={
+          <>
+            {plugin.description}
+            {plugin.version && <span className={s.version}>v{plugin.version}</span>}
+          </>
+        }
+      />
 
-        {plugin.lastError && (
-          <Alert
-            type="error"
-            showIcon
-            message={t(Localization.Admin.Plugins.pluginErrorTitle)}
-            description={plugin.lastError}
-          />
-        )}
+      <PluginStatusHint plugin={plugin} className={s.hint} />
+      {plugin.lastError && (
+        <Alert
+          type="error"
+          showIcon
+          className={s.error}
+          title={t(P.pluginErrorTitle)}
+          description={plugin.lastError}
+        />
+      )}
 
-        {/*
-          Uncontrolled tabs: AntD picks defaultActiveKey on mount and
-          manages selection state internally. The `key` prop ties the
-          tab state to the plugin slug, so navigating between plugins
-          (same component, new props) remounts the Tabs and resets the
-          active tab to the new plugin's first one instead of carrying
-          the stale selection across.
-        */}
-        <Tabs key={plugin.slug} defaultActiveKey={tabs[0]?.key} items={tabs} />
-      </Space>
-    </div>
+      {/* The key starts another plugin on its own first tab. */}
+      <AdminTabs key={plugin.slug} defaultActiveKey={tabs[0]?.key} items={tabs} />
+    </>
   );
 };

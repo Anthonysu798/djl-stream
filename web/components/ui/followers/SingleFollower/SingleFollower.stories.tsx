@@ -3,7 +3,7 @@ import { SingleFollower } from './SingleFollower';
 import SingleFollowerMock from '../../../../stories/assets/mocks/single-follower.png';
 
 const meta = {
-  title: 'owncast/Components/Followers/Single Follower',
+  title: 'DJL Stream/Components/Followers/Single Follower',
   component: SingleFollower,
   parameters: {
     design: {

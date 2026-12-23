@@ -3,7 +3,7 @@ import { Provider } from 'jotai';
 import { Footer } from './Footer';
 
 const meta = {
-  title: 'owncast/Layout/Footer',
+  title: 'DJL Stream/Layout/Footer',
   component: Footer,
 } satisfies Meta<typeof Footer>;
 

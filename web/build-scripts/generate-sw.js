@@ -23,7 +23,6 @@ async function run() {
     globDirectory: outDir,
     globPatterns: [
       '_next/static/**/*',
-      'fonts/**/*',
       'img/**/*',
       'styles/**/*',
       'manifest.json',
@@ -35,7 +34,6 @@ async function run() {
       '_next/static/chunks/pages/admin/**',
       '_next/static/chunks/pages/admin*',
       'img/platformlogos/**',
-      'styles/admin/**',
     ],
     swDest: path.join(outDir, 'sw.js'),
     skipWaiting: true,

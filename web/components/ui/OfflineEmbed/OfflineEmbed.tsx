@@ -1,12 +1,16 @@
 /* eslint-disable react/no-danger */
 
 import { FC, useEffect, useState } from 'react';
-import classNames from 'classnames';
 import Head from 'next/head';
 import dynamic from 'next/dynamic';
-import { Button, Typography } from 'antd';
+import { Button } from 'antd';
+import { useTranslation } from 'next-export-i18n';
 import styles from './OfflineEmbed.module.scss';
 import { Modal } from '../Modal/Modal';
+import { DotField } from '../DotField/DotField';
+import { LiveBadge } from '../LiveBadge/LiveBadge';
+import { Translation } from '../Translation/Translation';
+import { Localization } from '../../../types/localization';
 
 // The follow form is antd v6 (the first surface migrated off v4); theming
 // comes from the app-wide AntdProvider in pages/_app.tsx. Load the form
@@ -15,8 +19,6 @@ const FollowForm = dynamic(
   () => import('../../modals/FollowModal/FollowForm').then(mod => mod.FollowForm),
   { ssr: false },
 );
-
-const { Title } = Typography;
 
 export type OfflineEmbedProps = {
   streamName: string;
@@ -36,6 +38,7 @@ export const OfflineEmbed: FC<OfflineEmbedProps> = ({
   image,
   supportsFollows,
 }) => {
+  const { t } = useTranslation();
   const [currentMode, setCurrentMode] = useState(EmbedMode.CanFollow);
   const [showFollowModal, setShowFollowModal] = useState(false);
 
@@ -56,27 +59,30 @@ export const OfflineEmbed: FC<OfflineEmbedProps> = ({
       <Head>
         <title>{streamName}</title>
       </Head>
-      <div className={classNames(styles.offlineContainer)}>
+      <div className={styles.offlineContainer}>
+        <DotField origin="center" />
         <div className={styles.content}>
-          <Title level={1} className={styles.headerContainer}>
-            <div className={styles.pageLogo} style={{ backgroundImage: `url(${image})` }} />
-            <div className={styles.streamName}>{streamName}</div>
-          </Title>
-
-          <div className={styles.messageContainer}>
-            <Title level={2} className={styles.offlineTitle}>
-              This stream is not currently live.
-            </Title>
-            <div className={styles.message} dangerouslySetInnerHTML={{ __html: subtitle }} />
+          <div className={styles.identity}>
+            <img className={styles.logo} src={image} alt="" />
+            <h1 className={styles.streamName}>{streamName}</h1>
+            <LiveBadge online={false} />
           </div>
+
+          <h2 className={styles.offlineTitle}>
+            <Translation
+              translationKey={Localization.Frontend.OfflineEmbed.notLive}
+              defaultText="This stream is not currently live."
+            />
+          </h2>
+          <div className={styles.message} dangerouslySetInnerHTML={{ __html: subtitle }} />
 
           {currentMode === EmbedMode.CanFollow && (
             <>
               <Button className={styles.followButton} type="primary" onClick={followButtonPressed}>
-                Follow Server
+                {t(Localization.Frontend.OfflineEmbed.followServer)}
               </Button>
               <Modal
-                title={`Follow ${streamName}`}
+                title={t(Localization.Frontend.OfflineEmbed.followTitle, { name: streamName })}
                 open={showFollowModal}
                 handleCancel={() => setShowFollowModal(false)}
               >

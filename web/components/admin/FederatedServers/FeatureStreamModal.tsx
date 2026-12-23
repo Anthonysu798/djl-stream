@@ -1,11 +1,10 @@
-import { FC, useState } from 'react';
-import { Modal, Form, Input, Alert, Typography } from 'antd';
+import { FC, useEffect, useState } from 'react';
+import { Button, Input, Modal } from 'antd';
 import { useTranslation } from 'next-export-i18n';
 import { isValidUrl } from '../../../utils/validators';
-import { Translation } from '../../ui/Translation/Translation';
 import { Localization } from '../../../types/localization';
-
-const { Title } = Typography;
+import { DialogField } from '../data/DialogField';
+import styles from './FederatedServers.module.scss';
 
 export interface FeatureStreamModalProps {
   open: boolean;
@@ -13,178 +12,119 @@ export interface FeatureStreamModalProps {
   onOk: (url: string) => Promise<void>;
 }
 
+const { FeaturedStreams: F, Data } = Localization.Admin;
+
+// People type "stream.example.com" and mean the https address.
+const normalize = (value: string) => {
+  const url = value.trim();
+  return /^https?:\/\//.test(url) ? url : `https://${url}`;
+};
+
+// The reason an address cannot be featured, as a translation key.
+const problemWith = (value: string): string | undefined => {
+  if (!value.trim()) return F.enterStreamUrl;
+  const url = normalize(value);
+  if (!isValidUrl(url)) return F.enterValidUrl;
+  const { protocol, port } = new URL(url);
+  if (protocol !== 'https:') return F.onlyHttpsSupported;
+  if (port && port !== '443') return F.onlyDefaultPortSupported;
+  return undefined;
+};
+
 export const FeatureStreamModal: FC<FeatureStreamModalProps> = ({ open, onCancel, onOk }) => {
-  const [form] = Form.useForm();
   const { t } = useTranslation();
+  const [value, setValue] = useState('');
+  const [checked, setChecked] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState('');
 
-  const handleOk = async () => {
+  useEffect(() => {
+    if (!open) return;
+    setValue('');
+    setChecked(false);
+    setFailure('');
+  }, [open]);
+
+  const problem = problemWith(value);
+  const error = checked && problem ? t(problem) : undefined;
+
+  const submit = async () => {
+    setChecked(true);
+    if (problem) {
+      document.getElementById('feature-url')?.focus();
+      return;
+    }
+    setLoading(true);
+    setFailure('');
     try {
-      const values = await form.validateFields();
-      setError(null);
-
-      // Normalize the URL
-      let normalizedUrl = values.url.trim();
-      if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
-        normalizedUrl = `https://${normalizedUrl}`;
-      }
-
-      // Additional validation for Owncast requirements
-      try {
-        const parsedUrl = new URL(normalizedUrl);
-
-        // Only allow HTTPS URLs
-        if (parsedUrl.protocol !== 'https:') {
-          setError(t(Localization.Admin.FeaturedStreams.onlyHttpsSupported));
-          return;
-        }
-
-        // Check for default port or no port
-        if (parsedUrl.port && parsedUrl.port !== '443') {
-          setError(t(Localization.Admin.FeaturedStreams.onlyDefaultPortSupported));
-          return;
-        }
-      } catch {
-        setError(t(Localization.Admin.FeaturedStreams.enterValidUrl));
-        return;
-      }
-
-      setLoading(true);
-      await onOk(normalizedUrl);
-      form.resetFields();
+      await onOk(normalize(value));
       onCancel();
-    } catch (err: any) {
-      if (err.errorFields) {
-        // Form validation error - handled by the form
-        return;
-      }
-      setError(err.message || t(Localization.Admin.FeaturedStreams.failedToFeature));
+    } catch (err) {
+      setFailure(err?.message || t(F.failedToFeature));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCancel = () => {
-    form.resetFields();
-    setError(null);
-    onCancel();
-  };
-
-  const validateUrl = (_: any, value: string) => {
-    if (!value) {
-      return Promise.reject(new Error(t(Localization.Admin.FeaturedStreams.enterStreamUrl)));
-    }
-
-    // Allow URLs without protocol (will be normalized later)
-    let urlToValidate = value.trim();
-    if (!urlToValidate.startsWith('http://') && !urlToValidate.startsWith('https://')) {
-      urlToValidate = `https://${urlToValidate}`;
-    }
-
-    if (!isValidUrl(urlToValidate)) {
-      return Promise.reject(new Error(t(Localization.Admin.FeaturedStreams.enterValidUrl)));
-    }
-
-    return Promise.resolve();
-  };
-
   return (
     <Modal
-      title={
-        <Title level={4}>
-          <Translation
-            translationKey={Localization.Admin.FeaturedStreams.modalTitle}
-            defaultText="Feature Live Stream"
-          />
-        </Title>
-      }
+      destroyOnHidden
+      width={520}
       open={open}
-      onOk={handleOk}
-      onCancel={handleCancel}
-      okText={
-        <Translation
-          translationKey={Localization.Admin.FeaturedStreams.featureStreamAction}
-          defaultText="Feature Stream"
-        />
+      onCancel={onCancel}
+      title={t(F.modalTitle)}
+      footer={
+        <>
+          <Button onClick={onCancel}>{t(Data.cancel)}</Button>
+          <Button type="primary" loading={loading} onClick={submit}>
+            {t(F.featureStreamAction)}
+          </Button>
+        </>
       }
-      confirmLoading={loading}
-      width={600}
     >
-      <Form form={form} layout="vertical" autoComplete="off">
-        <Form.Item
-          name="url"
-          label={
-            <Translation
-              translationKey={Localization.Admin.FeaturedStreams.streamUrlLabel}
-              defaultText="Stream URL"
-            />
-          }
-          rules={[{ validator: validateUrl }]}
-          help={
-            <Translation
-              translationKey={Localization.Admin.FeaturedStreams.streamUrlHelp}
-              defaultText="Enter the URL of an Owncast stream (e.g., stream.example.com)"
-            />
-          }
+      <form
+        noValidate
+        onSubmit={event => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <DialogField
+          id="feature-url"
+          label={t(F.streamUrlLabel)}
+          hint={t(F.streamUrlHelp)}
+          error={error}
         >
           <Input
-            placeholder={t(Localization.Admin.FeaturedStreams.streamUrlPlaceholder)}
-            size="large"
+            autoFocus
+            id="feature-url"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            value={value}
+            status={error ? 'error' : undefined}
+            aria-describedby="feature-url-error"
+            placeholder={t(F.streamUrlPlaceholder)}
+            onBlur={() => value && setChecked(true)}
+            onChange={event => setValue(event.target.value)}
           />
-        </Form.Item>
-      </Form>
+        </DialogField>
+      </form>
 
-      {error && (
-        <Alert
-          message={error}
-          type="error"
-          showIcon
-          closable
-          onClose={() => setError(null)}
-          style={{ marginTop: 16 }}
-        />
+      <div className={styles.needs}>
+        <strong>{t(F.streamRequirements)}</strong>
+        <ul>
+          <li>{t(F.requirementSoftware)}</li>
+          <li>{t(F.requirementHttps)}</li>
+          <li>{t(F.requirementDefaultPort)}</li>
+          <li>{t(F.requirementFeaturedStreams)}</li>
+        </ul>
+      </div>
+      {failure && (
+        <p className={styles.failure} role="alert">
+          {failure}
+        </p>
       )}
-
-      <Alert
-        message={
-          <Translation
-            translationKey={Localization.Admin.FeaturedStreams.streamRequirements}
-            defaultText="Stream Requirements"
-          />
-        }
-        description={
-          <ul style={{ marginBottom: 0, paddingLeft: 20 }}>
-            <li>
-              <Translation
-                translationKey={Localization.Admin.FeaturedStreams.requirementOwncast}
-                defaultText="The stream must be an Owncast instance"
-              />
-            </li>
-            <li>
-              <Translation
-                translationKey={Localization.Admin.FeaturedStreams.requirementHttps}
-                defaultText="The stream must be accessible via HTTPS"
-              />
-            </li>
-            <li>
-              <Translation
-                translationKey={Localization.Admin.FeaturedStreams.requirementDefaultPort}
-                defaultText="The stream must be on the default HTTPS port (443)"
-              />
-            </li>
-            <li>
-              <Translation
-                translationKey={Localization.Admin.FeaturedStreams.requirementFeaturedStreams}
-                defaultText="The stream must support featured streams"
-              />
-            </li>
-          </ul>
-        }
-        type="info"
-        showIcon
-        style={{ marginTop: 16 }}
-      />
     </Modal>
   );
 };

@@ -1,0 +1,15 @@
+.description {
+  margin: 0 0 1rem;
+  color: var(--ui-text-2);
+}
+
+.error {
+  margin: 1.5rem 0 0;
+  color: var(--ui-error);
+  font-size: 0.875rem;
+}
+
+// The character count hangs below the field, outside its box.
+.field {
+  margin: 0 0 2.25rem;
+}

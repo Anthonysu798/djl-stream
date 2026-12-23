@@ -1,0 +1,81 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.zone {
+  flex: 1 1 auto;
+  min-width: 0;
+  transition: transform var(--ui-base) var(--ui-ease-out);
+
+  :global(.ant-upload-wrapper .ant-upload-drag) {
+    border: 1px dashed var(--ui-line-strong);
+    border-radius: var(--ui-radius);
+    background: var(--ui-bg);
+    transition:
+      border-color var(--ui-base) var(--ui-ease-out),
+      background-color var(--ui-base) var(--ui-ease-out);
+
+    &:hover {
+      border-color: var(--ui-text-3);
+    }
+  }
+
+  :global(.ant-upload-wrapper .ant-upload-drag .ant-upload-btn) {
+    padding: 0.75rem;
+  }
+}
+
+.over {
+  transform: scale(1.015);
+
+  :global(.ant-upload-wrapper .ant-upload-drag) {
+    border-color: var(--ui-text);
+    background: var(--ui-wash);
+  }
+}
+
+.busy {
+  opacity: 0.6;
+}
+
+.content {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  text-align: start;
+}
+
+.preview {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 0.875rem;
+  background: var(--ui-raised);
+  object-fit: contain;
+  animation: var(--ui-rise) var(--ui-slow) var(--ui-ease-out);
+}
+
+.pixelated {
+  padding: 1rem;
+  image-rendering: pixelated;
+}
+
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview {
+    animation: none;
+  }
+
+  .over {
+    transform: none;
+  }
+}

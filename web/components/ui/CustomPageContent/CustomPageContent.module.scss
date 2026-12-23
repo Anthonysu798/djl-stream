@@ -1,26 +1,121 @@
-@use '../../../styles/mixins' as *;
-
 .customPageContent {
+  max-width: 72ch;
+  color: var(--ui-text);
   font-size: 1rem;
-  font-weight: 300;
-  line-height: 1.6em;
-  color: var(--theme-color-components-text-on-light);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 2em 0 0.5em;
+    font-family: var(--theme-text-display-font-family);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: 1.625rem;
+  }
+
+  h2 {
+    font-size: 1.3125rem;
+  }
+
+  h3 {
+    font-size: 1.0625rem;
+  }
+
+  p,
+  ul,
+  ol,
+  blockquote,
+  pre,
+  table {
+    margin: 0 0 1em;
+  }
+
+  ul,
+  ol {
+    padding-inline-start: 1.25em;
+  }
+
+  li {
+    margin: 0.3em 0;
+
+    &::marker {
+      color: var(--ui-text-3);
+    }
+  }
+
+  a {
+    color: var(--theme-text-link, var(--ui-text));
+    text-decoration: underline;
+    text-decoration-color: var(--ui-line-strong);
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--ui-fast) var(--ui-ease-out);
+
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+
+  blockquote {
+    padding: 1rem 1.25rem;
+    border-radius: var(--ui-radius);
+    background: var(--ui-wash);
+    color: var(--ui-text-2);
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  code {
+    padding: 0.125em 0.375em;
+    border-radius: 6px;
+    background: var(--ui-wash-strong);
+    font-family: var(--ui-mono);
+    font-size: 0.875em;
+  }
+
+  pre {
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    border-radius: var(--ui-radius);
+    background: var(--ui-wash);
+
+    code {
+      padding: 0;
+      background: none;
+    }
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--ui-radius);
+  }
 
   hr {
-    margin: 1.35em 0;
+    margin: 2em 0;
     border: 0;
-    border-top: solid 1px var(--theme-color-palette-6);
+    border-top: 1px solid var(--ui-line);
   }
 
   div.summary {
-    font-size: 0.9rem;
-  }
-
-  p {
-    margin: 0.5rem 0;
-  }
-
-  a:hover {
-    color: var(--color-owncast-palette-7);
+    font-size: 0.9375rem;
   }
 }

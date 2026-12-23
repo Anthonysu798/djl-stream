@@ -100,7 +100,8 @@ export default defineConfig([
     'node_modules/**',
     'out/**',
     '../static/web/**',
-    'public/styles/admin/config-public-details.css',
+    // Vendored, see scripts/vendor-arc.mjs.
+    'components/arc/**',
     '**/*.stories.*',
   ]),
 ]);

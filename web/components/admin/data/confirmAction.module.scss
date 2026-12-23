@@ -1,0 +1,42 @@
+.confirm {
+  :global(.ant-modal-confirm-body) {
+    flex-wrap: nowrap;
+    gap: 0.875rem;
+  }
+
+  :global(.ant-modal-confirm-title) {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  :global(.ant-modal-confirm-btns) {
+    margin-top: 1.25rem;
+  }
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--ui-radius);
+  background: var(--ui-wash);
+  color: var(--ui-text-2);
+
+  &[data-danger] {
+    background: var(--ui-error-tint);
+    color: var(--ui-error);
+  }
+}
+
+.content {
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+  text-wrap: pretty;
+
+  strong {
+    color: var(--ui-text);
+    font-weight: 600;
+  }
+}

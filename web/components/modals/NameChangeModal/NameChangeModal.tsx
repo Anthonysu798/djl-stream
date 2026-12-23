@@ -1,15 +1,14 @@
-import { CSSProperties, FC, useState } from 'react';
+import { CSSProperties, FC, useRef, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { Input, Button, Select, Form } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/useTranslation';
 import { MessageType } from '../../../interfaces/socket-events';
 import { websocketServiceAtom, currentUserAtom } from '../../stores/ClientConfigStore';
-import { validateDisplayName } from '../../../utils/displayNameValidation';
+import { validateDisplayName, trimUnicodeWhitespace } from '../../../utils/displayNameValidation';
+import { authorStyle, useAuthorGround } from '../../chat/useAuthorGround';
 import { Translation } from '../../ui/Translation/Translation';
 import { Localization } from '../../../types/localization';
 import styles from './NameChangeModal.module.scss';
-
-const { Option } = Select;
 
 export type UserColorProps = {
   color: number;
@@ -17,147 +16,160 @@ export type UserColorProps = {
 
 const UserColor: FC<UserColorProps> = ({ color }) => {
   const style: CSSProperties = {
-    textAlign: 'center',
     backgroundColor: `var(--theme-color-users-${color})`,
-    width: '100%',
     // A concrete height: 100% collapses to zero inside antd v6's select
     // content box, which sizes by line height rather than an explicit
     // height like v4's selection item did.
-    height: '1.4em',
+    height: '1.5rem',
   };
-  return <div style={style} />;
+  return <div className={styles.swatch} style={style} />;
 };
 
 type NameChangeModalProps = {
   closeModal: () => void;
 };
 
+const characterLimit = 30;
+const maxColor = 8; // 0...n
+const colorOptions = [...Array(maxColor)].map((_, i) => i);
+
 export const NameChangeModal: FC<NameChangeModalProps> = ({ closeModal }) => {
   const { t } = useTranslation();
   const currentUser = useAtomValue(currentUserAtom);
   const websocketService = useAtomValue(websocketServiceAtom);
   const [newName, setNewName] = useState<string>(currentUser?.displayName || '');
-
-  const characterLimit = 30;
+  const [color, setColor] = useState<number>(currentUser?.displayColor);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const authorGround = useAuthorGround(previewRef);
 
   if (!currentUser) {
     return null;
   }
 
-  const { displayName, displayColor } = currentUser;
+  const { displayName } = currentUser;
 
-  const saveEnabled = () => {
-    if (!newName || !displayName) return false;
-    const validation = validateDisplayName(newName, displayName, characterLimit);
-    return validation.isValid && websocketService?.isConnected();
-  };
+  const validation = validateDisplayName(newName, displayName, characterLimit);
+  const trimmedName = trimUnicodeWhitespace(newName);
+  const isUnchanged = trimmedName === displayName;
+  const characterCount = Array.from(trimmedName).length;
+  const saveEnabled =
+    !!newName && !!displayName && validation.isValid && websocketService?.isConnected();
 
   const handleNameChange = () => {
-    if (!newName || !displayName) return;
-    const validation = validateDisplayName(newName, displayName, characterLimit);
-
-    if (!validation.isValid || !websocketService?.isConnected()) {
+    if (!saveEnabled) {
       return;
     }
 
-    const nameChange = {
+    websocketService.send({
       type: MessageType.NAME_CHANGE,
       newName: validation.trimmedName,
-    };
-    websocketService.send(nameChange);
+    });
     closeModal();
   };
 
-  const handleColorChange = (color: string) => {
-    const colorChange = {
+  const handleColorChange = (value: string) => {
+    if (!websocketService?.isConnected()) {
+      return;
+    }
+
+    setColor(Number(value));
+    websocketService.send({
       type: MessageType.COLOR_CHANGE,
-      newColor: Number(color),
-    };
-    websocketService.send(colorChange);
+      newColor: Number(value),
+    });
   };
-
-  const showCount = info =>
-    info.count > characterLimit ? (
-      <Translation
-        translationKey={Localization.Frontend.NameChangeModal.overLimit}
-        defaultText="Over limit"
-      />
-    ) : (
-      ''
-    );
-
-  const maxColor = 8; // 0...n
-  const colorOptions = [...Array(maxColor)].map((_, i) => i);
 
   const placeholderText =
     t(Localization.Frontend.NameChangeModal.placeholder) || 'Your chat display name';
 
-  const validation = validateDisplayName(newName, displayName, characterLimit);
-
-  const saveButton = (
-    <Button
-      type="primary"
-      id="name-change-submit"
-      onClick={handleNameChange}
-      disabled={!saveEnabled()}
-    >
-      <Translation
-        translationKey={Localization.Frontend.NameChangeModal.buttonText}
-        defaultText="Change name"
-      />
-    </Button>
-  );
-
   return (
     <div>
-      <div id="owncast-name-change-description-text">
-        <Translation
-          translationKey={Localization.Frontend.NameChangeModal.description}
-          defaultText="Your chat display name is what people see when you send chat messages."
-        />
+      <div
+        ref={previewRef}
+        className={styles.preview}
+        style={{ ...authorGround, ...authorStyle(color) }}
+      >
+        <div className={styles.previewName}>{trimmedName || displayName}</div>
+        <div>{t(Localization.Frontend.NameChangeModal.previewMessage)}</div>
       </div>
       <Form onSubmitCapture={handleNameChange} className={styles.form}>
-        <Input.Search
-          enterButton={saveButton}
-          id="name-change-field"
-          value={newName}
-          onChange={e => setNewName(e.target.value)}
-          placeholder={placeholderText}
-          aria-label={placeholderText}
-          showCount={{ formatter: showCount }}
-          defaultValue={displayName}
-          className={styles.inputGroup}
-        />
-        {!validation.isValid && validation.errorMessage && (
-          <div className={styles.error}>{validation.errorMessage}</div>
+        <div className={styles.fields}>
+          <label className={styles.name} htmlFor="name-change-field">
+            <span className={styles.label}>
+              {t(Localization.Frontend.NameChangeModal.nameLabel)}
+            </span>
+            <Input
+              data-autofocus
+              id="name-change-field"
+              value={newName}
+              onChange={e => setNewName(e.target.value)}
+              placeholder={placeholderText}
+              autoComplete="off"
+              status={!isUnchanged && !validation.isValid ? 'error' : undefined}
+              aria-describedby="djl-stream-name-change-description-text"
+              suffix={
+                characterCount > characterLimit - 8 ? (
+                  <span className={styles.count}>{characterLimit - characterCount}</span>
+                ) : (
+                  <span />
+                )
+              }
+            />
+          </label>
+          <div className={styles.color}>
+            <span className={styles.label}>
+              <Translation
+                translationKey={Localization.Frontend.NameChangeModal.colorLabel}
+                defaultText="Your color"
+              />
+            </span>
+            <Select
+              onChange={handleColorChange}
+              value={color?.toString()}
+              aria-label={t(Localization.Frontend.NameChangeModal.colorLabel)}
+              className={styles.colorDropdown}
+              classNames={{ popup: { root: styles.palette } }}
+              popupMatchSelectWidth={false}
+              placement="bottomRight"
+              virtual={false}
+              options={colorOptions.map(option => ({
+                value: option.toString(),
+                label: <UserColor color={option} />,
+                title: t(Localization.Frontend.NameChangeModal.colorOption, { number: option + 1 }),
+              }))}
+            />
+          </div>
+        </div>
+        {!isUnchanged && !validation.isValid && validation.errorMessage && (
+          <div className={styles.error} role="alert">
+            {validation.errorMessage}
+          </div>
         )}
-      </Form>
-      <Form.Item
-        label={
+        <div id="djl-stream-name-change-description-text" className={styles.hint}>
           <Translation
-            translationKey={Localization.Frontend.NameChangeModal.colorLabel}
-            defaultText="Your Color"
-          />
-        }
-        className={styles.colorChange}
-      >
-        <Select
-          style={{ width: 120 }}
-          onChange={handleColorChange}
-          defaultValue={displayColor?.toString()}
-          className={styles.colorDropdown}
+            translationKey={Localization.Frontend.NameChangeModal.description}
+            defaultText="This is what people see when you send a message."
+          />{' '}
+          {t(Localization.Frontend.NameChangeModal.colorHint)}
+        </div>
+        <Button
+          type="primary"
+          size="large"
+          block
+          id="name-change-submit"
+          htmlType="submit"
+          disabled={!saveEnabled}
         >
-          {colorOptions.map(e => (
-            <Option key={e.toString()} value={e.toString()} title={e.toString()}>
-              <UserColor color={e} aria-label={e.toString()} />
-            </Option>
-          ))}
-        </Select>
-      </Form.Item>
-      <div id="owncast-name-change-auth-info-text">
+          <Translation
+            translationKey={Localization.Frontend.NameChangeModal.buttonText}
+            defaultText="Change name"
+          />
+        </Button>
+      </Form>
+      <div id="djl-stream-name-change-auth-info-text" className={styles.footnote}>
         <Translation
           translationKey={Localization.Frontend.NameChangeModal.authInfo}
-          defaultText='You can also authenticate an IndieAuth or Fediverse account via the "Authenticate" menu.'
+          defaultText="Want to keep this name on every visit? Sign in from the same menu with an IndieAuth or Fediverse account."
         />
       </div>
     </div>

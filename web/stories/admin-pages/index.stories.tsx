@@ -1,26 +1,32 @@
 import { Meta, StoryObj } from '@storybook/nextjs';
-import { http, HttpResponse } from 'msw';
 import AdminHome from '../../pages/admin/index';
+import { AdminFixture } from '../../components/admin/shell/AdminFixture';
 
 // Render smoke for the admin Home page: a story that throws fails the
-// Storybook build, catching page-level breakage on every PR. Renders with
-// default (empty) server config context.
-//
-// The news feed fetches owncast.online for real; snapshots of live content
-// change whenever a newsletter goes out, so pin the feed to empty.
+// Storybook build, catching page-level breakage on every PR. The
+// default context has not heard from the server, so it shows the loader.
 const meta = {
-  title: 'owncast/Admin/Pages/Home',
+  title: 'DJL Stream/Admin/Pages/Home',
   component: AdminHome,
-  parameters: {
-    msw: {
-      handlers: [
-        http.get('https://owncast.online/news/index.json', () => HttpResponse.json({ items: [] })),
-      ],
-    },
-  },
 } satisfies Meta<typeof AdminHome>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const Offline: Story = {
+  render: () => (
+    <AdminFixture>
+      <AdminHome />
+    </AdminFixture>
+  ),
+};
+
+export const Live: Story = {
+  render: () => (
+    <AdminFixture online>
+      <AdminHome />
+    </AdminFixture>
+  ),
+};

@@ -1,9 +1,10 @@
 import type { FC } from 'react';
-import { ArrowRightOutlined } from '@ant-design/icons';
-import { useTranslation } from 'next-export-i18n';
+import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../../utils/useTranslation';
 import type { FederatedServerResponse } from '../../../hooks/useFederatedServers';
 import { Localization } from '../../../types/localization';
 import { VideoPoster } from '../../video/VideoPoster/VideoPoster';
+import { Icon } from '../Icon/Icon';
 import { StreamStatusBadge } from '../StreamStatusBadge/StreamStatusBadge';
 import { Translation } from '../Translation/Translation';
 import styles from './OfflineRecommendation.module.scss';
@@ -66,6 +67,7 @@ export const OfflineRecommendation: FC<OfflineRecommendationProps> = ({
               }}
             />
           )}
+          <StreamStatusBadge isOnline className={styles.liveLabel} />
         </div>
         <div className={styles.details}>
           <div className={styles.identity}>
@@ -82,7 +84,6 @@ export const OfflineRecommendation: FC<OfflineRecommendationProps> = ({
             )}
             <strong className={styles.name}>{serverName}</strong>
           </div>
-          <StreamStatusBadge isOnline className={styles.liveLabel} />
           {description && <span className={styles.description}>{description}</span>}
           <span className={styles.streamTitle}>{server.streamTitle || serverHost}</span>
           <span className={styles.watchAction}>
@@ -90,7 +91,7 @@ export const OfflineRecommendation: FC<OfflineRecommendationProps> = ({
               translationKey={Localization.Frontend.OfflineRecommendation.watchLive}
               defaultText="Watch live"
             />
-            <ArrowRightOutlined aria-hidden="true" />
+            <Icon icon={ArrowRight02Icon} size={18} />
           </span>
         </div>
       </a>

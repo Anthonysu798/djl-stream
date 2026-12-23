@@ -1,11 +1,16 @@
 import { FC, useEffect, useState } from 'react';
-import { Alert, Button, Form, Input, InputNumber, Spin, Switch, Typography, message } from 'antd';
+import { Alert, Button, Form, Input, InputNumber, Switch, message } from 'antd';
 import { useTranslation } from 'next-export-i18n';
 import { Plugin } from '../../../interfaces/plugin';
 import { Localization } from '../../../types/localization';
 import { fetchData, pluginConfigUrl } from '../../../utils/apis';
+import { useUnsavedChanges } from '../../../utils/unsavedChanges';
+import { EmptyState, Panel } from '../ui/AdminPage';
+import { Field } from '../ui/Field';
+import { PluginsSkeleton } from './PluginsList';
+import s from './PluginDetail.module.scss';
 
-const { Text } = Typography;
+const { Plugins: P } = Localization.Admin;
 
 // secretField masks values for keys that look like credentials, so secrets
 // aren't shown in plain text in the admin form.
@@ -18,9 +23,11 @@ const secretField = (key: string) => /secret|password|token|apikey|api_key|\bkey
 // owncast.config.get().
 export const PluginConfigForm: FC<{ plugin: Plugin }> = ({ plugin }) => {
   const { t } = useTranslation();
-  const [form] = Form.useForm();
+  const [initialValues, setInitialValues] = useState<Record<string, any>>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  useUnsavedChanges(isDirty);
   const [error, setError] = useState<string | null>(null);
 
   const schema = plugin.config || {};
@@ -32,10 +39,10 @@ export const PluginConfigForm: FC<{ plugin: Plugin }> = ({ plugin }) => {
     setError(null);
     fetchData(pluginConfigUrl(plugin.slug))
       .then(values => {
-        if (!cancelled) form.setFieldsValue(values);
+        if (!cancelled) setInitialValues(values);
       })
       .catch(() => {
-        if (!cancelled) setError(t(Localization.Admin.Plugins.configLoadError));
+        if (!cancelled) setError(t(P.configLoadError));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -50,52 +57,61 @@ export const PluginConfigForm: FC<{ plugin: Plugin }> = ({ plugin }) => {
     setError(null);
     try {
       await fetchData(pluginConfigUrl(plugin.slug), { method: 'POST', data: values });
-      message.success(t(Localization.Admin.Plugins.configSaved));
+      setIsDirty(false);
+      message.success(t(P.configSaved));
     } catch (e: any) {
-      setError(e?.message || t(Localization.Admin.Plugins.configSaveError));
+      setError(e?.message || t(P.configSaveError));
     } finally {
       setSaving(false);
     }
   };
 
   if (keys.length === 0) {
-    return <Text type="secondary">{t(Localization.Admin.Plugins.configEmpty)}</Text>;
+    return (
+      <Panel>
+        <EmptyState title={t(P.configEmpty)} />
+      </Panel>
+    );
   }
-  if (loading) {
-    return <Spin />;
-  }
+  if (loading) return <PluginsSkeleton />;
+
+  const control = (key: string) => {
+    const { type } = schema[key];
+    if (type === 'boolean') return <Switch />;
+    if (type === 'number') return <InputNumber style={{ width: '100%' }} />;
+    return secretField(key) ? <Input.Password autoComplete="new-password" /> : <Input />;
+  };
 
   return (
-    <Form form={form} layout="vertical" onFinish={onFinish}>
-      {error && <Alert type="error" message={error} style={{ marginBottom: 16 }} />}
-      {keys.map(key => {
-        const field = schema[key];
-        const label = field.description || key;
-        if (field.type === 'boolean') {
-          return (
-            <Form.Item key={key} name={key} label={label} valuePropName="checked">
-              <Switch />
+    <Panel>
+      <Form
+        initialValues={initialValues}
+        onFinish={onFinish}
+        onValuesChange={() => setIsDirty(true)}
+      >
+        {error && <Alert type="error" showIcon title={error} className={s.error} />}
+        {keys.map(key => (
+          <Field
+            key={key}
+            htmlFor={key}
+            label={schema[key].description || key}
+            compact={schema[key].type === 'boolean'}
+          >
+            <Form.Item
+              noStyle
+              name={key}
+              valuePropName={schema[key].type === 'boolean' ? 'checked' : 'value'}
+            >
+              {control(key)}
             </Form.Item>
-          );
-        }
-        if (field.type === 'number') {
-          return (
-            <Form.Item key={key} name={key} label={label}>
-              <InputNumber style={{ width: '100%' }} />
-            </Form.Item>
-          );
-        }
-        return (
-          <Form.Item key={key} name={key} label={label}>
-            {secretField(key) ? <Input.Password autoComplete="new-password" /> : <Input />}
-          </Form.Item>
-        );
-      })}
-      <Form.Item>
-        <Button type="primary" htmlType="submit" loading={saving}>
-          {t(Localization.Admin.Plugins.configSave)}
-        </Button>
-      </Form.Item>
-    </Form>
+          </Field>
+        ))}
+        <div className={s.actions}>
+          <Button type="primary" htmlType="submit" loading={saving}>
+            {t(P.configSave)}
+          </Button>
+        </div>
+      </Form>
+    </Panel>
   );
 };

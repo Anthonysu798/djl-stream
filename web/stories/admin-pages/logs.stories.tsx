@@ -2,15 +2,13 @@ import { Meta, StoryObj } from '@storybook/nextjs';
 import { http, HttpResponse } from 'msw';
 import Logs from '../../pages/admin/logs';
 
-// Render smoke for the admin Logs page. The page renders nothing at all
-// without log data (LogTable returns null when empty), so the story feeds a
-// few entries through msw to make the table, level tags and pagination
-// visible.
+// Render smoke for the admin Logs page. The story feeds a few entries
+// through msw so the levels, counts and rows are visible.
 const logs = [
   {
     level: 'info',
     time: '2026-07-01T18:00:00Z',
-    message: 'Owncast v0.2.0 started. Web server is listening on port 8080.',
+    message: 'DJL Stream v0.4.0 started. Web server is listening on port 8080.',
   },
   {
     level: 'warning',
@@ -20,12 +18,12 @@ const logs = [
   {
     level: 'error',
     time: '2026-07-01T18:07:45Z',
-    message: 'Unable to connect to the directory at https://directory.owncast.online.',
+    message: 'Unable to connect to the directory at https://directory.example.com.',
   },
 ];
 
 const meta = {
-  title: 'owncast/Admin/Pages/Logs',
+  title: 'DJL Stream/Admin/Pages/Logs',
   component: Logs,
   parameters: {
     msw: {

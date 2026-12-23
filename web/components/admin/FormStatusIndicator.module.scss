@@ -1,0 +1,99 @@
+// Success check and error shake adapted from transitions.dev.
+.region {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.empty {
+  position: absolute;
+}
+
+.status {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  height: 1.25rem;
+}
+
+.success {
+  .icon {
+    color: var(--ui-ok);
+    animation: pop 360ms var(--ui-spring) both;
+  }
+
+  .check {
+    stroke: var(--ui-bg);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 10;
+    animation: draw 320ms 120ms var(--ui-ease-out) both;
+  }
+}
+
+.error,
+.invalid {
+  color: var(--ui-error);
+  animation: shake 320ms var(--ui-ease-out);
+}
+
+.warning {
+  color: var(--ui-warning);
+}
+
+.proessing .icon svg {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 10;
+  }
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-4px);
+  }
+
+  50% {
+    transform: translateX(3px);
+  }
+
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .success .icon,
+  .success .check,
+  .error,
+  .invalid {
+    animation: none;
+  }
+}

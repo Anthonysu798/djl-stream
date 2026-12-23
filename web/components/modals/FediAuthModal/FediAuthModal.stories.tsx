@@ -3,7 +3,7 @@ import { FediAuthModal } from './FediAuthModal';
 import FediAuthModalMock from '../../../stories/assets/mocks/fediauth-modal.png';
 
 const meta = {
-  title: 'owncast/Modals/FediAuth',
+  title: 'DJL Stream/Modals/FediAuth',
   component: FediAuthModal,
   parameters: {
     design: {

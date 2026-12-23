@@ -1,8 +1,10 @@
-import { FC } from 'react';
+import { FC, useMemo } from 'react';
 import cn from 'classnames';
 import { Interweave } from 'interweave';
 import { UrlMatcher } from 'interweave-autolink';
+import { Megaphone01Icon } from '@hugeicons/core-free-icons';
 import { ChatMessage } from '../../../interfaces/chat-message.model';
+import { Icon } from '../../ui/Icon/Icon';
 import styles from './ChatSystemMessage.module.scss';
 import { ChatMessageHighlightMatcher } from '../ChatUserMessage/customMatcher';
 
@@ -17,20 +19,22 @@ export const ChatSystemMessage: FC<ChatSystemMessageProps> = ({
     user: { displayName },
   },
   highlightString,
-}) => (
-  <div className={styles.chatSystemMessagePadding}>
-    <div className={cn([styles.chatSystemMessage, 'chat-message_system'])}>
-      <div className={styles.user}>
-        <span className={styles.userName}>{displayName}</span>
+}) => {
+  const matchers = useMemo(
+    () => [
+      new UrlMatcher('url', { customTLDs: ['online'] }),
+      new ChatMessageHighlightMatcher('highlight', { highlightString }),
+    ],
+    [highlightString],
+  );
+
+  return (
+    <div className={cn([styles.system, 'chat-message_system'])}>
+      <div className={styles.sender}>
+        <Icon icon={Megaphone01Icon} size={15} />
+        <span className={styles.name}>{displayName}</span>
       </div>
-      <Interweave
-        className={styles.message}
-        content={body}
-        matchers={[
-          new UrlMatcher('url', { customTLDs: ['online'] }),
-          new ChatMessageHighlightMatcher('highlight', { highlightString }),
-        ]}
-      />
+      <Interweave className={styles.body} content={body} matchers={matchers} />
     </div>
-  </div>
-);
+  );
+};

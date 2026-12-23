@@ -1,0 +1,22 @@
+.link.link {
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-decoration: underline transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--ui-fast) var(--ui-ease-out);
+
+  .arrow {
+    display: inline-block;
+    margin-inline-start: 0.1875rem;
+    color: var(--ui-text-3);
+    vertical-align: -0.125em;
+  }
+
+  &:hover {
+    text-decoration-color: currentcolor;
+
+    .arrow {
+      color: currentcolor;
+    }
+  }
+}

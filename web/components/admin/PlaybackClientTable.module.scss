@@ -1,0 +1,59 @@
+// Lines the outer columns up with the panel's own padding.
+.table.table :global(.ant-table-cell.ant-table-cell) {
+  &:first-child {
+    padding-inline-start: 1.25rem;
+  }
+
+  &:last-child {
+    padding-inline-end: 1.25rem;
+  }
+}
+
+.player {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+}
+
+.source {
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+
+  &[data-tone='warning'] {
+    color: var(--ui-warning);
+  }
+}
+
+.state {
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    margin-right: 0.4375rem;
+    border-radius: 50%;
+    background: var(--ui-text-3);
+  }
+
+  &[data-state='p']::before {
+    background: var(--ui-ok);
+  }
+
+  &[data-state='w']::before {
+    background: var(--ui-warning);
+  }
+}
+
+.errors {
+  color: var(--ui-error);
+  font-weight: 500;
+}
+
+// This table scrolls sideways in its own box, where a header held below the
+// admin bar would come down over the rows.
+.table.table.table.table :global(.ant-table-thead) :global(.ant-table-cell) {
+  position: static;
+}

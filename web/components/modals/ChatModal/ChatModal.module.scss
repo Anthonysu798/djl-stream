@@ -1,12 +1,52 @@
-.modalWrapper {
-  // This is so modals and popovers spawned from this modal will
-  // be on top of it. Modals usually have a z-index of 1000 and popovers 800.
-  // We're getting into really hacky territory here. Don't judge, there
-  // is history behind this. Ask an elder to tell you tales.
-  z-index: 799;
-  top: unset;
-}
-
+// Fills what the 16:9 player leaves, and never less than half of the screen
+// unless the keyboard needs the room.
 .root {
-  // margin-top: 18vh;
+  --sheet-header: 3.875rem;
+
+  :global(.ant-modal-body) {
+    height: 55vh;
+    height: min(
+      max(55dvh, 100dvh - 56.25vw - 3.75rem - var(--sheet-header)),
+      100vh - var(--djl-keyboard, 0px) - var(--sheet-header) - 1rem
+    );
+  }
+
+  :global(.ant-modal-header) {
+    padding: 1rem 4rem 0.5rem 0.75rem;
+    color: var(--theme-color-components-chat-text);
+    background: var(--theme-color-components-chat-background);
+  }
+
+  :global(.ant-modal-container) {
+    margin-bottom: var(--djl-keyboard, 0);
+    background: var(--theme-color-components-chat-background);
+  }
+
+  :global(.ant-modal-close) {
+    color: var(--theme-color-components-chat-text);
+  }
+
+  // Tablets get the same sheet as phones, so the chat sits under the player
+  // rather than over it.
+  @media (481px < width <= 768px) {
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+
+    &::before {
+      display: none;
+    }
+
+    :global(.ant-modal.ant-modal) {
+      flex: 1;
+      min-width: 100%;
+      max-width: 100%;
+      margin: 0;
+    }
+
+    :global(.ant-modal-container) {
+      border-width: 1px 0 0;
+      border-radius: calc(var(--ui-radius-panel) + 4px) calc(var(--ui-radius-panel) + 4px) 0 0;
+    }
+  }
 }

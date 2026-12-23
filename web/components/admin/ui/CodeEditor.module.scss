@@ -1,0 +1,38 @@
+.editor {
+  overflow: hidden;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius);
+  background: var(--ui-bg);
+  transition: border-color var(--ui-fast) var(--ui-ease-out);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--ui-text-3);
+  }
+
+  :global(.cm-editor.cm-focused) {
+    outline: 0;
+  }
+}
+
+// Writing goes in a field like any other. Only code gets the darker well.
+.prose {
+  background: var(--theme-color-components-form-field-background);
+}
+
+.editor:has(:global(.cm-focused)) {
+  outline: 2px solid var(--ui-text);
+  outline-offset: 1px;
+}
+
+.hint {
+  margin: 0.375rem 0 0;
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+  opacity: 0;
+  transition: opacity var(--ui-base) var(--ui-ease-out);
+
+  .root:focus-within & {
+    opacity: 1;
+  }
+}

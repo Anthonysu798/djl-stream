@@ -1,0 +1,136 @@
+import { FC, useContext, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { format, getUnixTime, isToday } from 'date-fns';
+import { ArrowUpRight01Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../../utils/useTranslation';
+import { Localization } from '../../../types/localization';
+import { fetchData, VIEWERS_OVER_TIME } from '../../../utils/apis';
+import { ServerStatusContext } from '../../../utils/server-status-context';
+import { Sparkline } from '../../charts/Sparkline';
+import { Icon } from '../../ui/Icon/Icon';
+import { RollingNumber } from '../../ui/RollingNumber/RollingNumber';
+import { LogTable } from '../LogTable';
+import { StreamHealthOverview } from '../StreamHealthOverview';
+import { Uptime } from '../shell/Uptime';
+import { EmptyState, Metric, MetricGroup, Panel } from '../ui/AdminPage';
+import { SignalPanel } from './SignalPanel';
+import { StreamPreview } from './StreamPreview';
+import styles from './LiveOverview.module.scss';
+
+const { Home } = Localization.Admin;
+// The server samples the audience every two minutes.
+const AUDIENCE_INTERVAL = 60 * 1000;
+
+export const LiveOverview: FC<{ logs: object[] }> = ({ logs }) => {
+  const { t } = useTranslation();
+  const {
+    broadcaster,
+    viewerCount,
+    sessionPeakViewerCount,
+    overallPeakViewerCount,
+    streamTitle,
+    serverConfig,
+  } = useContext(ServerStatusContext);
+  const [audience, setAudience] = useState<number[]>([]);
+  const started = new Date(broadcaster.time);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const result = await fetchData(
+          `${VIEWERS_OVER_TIME}?windowStart=${getUnixTime(new Date(broadcaster.time))}`,
+        );
+        setAudience((result ?? []).map(point => point.value));
+      } catch (error) {
+        console.log('==== error', error);
+      }
+    };
+    load();
+    const interval = setInterval(load, AUDIENCE_INTERVAL);
+    return () => clearInterval(interval);
+  }, [broadcaster.time]);
+
+  return (
+    <div className="home-container">
+      <section className={styles.hero}>
+        <div className={styles.screen}>
+          <StreamPreview />
+        </div>
+        <div className={styles.readout}>
+          <StreamHealthOverview />
+          <div className={styles.about}>
+            <div className={styles.show}>
+              <p className={styles.showTitle}>
+                {serverConfig.instanceDetails.streamTitle || streamTitle}
+              </p>
+            </div>
+            <a href="/" target="_blank" rel="noopener noreferrer" className={styles.open}>
+              {t(Home.openPage)}
+              <Icon icon={ArrowUpRight01Icon} size={14} />
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <MetricGroup>
+        <Metric
+          label={t(Home.viewers)}
+          value={<RollingNumber value={viewerCount} />}
+          chart={<Sparkline values={audience} color="var(--ui-series-1)" />}
+        />
+        <Metric
+          label={t(Home.peak)}
+          value={<RollingNumber value={sessionPeakViewerCount} />}
+          note={
+            sessionPeakViewerCount >= overallPeakViewerCount && sessionPeakViewerCount > 0
+              ? t(Home.peakRecord)
+              : t(Home.peakNote, { count: overallPeakViewerCount.toLocaleString() })
+          }
+        />
+        <Metric
+          label={t(Home.uptime)}
+          value={<Uptime since={broadcaster.time} />}
+          note={t(Home.started, { time: format(started, isToday(started) ? 'p' : 'MMM d, p') })}
+        />
+        <Metric
+          label={t(Home.inbound)}
+          value={
+            broadcaster.streamDetails?.videoBitrate ? (
+              <>
+                <RollingNumber value={broadcaster.streamDetails.videoBitrate} />
+                <span className={styles.unit}>kbps</span>
+              </>
+            ) : (
+              t(Home.unknown)
+            )
+          }
+          note={t(Home.inboundNote)}
+        />
+      </MetricGroup>
+
+      <div className={styles.columns}>
+        <SignalPanel />
+        <Panel
+          title={t(Home.warnings)}
+          flush
+          actions={
+            <Link href="/admin/logs" className={styles.quiet}>
+              {t(Home.allLogs)}
+            </Link>
+          }
+        >
+          {logs?.length ? (
+            <LogTable logs={logs} initialPageSize={3} compact />
+          ) : (
+            <EmptyState
+              icon={<Icon icon={CheckmarkCircle02Icon} size={20} />}
+              title={t(Home.noWarnings)}
+            >
+              {t(Home.noWarningsHint)}
+            </EmptyState>
+          )}
+        </Panel>
+      </div>
+    </div>
+  );
+};

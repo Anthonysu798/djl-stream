@@ -1,131 +1,117 @@
-// Modal showing the full metadata for a single user (creation date, previous
-// names, connection info when available, ban status) plus ban/moderator
-// actions. Rendered by UserPopover (opened by clicking a user's name) and by
-// the admin users table (opened by clicking a row).
-
-import { FC } from 'react';
-import { Divider, Modal, Typography, Row, Col, Space } from 'antd';
+import { FC, ReactNode } from 'react';
+import { Modal } from 'antd';
 import { format, formatDistanceToNow } from 'date-fns';
 import { uniq } from 'lodash';
-
-import { BanUserButton } from './BanUserButton';
-import { ModeratorUserButton } from './ModeratorUserButton';
-
+import { useTranslation } from '../../utils/useTranslation';
 import { User, UserConnectionInfo } from '../../types/chat';
 import { Localization } from '../../types/localization';
-import { formatDisplayDate, formatUAstring } from '../../utils/format';
-import { Translation } from '../ui/Translation/Translation';
+import { formatUAstring } from '../../utils/format';
+import { BanUserButton } from './BanUserButton';
+import { UserAvatar } from './data/UserAvatar';
+import { UserPills } from './data/UserPills';
+import { ModeratorUserButton } from './ModeratorUserButton';
+import styles from './UserDetailsModal.module.scss';
 
 export type UserDetailsModalProps = {
   user: User;
   open: boolean;
   onClose: () => void;
   connectionInfo?: UserConnectionInfo | null;
+  // Called after a ban or role change, once the dialog has closed.
+  onChanged?: () => void;
 };
 
+const { Users } = Localization.Admin;
+
+// Everything known about one user, with the two actions a moderator needs.
 export const UserDetailsModal: FC<UserDetailsModalProps> = ({
   user,
   open,
   onClose,
   connectionInfo = null,
+  onChanged,
 }) => {
-  const { displayName, createdAt, previousNames, nameChangedAt, disabledAt, disabledReason } = user;
+  const { t } = useTranslation();
+  const { displayName, displayColor, createdAt, previousNames, nameChangedAt } = user;
+  const { disabledAt, disabledReason } = user;
   const { connectedAt, messageCount, userAgent } = connectionInfo || {};
 
-  let lastNameChangeDate = null;
-  const nameList = previousNames && [...previousNames];
+  const otherNames = uniq(previousNames ?? []).filter(name => name !== displayName);
+  const renamed = previousNames?.length > 1 && nameChangedAt;
 
-  if (previousNames && previousNames.length > 1 && nameChangedAt) {
-    lastNameChangeDate = new Date(nameChangedAt);
-    // reverse prev names for display purposes
-    nameList.reverse();
-  }
+  const facts: [string, ReactNode][] = [
+    [t(Users.joined), format(new Date(createdAt), 'PP p')],
+    ...(connectionInfo
+      ? ([
+          [t(Users.connectedFor), formatDistanceToNow(new Date(connectedAt))],
+          [t(Users.messagesSent), messageCount.toLocaleString()],
+          [t(Users.browser), formatUAstring(userAgent)],
+        ] as [string, ReactNode][])
+      : []),
+    ...(otherNames.length > 0
+      ? ([
+          [
+            t(Users.previousNames),
+            <span key="names" className={styles.names}>
+              {otherNames.reverse().map(name => (
+                <span key={name}>{name}</span>
+              ))}
+            </span>,
+          ],
+        ] as [string, ReactNode][])
+      : []),
+    ...(renamed
+      ? ([
+          [
+            t(Users.renamed),
+            t(Users.ago, { duration: formatDistanceToNow(new Date(nameChangedAt)) }),
+          ],
+        ] as [string, ReactNode][])
+      : []),
+    ...(disabledAt
+      ? ([[t(Users.bannedOn), format(new Date(disabledAt), 'PP p')]] as [string, ReactNode][])
+      : []),
+    ...(disabledAt && disabledReason
+      ? ([[t(Users.banReason), disabledReason]] as [string, ReactNode][])
+      : []),
+  ];
 
-  const createdAtDate = format(new Date(createdAt), 'PP pp');
-
-  const lastNameChangeDuration = lastNameChangeDate
-    ? formatDistanceToNow(lastNameChangeDate)
-    : null;
+  const changed = () => {
+    onClose();
+    onChanged?.();
+  };
 
   return (
     <Modal
-      destroyOnClose
-      width={600}
-      cancelText="Close"
-      okButtonProps={{ style: { display: 'none' } }}
-      title={`User details: ${displayName}`}
+      destroyOnHidden
+      centered
+      width={480}
       open={open}
-      onOk={onClose}
       onCancel={onClose}
+      title={
+        <span className={styles.head}>
+          <UserAvatar name={displayName} color={displayColor} size="lg" />
+          <span className={styles.who}>
+            <span className={styles.name}>{displayName}</span>
+            <UserPills user={user} showAuth />
+          </span>
+        </span>
+      }
+      footer={
+        <div className={styles.actions}>
+          <ModeratorUserButton user={user} onClick={changed} />
+          <BanUserButton user={user} isEnabled={!disabledAt} onClick={changed} />
+        </div>
+      }
     >
-      <div className="user-details">
-        <Typography.Title level={4}>{displayName}</Typography.Title>
-        <p className="created-at">User created at {createdAtDate}.</p>
-        <Row gutter={16}>
-          {connectionInfo && (
-            <Col md={lastNameChangeDate ? 12 : 24}>
-              <Typography.Title level={5}>
-                This user is currently connected to Chat.
-              </Typography.Title>
-              <ul className="connection-info">
-                <li>
-                  <strong>Active for:</strong> {formatDistanceToNow(new Date(connectedAt))}
-                </li>
-                <li>
-                  <strong>Messages sent:</strong> {messageCount}
-                </li>
-                <li>
-                  <strong>User Agent:</strong>
-                  <br />
-                  {formatUAstring(userAgent)}
-                </li>
-              </ul>
-            </Col>
-          )}
-          {lastNameChangeDate && (
-            <Col md={connectionInfo ? 12 : 24}>
-              <Typography.Title level={5}>This user is also seen as:</Typography.Title>
-              <ul className="previous-names-list">
-                {uniq(nameList).map((name, index) => (
-                  <li className={index === 0 ? 'latest' : ''}>
-                    <span className="user-name-item">{name}</span>
-                    {index === 0 ? ` (Changed ${lastNameChangeDuration} ago)` : ''}
-                  </li>
-                ))}
-              </ul>
-            </Col>
-          )}
-        </Row>
-        <Divider />
-        <Space direction="horizontal">
-          {disabledAt ? (
-            <>
-              This user was banned on <code>{formatDisplayDate(disabledAt)}</code>.
-              {disabledReason && (
-                <p>
-                  <strong>
-                    <Translation
-                      translationKey={Localization.Admin.Users.banReason}
-                      defaultText="Ban reason"
-                    />
-                    :
-                  </strong>{' '}
-                  {disabledReason}
-                </p>
-              )}
-              <BanUserButton
-                label="Unban this user"
-                user={user}
-                isEnabled={false}
-                onClick={onClose}
-              />
-            </>
-          ) : (
-            <BanUserButton label="Ban this user" user={user} isEnabled onClick={onClose} />
-          )}
-          <ModeratorUserButton user={user} onClick={onClose} />
-        </Space>
-      </div>
+      <dl className={styles.facts}>
+        {facts.map(([label, value]) => (
+          <div key={label} className={styles.fact}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
     </Modal>
   );
 };

@@ -6,13 +6,12 @@ export type ChatActionMessageProps = {
   body: string;
 };
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const ChatActionMessage: FC<ChatActionMessageProps> = ({ body }) => (
-  <div className={styles.chatActionPadding}>
+  <div className={styles.action}>
     <div
-      id="owncast-chat-action-message-text"
+      id="djl-stream-chat-action-message-text"
       dangerouslySetInnerHTML={{ __html: body }}
-      className={styles.chatAction}
+      className={styles.text}
     />
   </div>
 );

@@ -26,7 +26,7 @@ const Example = () => {
 };
 
 const meta = {
-  title: 'owncast/Modals/Auth',
+  title: 'DJL Stream/Modals/Auth',
   component: AuthModal,
   parameters: {},
 } satisfies Meta<typeof AuthModal>;

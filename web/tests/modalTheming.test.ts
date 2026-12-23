@@ -70,8 +70,13 @@ describe('modal theming', () => {
       '--theme-color-components-content-background',
     ],
     ['--theme-color-components-modal-content-text', '--theme-color-components-text-on-light'],
-    ['--theme-color-components-modal-header-background', '--theme-color-background-secondary'],
-    ['--theme-color-components-modal-header-text', '--theme-color-components-text-on-dark'],
+    // The header is part of the same surface as the body, so it pairs with the
+    // same text. Mixing in the page header's text would lose contrast.
+    [
+      '--theme-color-components-modal-header-background',
+      '--theme-color-components-content-background',
+    ],
+    ['--theme-color-components-modal-header-text', '--theme-color-components-text-on-light'],
   ];
 
   test.each(followsTheme)('%s follows %s when a custom theme is applied', (modalVar, themeVar) => {
@@ -92,7 +97,7 @@ describe('modal theming', () => {
     const customColor = '#fedcba';
     expect(
       resolve('--modal-close-color', {
-        '--theme-color-components-text-on-dark': customColor,
+        '--theme-color-components-text-on-light': customColor,
       }),
     ).toBe(customColor);
   });

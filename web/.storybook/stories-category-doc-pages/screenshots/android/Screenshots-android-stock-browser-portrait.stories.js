@@ -1,5 +1,5 @@
 export default {
-  title: 'owncast/Screenshots/Android Portrait/Stock Browser',
+  title: 'DJL Stream/Screenshots/Android Portrait/Stock Browser',
 
   parameters: {
     chromatic: {

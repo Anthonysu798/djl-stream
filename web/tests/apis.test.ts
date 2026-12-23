@@ -1,4 +1,10 @@
-import { ADMIN_CSRF_HEADER, extractAPIErrorMessage, fetchData } from '../utils/apis';
+import {
+  ADMIN_CSRF_HEADER,
+  extractAPIErrorMessage,
+  fetchData,
+  getGithubRelease,
+  upgradeVersionAvailable,
+} from '../utils/apis';
 
 describe('extractAPIErrorMessage', () => {
   test('prefers backend error field when present', () => {
@@ -54,7 +60,7 @@ describe('fetchData', () => {
 
     await fetchData('/api/admin/config/name', {
       method: 'POST',
-      data: { value: 'Owncast' },
+      data: { value: 'DJL Stream' },
     });
 
     expect(global.fetch).toHaveBeenCalledWith(
@@ -64,5 +70,69 @@ describe('fetchData', () => {
         headers: expect.objectContaining({ [ADMIN_CSRF_HEADER]: '1' }),
       }),
     );
+  });
+});
+
+describe('upgrade check', () => {
+  const originalFetch = global.fetch;
+  const respondWith = (status: number, body: object) => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: status < 400,
+      status,
+      json: async () => body,
+    } as Response);
+  };
+  let log: jest.SpyInstance;
+
+  beforeEach(() => {
+    // The answer is kept for the visit, and must not reach the next test.
+    sessionStorage.clear();
+    log = jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.restoreAllMocks();
+  });
+
+  test('reads the releases of the DJL Stream repository', async () => {
+    respondWith(200, { tag_name: 'v0.5.0' });
+
+    await getGithubRelease();
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      'https://api.github.com/repos/Anthonysu798/djl-stream/releases/latest',
+      expect.anything(),
+    );
+  });
+
+  test('offers a newer release and ignores the running one', async () => {
+    respondWith(200, { tag_name: 'v0.5.0' });
+
+    await expect(upgradeVersionAvailable('0.4.0')).resolves.toBe('0.5.0');
+    await expect(upgradeVersionAvailable('0.5.0')).resolves.toBeNull();
+  });
+
+  test('stays quiet when nothing has been released yet', async () => {
+    respondWith(404, { message: 'Not Found' });
+
+    await expect(getGithubRelease()).resolves.toEqual({});
+    await expect(upgradeVersionAvailable('0.4.0')).resolves.toBeNull();
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  test('offers nothing when the request fails', async () => {
+    respondWith(500, {});
+
+    await expect(upgradeVersionAvailable('0.4.0')).resolves.toBeNull();
+    expect(log).toHaveBeenCalled();
+  });
+
+  test('asks again after a failed request', async () => {
+    respondWith(500, {});
+    await getGithubRelease();
+    respondWith(200, { tag_name: 'v0.5.0' });
+
+    await expect(upgradeVersionAvailable('0.4.0')).resolves.toBe('0.5.0');
   });
 });

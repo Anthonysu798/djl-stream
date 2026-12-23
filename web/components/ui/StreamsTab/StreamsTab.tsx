@@ -1,5 +1,8 @@
 import { FC, useState, useEffect } from 'react';
-import { Empty, Spin, Alert } from 'antd';
+import { Alert } from 'antd';
+import { Tv01Icon } from '@hugeicons/core-free-icons';
+import { Icon } from '../Icon/Icon';
+import { Loader } from '../Loader/Loader';
 import { StreamCard } from '../StreamCard/StreamCard';
 import { Translation } from '../Translation/Translation';
 import { Localization } from '../../../types/localization';
@@ -41,15 +44,12 @@ export const StreamsTab: FC<StreamsTabProps> = ({ servers = [], loading = false,
   if (loading) {
     return (
       <div className={styles.loadingContainer}>
-        <Spin
-          size="large"
-          tip={
-            <Translation
-              translationKey={Localization.Frontend.StreamsTab.loadingStreams}
-              defaultText="Loading featured streams..."
-            />
-          }
-        />
+        <Loader state="searching">
+          <Translation
+            translationKey={Localization.Frontend.StreamsTab.loadingStreams}
+            defaultText="Loading featured streams..."
+          />
+        </Loader>
       </div>
     );
   }
@@ -58,7 +58,7 @@ export const StreamsTab: FC<StreamsTabProps> = ({ servers = [], loading = false,
     return (
       <div className={styles.errorContainer}>
         <Alert
-          message={
+          title={
             <Translation
               translationKey={Localization.Frontend.StreamsTab.errorLoadingStreams}
               defaultText="Error loading streams"
@@ -75,15 +75,13 @@ export const StreamsTab: FC<StreamsTabProps> = ({ servers = [], loading = false,
   if (federatedServers.length === 0) {
     return (
       <div className={styles.emptyContainer}>
-        <Empty
-          description={
-            <Translation
-              translationKey={Localization.Frontend.StreamsTab.noFeaturedStreams}
-              defaultText="No featured streams available"
-            />
-          }
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-        />
+        <Icon icon={Tv01Icon} size={28} />
+        <p>
+          <Translation
+            translationKey={Localization.Frontend.StreamsTab.noFeaturedStreams}
+            defaultText="No featured streams available"
+          />
+        </p>
       </div>
     );
   }
@@ -97,7 +95,7 @@ export const StreamsTab: FC<StreamsTabProps> = ({ servers = [], loading = false,
   });
 
   return (
-    <div className={styles.streamsContainer}>
+    <div>
       <div className={styles.streamGrid}>
         {sortedServers.map(server => (
           <StreamCard

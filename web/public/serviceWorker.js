@@ -1,10 +1,10 @@
 /* eslint-disable no-restricted-globals */
 self.addEventListener('activate', event => {
-  console.log('Owncast service worker activated', event);
+  console.log('DJL Stream service worker activated', event);
 });
 
 self.addEventListener('install', event => {
-  console.log('installing Owncast service worker...', event);
+  console.log('installing DJL Stream service worker...', event);
 });
 
 self.addEventListener('push', event => {

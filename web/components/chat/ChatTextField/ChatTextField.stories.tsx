@@ -9,7 +9,7 @@ const mockResponse = JSON.parse(
 );
 
 const meta = {
-  title: 'owncast/Chat/Input text field',
+  title: 'DJL Stream/Chat/Input text field',
   component: ChatTextField,
   parameters: {
     msw: {
@@ -30,7 +30,9 @@ const meta = {
         component: `
 - This is a element using \`contentEditable\` in order to support rendering emoji images inline.
 - Emoji button shows emoji picker.
-- Should show one line by default, but grow to two lines as needed.`,
+- Shows one line by default and grows to about five before it scrolls.
+- The character meter appears for the last fifth of the limit.
+- Typing a colon and two letters suggests custom emoji.`,
       },
     },
   },

@@ -1,5 +1,7 @@
 @use '../../../styles/mixins' as *;
 
+$stage-gap: 0.3125rem;
+
 .main {
   display: flex;
   flex-direction: row;
@@ -11,42 +13,303 @@
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  overflow: auto;
+  min-width: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 0 1rem;
+
+  @include screen(tablet) {
+    padding: 0;
+  }
 }
 
-.mainColumn::-webkit-scrollbar,
-.mainColumn::-webkit-scrollbar-thumb {
+.mainColumn::-webkit-scrollbar {
   display: none;
 }
 
+// The stage is a tray holding the picture. While the stream is live a single
+// ember light travels the seam between the two. It is one rotating layer, so
+// it composites without repainting the video beside it.
+.stage {
+  --player-container-height: min(calc((100vw - 22rem) * 9 / 16), calc(100dvh - 13.5rem));
+
+  position: relative;
+  flex: none;
+  isolation: isolate;
+  overflow: hidden;
+  padding: $stage-gap;
+  border-radius: calc(var(--ui-radius-panel) + $stage-gap);
+  background: var(--ui-tray);
+  box-shadow: inset 0 0 0 1px var(--ui-line);
+
+  > * {
+    position: relative;
+    z-index: 1;
+    border-radius: var(--ui-radius-panel);
+    overflow: hidden;
+  }
+
+  @include screen(tablet) {
+    --player-container-height: calc(100vw * 9 / 16);
+
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 0;
+    border-radius: 0;
+    background: var(--ui-bg);
+    box-shadow: none;
+
+    > * {
+      border-radius: 0;
+    }
+  }
+}
+
+// Without the chat column the picture can use the whole width.
+.withoutChat {
+  --player-container-height: min(calc((100vw - 2.625rem) * 9 / 16), calc(100dvh - 13.5rem));
+
+  @include screen(tablet) {
+    --player-container-height: calc(100vw * 9 / 16);
+  }
+}
+
+.onAir {
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    top: 50%;
+    left: 50%;
+    width: 130%;
+    aspect-ratio: 1;
+    background: conic-gradient(
+      from 0deg,
+      rgb(from var(--ui-live) r g b / 0%) 0 72%,
+      var(--ui-live) 90%,
+      rgb(from var(--ui-live) r g b / 0%) 91%
+    );
+    transform: translate(-50%, -50%) rotate(0deg);
+    animation: travel 14s linear infinite;
+    will-change: transform;
+  }
+
+  // Covers all of the light except the outer hairline.
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    inset: 1.5px;
+    border-radius: calc(var(--ui-radius-panel) + $stage-gap - 1.5px);
+    background: var(--ui-tray);
+  }
+
+  @include screen(tablet) {
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+}
+
+@keyframes travel {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.stagePlaceholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--player-container-height);
+  background: var(--theme-color-components-video-background);
+}
+
+.topSectionElement {
+  background-color: var(--theme-color-components-video-background);
+}
+
+.offlineSection {
+  container: offline-section / inline-size;
+  width: 100%;
+  background-color: var(--ui-bg);
+}
+
+.offlineLayout {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: min(30rem, 58dvh);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+
+  @include screen(tablet) {
+    min-height: 18rem;
+    padding: 2rem 1.25rem;
+  }
+}
+
+.offlineRecommendationLayout {
+  width: min(100%, 1160px);
+  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+  gap: clamp(1.25rem, 3vw, 2.75rem);
+
+  // Chat takes a column of its own, so the window says little about the room
+  // left here.
+  @container offline-section (width < 52rem) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 2rem 0 1rem;
+  }
+}
+
+.streamHeading {
+  container: stream-heading / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  flex: none;
+  padding: 1.125rem 0.5rem 1.25rem;
+
+  @include screen(tablet) {
+    padding: 0.875rem 1rem;
+  }
+}
+
+// The title keeps a readable measure. When the actions do not fit beside it
+// they move to a line of their own.
+.streamHeadingText {
+  flex: 1 1 17rem;
+  min-width: 0;
+}
+
+.streamHeading .streamTitle {
+  margin: 0 0 0.5rem;
+  font-family: var(--theme-text-display-font-family);
+  font-size: clamp(1.1875rem, 1rem + 0.9vw, 1.625rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.actionButtonsContainer {
+  display: flex;
+  flex: none;
+  max-width: 100%;
+}
+
+// Where the heading is narrow, the main action stays and the rest folds into a
+// menu.
+.desktopActionButtons {
+  @container stream-heading (width < 44rem) {
+    display: none;
+  }
+}
+
+.mobileActionButtons {
+  display: none;
+
+  @container stream-heading (width < 44rem) {
+    display: flex;
+    gap: 0.5rem;
+  }
+}
+
+.actionButtonsContainer {
+  @media (pointer: coarse) {
+    // Repeated, because ant names its round buttons three times. Pixels, like
+    // the text ant puts in them, or the round ones stretch.
+    :global(.ant-btn.ant-btn.ant-btn.ant-btn) {
+      min-width: 44px;
+      height: 44px;
+    }
+  }
+}
+
+.expandedActions {
+  justify-content: center;
+
+  .desktopActionButtons {
+    display: block;
+    justify-content: center;
+  }
+
+  .mobileActionButtons {
+    display: none;
+  }
+}
+
 .lowerSection {
-  padding: var(--content-padding);
+  flex: 1 0 auto;
+  width: 100%;
+  padding-bottom: 3rem;
+}
+
+// Offline there is no stream heading between the stage and the page.
+.stage + .lowerSection {
+  padding-top: 1rem;
+}
+
+// A pill slides behind the active tab. Ant already moves its ink bar with the
+// selection, so the bar becomes the pill.
+.tabs {
+  :global(.ant-tabs-nav) {
+    margin: 0 0 1rem;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  :global(.ant-tabs-nav-list) {
+    gap: 0.125rem;
+    padding: 0.1875rem;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius);
+    background: var(--ui-wash);
+  }
+
+  // The class is doubled where ant's own rules are more specific.
+  :global(.ant-tabs-tab.ant-tabs-tab) {
+    z-index: 1;
+    margin: 0;
+    padding: 0.4375rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  // The focus ring follows the pill, not the word inside it.
+  :global(.ant-tabs-tab .ant-tabs-tab-btn.ant-tabs-tab-btn:focus-visible) {
+    outline: none;
+  }
+
+  :global(.ant-tabs-tab.ant-tabs-tab:has(.ant-tabs-tab-btn:focus-visible)) {
+    outline: 2px solid var(--ui-text);
+    outline-offset: -2px;
+    border-radius: calc(var(--ui-radius) - 4px);
+  }
+
+  :global(.ant-tabs-nav .ant-tabs-nav-list .ant-tabs-ink-bar.ant-tabs-ink-bar) {
+    top: 0.1875rem;
+    bottom: 0.1875rem;
+    height: auto;
+    border: 1px solid var(--ui-line);
+    border-radius: calc(var(--ui-radius) - 4px);
+    background: var(--ui-surface);
+  }
 }
 
 .lowerSectionMobileTabbed {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  flex-shrink: 0;
-  position: relative;
-  bottom: 0;
   width: 100%;
 
-  @include screen(tablet) {
-    top: 0;
-    position: relative;
-  }
-
   :global(.ant-tabs-nav) {
-    margin-bottom: 0;
-    padding-top: 0.5vh;
-    padding-left: 1vw;
-
-    // The mobile action-button menu floats over the right end of this
-    // row (absolutely positioned, z-index 199), so anything under it
-    // can't be tapped. Reserve that strip so tabs and the all-tabs
-    // menu button always end before it.
-    margin-right: 52px;
+    margin: 0 1rem 1rem;
   }
 
   // rc-tabs shows its own "more" dropdown for overflowing tabs in
@@ -70,7 +333,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
+    width: 44px;
     visibility: hidden;
   }
 
@@ -80,129 +343,85 @@
   }
 }
 
-.topSectionElement {
-  background-color: var(--theme-color-components-video-background);
-
-  @include screen(tablet) {
-    // "sticks" the stream to the top of the page
-    position: sticky;
-    z-index: 100;
-  }
-}
-
-.offlineBanner {
-  color: var(--theme-color-palette-4);
-}
-
-.offlineSection {
-  width: 100%;
-  background-color: var(--theme-color-components-video-background);
-}
-
-.offlineRecommendationLayout {
-  width: min(100%, 1160px);
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
-  gap: clamp(1.25rem, 3vw, 2.75rem);
-  align-items: stretch;
-  margin: 0 auto;
-  padding: clamp(1rem, 4vw, 3.5rem);
-
-  @include screen(tablet) {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    padding: 0;
-  }
-}
-
-.actionButtonsContainer {
-  display: flex;
-  height: 100%;
-  width: 100%;
-  position: relative;
-}
-
-.mobileActionButtons {
-  display: none;
-
-  @include screen(tablet) {
-    display: flex;
-    align-items: center;
-    position: absolute;
-    margin: 5px;
-    right: 5px;
-    z-index: 199;
-  }
-
-  > * {
-    margin-left: 5px;
-    margin-right: 5px;
-  }
-}
-
-.desktopActionButtons {
-  display: block;
-  width: 100%;
-
-  @include screen(tablet) {
-    display: none;
-  }
-}
-
-// not sure if this is needed
-.statusBar {
-  flex-shrink: 0;
-}
-
-// not sure if this is needed
-.loadingSpinner {
-  display: grid;
-}
-
 .bottomPageContentContainer {
-  background-color: var(--theme-color-components-content-background);
-  padding: calc(2 * var(--content-padding));
-  border-radius: var(--theme-rounded-corners);
   width: 100%;
-  margin-bottom: 20px;
+  padding: clamp(1.25rem, 2.4vw, 2rem);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  background-color: var(--theme-color-components-content-background);
+  box-shadow: var(--ui-edge-light);
 
   // Keep a consistent minimum height across tabs so switching between
   // panes with different amounts of content (e.g. a short "About" vs. a
   // long "Followers" list) doesn't collapse/expand the layout and make
   // the page jump around.
-  min-height: 50vh;
+  min-height: 40vh;
 
-  h1,
-  h2,
-  h3 {
-    line-height: 2rem;
-  }
-
-  h1:first-child,
-  h2:first-child,
-  h3:first-child {
-    margin-top: unset;
+  @include screen(tablet) {
+    padding: 1.25rem 1rem;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 }
 
-.floatingMobileChatModalButton {
+.mobileChatBar {
   position: fixed;
-  width: 100px;
-  height: 40px;
-  bottom: 40px;
-  right: var(--content-padding);
-  font-weight: 600;
-  font-size: 1em;
   z-index: 99;
-  background-color: var(--theme-color-components-chat-background);
-  border-width: 0;
-  box-shadow: 0 1px 3px 1px rgb(0 0 0 / 20%);
+  right: 0.75rem;
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  left: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  height: 3rem;
+  padding: 0 1.125rem 0 1rem;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius-pill);
+  background: color-mix(in oklab, var(--theme-color-components-chat-background) 82%, transparent);
+  box-shadow: var(--ui-edge-light), var(--ui-shadow-overlay);
+  color: var(--theme-color-components-chat-text);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: start;
+  cursor: pointer;
+  backdrop-filter: blur(18px) saturate(1.4);
+  transition: transform var(--ui-fast) var(--ui-ease-out);
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  svg {
+    flex: none;
+  }
 }
 
-.centerSpinner {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100%;
+.mobileChatPreview {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in oklab, currentcolor 78%, transparent);
+  animation: var(--ui-rise) var(--ui-slow) var(--ui-ease-out);
+
+  strong {
+    margin-inline-end: 0.25rem;
+    color: var(--theme-color-components-chat-text);
+    font-weight: 600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onAir::before {
+    display: none;
+  }
+
+  .onAir {
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ui-live) 50%, transparent);
+  }
+
+  .mobileChatPreview {
+    animation: none;
+  }
 }

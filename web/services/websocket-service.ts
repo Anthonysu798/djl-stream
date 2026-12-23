@@ -22,9 +22,9 @@ export default class WebsocketService {
 
   handleMessage?: (message: SocketEvent) => void;
 
-  socketConnected: () => void;
+  socketConnected?: () => void;
 
-  socketDisconnected: () => void;
+  socketDisconnected?: () => void;
 
   constructor(accessToken, path, host) {
     this.accessToken = accessToken;
@@ -66,14 +66,14 @@ export default class WebsocketService {
     if (this.websocketReconnectTimer) {
       clearTimeout(this.websocketReconnectTimer);
     }
-    this.socketConnected();
+    this.socketConnected?.();
     this.backOff = 0;
   }
 
   onClose() {
     if (!this.isShutdown) {
       handleNetworkingError();
-      this.socketDisconnected();
+      this.socketDisconnected?.();
       this.scheduleReconnect();
     }
   }
@@ -111,6 +111,11 @@ export default class WebsocketService {
 
     // eslint-disable-next-line no-plusplus
     for (let i = 0; i < messages.length; i++) {
+      if (!messages[i].trim()) {
+        // eslint-disable-next-line no-continue
+        continue;
+      }
+
       try {
         socketEvent = JSON.parse(messages[i]);
         if (this.handleMessage) {
@@ -129,7 +134,6 @@ export default class WebsocketService {
       // Send PONGs
       if (socketEvent.type === MessageType.PING) {
         this.sendPong();
-        return;
       }
     }
   }
@@ -158,6 +162,6 @@ export default class WebsocketService {
 
 function handleNetworkingError() {
   console.error(
-    `Chat has been disconnected and is likely not working for you. It's possible you were removed from chat. If this is a server configuration issue, visit troubleshooting steps to resolve. https://owncast.online/docs/troubleshooting/#chat-is-disabled`,
+    `Chat has been disconnected and is likely not working for you. It's possible you were removed from chat. If this is a server configuration issue, visit troubleshooting steps to resolve. https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#troubleshooting`,
   );
 }

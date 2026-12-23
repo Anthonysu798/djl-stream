@@ -1,22 +1,7 @@
-import { useState, useEffect, ReactElement } from 'react';
-import {
-  Table,
-  Tag,
-  Space,
-  Button,
-  Modal,
-  Checkbox,
-  Input,
-  Typography,
-  Row,
-  Col,
-  Tooltip,
-} from 'antd';
-
-import { format } from 'date-fns';
-
-import dynamic from 'next/dynamic';
-import { useTranslation } from 'next-export-i18n';
+import { ReactElement, useEffect, useState } from 'react';
+import { Button } from 'antd';
+import { Add01Icon, Delete02Icon, Key01Icon } from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../utils/useTranslation';
 import {
   fetchData,
   ACCESS_TOKENS,
@@ -24,256 +9,197 @@ import {
   CREATE_ACCESS_TOKEN,
 } from '../../utils/apis';
 import { Localization } from '../../types/localization';
-import { Translation } from '../../components/ui/Translation/Translation';
-
+import { useToastStack } from '../../components/arc/toast-stack/toast-stack';
+import { confirmAction } from '../../components/admin/data/confirmAction';
+import { DataColumn, DataTable } from '../../components/admin/data/DataTable';
+import { formatWhen } from '../../components/admin/data/formatWhen';
+import { Pill, PillGroup } from '../../components/admin/data/Pill';
+import { RowAction, RowActions } from '../../components/admin/data/RowActions';
+import { SecretValue } from '../../components/admin/data/SecretValue';
+import { tokenScopes } from '../../components/admin/integrations/scopes';
+import { TokenDialog } from '../../components/admin/integrations/TokenDialog';
+import { EmptyState, PageHeader, Panel } from '../../components/admin/ui/AdminPage';
 import { AdminLayout } from '../../components/layouts/AdminLayout';
+import { Icon } from '../../components/ui/Icon/Icon';
+import styles from '../../components/admin/data/pages.module.scss';
 
-const { Title, Paragraph } = Typography;
+const { AccessTokens: A, Data } = Localization.Admin;
 
-// Lazy loaded components
-
-const DeleteOutlined = dynamic(() => import('@ant-design/icons/DeleteOutlined'), {
-  ssr: false,
-});
-
-const availableScopes = {
-  CAN_SEND_SYSTEM_MESSAGES: {
-    name: 'System messages',
-    description: 'Can send official messages on behalf of the system.',
-    color: 'purple',
-  },
-  CAN_SEND_MESSAGES: {
-    name: 'User chat messages',
-    description: 'Can send chat messages on behalf of the owner of this token.',
-    color: 'green',
-  },
-  HAS_ADMIN_ACCESS: {
-    name: 'Has admin access',
-    description: 'Can perform administrative actions such as moderation, get server statuses, etc.',
-    color: 'red',
-  },
-};
-
-function convertScopeStringToTag(scopeString: string) {
-  if (!scopeString || !availableScopes[scopeString]) {
-    return null;
-  }
-
-  const scope = availableScopes[scopeString];
-
-  return (
-    <Tooltip key={scopeString} title={scope.description}>
-      <Tag color={scope.color}>{scope.name}</Tag>
-    </Tooltip>
-  );
-}
-
-interface Props {
-  onCancel: () => void;
-  onOk: any; // todo: make better type
-  open: boolean;
-}
-const NewTokenModal = (props: Props) => {
-  const { onOk, onCancel, open } = props;
-  const { t } = useTranslation();
-  const [selectedScopes, setSelectedScopes] = useState([]);
-  const [name, setName] = useState('');
-
-  const scopes = Object.keys(availableScopes).map(key => ({
-    value: key,
-    label: availableScopes[key].description,
-  }));
-
-  function onChange(checkedValues) {
-    setSelectedScopes(checkedValues);
-  }
-
-  function saveToken() {
-    onOk(name, selectedScopes);
-
-    // Clear the modal
-    setSelectedScopes([]);
-    setName('');
-  }
-
-  const okButtonProps = {
-    disabled: selectedScopes.length === 0 || name === '',
-  };
-
-  function selectAll() {
-    setSelectedScopes(Object.keys(availableScopes));
-  }
-  const checkboxes = scopes.map(singleEvent => (
-    <Col span={8} key={singleEvent.value}>
-      <Checkbox value={singleEvent.value}>{singleEvent.label}</Checkbox>
-    </Col>
-  ));
-
-  return (
-    <Modal
-      title={t(Localization.Admin.AccessTokens.createNewAccessToken)}
-      open={open}
-      onOk={saveToken}
-      onCancel={onCancel}
-      okButtonProps={okButtonProps}
-    >
-      <p>
-        <p>
-          <Translation translationKey={Localization.Admin.AccessTokens.nameDescription} />
-        </p>
-        <Input
-          value={name}
-          placeholder={t(Localization.Admin.AccessTokens.namePlaceholder)}
-          onChange={input => setName(input.currentTarget.value)}
-        />
-      </p>
-
-      <p>
-        <Translation translationKey={Localization.Admin.AccessTokens.selectPermissions} />
-      </p>
-      <Checkbox.Group style={{ width: '100%' }} value={selectedScopes} onChange={onChange}>
-        <Row>{checkboxes}</Row>
-      </Checkbox.Group>
-
-      <p>
-        <Button type="primary" onClick={selectAll}>
-          <Translation translationKey={Localization.Admin.AccessTokens.selectAll} />
-        </Button>
-      </p>
-    </Modal>
-  );
+type AccessToken = {
+  accessToken: string;
+  displayName: string;
+  scopes: string[];
+  lastUsed?: string | null;
 };
 
 const AccessTokens = () => {
-  const [tokens, setTokens] = useState([]);
-  const [isTokenModalOpen, setIsTokenModalOpen] = useState(false);
+  const { t } = useTranslation();
+  const { toast } = useToastStack();
+  const [tokens, setTokens] = useState<AccessToken[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  function handleError(error) {
-    console.error('error', error);
-  }
-
-  async function getAccessTokens() {
+  const getAccessTokens = async () => {
     try {
       const result = await fetchData(ACCESS_TOKENS);
-      setTokens(result);
+      setTokens(Array.isArray(result) ? result : []);
     } catch (error) {
-      handleError(error);
+      toast({ type: 'error', title: t(A.loadFailed), description: error?.message });
     }
-  }
+    setLoading(false);
+  };
+
   useEffect(() => {
     getAccessTokens();
   }, []);
 
-  async function handleDeleteToken(token) {
-    try {
-      await fetchData(DELETE_ACCESS_TOKEN, {
-        method: 'POST',
-        data: { token },
-      });
-      getAccessTokens();
-    } catch (error) {
-      handleError(error);
-    }
-  }
+  const createToken = async (name: string, scopes: string[]) => {
+    const newToken: AccessToken = await fetchData(CREATE_ACCESS_TOKEN, {
+      method: 'POST',
+      data: { name, scopes },
+    });
+    setTokens(current => [...current, newToken]);
+    return newToken.accessToken;
+  };
 
-  async function handleSaveToken(name: string, scopes: string[]) {
-    try {
-      const newToken = await fetchData(CREATE_ACCESS_TOKEN, {
-        method: 'POST',
-        data: { name, scopes },
-      });
-      setTokens(tokens.concat(newToken));
-    } catch (error) {
-      handleError(error);
-    }
-  }
+  const deleteToken = ({ accessToken, displayName }: AccessToken) =>
+    confirmAction({
+      title: t(A.deleteTitle, { name: displayName }),
+      content: t(A.deleteBody),
+      okText: t(A.delete),
+      cancelText: t(Data.cancel),
+      danger: true,
+      onOk: async () => {
+        try {
+          await fetchData(DELETE_ACCESS_TOKEN, { method: 'POST', data: { token: accessToken } });
+          toast({ type: 'success', title: t(A.deleted, { name: displayName }) });
+          await getAccessTokens();
+          return true;
+        } catch (error) {
+          toast({ type: 'error', title: t(A.deleteFailed), description: error?.message });
+          return false;
+        }
+      },
+    });
 
-  const columns = [
+  const columns: DataColumn<AccessToken>[] = [
     {
-      title: '',
-      key: 'delete',
-      render: (_, record) => (
-        <Space size="middle">
-          <Button onClick={() => handleDeleteToken(record.accessToken)} icon={<DeleteOutlined />} />
-        </Space>
+      title: t(A.name),
+      dataIndex: 'displayName',
+      key: 'displayName',
+      narrow: 'lead',
+      render: name => <strong className={styles.lead}>{name}</strong>,
+    },
+    {
+      title: t(A.token),
+      dataIndex: 'accessToken',
+      key: 'accessToken',
+      narrow: 'block',
+      render: (value, { displayName }) => (
+        <SecretValue value={value} copyLabel={t(A.copyToken, { name: displayName })} />
       ),
     },
     {
-      title: 'Name',
-      dataIndex: 'displayName',
-      key: 'displayName',
-    },
-    {
-      title: 'Token',
-      dataIndex: 'accessToken',
-      key: 'accessToken',
-      render: text => <Input.Password size="small" bordered={false} value={text} />,
-    },
-    {
-      title: 'Scopes',
+      title: t(A.scopes),
       dataIndex: 'scopes',
       key: 'scopes',
-      // eslint-disable-next-line react/destructuring-assignment
-      render: scopes => <>{scopes.map(scope => convertScopeStringToTag(scope))}</>,
+      narrow: 'block',
+      render: (scopes: string[]) => (
+        <PillGroup>
+          {tokenScopes
+            .filter(scope => scopes?.includes(scope.value))
+            .map(scope => (
+              <Pill
+                key={scope.value}
+                tone={scope.sensitive ? 'warning' : 'neutral'}
+                title={t(scope.description)}
+              >
+                {t(scope.name)}
+              </Pill>
+            ))}
+        </PillGroup>
+      ),
     },
     {
-      title: 'Last Used',
+      title: t(A.lastUsed),
       dataIndex: 'lastUsed',
       key: 'lastUsed',
-      render: lastUsed => {
-        if (!lastUsed) {
-          return 'Never';
-        }
-        const dateObject = new Date(lastUsed);
-        return format(dateObject, 'P p');
-      },
+      width: '9rem',
+      render: lastUsed =>
+        lastUsed ? (
+          <span className={styles.meta}>{formatWhen(lastUsed)}</span>
+        ) : (
+          <span className={styles.never}>{t(A.never)}</span>
+        ),
+    },
+    {
+      key: 'actions',
+      width: '4rem',
+      narrow: 'actions',
+      render: (_, token) => (
+        <RowActions>
+          <RowAction
+            danger
+            icon={Delete02Icon}
+            label={t(A.deleteNamed, { name: token.displayName })}
+            onClick={() => deleteToken(token)}
+          />
+        </RowActions>
+      ),
     },
   ];
 
-  const showCreateTokenModal = () => {
-    setIsTokenModalOpen(true);
-  };
-
-  const handleTokenModalSaveButton = (name, scopes) => {
-    setIsTokenModalOpen(false);
-    handleSaveToken(name, scopes);
-  };
-
-  const handleTokenModalCancel = () => {
-    setIsTokenModalOpen(false);
-  };
+  const createButton = (
+    <Button
+      type="primary"
+      icon={<Icon icon={Add01Icon} size={16} />}
+      onClick={() => setIsDialogOpen(true)}
+    >
+      {t(A.newToken)}
+    </Button>
+  );
 
   return (
-    <div>
-      <Title>Access Tokens</Title>
-      <Paragraph>
-        Access tokens are used to allow external, 3rd party tools to perform specific actions on
-        your Owncast server. They should be kept secure and never included in client code, instead
-        they should be kept on a server that you control.
-      </Paragraph>
-      <Paragraph>
-        Read more about how to use these tokens, with examples, at{' '}
-        <a
-          href="https://owncast.online/docs/integrations/?source=admin"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          our documentation
-        </a>
-        .
-      </Paragraph>
-
-      <Table rowKey="token" columns={columns} dataSource={tokens} pagination={false} />
-      <br />
-      <Button type="primary" onClick={showCreateTokenModal}>
-        Create Access Token
-      </Button>
-      <NewTokenModal
-        open={isTokenModalOpen}
-        onOk={handleTokenModalSaveButton}
-        onCancel={handleTokenModalCancel}
+    <>
+      <PageHeader
+        title={t(A.title)}
+        description={
+          <>
+            {t(A.description)}{' '}
+            <a
+              href="https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#integrations"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t(A.docs)}
+            </a>
+          </>
+        }
+        actions={tokens.length > 0 && createButton}
       />
-    </div>
+      <Panel flush>
+        <DataTable
+          rowKey="accessToken"
+          columns={columns}
+          dataSource={tokens}
+          loading={loading}
+          empty={
+            <EmptyState
+              icon={<Icon icon={Key01Icon} size={20} />}
+              title={t(A.empty)}
+              action={createButton}
+            >
+              {t(A.emptyHint)}
+            </EmptyState>
+          }
+        />
+      </Panel>
+      <TokenDialog
+        open={isDialogOpen}
+        onClose={() => setIsDialogOpen(false)}
+        onCreate={createToken}
+      />
+    </>
   );
 };
 

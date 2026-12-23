@@ -1,5 +1,5 @@
 export default {
-  title: 'owncast/Screenshots/Android Landscape/Stock Browser',
+  title: 'DJL Stream/Screenshots/Android Landscape/Stock Browser',
 
   parameters: {
     chromatic: {

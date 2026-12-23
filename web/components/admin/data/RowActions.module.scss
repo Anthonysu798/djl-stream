@@ -1,0 +1,42 @@
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.125rem;
+  margin: -0.25rem -0.375rem -0.25rem 0;
+}
+
+.action.action {
+  width: 2rem;
+  height: 2rem;
+  color: var(--ui-text-2);
+
+  &:hover {
+    color: var(--ui-text);
+  }
+
+  &:global(.ant-btn-dangerous):hover {
+    color: var(--ui-error);
+  }
+}
+
+@media (hover: hover) {
+  .actions:not(.pinned) {
+    opacity: 0.55;
+    transition: opacity var(--ui-fast) var(--ui-ease-out);
+
+    :global(tr):hover &,
+    :global(li):hover &,
+    &:focus-within,
+    &:has(:global(.ant-dropdown-open), :global(.ant-popover-open), :global(.ant-btn-loading)) {
+      opacity: 1;
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  .action.action {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}

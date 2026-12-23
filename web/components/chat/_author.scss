@@ -1,0 +1,10 @@
+// A chat user's color comes from the public --theme-color-users-* contract and
+// was picked for a dark ground. This keeps its hue and chroma and only moves
+// the lightness into the range useAuthorGround found readable here.
+@mixin color {
+  color: var(--author);
+
+  @supports (color: oklch(from red l c h)) {
+    color: #{'oklch(from var(--author) clamp(var(--author-l-min, 0.7), l, var(--author-l-max, 1)) c h)'};
+  }
+}

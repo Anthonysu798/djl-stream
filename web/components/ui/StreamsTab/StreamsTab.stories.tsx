@@ -2,13 +2,13 @@ import { Meta, StoryFn } from '@storybook/nextjs';
 import { StreamsTab, StreamsTabProps, FederatedServer } from './StreamsTab';
 
 export default {
-  title: 'owncast/Components/StreamsTab',
+  title: 'DJL Stream/Components/StreamsTab',
   component: StreamsTab,
   parameters: {
     docs: {
       description: {
         component:
-          'A tab component that displays a grid of featured Owncast streams with their streaming status.',
+          'A tab component that displays a grid of featured DJL Stream streams with their streaming status.',
       },
     },
   },

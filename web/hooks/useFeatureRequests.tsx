@@ -3,7 +3,7 @@ import { message } from 'antd';
 import { useTranslation } from 'next-export-i18n';
 import { Localization } from '../types/localization';
 
-// FeatureRequest is a pending request from another Owncast server asking to
+// FeatureRequest is a pending request from another DJL Stream server asking to
 // feature this server's stream in its directory. It matches the Follower
 // shape the backend serializes (link is the remote actor IRI).
 export interface FeatureRequest {

@@ -1,22 +1,38 @@
-import { Spin, Modal as AntModal } from 'antd';
-import { FC, ReactNode, useState } from 'react';
+import { Modal as AntModal } from 'antd';
+import { FC, ReactNode, useEffect, useRef, useState } from 'react';
+import cn from 'classnames';
+import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { ComponentError } from '../ComponentError/ComponentError';
+import { Icon } from '../Icon/Icon';
+import { Loader } from '../Loader/Loader';
+import { useSheetDrag } from './useSheetDrag';
 import styles from './Modal.module.scss';
 
 export type ModalProps = {
-  title: string;
+  title: ReactNode;
   url?: string;
   open: boolean;
   handleOk?: () => void;
   handleCancel?: () => void;
   afterClose?: () => void;
   children?: ReactNode;
+  // Actions, the primary one last. They stay in view while the body scrolls.
+  footer?: ReactNode;
   height?: string;
   width?: string;
+  // Lets the content run to the edges of the dialog.
+  flush?: boolean;
+  className?: string;
+  // Off for a panel that leaves the page behind it usable, like mobile chat.
+  mask?: boolean;
   maskClosable?: boolean;
+  keyboard?: boolean;
   destroyOnClose?: boolean;
+  zIndex?: number;
 };
+
+const EXIT_FALLBACK = 500;
 
 export const Modal: FC<ModalProps> = ({
   title,
@@ -27,56 +43,76 @@ export const Modal: FC<ModalProps> = ({
   afterClose = undefined,
   height,
   width,
+  footer = null,
+  flush = false,
+  className,
+  mask = true,
   maskClosable = true,
+  keyboard = true,
   destroyOnClose = true,
+  zIndex = 999,
   children = undefined,
 }) => {
   const [loading, setLoading] = useState(!!url);
+  // Callers often unmount the dialog as soon as they are told to close it,
+  // which would cut the exit and lose the focus return. So the dialog leaves
+  // first and reports the close afterwards.
+  const [leaving, setLeaving] = useState(false);
+  const pendingClose = useRef(false);
+  const fallbackTimer = useRef<ReturnType<typeof setTimeout>>(null);
 
-  let defaultHeight = '100%';
-  let defaultWidth = '520px';
-  if (url) {
-    defaultHeight = '70vh';
-    defaultWidth = '900px';
-  }
-
-  const modalContentBodyStyle = {
-    padding: '0px',
-    minHeight: height,
-    height: height ?? defaultHeight,
+  const finishClose = () => {
+    clearTimeout(fallbackTimer.current);
+    if (!pendingClose.current) return;
+    pendingClose.current = false;
+    handleCancel?.();
+    setLeaving(false);
   };
 
-  const iframe = url && (
-    <iframe
-      title={title}
-      src={url}
-      width="100%"
-      height="100%"
-      sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
-      frameBorder="0"
-      allowFullScreen
-      style={{ display: 'block' }}
-      // eslint-disable-next-line react/no-unknown-property
-      onLoad={() => setLoading(false)}
-    />
-  );
+  const requestClose = () => {
+    if (!handleCancel || pendingClose.current) return;
+    pendingClose.current = true;
+    setLeaving(true);
+    fallbackTimer.current = setTimeout(finishClose, EXIT_FALLBACK);
+  };
 
-  const iframeDisplayStyle = loading ? 'none' : 'inline';
+  useEffect(() => () => clearTimeout(fallbackTimer.current), []);
+
+  const sheet = useSheetDrag(requestClose);
 
   return (
     <AntModal
       title={title}
-      open={open}
+      open={open && !leaving}
       onOk={handleOk}
-      onCancel={handleCancel}
-      afterClose={afterClose}
-      bodyStyle={modalContentBodyStyle}
-      width={width ?? defaultWidth}
-      zIndex={999}
-      footer={null}
+      onCancel={requestClose}
+      afterClose={() => {
+        finishClose();
+        afterClose?.();
+      }}
+      afterOpenChange={isOpen => {
+        if (isOpen) sheet.ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+      }}
+      closeIcon={<Icon icon={Cancel01Icon} size={18} />}
+      closable={!!handleCancel}
+      width={width ?? (url ? '900px' : '480px')}
+      zIndex={zIndex}
+      footer={footer}
       centered
-      maskClosable={maskClosable}
-      destroyOnClose={destroyOnClose}
+      keyboard={keyboard}
+      mask={mask ? { closable: maskClosable } : false}
+      destroyOnHidden={destroyOnClose}
+      transitionName="djl-dialog"
+      maskTransitionName="djl-dialog-mask"
+      rootClassName={styles.root}
+      wrapClassName={cn(styles.wrap, !mask && styles.unmasked, className)}
+      className={cn(styles.dialog, (flush || url) && styles.flush)}
+      styles={{ body: { height: height ?? (url ? '70vh' : undefined) } }}
+      modalRender={node => (
+        <div ref={sheet.ref} className={styles.frame} onPointerDown={sheet.onPointerDown}>
+          {node}
+        </div>
+      )}
     >
       <ErrorBoundary
         // eslint-disable-next-line react/no-unstable-nested-components
@@ -88,11 +124,26 @@ export const Modal: FC<ModalProps> = ({
           />
         )}
       >
-        <div id="modal-container" style={{ height: '100%' }}>
-          {iframe && <div style={{ display: iframeDisplayStyle }}>{iframe}</div>}
-          {children && <div className={styles.content}>{children}</div>}
+        <div id="modal-container" className={styles.content}>
+          {url && (
+            <iframe
+              title={typeof title === 'string' ? title : undefined}
+              src={url}
+              width="100%"
+              height="100%"
+              sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+              frameBorder="0"
+              allowFullScreen
+              className={styles.page}
+              data-loading={loading || undefined}
+              onLoad={() => setLoading(false)}
+            />
+          )}
+          {children}
           {loading && (
-            <Spin className={styles.spinner} spinning={loading} size="large" tip={title} />
+            <div className={styles.loading}>
+              <Loader>{title}</Loader>
+            </div>
           )}
         </div>
       </ErrorBoundary>

@@ -166,13 +166,13 @@ const answer = 42;</code></pre>
 `;
 
 const meta = {
-  title: 'owncast/Plugins/Plugin Stylesheet',
+  title: 'DJL Stream/Plugins/Plugin Stylesheet',
   component: PluginFramePreview,
   parameters: {
     docs: {
       description: {
         component: `Live sandbox for the plugin baseline stylesheet (\`web/public/styles/plugin.css\`),
-the CSS Owncast injects into plugin tab and admin-page iframes. The frame here mirrors
+the CSS DJL Stream injects into plugin tab and admin-page iframes. The frame here mirrors
 how PluginTabFrame renders real plugin content: the baseline is linked in, the body is
 transparent so the host panel shows through, and the frame auto-sizes to its content.
 

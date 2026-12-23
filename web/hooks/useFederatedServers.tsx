@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { message } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../utils/useTranslation';
 import { Localization } from '../types/localization';
 
 // FederatedServerResponse matches the OpenAPI FederatedServer model the

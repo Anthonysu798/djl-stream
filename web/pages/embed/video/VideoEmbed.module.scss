@@ -1,10 +1,51 @@
+// The stage fills whatever frame the embed was given, and the status row takes
+// only its own height.
 .onlineContainer {
-  height: 100vh;
-  background-color: var(--theme-color-components-video-status-bar-background);
   display: flex;
   flex-direction: column;
+  height: 100dvh;
+  background-color: var(--theme-color-components-video-status-bar-background);
 
   :global(#player) {
-    height: calc(100vh - var(--status-bar-height));
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
   }
+}
+
+.statusbar {
+  flex: none;
+  height: var(--status-bar-height);
+  padding: 0 0.875rem;
+}
+
+// A frame cut for the video has no room for a row of its own. There the status
+// lies on the picture and leaves together with the player's controls.
+@media (aspect-ratio > 3 / 2) {
+  .onlineContainer {
+    position: relative;
+
+    .statusbar {
+      position: absolute;
+      z-index: 12;
+      inset: 0 0 auto;
+      height: 3.25rem;
+      padding-bottom: 0.5rem;
+      background: linear-gradient(rgb(0 0 0 / 55%), transparent);
+      color: #f7f5ef;
+      pointer-events: none;
+      transition: opacity var(--ui-slow) var(--ui-ease-out);
+    }
+
+    &:has(:global(.vjs-user-inactive.vjs-playing)) .statusbar {
+      opacity: 0;
+    }
+  }
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
 }

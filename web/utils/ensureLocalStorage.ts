@@ -9,7 +9,7 @@ function isUsable(win: Window): boolean {
       return false;
     }
     // Read, don't write: a write can fail on a full storage that still works.
-    storage.getItem('owncast-storage-probe');
+    storage.getItem('djl-stream-storage-probe');
     return true;
   } catch {
     return false;

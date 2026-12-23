@@ -1,32 +1,36 @@
 import { Button } from 'antd';
 import { FC } from 'react';
-import dynamic from 'next/dynamic';
 import { useTranslation } from 'next-export-i18n';
+import { Notification03Icon } from '@hugeicons/core-free-icons';
+import { Localization } from '../../types/localization';
+import { Icon } from '../ui/Icon/Icon';
 import styles from './ActionButton/ActionButton.module.scss';
-
-// Lazy loaded components
-
-const BellFilled = dynamic(() => import('@ant-design/icons/BellFilled'), {
-  ssr: false,
-});
 
 export type NotifyButtonProps = {
   text?: string;
   onClick?: () => void;
+  id?: string;
+  // The page's one main action, for when following is not on offer.
+  primary?: boolean;
 };
 
-export const NotifyButton: FC<NotifyButtonProps> = ({ onClick, text }) => {
+export const NotifyButton: FC<NotifyButtonProps> = ({
+  onClick,
+  text,
+  primary = false,
+  id = 'notify-button',
+}) => {
   const { t } = useTranslation();
 
   return (
     <Button
-      type="primary"
+      type={primary ? 'primary' : 'default'}
       className={styles.button}
-      icon={<BellFilled />}
+      icon={<Icon icon={Notification03Icon} size={18} className={styles.ring} />}
       onClick={onClick}
-      id="notify-button"
+      id={id}
     >
-      {text || t('Notify')}
+      {text || t(Localization.Frontend.notify)}
     </Button>
   );
 };

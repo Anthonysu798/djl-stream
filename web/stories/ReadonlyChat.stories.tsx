@@ -6,7 +6,7 @@ import { ChatMessage } from '../interfaces/chat-message.model';
 import { chatMessagesAtom, currentUserAtom } from '../components/stores/ClientConfigStore';
 
 const meta = {
-  title: 'owncast/Chat/Embeds/Read-only chat',
+  title: 'DJL Stream/Chat/Embeds/Read-only chat',
   component: ReadOnlyPage,
   parameters: {},
 } satisfies Meta<typeof ReadOnlyPage>;

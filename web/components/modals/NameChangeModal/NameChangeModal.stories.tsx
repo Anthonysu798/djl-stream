@@ -5,7 +5,7 @@ import { NameChangeModal } from './NameChangeModal';
 import { currentUserAtom } from '../../stores/ClientConfigStore';
 
 const meta = {
-  title: 'owncast/Modals/Name Change',
+  title: 'DJL Stream/Modals/Name Change',
   component: NameChangeModal,
   parameters: {},
 } satisfies Meta<typeof NameChangeModal>;

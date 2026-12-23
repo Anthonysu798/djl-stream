@@ -137,8 +137,8 @@ const ServerStatusProvider: FC<ServerStatusProviderProps> = ({ children }) => {
       setStatus(initialStatus => ({
         ...initialStatus,
         error: {
-          type: 'OWNCAST_SERVICE_UNREACHABLE',
-          msg: 'Cannot connect to the Owncast service. Please check you are connected to the internet and the Owncast server is running.',
+          type: 'DJL_STREAM_SERVICE_UNREACHABLE',
+          msg: 'Cannot reach the server. Check your internet connection and that DJL Stream is running.',
         },
       }));
     }
@@ -158,19 +158,12 @@ const ServerStatusProvider: FC<ServerStatusProviderProps> = ({ children }) => {
   };
 
   const setFieldInConfigState = ({ fieldName, value, path }: UpdateArgs) => {
-    const updatedConfig = path
-      ? {
-          ...config,
-          [path]: {
-            ...config[path],
-            [fieldName]: value,
-          },
-        }
-      : {
-          ...config,
-          [fieldName]: value,
-        };
-    setConfig(updatedConfig);
+    // From the latest state: saves can finish after another one has started.
+    setConfig(current =>
+      path
+        ? { ...current, [path]: { ...current[path], [fieldName]: value } }
+        : { ...current, [fieldName]: value },
+    );
   };
 
   useEffect(() => {

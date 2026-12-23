@@ -1,122 +1,221 @@
-$border-style: 3px solid currentcolor;
-$p-size: 8px;
-$p-h-size: 8px;
-$p-v-size: 2px;
+@use '../author';
 
-.root {
-  border-left: $border-style;
+.message {
   position: relative;
+  margin: 0 0.375rem;
+  padding: 0.375rem 0.5rem 0.125rem;
+  color: var(--ui-text);
   font-size: var(--chat-message-text-size);
-  padding: $p-v-size $p-h-size;
-  color: var(--theme-color-components-chat-text);
+  line-height: 1.45;
+  border-radius: var(--ui-radius-chip);
 
-  * {
-    z-index: 100;
+  &:hover,
+  &:focus-within {
+    background: var(--ui-wash);
+
+    .tools {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+}
+
+.grouped {
+  padding-top: 0.125rem;
+}
+
+.own {
+  background: color-mix(in oklab, var(--author) 9%, transparent);
+
+  &:hover,
+  &:focus-within {
+    background: color-mix(in oklab, var(--author) 13%, transparent);
   }
 
-  // Chat messages are wrapped in <p> tags. We don't want to render
-  // the default margins for these initial <p> tags, so we remove them here.
-  p:nth-of-type(1) {
-    margin: initial;
+  // A run of your own messages reads as one block.
+  &.grouped {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
   }
 
-  .user {
-    display: flex;
-    align-items: center;
+  &.continues {
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}
+
+.mention {
+  margin-block: 0.25rem;
+  padding-bottom: 0.375rem;
+  background: color-mix(in oklab, var(--ui-info) 11%, transparent);
+
+  &:hover,
+  &:focus-within {
+    background: color-mix(in oklab, var(--ui-info) 15%, transparent);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-width: 0;
+  margin: 0;
+}
+
+// Still read out, so every message names its author to a screen reader.
+.grouped .header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @include author.color;
+}
+
+.touchTime {
+  display: none;
+  margin-left: auto;
+  color: var(--ui-text-3);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.body {
+  display: block;
+  overflow-wrap: anywhere;
+
+  // Each line reads in the direction of its own language.
+  &,
+  p {
+    unicode-bidi: plaintext;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  p + p {
+    margin-top: 0.375rem;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    text-decoration-color: var(--ui-line-strong);
+
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+
+  mark {
+    padding: 0 0.2em;
+    color: inherit;
     font-weight: 600;
+    background: color-mix(in oklab, var(--ui-info) 30%, transparent);
+    border-radius: var(--chat-text-highlight-border-radius);
   }
 
-  .repeatUser {
-    // nolint: scss/at-extend-no-missing-placeholder
-    @extend .user;
+  :global(.emoji) {
+    width: auto;
+    height: 1.5em;
+    margin: 0 0.0625rem;
+    font-size: 1.25em;
+    line-height: 1;
+    vertical-align: -0.3em;
+  }
+}
 
-    display: none;
+.jumbo {
+  padding: 0.125rem 0;
+
+  :global(.emoji) {
+    height: 1.25em;
+    font-size: 2rem;
+    vertical-align: middle;
+  }
+}
+
+// Floats over the end of the line, so showing it never moves the text.
+.tools {
+  position: absolute;
+  z-index: 1;
+  top: 0.1875rem;
+  right: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin: 0;
+  background: var(--ui-overlay);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-chip);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 16%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ui-fast) var(--ui-ease-out);
+}
+
+.time {
+  padding: 0 0.375rem;
+  color: var(--ui-text-2);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.375rem;
+}
+
+// Without a pointer that hovers there is nothing to reveal: the time sits in
+// the header and moderators see their button on every message.
+@media (hover: none) {
+  .message:hover {
+    background: none;
   }
 
-  .userName {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .own:hover {
+    background: color-mix(in oklab, var(--author) 9%, transparent);
   }
 
-  .userBadges {
-    margin-left: 3px;
-    display: flex;
-    justify-content: space-between;
-
-    > * {
-      margin-left: 3px;
-    }
+  .mention:hover {
+    background: color-mix(in oklab, var(--ui-info) 11%, transparent);
   }
 
-  .message {
-    overflow: hidden;
-    overflow-wrap: anywhere;
-    font-weight: 400;
-    position: relative;
-
-    mark {
-      padding-left: 0.3em;
-      padding-right: 0.3em;
-      color: var(--theme-color-palette-4);
-      border-radius: var(--chat-text-highlight-border-radius);
-      background-color: var(--color-owncast-palette-7);
-    }
-
-    a {
-      color: var(--theme-color-palette-12);
-
-      &:hover {
-        color: var(--theme-color-palette-4);
-      }
-    }
-  }
-
-  &.ownMessage {
-    border-left: none;
-    border-right: $border-style;
-
-    .background {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: currentcolor;
-      opacity: 0.07;
-      border-radius: 0.25rem;
-      overflow: hidden;
-    }
-  }
-
-  .modMenuWrapper {
-    position: absolute;
-    display: none;
-    top: 5px;
-    right: 10px;
-    color: black;
-
-    & button:focus,
-    & button:active {
-      display: block !important;
-    }
-
-    button {
-      background-color: white;
-      border-radius: var(--theme-rounded-corners);
-      border-width: 0;
-      opacity: 0.8;
-    }
-  }
-
-  &:hover .modMenuWrapper {
+  .touchTime {
     display: block;
   }
-}
 
-.messagePadding {
-  padding: 0.4rem 5px 0;
-}
+  .tools {
+    display: none;
+  }
 
-.messagePaddingCollapsed {
-  padding: 2px 5px 0;
+  .moderated {
+    min-height: 2.25rem;
+    padding-right: 3rem;
+
+    .touchTime {
+      margin-right: 0.25rem;
+    }
+
+    .tools {
+      display: flex;
+      background: none;
+      border-color: transparent;
+      box-shadow: none;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .time {
+      display: none;
+    }
+  }
 }

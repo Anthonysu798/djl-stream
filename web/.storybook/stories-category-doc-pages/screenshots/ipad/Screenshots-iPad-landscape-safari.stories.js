@@ -1,5 +1,5 @@
 export default {
-  title: 'owncast/Screenshots/iPad Landscape/Safari',
+  title: 'DJL Stream/Screenshots/iPad Landscape/Safari',
 
   parameters: {
     chromatic: {

@@ -176,9 +176,9 @@ const mockFollowersData = {
       disabledAt: null,
     },
     {
-      link: 'https://fosstodon.org/users/owncast',
-      name: 'Owncast',
-      username: 'owncast@fosstodon.org',
+      link: 'https://mastodon.example.com/users/nightshift',
+      name: 'DJL Stream',
+      username: 'djl-stream@fosstodon.org',
       image:
         'https://cdn.fosstodon.org/accounts/avatars/107/017/218/425/829/465/original/f98ba4cd61f483ab.png',
       timestamp: '2022-03-29T21:38:02Z',
@@ -240,7 +240,7 @@ const singleFollowerData = {
 };
 
 const meta = {
-  title: 'owncast/Components/Followers/Followers collection',
+  title: 'DJL Stream/Components/Followers/Followers collection',
   component: FollowerCollection,
   parameters: {
     chromatic: { diffThreshold: 0.86 },

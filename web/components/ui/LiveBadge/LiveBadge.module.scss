@@ -1,0 +1,65 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  height: 1.625rem;
+  margin: 0;
+  padding: 0 0.6875rem 0 0.5625rem;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-wash-strong);
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--ui-slow) var(--ui-ease-out),
+    color var(--ui-slow) var(--ui-ease-out);
+}
+
+.dot {
+  position: relative;
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.online {
+  background: var(--ui-live);
+  color: var(--ui-on-live);
+
+  .dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: inherit;
+    animation: ping 2.4s var(--ui-ease-out) infinite;
+  }
+}
+
+.onMedia:not(.online) {
+  background: rgb(16 15 13 / 62%);
+  color: #f4f2ec;
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+
+@keyframes ping {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .online .dot::after {
+    animation: none;
+  }
+}

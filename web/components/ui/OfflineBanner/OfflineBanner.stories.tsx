@@ -4,7 +4,7 @@ import { OfflineBanner } from './OfflineBanner';
 import OfflineState from '../../../stories/assets/mocks/offline-state.png';
 
 const meta = {
-  title: 'owncast/Layout/Offline Banner',
+  title: 'DJL Stream/Layout/Offline Banner',
   component: OfflineBanner,
   parameters: {
     design: {

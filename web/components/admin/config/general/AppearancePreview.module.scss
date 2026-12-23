@@ -1,0 +1,118 @@
+.page {
+  overflow: hidden;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius);
+  background: var(--theme-color-background-main);
+  color: var(--theme-color-components-text-on-light);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  user-select: none;
+
+  * {
+    transition:
+      background-color var(--ui-base) var(--ui-ease-out),
+      border-radius var(--ui-base) var(--ui-ease-out);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.5rem 0.625rem;
+  background: var(--theme-color-background-header);
+  color: var(--theme-color-components-text-on-dark);
+  font-weight: 600;
+}
+
+.avatar {
+  width: 0.9375rem;
+  height: 0.9375rem;
+  border-radius: 50%;
+  background: var(--theme-color-action);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34%;
+  min-height: 15rem;
+}
+
+.main {
+  padding: 0 0.5rem 0.5rem;
+}
+
+.video {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--theme-rounded-corners);
+  background: linear-gradient(160deg, #1b2a2f, #7a3b1e 55%, #0f1416);
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.125rem;
+}
+
+.title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.status {
+  color: var(--theme-color-components-video-status-bar-foreground);
+  font-family: var(--ui-mono);
+  font-size: 0.625rem;
+}
+
+.button {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--theme-color-components-primary-button-border);
+  border-radius: 99px;
+  background: var(--theme-color-action);
+  color: var(--theme-color-components-primary-button-text);
+  font-weight: 600;
+}
+
+.content {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.625rem;
+  border-radius: var(--theme-rounded-corners);
+  background: var(--theme-color-components-content-background);
+
+  span {
+    height: 0.3125rem;
+    border-radius: 9px;
+    background: currentcolor;
+    opacity: 0.16;
+  }
+
+  span:last-child {
+    width: 60%;
+  }
+}
+
+.chat {
+  display: grid;
+  align-content: end;
+  gap: 0.3125rem;
+  padding: 0.625rem;
+  background: var(--theme-color-components-chat-background);
+  color: var(--theme-color-components-chat-text);
+}
+
+.message {
+  min-width: 0;
+}
+
+.line {
+  display: inline-block;
+  width: 45%;
+  height: 0.3125rem;
+  border-radius: 9px;
+  background: currentcolor;
+  opacity: 0.22;
+}

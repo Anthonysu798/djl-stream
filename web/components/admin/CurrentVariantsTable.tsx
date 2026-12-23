@@ -1,259 +1,222 @@
 // Updating a variant will post ALL the variants in an array as an update to the API.
 
 import { FC, useContext, useState } from 'react';
-import { Typography, Table, Modal, Button, Alert } from 'antd';
-import { ColumnsType } from 'antd/lib/table';
-import dynamic from 'next/dynamic';
-import { useTranslation } from 'next-export-i18n';
+import { Alert, Button, Modal, Popconfirm, Tooltip } from 'antd';
+import { Delete02Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
+import cn from 'classnames';
+import { useTranslation } from '../../utils/useTranslation';
 import { ServerStatusContext } from '../../utils/server-status-context';
 import { AlertMessageContext } from '../../utils/alert-message-context';
 import { UpdateArgs, VideoVariant } from '../../types/config-section';
-
-import { VideoVariantForm } from './VideoVariantForm';
 import {
   API_VIDEO_VARIANTS,
   DEFAULT_VARIANT_STATE,
-  RESET_TIMEOUT,
   postConfigUpdateToAPI,
-  ENCODER_PRESET_TOOLTIPS,
   ENCODER_RECOMMENDATION_THRESHOLD,
+  VIDEO_BITRATE_DEFAULTS,
 } from '../../utils/config-constants';
-import {
-  createInputStatus,
-  StatusState,
-  STATUS_ERROR,
-  STATUS_PROCESSING,
-  STATUS_SUCCESS,
-} from '../../utils/input-statuses';
+import { STATUS_ERROR, STATUS_PROCESSING, STATUS_SUCCESS } from '../../utils/input-statuses';
+import { useSubmitStatus } from '../../utils/useSubmitStatus';
 import { Localization } from '../../types/localization';
+import { Icon } from '../ui/Icon/Icon';
 import { FormStatusIndicator } from './FormStatusIndicator';
+import { Panel } from './ui/AdminPage';
+import { VideoVariantForm } from './VideoVariantForm';
+import styles from './CurrentVariantsTable.module.scss';
 
-const { Title } = Typography;
+const { Video: Text } = Localization.Admin;
 
-// Lazy loaded components
+const CPU_LEVELS = [0, 1, 2, 3, 4];
+const NEW_VARIANT = -1;
 
-const DeleteOutlined = dynamic(() => import('@ant-design/icons/DeleteOutlined'), {
-  ssr: false,
-});
+const shouldRecommendSecondVariant = (variants: VideoVariant[]) =>
+  variants.length === 1 &&
+  (variants[0].scaledHeight >= ENCODER_RECOMMENDATION_THRESHOLD.VIDEO_HEIGHT ||
+    variants[0].videoBitrate >= ENCODER_RECOMMENDATION_THRESHOLD.VIDEO_BITRATE);
+
+type VariantRowProps = {
+  variant: VideoVariant;
+  isLast: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+};
+
+const VariantRow: FC<VariantRowProps> = ({ variant, isLast, onEdit, onDelete }) => {
+  const { t } = useTranslation();
+  const { videoPassthrough, videoBitrate, framerate, scaledWidth, scaledHeight, cpuUsageLevel } =
+    variant;
+  const name = variant.name || t(Text.unnamed);
+  const size =
+    scaledWidth && scaledHeight
+      ? `${scaledWidth} \u00d7 ${scaledHeight}`
+      : (scaledHeight && `${scaledHeight}p`) || (scaledWidth && `${scaledWidth}px`);
+
+  return (
+    <li className={styles.item}>
+      <div className={styles.name}>
+        <strong>{name}</strong>
+        <span>
+          {videoPassthrough
+            ? t(Text.passthrough)
+            : `${size || t(Text.sourceSize)}, ${framerate} fps`}
+        </span>
+      </div>
+      <div className={styles.bitrate}>
+        <span>
+          {!videoBitrate || videoPassthrough
+            ? t(Text.sameAsSource)
+            : `${videoBitrate.toLocaleString()} kbps`}
+        </span>
+        <span className={styles.track} aria-hidden="true">
+          <span
+            style={{
+              scale: `${videoPassthrough ? 1 : Math.min(1, videoBitrate / VIDEO_BITRATE_DEFAULTS.max)} 1`,
+            }}
+          />
+        </span>
+      </div>
+      {videoPassthrough ? (
+        <span />
+      ) : (
+        <Tooltip title={t(Text.hardwareUse, { level: cpuUsageLevel + 1 })}>
+          <span
+            className={styles.cpu}
+            role="img"
+            aria-label={t(Text.hardwareUse, { level: cpuUsageLevel + 1 })}
+          >
+            {CPU_LEVELS.map(level => (
+              <span key={level} className={cn(level <= cpuUsageLevel && styles.on)} />
+            ))}
+          </span>
+        </Tooltip>
+      )}
+      <div className={styles.actions}>
+        <Button size="small" onClick={onEdit} aria-label={`${t(Text.edit)}: ${name}`}>
+          {t(Text.edit)}
+        </Button>
+        {/* No tooltip unless disabled: it would cover the confirmation's buttons. */}
+        <Popconfirm
+          title={t(Text.deleteConfirm)}
+          okText={t(Text.delete)}
+          cancelText={t(Localization.Common.cancel)}
+          okButtonProps={{ danger: true }}
+          onConfirm={onDelete}
+          disabled={isLast}
+          placement="topRight"
+        >
+          <Tooltip title={isLast && t(Text.lastOutput)}>
+            <Button
+              type="text"
+              size="small"
+              danger
+              disabled={isLast}
+              aria-label={`${t(Text.delete)}: ${name}`}
+              icon={<Icon icon={Delete02Icon} size={16} />}
+            />
+          </Tooltip>
+        </Popconfirm>
+      </div>
+    </li>
+  );
+};
 
 // eslint-disable-next-line import/prefer-default-export
 export const CurrentVariantsTable: FC = () => {
   const { t } = useTranslation();
-  const [displayModal, setDisplayModal] = useState(false);
-  const [modalProcessing, setModalProcessing] = useState(false);
-  const [editId, setEditId] = useState(0);
   const { setMessage } = useContext(AlertMessageContext);
+  const { online, serverConfig, setFieldInConfigState } = useContext(ServerStatusContext) || {};
+  const { videoQualityVariants } = serverConfig?.videoSettings || {};
+  const [status, setStatus] = useSubmitStatus();
 
-  // current data inside modal
-  const [modalDataState, setModalDataState] = useState(DEFAULT_VARIANT_STATE);
+  // The variant in the dialog: its index, or NEW_VARIANT. Null when closed.
+  const [editId, setEditId] = useState<number | null>(null);
+  const [draft, setDraft] = useState<VideoVariant>(DEFAULT_VARIANT_STATE);
 
-  const [submitStatus, setSubmitStatus] = useState<StatusState>(null);
-
-  const serverStatusData = useContext(ServerStatusContext);
-  const { serverConfig, setFieldInConfigState } = serverStatusData || {};
-  const { videoSettings } = serverConfig || {};
-  const { videoQualityVariants } = videoSettings || {};
-
-  let resetTimer = null;
-
-  if (!videoSettings) {
+  if (!videoQualityVariants) {
     return null;
   }
 
-  const resetStates = () => {
-    setSubmitStatus(null);
-    resetTimer = null;
-    clearTimeout(resetTimer);
+  const isOpen = editId !== null;
+  const isSaving = status?.type === STATUS_PROCESSING;
+
+  const openDialog = (id: number) => {
+    setStatus(null);
+    setDraft(id === NEW_VARIANT ? DEFAULT_VARIANT_STATE : videoQualityVariants[id]);
+    setEditId(id);
   };
 
-  const handleModalCancel = () => {
-    setDisplayModal(false);
-    setEditId(-1);
-    setModalDataState(DEFAULT_VARIANT_STATE);
-  };
-
-  // posts all the variants at once as an array obj
-  const postUpdateToAPI = async (postValue: any) => {
-    setSubmitStatus(createInputStatus(STATUS_PROCESSING));
-
+  const save = async (value: VideoVariant[]) => {
+    setStatus(STATUS_PROCESSING);
     await postConfigUpdateToAPI({
       apiPath: API_VIDEO_VARIANTS,
-      data: { value: postValue },
+      data: { value },
       onSuccess: () => {
-        setFieldInConfigState({
-          fieldName: 'videoQualityVariants',
-          value: postValue,
-          path: 'videoSettings',
-        });
-
-        // close modal
-        setModalProcessing(false);
-        handleModalCancel();
-
-        setSubmitStatus(
-          createInputStatus(STATUS_SUCCESS, t(Localization.Admin.StatusMessages.variantsUpdated)),
-        );
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
-
-        if (serverStatusData.online) {
-          setMessage(
-            'Updating your video configuration will take effect the next time you begin a new stream.',
-          );
-        }
+        setFieldInConfigState({ fieldName: 'videoQualityVariants', value, path: 'videoSettings' });
+        setEditId(null);
+        setStatus(STATUS_SUCCESS);
+        if (online) setMessage(t(Text.nextStream));
       },
-      onError: (message: string) => {
-        setSubmitStatus(createInputStatus(STATUS_ERROR, message));
-        setModalProcessing(false);
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
-      },
+      onError: (message: string) => setStatus(STATUS_ERROR, message),
     });
   };
 
-  // on Ok, send all of dataState to api
-  // show loading
-  // close modal when api is done
-  const handleModalOk = () => {
-    setModalProcessing(true);
-
-    const postData = [...videoQualityVariants];
-    if (editId === -1) {
-      postData.push(modalDataState);
-    } else {
-      postData.splice(editId, 1, modalDataState);
-    }
-    postUpdateToAPI(postData);
-  };
-
-  const handleDeleteVariant = (index: number) => {
-    const postData = [...videoQualityVariants];
-    postData.splice(index, 1);
-    postUpdateToAPI(postData);
-  };
-
-  const handleUpdateField = ({ fieldName, value }: UpdateArgs) => {
-    setModalDataState({
-      ...modalDataState,
-      [fieldName]: value,
-    });
-  };
-
-  const videoQualityColumns: ColumnsType<VideoVariant> = [
-    {
-      title: 'Name',
-      dataIndex: 'name',
-      render: (name: string) => (!name ? 'No name' : name),
-    },
-    {
-      title: 'Video bitrate',
-      dataIndex: 'videoBitrate',
-      key: 'videoBitrate',
-      render: (bitrate: number, variant: VideoVariant) =>
-        !bitrate || variant.videoPassthrough ? 'Same as source' : `${bitrate} kbps`,
-    },
-
-    {
-      title: 'CPU Usage',
-      dataIndex: 'cpuUsageLevel',
-      key: 'cpuUsageLevel',
-      render: (level: string, variant: VideoVariant) =>
-        variant.videoPassthrough
-          ? 'n/a'
-          : ENCODER_PRESET_TOOLTIPS[level]?.split(' ')[0] || 'Warning: please edit & reset',
-    },
-    {
-      title: '',
-      dataIndex: '',
-      key: 'edit',
-      render: ({ key }: VideoVariant) => {
-        const index = key - 1;
-        return (
-          <span className="actions">
-            <Button
-              size="small"
-              onClick={() => {
-                setEditId(index);
-                setModalDataState(videoQualityVariants[index]);
-                setDisplayModal(true);
-              }}
-            >
-              Edit
-            </Button>
-            <Button
-              className="delete-button"
-              icon={<DeleteOutlined />}
-              size="small"
-              disabled={videoQualityVariants.length === 1}
-              onClick={() => {
-                handleDeleteVariant(index);
-              }}
-            />
-          </span>
-        );
-      },
-    },
-  ];
-
-  const videoQualityVariantData = videoQualityVariants.map((variant, index) => ({
-    key: index + 1,
-    ...variant,
-  }));
-
-  const showSecondVariantRecommendation = (): boolean => {
-    if (videoQualityVariants.length !== 1) {
-      return false;
-    }
-
-    const [variant] = videoQualityVariants;
-
-    return (
-      ENCODER_RECOMMENDATION_THRESHOLD.VIDEO_HEIGHT <= variant.scaledHeight ||
-      ENCODER_RECOMMENDATION_THRESHOLD.VIDEO_BITRATE <= variant.videoBitrate
+  const handleSave = () =>
+    save(
+      editId === NEW_VARIANT
+        ? [...videoQualityVariants, draft]
+        : videoQualityVariants.map((variant, index) => (index === editId ? draft : variant)),
     );
-  };
 
   return (
-    <>
-      <Title level={3} className="section-title">
-        Stream output
-      </Title>
-
-      {showSecondVariantRecommendation() && (
-        <Alert message={ENCODER_RECOMMENDATION_THRESHOLD.HELP_TEXT} type="info" closable />
+    <Panel
+      title={t(Text.outputsTitle)}
+      description={t(Text.outputsDescription)}
+      actions={
+        <>
+          {!isOpen && <FormStatusIndicator status={status} />}
+          <Button
+            icon={<Icon icon={PlusSignIcon} size={16} />}
+            onClick={() => openDialog(NEW_VARIANT)}
+          >
+            {t(Text.addOutput)}
+          </Button>
+        </>
+      }
+    >
+      <ul className={styles.list}>
+        {videoQualityVariants.map((variant, index) => (
+          <VariantRow
+            // eslint-disable-next-line react/no-array-index-key
+            key={index}
+            variant={variant}
+            isLast={videoQualityVariants.length === 1}
+            onEdit={() => openDialog(index)}
+            onDelete={() => save(videoQualityVariants.filter((_, other) => other !== index))}
+          />
+        ))}
+      </ul>
+      {shouldRecommendSecondVariant(videoQualityVariants) && (
+        <Alert className={styles.hint} type="info" showIcon title={t(Text.singleOutputHint)} />
       )}
-
-      <FormStatusIndicator status={submitStatus} />
-
-      <Table
-        className="variants-table"
-        pagination={false}
-        size="small"
-        columns={videoQualityColumns}
-        dataSource={videoQualityVariantData}
-      />
-
       <Modal
-        title="Edit Video Variant Details"
-        open={displayModal}
-        onOk={handleModalOk}
-        onCancel={handleModalCancel}
-        confirmLoading={modalProcessing}
-        width={900}
+        title={t(editId === NEW_VARIANT ? Text.addOutputTitle : Text.editOutputTitle)}
+        open={isOpen}
+        onOk={handleSave}
+        okText={t(Localization.Admin.Form.save)}
+        cancelText={t(Localization.Common.cancel)}
+        onCancel={() => setEditId(null)}
+        confirmLoading={isSaving}
+        destroyOnHidden
+        width={640}
       >
-        <VideoVariantForm dataState={{ ...modalDataState }} onUpdateField={handleUpdateField} />
-
-        <FormStatusIndicator status={submitStatus} />
+        <VideoVariantForm
+          dataState={draft}
+          onUpdateField={({ fieldName, value }: UpdateArgs) =>
+            setDraft(current => ({ ...current, [fieldName]: value }))
+          }
+        />
+        <FormStatusIndicator status={status} />
       </Modal>
-      <br />
-      <Button
-        type="primary"
-        onClick={() => {
-          setEditId(-1);
-          setModalDataState(DEFAULT_VARIANT_STATE);
-          setDisplayModal(true);
-        }}
-      >
-        Add a new variant
-      </Button>
-    </>
+    </Panel>
   );
 };

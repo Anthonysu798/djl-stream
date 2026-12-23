@@ -9,7 +9,7 @@ const Example = () => (
 );
 
 const meta = {
-  title: 'owncast/Modals/IndieAuth',
+  title: 'DJL Stream/Modals/IndieAuth',
   component: IndieAuthModal,
   parameters: {
     design: {

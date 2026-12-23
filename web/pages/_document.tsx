@@ -1,7 +1,7 @@
 /* eslint-disable react/no-danger */
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { Html, Head, Main, NextScript } from 'next/document';
+import { DocumentProps, Html, Head, Main, NextScript } from 'next/document';
 
 // Inlines the built css chunks into the exported HTML instead of emitting
 // render-blocking stylesheet links. Production-export only: the dev server
@@ -25,7 +25,7 @@ class InlineStylesHead extends Head {
             // real directory: inlined into the document they would resolve
             // from / and 404, silently dropping the web fonts. The path is
             // deliberately a static '.next': production builds always emit
-            // there (the OWNCAST_DEV_DISTDIR override in next.config.js is
+            // there (the DJL_STREAM_DEV_DISTDIR override in next.config.js is
             // dev-phase only), and a dynamic path here makes Turbopack's
             // file tracing scan the whole project.
             __html: readFileSync(join(process.cwd(), '.next', file), 'utf-8').replace(
@@ -38,11 +38,15 @@ class InlineStylesHead extends Head {
   }
 }
 
-export default function Document() {
+export default function Document({ __NEXT_DATA__: { page } }: DocumentProps) {
+  const isAdmin = page === '/admin' || page.startsWith('/admin/');
   return (
-    <Html>
+    <Html lang="en" suppressHydrationWarning>
       <InlineStylesHead />
       <body>
+        {/* Blocking on purpose: it sets the theme before first paint. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        {isAdmin && <script src="/ui-boot.js" />}
         <Main />
         <NextScript />
       </body>

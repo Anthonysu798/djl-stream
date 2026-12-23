@@ -3,7 +3,7 @@ import { ChatActionMessage } from './ChatActionMessage';
 import Mock from '../../../stories/assets/mocks/chatmessage-action.png';
 
 const meta = {
-  title: 'owncast/Chat/Messages/Chat action',
+  title: 'DJL Stream/Chat/Messages/Chat action',
   component: ChatActionMessage,
   parameters: {
     design: {

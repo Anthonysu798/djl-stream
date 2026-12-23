@@ -1,13 +1,18 @@
-import { Space, Table, Tag, Tooltip, Typography } from 'antd';
-import { ColumnsType } from 'antd/es/table';
+import { Tooltip } from 'antd';
 import { SortOrder } from 'antd/lib/table/interface';
 import { formatDistanceToNow } from 'date-fns';
 import { FC } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import cn from 'classnames';
+import { UserMultiple02Icon } from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../utils/useTranslation';
 import { PlaybackClient } from '../../types/playback';
 import { Localization } from '../../types/localization';
 import { Translation } from '../ui/Translation/Translation';
 import { formatUAstring } from '../../utils/format';
+import { Icon } from '../ui/Icon/Icon';
+import { EmptyState } from './ui/AdminPage';
+import { DataColumn, DataTable } from './data/DataTable';
+import styles from './PlaybackClientTable.module.scss';
 
 export type PlaybackClientTableProps = {
   data: PlaybackClient[];
@@ -15,10 +20,15 @@ export type PlaybackClientTableProps = {
 
 // Shown instead of a number when a value was never measured for a client,
 // which is different from it having been measured as zero.
-const UNKNOWN = '—';
+const UNKNOWN = '-';
 
 const formatNumber = (value: number | null | undefined, digits: number): string =>
-  value === null || value === undefined ? UNKNOWN : value.toFixed(digits);
+  value === null || value === undefined
+    ? UNKNOWN
+    : value.toLocaleString(undefined, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      });
 
 // Keeps unknown values at the bottom in both directions. Ant Design
 // negates the comparator for a descending sort, so the sentinel has to
@@ -43,7 +53,7 @@ const playerStateLabel = (state: string | undefined) => {
     e: Localization.Admin.PlaybackClients.ended,
   }[state || ''];
 
-  return (
+  const label = (
     <Translation
       translationKey={translationKey || Localization.Admin.PlaybackClients.unknownState}
       defaultText={
@@ -57,12 +67,17 @@ const playerStateLabel = (state: string | undefined) => {
       }
     />
   );
+  return (
+    <span className={styles.state} data-state={state}>
+      {label}
+    </span>
+  );
 };
 
 export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
   const { t } = useTranslation();
 
-  const columns: ColumnsType<PlaybackClient> = [
+  const columns: DataColumn<PlaybackClient>[] = [
     {
       title: (
         <Translation
@@ -70,28 +85,31 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
           defaultText="Player"
         />
       ),
+      label: t(Localization.Admin.PlaybackClients.player),
       dataIndex: 'userAgent',
       key: 'userAgent',
+      narrow: 'lead',
+      width: '15rem',
       render: (userAgent: string, client: PlaybackClient) => {
         const { playback } = client;
         let tag = (
-          <Tag color="default">
+          <span className={styles.source}>
             <Translation
               translationKey={Localization.Admin.PlaybackClients.sourceUnknown}
               defaultText="No data"
             />
-          </Tag>
+          </span>
         );
 
         if (playback?.measurementStatus === 'unmeasurable') {
           tag = (
             <Tooltip title={t(Localization.Admin.PlaybackClients.serverUnmeasurableDescription)}>
-              <Tag color="warning">
+              <span className={styles.source} data-tone="warning">
                 <Translation
                   translationKey={Localization.Admin.PlaybackClients.serverUnmeasurable}
                   defaultText="Server can't measure"
                 />
-              </Tag>
+              </span>
             </Tooltip>
           );
         } else if (playback) {
@@ -101,7 +119,7 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
                 age: formatDistanceToNow(new Date(playback.lastUpdate)),
               })}
             >
-              <Tag color={playback.source === 'client' ? 'blue' : 'default'}>
+              <span className={styles.source}>
                 {playback.source === 'client' ? (
                   <Translation
                     translationKey={Localization.Admin.PlaybackClients.sourceClient}
@@ -113,16 +131,16 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
                     defaultText="Server measuring"
                   />
                 )}
-              </Tag>
+              </span>
             </Tooltip>
           );
         }
 
         return (
-          <Space direction="vertical" size={0}>
+          <div className={styles.player}>
             <span>{formatUAstring(userAgent)}</span>
             {tag}
-          </Space>
+          </div>
         );
       },
     },
@@ -133,6 +151,7 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
           defaultText="Location"
         />
       ),
+      label: t(Localization.Admin.PlaybackClients.location),
       dataIndex: 'geo',
       key: 'geo',
       render: geo => (geo ? `${geo.regionName}, ${geo.countryCode}` : UNKNOWN),
@@ -144,12 +163,13 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
           defaultText="Watch time"
         />
       ),
+      label: t(Localization.Admin.PlaybackClients.watchTime),
       dataIndex: 'firstSeen',
       key: 'firstSeen',
-      defaultSortOrder: 'ascend' as SortOrder,
+      defaultSortOrder: 'descend' as SortOrder,
       render: (time: string) => formatDistanceToNow(new Date(time)),
       sorter: (a: PlaybackClient, b: PlaybackClient) =>
-        new Date(a.firstSeen).getTime() - new Date(b.firstSeen).getTime(),
+        new Date(b.firstSeen).getTime() - new Date(a.firstSeen).getTime(),
       sortDirections: ['descend', 'ascend'] as SortOrder[],
     },
     {
@@ -159,6 +179,7 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
           defaultText="State"
         />
       ),
+      label: t(Localization.Admin.PlaybackClients.state),
       key: 'playerState',
       render: (_, client: PlaybackClient) => playerStateLabel(client.playback?.playerState),
     },
@@ -169,8 +190,10 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
           defaultText="Speed (kbps)"
         />
       ),
+      label: t(Localization.Admin.PlaybackClients.speed),
       key: 'bandwidth',
       className: 'number-col',
+      align: 'right',
       render: (_, client: PlaybackClient) => formatNumber(client.playback?.bandwidthKbps, 0),
       sorter: (a: PlaybackClient, b: PlaybackClient, sortOrder?: SortOrder) =>
         compareMeasurements(a.playback?.bandwidthKbps, b.playback?.bandwidthKbps, sortOrder),
@@ -183,8 +206,10 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
           defaultText="Quality (kbps)"
         />
       ),
+      label: t(Localization.Admin.PlaybackClients.quality),
       key: 'bitrate',
       className: 'number-col',
+      align: 'right',
       render: (_, client: PlaybackClient) => formatNumber(client.playback?.bitrateKbps, 0),
       sorter: (a: PlaybackClient, b: PlaybackClient, sortOrder?: SortOrder) =>
         compareMeasurements(a.playback?.bitrateKbps, b.playback?.bitrateKbps, sortOrder),
@@ -197,8 +222,10 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
           defaultText="Latency (s)"
         />
       ),
+      label: t(Localization.Admin.PlaybackClients.latency),
       key: 'latency',
       className: 'number-col',
+      align: 'right',
       render: (_, client: PlaybackClient) => formatNumber(client.playback?.latencySeconds, 1),
       sorter: (a: PlaybackClient, b: PlaybackClient, sortOrder?: SortOrder) =>
         compareMeasurements(a.playback?.latencySeconds, b.playback?.latencySeconds, sortOrder),
@@ -211,8 +238,10 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
           defaultText="Segment download (s)"
         />
       ),
+      label: t(Localization.Admin.PlaybackClients.segmentDownload),
       key: 'downloadDuration',
       className: 'number-col',
+      align: 'right',
       render: (_, client: PlaybackClient) => formatNumber(client.playback?.downloadSeconds, 2),
       sorter: (a: PlaybackClient, b: PlaybackClient, sortOrder?: SortOrder) =>
         compareMeasurements(a.playback?.downloadSeconds, b.playback?.downloadSeconds, sortOrder),
@@ -225,14 +254,16 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
           defaultText="Errors"
         />
       ),
+      label: t(Localization.Admin.PlaybackClients.errors),
       key: 'errors',
       className: 'number-col',
+      align: 'right',
       render: (_, client: PlaybackClient) => {
         const errors = client.playback?.errorCount;
         if (errors === null || errors === undefined) {
           return UNKNOWN;
         }
-        return <Typography.Text type={errors > 0 ? 'danger' : undefined}>{errors}</Typography.Text>;
+        return <span className={errors > 0 ? styles.errors : undefined}>{errors}</span>;
       },
       sorter: (a: PlaybackClient, b: PlaybackClient, sortOrder?: SortOrder) =>
         compareMeasurements(a.playback?.errorCount, b.playback?.errorCount, sortOrder),
@@ -245,8 +276,10 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
           defaultText="Quality changes"
         />
       ),
+      label: t(Localization.Admin.PlaybackClients.qualityChanges),
       key: 'qualityVariantChanges',
       className: 'number-col',
+      align: 'right',
       render: (_, client: PlaybackClient) =>
         formatNumber(client.playback?.qualityVariantChanges, 0),
       sorter: (a: PlaybackClient, b: PlaybackClient, sortOrder?: SortOrder) =>
@@ -259,13 +292,25 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
     },
   ];
 
+  if (!data?.length) {
+    return (
+      <EmptyState
+        icon={<Icon icon={UserMultiple02Icon} size={20} />}
+        title={t(Localization.Admin.PlaybackClients.empty)}
+      >
+        {t(Localization.Admin.PlaybackClients.emptyHint)}
+      </EmptyState>
+    );
+  }
+
   return (
-    <Table
+    <DataTable
       pagination={{ hideOnSinglePage: true }}
-      className="table-container"
+      className={cn('table-container', styles.table)}
       columns={columns}
+      // Ten columns outgrow the page on most screens; they scroll inside the panel.
+      scroll={{ x: 'max-content' }}
       dataSource={data}
-      size="small"
       rowKey="clientID"
     />
   );

@@ -3,7 +3,7 @@ import { action } from 'storybook/actions';
 import { ActionButton } from './ActionButton';
 
 const meta = {
-  title: 'owncast/Components/Action Buttons/Single button',
+  title: 'DJL Stream/Components/Action Buttons/Single button',
   component: ActionButton,
   parameters: {
     docs: {
@@ -30,10 +30,10 @@ export const Example1 = {
 
   args: {
     action: {
-      url: 'https://owncast.online/docs',
+      url: 'https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md',
       title: 'Documentation',
-      description: 'Owncast Documentation',
-      icon: 'https://owncast.online/images/logo.svg',
+      description: 'DJL Stream Documentation',
+      icon: '/img/djl-mark-on-dark.png',
       color: '#5232c8',
       openExternally: false,
     },
@@ -45,10 +45,10 @@ export const Example2 = {
 
   args: {
     action: {
-      url: 'https://opencollective.com/embed/owncast/donate',
-      title: 'Support Owncast',
-      description: 'Contribute to Owncast',
-      icon: 'https://opencollective.com/static/images/opencollective-icon.svg',
+      url: 'https://example.com/donate',
+      title: 'Support DJL Stream',
+      description: 'Contribute to DJL Stream',
+      icon: '/img/djl-mark-on-dark.png',
       color: '#2b4863',
       openExternally: false,
     },

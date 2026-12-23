@@ -3,7 +3,7 @@ import { ChatEventMessage, ChatEventType } from './ChatEventMessage';
 import Mock from '../../../stories/assets/mocks/chatmessage-action.png';
 
 const meta = {
-  title: 'owncast/Chat/Messages/Chat Event',
+  title: 'DJL Stream/Chat/Messages/Chat Event',
   component: ChatEventMessage,
   argTypes: {
     type: {

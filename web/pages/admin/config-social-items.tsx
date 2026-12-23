@@ -1,18 +1,20 @@
 import { ReactElement } from 'react';
-import { Typography } from 'antd';
+import { useTranslation } from 'next-export-i18n';
 import EditSocialLinks from '../../components/admin/config/general/EditSocialLinks';
-
+import { PageHeader } from '../../components/admin/ui/AdminPage';
 import { AdminLayout } from '../../components/layouts/AdminLayout';
-
-const { Title } = Typography;
+import { Localization } from '../../types/localization';
 
 export default function ConfigSocialThings() {
+  const { t } = useTranslation();
   return (
-    <div className="config-social-items">
-      <Title>Social Items</Title>
-
+    <>
+      <PageHeader
+        title={t(Localization.Admin.SocialItems.title)}
+        description={t(Localization.Admin.SocialItems.description)}
+      />
       <EditSocialLinks />
-    </div>
+    </>
   );
 }
 

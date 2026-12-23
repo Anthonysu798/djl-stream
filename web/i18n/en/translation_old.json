@@ -31,9 +31,9 @@
     "browser_notify_allow_button": "Allow",
     "browser_notify_block_button": "Block",
     "browser_notify_enabled_title": "Notifications are enabled",
-    "browser_notify_enabled_description": "To disable push notifications from {{hostname}} access your browser permissions for this site and turn off notifications. <a href=\"https://owncast.online/docs/notifications\">Learn more.</a>",
+    "browser_notify_enabled_description": "To disable push notifications from {{hostname}} access your browser permissions for this site and turn off notifications. <a href=\"https://github.com/Anthonysu798/djl-stream\">Learn more.</a>",
     "browser_notify_denied_title": "Notifications are blocked on your device",
-    "browser_notify_denied_description": "To enable push notifications from {{hostname}} access your browser permissions for this site and turn on notifications. Then reload this page to apply your updated settings on this site. <a href=\"https://owncast.online/docs/notifications\">Learn more.</a>",
+    "browser_notify_denied_description": "To enable push notifications from {{hostname}} access your browser permissions for this site and turn on notifications. Then reload this page to apply your updated settings on this site. <a href=\"https://github.com/Anthonysu798/djl-stream\">Learn more.</a>",
     "browser_notify_main_description": "Get notified right in the browser each time this stream goes live.",
     "browser_notify_learn_more": "Learn more",
     "browser_notify_error_title": "Browser Notification Error",
@@ -41,9 +41,9 @@
     "BrowserNotifyModal": {
       "allowButton": "Allow",
       "blockButton": "Block",
-      "deniedDescription": "To enable push notifications from {{hostname}} access your browser permissions for this site and turn on notifications. Then reload this page to apply your updated settings on this site. <a href='https://owncast.online/docs/notifications'>Learn more.</a>",
+      "deniedDescription": "To enable push notifications from {{hostname}} access your browser permissions for this site and turn on notifications. Then reload this page to apply your updated settings on this site. <a href='https://github.com/Anthonysu798/djl-stream'>Learn more.</a>",
       "deniedTitle": "Notifications are blocked on your device",
-      "enabledDescription": "To disable push notifications from {{hostname}} access your browser permissions for this site and turn off notifications. <a href='https://owncast.online/docs/notifications'>Learn more.</a>",
+      "enabledDescription": "To disable push notifications from {{hostname}} access your browser permissions for this site and turn off notifications. <a href='https://github.com/Anthonysu798/djl-stream'>Learn more.</a>",
       "enabledTitle": "Notifications are enabled",
       "errorTitle": "Browser Notification Error",
       "iosAddButton": "Add",
@@ -77,7 +77,7 @@
     "uploadNewEmoji": "<strong><em>Missing translation Admin.uploadNewEmoji: Please report</em></strong>",
     "EditInstanceDetails": {
       "offlineMessageDescription": "The offline message is displayed to your page visitors when you're not streaming. Markdown is supported.",
-      "directoryDescription": "Increase your audience by appearing in the <a href=\"https://owncast.directory\" target=\"_blank\" rel=\"noreferrer\"><strong>Owncast Directory</strong></a>. This is an external service run by the Owncast project. <a href=\"https://owncast.online/docs/directory/?source=admin\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more</a>.",
+      "directoryDescription": "Increase your audience by appearing in the <a href=\"https://github.com/Anthonysu798/djl-stream\" target=\"_blank\" rel=\"noreferrer\"><strong>DJL Stream Directory</strong></a>. This is an external service run by the DJL Stream project. <a href=\"https://github.com/Anthonysu798/djl-stream\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more</a>.",
       "serverUrlRequiredForDirectory": "You must set your <strong>Server URL</strong> above to enable the directory."
     },
     "VideoVariantForm": {
@@ -89,6 +89,6 @@
     }
   },
   "Common": {
-    "poweredByOwncastVersion": "Powered by <a href='https://owncast.online'>Owncast v{{versionNumber}}</a>"
+    "poweredByDJL StreamVersion": "Powered by <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>"
   }
 }

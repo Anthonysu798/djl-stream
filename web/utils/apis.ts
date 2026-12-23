@@ -7,7 +7,7 @@ export const NEXT_PUBLIC_API_HOST = process.env.NEXT_PUBLIC_API_HOST;
 
 const API_LOCATION = `${NEXT_PUBLIC_API_HOST}api/admin/`;
 
-export const ADMIN_CSRF_HEADER = 'X-Owncast-CSRF-Protection';
+export const ADMIN_CSRF_HEADER = 'X-DJL-Stream-CSRF-Protection';
 
 export const FETCH_INTERVAL = 15000;
 
@@ -143,7 +143,7 @@ export const UPDATE_STREAM_KEYS = `${API_LOCATION}config/streamkeys`;
 
 export const API_YP_RESET = `${API_LOCATION}yp/reset`;
 
-const GITHUB_RELEASE_URL = 'https://api.github.com/repos/owncast/owncast/releases/latest';
+const GITHUB_RELEASE_URL = 'https://api.github.com/repos/Anthonysu798/djl-stream/releases/latest';
 
 interface FetchOptions {
   data?: any;
@@ -253,12 +253,17 @@ export async function getUnauthedData(url: string, options?: FetchOptions) {
   return fetchData(url, opts);
 }
 
-export async function fetchExternalData(url: string) {
+// Answers null when the request failed.
+async function fetchExternalData(url: string) {
   try {
     const response = await fetch(url, {
       referrerPolicy: 'no-referrer', // Send no referrer header for privacy reasons.
       referrer: '',
     });
+    // Nothing published there yet, such as a project without a first release.
+    if (response.status === 404) {
+      return {};
+    }
     if (!response.ok) {
       const message = `An error has occured: ${response.status}`;
       throw new Error(message);
@@ -268,16 +273,38 @@ export async function fetchExternalData(url: string) {
   } catch (error) {
     console.log(error);
   }
-  return {};
+  return null;
 }
 
+const RELEASE_CACHE_KEY = 'djl-latest-release';
+const RELEASE_CACHE_FOR = 6 * 60 * 60 * 1000;
+
+// Asked for on every admin page, but GitHub only allows a few requests an hour
+// and releases are rare. "Nothing released yet" is kept too, a failure is not.
 export async function getGithubRelease() {
-  return fetchExternalData(GITHUB_RELEASE_URL);
+  try {
+    const { at, release } = JSON.parse(sessionStorage.getItem(RELEASE_CACHE_KEY));
+    if (Date.now() - at < RELEASE_CACHE_FOR) return release;
+  } catch {
+    // Nothing stored yet, or storage is blocked.
+  }
+  const answer = await fetchExternalData(GITHUB_RELEASE_URL);
+  if (!answer) return {};
+  const { tag_name, name, body, html_url, published_at, created_at, assets } = answer;
+  const release = tag_name
+    ? { tag_name, name, body, html_url, published_at, created_at, assets }
+    : {};
+  try {
+    sessionStorage.setItem(RELEASE_CACHE_KEY, JSON.stringify({ at: Date.now(), release }));
+  } catch {
+    // It is asked for again on the next page.
+  }
+  return release;
 }
 
 // isNewerVersion reports whether `candidate` is a strictly-newer semver than
 // `current`. The shared primitive behind both the plugin-update check and the
-// Owncast server-upgrade check. Missing or non-semver version strings can't be
+// server-upgrade check. Missing or non-semver version strings can't be
 // ordered, so it returns false rather than throwing or nagging about a change
 // it can't reason about.
 export function isNewerVersion(candidate?: string, current?: string): boolean {

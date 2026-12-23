@@ -1,13 +1,15 @@
+import { useState } from 'react';
 import { StoryFn, Meta } from '@storybook/nextjs';
+import { Button } from 'antd';
 import { Modal } from './Modal';
 
 const meta = {
-  title: 'owncast/Modals/Container',
+  title: 'DJL Stream/Modals/Dialog shell',
   component: Modal,
   parameters: {
     docs: {
       description: {
-        component: `This is the popup modal container that all modal content is rendered inside. It can be passed content nodes to render, or a URL to show an iframe.`,
+        component: `The shell every dialog uses: header, scrolling body and an optional footer that stays in view. On phones it is a sheet that can be dragged away. Pass content nodes, or a URL to show a page in a frame.`,
       },
     },
   },
@@ -17,16 +19,41 @@ export default meta;
 
 const Template: StoryFn<typeof Modal> = args => {
   const { children } = args;
-  return <Modal {...args}>{children}</Modal>;
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Open dialog</Button>
+      <Modal {...args} open={open} handleCancel={() => setOpen(false)}>
+        {children}
+      </Modal>
+    </>
+  );
 };
 
 export const Example = {
   render: Template,
 
   args: {
-    title: 'Modal example with content nodes',
-    visible: true,
-    children: <div>Test 123</div>,
+    title: 'Leave the show?',
+    children: <p>Chat stays open in the other window.</p>,
+  },
+};
+
+export const WithFooter = {
+  render: Template,
+
+  args: {
+    title: 'Tonight in this room',
+    children: Array.from({ length: 24 }, (_, i) => (
+      // eslint-disable-next-line react/no-array-index-key
+      <p key={i}>The body scrolls while the header and the actions stay where they are.</p>
+    )),
+    footer: (
+      <>
+        <Button>Not now</Button>
+        <Button type="primary">Save my place</Button>
+      </>
+    ),
   },
 };
 
@@ -34,8 +61,7 @@ export const UrlExample = {
   render: Template,
 
   args: {
-    title: 'Modal example with URL',
-    visible: true,
-    url: 'https://owncast.online',
+    title: 'A page in a frame',
+    url: 'https://example.com',
   },
 };

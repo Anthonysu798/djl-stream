@@ -1,23 +1,19 @@
-import { Select, Typography } from 'antd';
-import { FC, useContext, useEffect, useRef, useState } from 'react';
+import { FC, useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'next-export-i18n';
-import { API_AUTOPLAY, postConfigUpdateToAPI, RESET_TIMEOUT } from '../../utils/config-constants';
-import {
-  createInputStatus,
-  StatusState,
-  STATUS_ERROR,
-  STATUS_SUCCESS,
-} from '../../utils/input-statuses';
+import { API_AUTOPLAY, postConfigUpdateToAPI } from '../../utils/config-constants';
+import { STATUS_ERROR, STATUS_PROCESSING, STATUS_SUCCESS } from '../../utils/input-statuses';
+import { useSubmitStatus } from '../../utils/useSubmitStatus';
 import { ServerStatusContext } from '../../utils/server-status-context';
 import { Localization } from '../../types/localization';
+import { AutoplaySetting } from '../../utils/autoplay';
 import { Translation } from '../ui/Translation/Translation';
 import { FormStatusIndicator } from './FormStatusIndicator';
+import { Panel } from './ui/AdminPage';
+import { ChoiceCards } from './ui/ChoiceCards';
 
-import { AutoplaySetting } from '../../utils/autoplay';
 // The three viewer-facing autoplay behaviors. `value` is what's persisted and
 // what the player maps to a video.js autoplay option (off -> false,
-// always -> 'any', sound-only -> 'play'). The description is shown live under
-// the dropdown and updates as the selection changes.
+// always -> 'any', sound-only -> 'play').
 const AUTOPLAY_OPTIONS = [
   {
     value: AutoplaySetting.Off,
@@ -48,97 +44,60 @@ export type AutoplaySelectorProps = {};
 
 export const AutoplaySelector: FC<AutoplaySelectorProps> = () => {
   const { t } = useTranslation();
-  const serverStatusData = useContext(ServerStatusContext);
-  const { serverConfig, setFieldInConfigState } = serverStatusData || {};
-  const { instanceDetails } = serverConfig || {};
-  const { autoplay } = instanceDetails || {};
-  const { Title } = Typography;
-  const { Option } = Select;
-  const [submitStatus, setSubmitStatus] = useState<StatusState>(null);
-  const [selectedAutoplay, setSelectedAutoplay] = useState(autoplay);
-
-  const resetTimer = useRef<number | null>(null);
+  const { serverConfig, setFieldInConfigState } = useContext(ServerStatusContext) || {};
+  const { autoplay } = serverConfig?.instanceDetails || {};
+  const [status, setStatus] = useSubmitStatus();
+  const [selected, setSelected] = useState(autoplay);
 
   useEffect(() => {
-    setSelectedAutoplay(autoplay);
+    setSelected(autoplay);
   }, [autoplay]);
 
-  // Clear any pending status reset on unmount.
-  useEffect(
-    () => () => {
-      if (resetTimer.current !== null) {
-        window.clearTimeout(resetTimer.current);
-      }
-    },
-    [],
-  );
-
-  // Hide the save status after a delay, replacing any timer from an earlier
-  // save so repeated saves can't race to clear a newer status.
-  const scheduleStatusReset = () => {
-    if (resetTimer.current !== null) {
-      window.clearTimeout(resetTimer.current);
-    }
-    resetTimer.current = window.setTimeout(() => {
-      setSubmitStatus(null);
-      resetTimer.current = null;
-    }, RESET_TIMEOUT);
-  };
-  async function save(value: AutoplaySetting) {
-    setSelectedAutoplay(value);
+  const save = async (value: AutoplaySetting) => {
+    setSelected(value);
+    setStatus(STATUS_PROCESSING);
     await postConfigUpdateToAPI({
       apiPath: API_AUTOPLAY,
       data: { value },
       onSuccess: () => {
         setFieldInConfigState({ fieldName: 'autoplay', value, path: 'instanceDetails' });
-        setSubmitStatus(
-          createInputStatus(STATUS_SUCCESS, t(Localization.Admin.StatusMessages.autoplayUpdated)),
-        );
-        scheduleStatusReset();
+        setStatus(STATUS_SUCCESS);
       },
       onError: (message: string) => {
-        setSubmitStatus(createInputStatus(STATUS_ERROR, message));
-        scheduleStatusReset();
+        setSelected(autoplay);
+        setStatus(STATUS_ERROR, message);
       },
     });
-  }
-
-  const selectedOption = AUTOPLAY_OPTIONS.find(option => option.value === selectedAutoplay);
+  };
 
   return (
-    <>
-      <Title level={3} className="section-title">
+    <Panel
+      title={
         <Translation translationKey={Localization.Admin.Autoplay.title} defaultText="Autoplay" />
-      </Title>
-      <div className="description">
+      }
+      description={
         <Translation
           translationKey={Localization.Admin.Autoplay.description}
           defaultText="Choose whether the stream starts playing on its own when a viewer opens your page."
         />
-      </div>
-      <div className="segment-slider-container">
-        <Select
-          defaultValue={selectedAutoplay}
-          value={selectedAutoplay}
-          style={{ width: '100%' }}
-          onChange={save}
-        >
-          {AUTOPLAY_OPTIONS.map(option => (
-            <Option key={option.value} value={option.value}>
-              <Translation translationKey={option.labelKey} defaultText={option.labelDefault} />
-            </Option>
-          ))}
-        </Select>
-        <FormStatusIndicator status={submitStatus} />
-        <p className="selected-value-note">
-          {selectedOption && (
+      }
+      actions={<FormStatusIndicator status={status} />}
+    >
+      <ChoiceCards
+        label={t(Localization.Admin.Autoplay.title)}
+        value={selected as AutoplaySetting}
+        onChange={save}
+        choices={AUTOPLAY_OPTIONS.map(option => ({
+          value: option.value,
+          label: <Translation translationKey={option.labelKey} defaultText={option.labelDefault} />,
+          description: (
             <Translation
-              translationKey={selectedOption.descriptionKey}
-              defaultText={selectedOption.descriptionDefault}
+              translationKey={option.descriptionKey}
+              defaultText={option.descriptionDefault}
             />
-          )}
-        </p>
-      </div>
-    </>
+          ),
+        }))}
+      />
+    </Panel>
   );
 };

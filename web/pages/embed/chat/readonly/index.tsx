@@ -1,7 +1,7 @@
 import { useAtomValue } from 'jotai';
 import Head from 'next/head';
-import { useTranslation } from 'next-export-i18n';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
+import { useTranslation } from '../../../../utils/useTranslation';
 import { ChatContainer } from '../../../../components/chat/ChatContainer/ChatContainer';
 import {
   ClientConfigStore,

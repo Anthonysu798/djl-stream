@@ -3,12 +3,16 @@
    these are the few rules tokens cannot express. This sheet loads after
    antd.css (see pages/_app.tsx) so equal-specificity rules here win. */
 
+.ant-layout {
+  background: var(--ui-bg);
+}
+
 .ant-layout-header {
   line-height: unset;
   height: auto;
 }
 
-// Keep public Owncast CSS variables authoritative for Ant Design buttons.
+// Keep the public --theme-* CSS variables authoritative for buttons.
 .ant-btn.ant-btn-color-primary {
   --ant-btn-color-base: var(--theme-color-components-primary-button-background);
   --ant-btn-color-hover: var(--theme-color-action-hover);
@@ -20,18 +24,73 @@
   --ant-btn-text-color: var(--theme-color-components-primary-button-text);
 }
 
-.ant-btn.ant-btn-color-primary:disabled,
-.ant-btn.ant-btn-color-primary.ant-btn-disabled {
-  border-color: var(--theme-color-components-primary-button-border-disabled);
-  color: var(--theme-color-components-primary-button-text-disabled);
-  background: var(--theme-color-components-primary-button-background-disabled);
+.ant-btn.ant-btn-color-primary.ant-btn-variant-solid:disabled,
+.ant-btn.ant-btn-color-primary.ant-btn-variant-solid.ant-btn-disabled {
+  border-color: transparent;
+  color: var(--ui-text-3);
+  background: var(--ui-wash-strong);
+}
+
+// Buttons are lit from above: a hairline of light on the top edge and a soft
+// contact shadow. Flat link and text buttons stay flat.
+.ant-btn-variant-solid {
+  background-image: linear-gradient(rgb(255 255 255 / 14%), rgb(255 255 255 / 0%) 55%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 35%),
+    0 1px 2px rgb(0 0 0 / 30%);
+}
+
+.ant-btn-variant-outlined:not(:disabled) {
+  background: var(--ui-raised);
+  box-shadow: var(--ui-edge-light);
+
+  &:hover {
+    background: var(--ui-raised-hover);
+  }
+}
+
+// Every button answers a press. Scale only, so nothing around it moves.
+.ant-btn {
+  transition:
+    transform var(--ui-fast) var(--ui-ease-out),
+    background-color var(--ui-base) var(--ui-ease-out),
+    border-color var(--ui-base) var(--ui-ease-out),
+    color var(--ui-base) var(--ui-ease-out);
+
+  &:not(:disabled, .ant-btn-disabled, .ant-btn-link):active {
+    transform: scale(0.97);
+  }
+}
+
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-input-number,
+.ant-select,
+.ant-select-selector,
+.ant-picker {
+  transition:
+    border-color var(--ui-base) var(--ui-ease-out),
+    background-color var(--ui-base) var(--ui-ease-out),
+    box-shadow var(--ui-base) var(--ui-ease-out);
+}
+
+// A field that cannot be used recedes instead of standing out from the others.
+.ant-input-outlined.ant-input-disabled,
+.ant-input-number-outlined.ant-input-number-disabled {
+  &,
+  &:hover {
+    background: transparent;
+    border-color: var(--ui-line);
+  }
+
+  &,
+  input {
+    color: var(--ui-text-3);
+  }
 }
 
 .ant-alert-error {
-  .ant-alert-icon {
-    color: var(--theme-color-palette-error);
-  }
-
+  .ant-alert-icon,
   .ant-alert-title {
     color: var(--theme-color-palette-error);
   }
@@ -42,15 +101,43 @@
   z-index: 800;
 }
 
-.ant-table-wrapper td.ant-table-column-sort,
-.ant-table-wrapper .ant-table-thead th.ant-table-column-sort {
-  background-color: unset;
+.ant-popover-container,
+.ant-dropdown-menu,
+.ant-select-dropdown {
+  border: 1px solid var(--ui-line);
+  box-shadow: var(--ui-shadow-overlay);
 }
 
-th {
-  color: var(--theme-color-components-modal-header-text);
-  font-family: var(--theme-text-display-font-family);
-  font-weight: 700 !important;
+.ant-modal-container {
+  border: 1px solid var(--ui-line);
+  border-radius: calc(var(--ui-radius-panel) + 4px);
+  box-shadow: var(--ui-shadow-overlay);
+}
+
+.ant-modal .ant-modal-header {
+  margin-bottom: 1.25rem;
+}
+
+.ant-modal-mask {
+  background: rgb(8 7 6 / 62%);
+}
+
+.ant-table-wrapper {
+  font-variant-numeric: tabular-nums;
+
+  .ant-table {
+    background: transparent;
+  }
+
+  .ant-table-thead th {
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  td.ant-table-column-sort,
+  .ant-table-thead th.ant-table-column-sort {
+    background-color: unset;
+  }
 }
 
 .line-chart-container {

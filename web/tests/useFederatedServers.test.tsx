@@ -109,7 +109,7 @@ describe('useFederatedServers contract', () => {
       expect(container.querySelector(`img[src^="${API_SERVER.thumbnailUrl}"]`)).toBeInTheDocument();
 
       // isOnline drives the LIVE badge and reveals the stream title.
-      expect(screen.getByText('LIVE')).toBeInTheDocument();
+      expect(screen.getByText('Live')).toBeInTheDocument();
       expect(screen.getByText('Late night coding')).toBeInTheDocument();
     });
 
@@ -134,8 +134,8 @@ describe('useFederatedServers contract', () => {
 
       // isOnline -> "Online"; lastStatusUpdate -> the Last Checked column.
       expect(screen.getByText('Online')).toBeInTheDocument();
-      // lastStatusUpdate is formatted as a local date; match the date part only.
-      expect(screen.getByText(/Jun 16, 2026 \d{2}:\d{2}/)).toBeInTheDocument();
+      // Shown as a local time, with the year only when it is not this one.
+      expect(screen.getByText(/Jun 16, .*\d{1,2}:\d{2}/)).toBeInTheDocument();
 
       // isOnline also surfaces the federated stream title in its column.
       expect(screen.getByText(API_SERVER.streamTitle)).toBeInTheDocument();

@@ -1,0 +1,215 @@
+@use '../../../styles/mixins' as *;
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  flex-wrap: wrap;
+  margin: 0 0 1.75rem;
+}
+
+.heading {
+  min-width: 0;
+  flex: 1 1 20rem;
+  margin: 0;
+}
+
+.header .title {
+  margin: 0;
+}
+
+.description {
+  max-width: 68ch;
+  margin: 0.375rem 0 0;
+  color: var(--ui-text-2);
+  font-size: 0.9375rem;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.panel {
+  margin: 0 0 1.25rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-edge-light);
+  overflow: clip;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 1.125rem 1.25rem 0;
+
+  .description {
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+  }
+}
+
+.panelHeader:last-child {
+  padding-bottom: 1.125rem;
+}
+
+.panelHeader .panelTitle {
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.panelBody {
+  margin: 0;
+  padding: 1.125rem 1.25rem 1.25rem;
+}
+
+.flush .panelBody {
+  padding: 0.75rem 0 0;
+}
+
+.flush:not(:has(.panelHeader)) .panelBody {
+  padding-top: 0;
+}
+
+// A tray: the outer frame recedes and the content sits on a raised plate. Outer
+// radius = inner radius + the gap, so the two curves stay parallel.
+.inset {
+  background: var(--ui-tray);
+  box-shadow: none;
+
+  .panelHeader {
+    padding: 0.875rem 1.25rem;
+  }
+
+  .panelBody {
+    margin: 0 0.3125rem 0.3125rem;
+    padding: 1.125rem;
+    border: 1px solid var(--ui-line);
+    border-radius: calc(var(--ui-radius-panel) - 0.3125rem);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-edge-light), var(--ui-shadow-raised);
+  }
+
+  &:not(:has(.panelHeader)) .panelBody {
+    margin-top: 0.3125rem;
+  }
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  gap: 1px;
+  margin: 0 0 1.25rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-line);
+  overflow: clip;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 1rem 1.25rem 1.125rem;
+  background: var(--ui-surface);
+  box-shadow: var(--ui-edge-light);
+}
+
+.metricLabel {
+  margin: 0;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+}
+
+.metricValue {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.metricFoot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: auto 0 0;
+  padding-top: 0.375rem;
+}
+
+.metricNote {
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+}
+
+.metric[data-tone='ok'] .metricValue {
+  color: var(--ui-ok);
+}
+
+.metric[data-tone='warning'] .metricValue {
+  color: var(--ui-warning);
+}
+
+.metric[data-tone='error'] .metricValue {
+  color: var(--ui-error);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin: 0;
+  padding: 3rem 1.5rem;
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 0 0.875rem;
+  border-radius: var(--ui-radius-panel);
+  color: var(--ui-text-2);
+  background: var(--ui-wash);
+}
+
+.emptyTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.emptyText {
+  max-width: 46ch;
+  margin: 0.25rem 0 0;
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+}
+
+.emptyAction {
+  margin: 1.125rem 0 0;
+}
+
+@include screen(mobile) {
+  .panelHeader {
+    padding-inline: 1rem;
+  }
+
+  .panelBody {
+    padding-inline: 1rem;
+  }
+}

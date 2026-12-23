@@ -1,27 +1,13 @@
 .item {
   display: flex;
   align-items: center;
-}
-
-.buttonWrap {
-  display: flex;
-  align-items: center;
-  height: 100%;
-
-  button {
-    height: 100%;
-  }
+  gap: 0.625rem;
+  min-height: 2rem;
 }
 
 .icon {
-  height: 15px;
-  margin-right: 5px;
-}
-
-.menu {
-  color: currentcolor;
-}
-
-.menuButton {
-  border-color: var(--theme-color-components-content-background);
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 4px;
+  object-fit: contain;
 }

@@ -1,0 +1,44 @@
+// Small pieces shared by the admin's list pages.
+.views {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.meta {
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.never {
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+}
+
+.note.note {
+  margin: 0;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--ui-line);
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+
+  a {
+    color: var(--ui-text);
+    text-decoration: underline;
+    text-decoration-color: var(--ui-line-strong);
+    text-underline-offset: 0.2em;
+  }
+}
+
+.lead {
+  font-weight: 500;
+}
+
+.pair {
+  display: flex;
+  gap: 0.5rem;
+}

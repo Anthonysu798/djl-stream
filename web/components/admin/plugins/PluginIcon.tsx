@@ -3,18 +3,11 @@ import s from './PluginIcon.module.scss';
 
 export type PluginIconProps = {
   plugin: Pick<Plugin, 'slug' | 'hasIcon'>;
-  // size controls which class set the wrapper uses; the default sidebar
-  // entries want a small inline glyph, the plugins-list table cells want
-  // a larger square.
+  // `sidebar` is the small inline glyph in the navigation.
   size?: 'list' | 'sidebar';
 };
 
-// PuzzlePiece is the fallback when a plugin doesn't bundle its own
-// icon.png. The single path describes a classic puzzle piece (knob on
-// the top, socket on the right) and uses currentColor so it inherits
-// the surrounding text color, including the AntD menu's hover and
-// selected states. Exported so the registry browse modal can render
-// the same placeholder for plugins whose icon URL isn't set.
+// Stands in for a plugin without an icon of its own.
 export const PuzzlePiece = ({ className }: { className?: string }) => (
   <svg
     viewBox="0 0 24 24"
@@ -30,11 +23,6 @@ export const PuzzlePiece = ({ className }: { className?: string }) => (
   </svg>
 );
 
-// PluginIcon renders the plugin's icon.png when one was bundled, or a
-// puzzle-piece placeholder otherwise. Used by both the admin plugin
-// list (large size) and the sidebar (small size). `size` selects the
-// wrapper class; layout lives in PluginIcon.module.scss so the same
-// img/svg works in both contexts.
 export const PluginIcon = ({ plugin, size = 'list' }: PluginIconProps) => {
   const className = size === 'sidebar' ? s.sidebar : s.list;
   if (plugin.hasIcon) {
@@ -48,3 +36,7 @@ export const PluginIcon = ({ plugin, size = 'list' }: PluginIconProps) => {
   }
   return <PuzzlePiece className={className} />;
 };
+
+// The same for a plugin in the catalog, whose icon sits at its own address.
+export const RegistryPluginIcon = ({ url }: { url?: string }) =>
+  url ? <img src={url} alt="" className={s.list} /> : <PuzzlePiece className={s.list} />;

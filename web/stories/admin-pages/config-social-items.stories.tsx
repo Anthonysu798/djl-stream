@@ -5,7 +5,7 @@ import ConfigSocialItems from '../../pages/admin/config-social-items';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Config Social Items',
+  title: 'DJL Stream/Admin/Pages/Config Social Items',
   component: ConfigSocialItems,
 } satisfies Meta<typeof ConfigSocialItems>;
 

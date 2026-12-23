@@ -52,7 +52,7 @@ const sleep = (ms: number) => {
 };
 
 const meta = {
-  title: 'owncast/Admin/Pages/Chat Messages',
+  title: 'DJL Stream/Admin/Pages/Chat Messages',
   component: ChatMessages,
   parameters: {
     msw: {

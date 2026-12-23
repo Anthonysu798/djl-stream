@@ -1,10 +1,10 @@
 import { Meta } from '@storybook/addon-docs/blocks';
 
-<Meta title="owncast/Documentation/Building Frontend Components" parameters={{previewTabs: { canvas: { hidden: true } }, chromatic: { disableSnapshot: true }}}/>
+<Meta title="DJL Stream/Documentation/Building Frontend Components" parameters={{previewTabs: { canvas: { hidden: true } }, chromatic: { disableSnapshot: true }}}/>
 
 # How we develop components
 
-This document outlines how we develop the components for the Owncast Web UI.
+This document outlines how we develop the components for the DJL Stream web UI.
 
 You should use this document as a guide when making changes to existing components, and adding new ones.
 Working with the same development process help keep the project maintainable.
@@ -24,7 +24,7 @@ See the [React Functional Component docs](https://reactjs.org/docs/components-an
 
 ### How we write Functional Components
 
-We've defined a pattern for how we write Functional Components in the Owncast Web UI.
+We've defined a pattern for how we write Functional Components in the DJL Stream web UI.
 There's a few ways to to write Functional Components that are common, so defining a standard helps keep this project readable and consistent.
 
 The pattern we've settled on is:
@@ -66,7 +66,6 @@ export const MyNewButton: FC<MyNewButtonProps> = ({ label, onClick }) => {
 Since there's a lot of ways to create components, settling on one pattern helps maintain readability.
 But why _this_ style?
 
-See the discussion on the PR that introduced this pattern: [#2082](https://github.com/owncast/owncast/pull/2082).
 
 ## Error Boundaries
 

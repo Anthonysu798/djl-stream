@@ -1,8 +1,12 @@
-import { useEffect, useState, useContext, ReactElement } from 'react';
-import { Table, Avatar, Button, Tabs } from 'antd';
-import { ColumnsType, SortOrder } from 'antd/lib/table/interface';
-import { format } from 'date-fns';
-import dynamic from 'next/dynamic';
+import { ReactElement, useContext, useEffect, useState } from 'react';
+import { Button } from 'antd';
+import {
+  UserAdd01Icon,
+  UserBlock01Icon,
+  UserLove01Icon,
+  UserRemove01Icon,
+} from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../../utils/useTranslation';
 import { ServerStatusContext } from '../../../utils/server-status-context';
 import {
   FOLLOWERS,
@@ -13,24 +17,23 @@ import {
   fetchData,
 } from '../../../utils/apis';
 import { isEmptyObject } from '../../../utils/format';
-
+import { Localization } from '../../../types/localization';
+import SegmentedControl from '../../../components/arc/segmented-control/segmented-control';
+import { useToastStack } from '../../../components/arc/toast-stack/toast-stack';
+import { confirmAction } from '../../../components/admin/data/confirmAction';
+import { DataColumn, DataTable } from '../../../components/admin/data/DataTable';
+import { formatWhen } from '../../../components/admin/data/formatWhen';
+import { LoadFailed } from '../../../components/admin/data/LoadFailed';
+import { Peer } from '../../../components/admin/data/Peer';
+import { RowAction, RowActions } from '../../../components/admin/data/RowActions';
+import { SafeLink } from '../../../components/admin/data/SafeLink';
+import { Count } from '../../../components/admin/data/Toolbar';
+import { EmptyState, PageHeader, Panel } from '../../../components/admin/ui/AdminPage';
+import { LinkButton } from '../../../components/admin/ui/LinkButton';
 import { AdminLayout } from '../../../components/layouts/AdminLayout';
+import { Icon } from '../../../components/ui/Icon/Icon';
+import styles from '../../../components/admin/data/pages.module.scss';
 
-// Lazy loaded components
-
-const UserAddOutlined = dynamic(() => import('@ant-design/icons/UserAddOutlined'), {
-  ssr: false,
-});
-
-// Used for removing a follower (without blocking them).
-const DeleteOutlined = dynamic(() => import('@ant-design/icons/DeleteOutlined'), {
-  ssr: false,
-});
-
-// Used for blocking/banning a follower; a clearer "no entry" mark.
-const StopOutlined = dynamic(() => import('@ant-design/icons/StopOutlined'), {
-  ssr: false,
-});
 export interface Follower {
   link: string;
   username: string;
@@ -40,374 +43,290 @@ export interface Follower {
   approved: Date;
 }
 
-const FollowersTable = ({ data, tableColumns, totalCount, setCurrentPage }) => (
-  <Table
-    dataSource={data}
-    columns={tableColumns}
-    size="small"
-    rowKey={row => row.link}
-    pagination={{
-      pageSize: 25,
-      hideOnSinglePage: true,
-      showSizeChanger: false,
-      total: totalCount,
-    }}
-    onChange={pagination => {
-      const page = pagination.current;
-      setCurrentPage(page);
-    }}
-  />
-);
+type View = 'followers' | 'requests' | 'blocked';
+
+const PAGE_SIZE = 25;
+
+const { Followers: F, Data } = Localization.Admin;
+
+const nameOf = (follower: Follower) => follower.name || follower.username || follower.link;
 
 export default function FediverseFollowers() {
-  const [followersPending, setFollowersPending] = useState<Follower[]>([]);
-  const [followersBlocked, setFollowersBlocked] = useState<Follower[]>([]);
+  const { t } = useTranslation();
+  const { toast } = useToastStack();
+  const [pending, setPending] = useState<Follower[]>([]);
+  const [blocked, setBlocked] = useState<Follower[]>([]);
   const [followers, setFollowers] = useState<Follower[]>([]);
-  const [totalCount, setTotalCount] = useState<number>(0);
-  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<View>('followers');
 
-  const serverStatusData = useContext(ServerStatusContext);
-  const { serverConfig } = serverStatusData || {};
-  const { federation } = serverConfig;
-  const { isPrivate } = federation;
+  const { serverConfig } = useContext(ServerStatusContext) || {};
+  const { enabled, isPrivate } = serverConfig?.federation || {};
 
   const getFollowers = async () => {
+    const offset = (currentPage - 1) * PAGE_SIZE;
     try {
-      const limit = 25;
-      const offset = (currentPage - 1) * limit;
-      const u = `${FOLLOWERS}?offset=${offset}&limit=${limit}`;
-
-      // Active followers
-      const result = await fetchData(u, { auth: true });
-      const { results, total } = result;
-
-      if (isEmptyObject(results)) {
-        setFollowers([]);
-      } else {
-        setTotalCount(total);
-        setFollowers(results);
-      }
-
-      // Pending follow requests
-      const pendingFollowersResult = await fetchData(FOLLOWERS_PENDING, { auth: true });
-      if (isEmptyObject(pendingFollowersResult)) {
-        setFollowersPending([]);
-      } else {
-        setFollowersPending(pendingFollowersResult);
-      }
-
-      // Blocked/rejected followers
-      const blockedFollowersResult = await fetchData(FOLLOWERS_BLOCKED, { auth: true });
-      if (isEmptyObject(followersBlocked)) {
-        setFollowersBlocked([]);
-      } else {
-        setFollowersBlocked(blockedFollowersResult);
-      }
+      const [active, requests, rejected] = await Promise.all([
+        fetchData(`${FOLLOWERS}?offset=${offset}&limit=${PAGE_SIZE}`, { auth: true }),
+        fetchData(FOLLOWERS_PENDING, { auth: true }),
+        fetchData(FOLLOWERS_BLOCKED, { auth: true }),
+      ]);
+      const total = active?.total || 0;
+      // Removing the last person on a page leaves that page without rows.
+      const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (currentPage > lastPage) setCurrentPage(lastPage);
+      else setFollowers(isEmptyObject(active?.results) ? [] : active.results);
+      setTotalCount(total);
+      setPending(isEmptyObject(requests) ? [] : requests);
+      setBlocked(isEmptyObject(rejected) ? [] : rejected);
+      setFailed(false);
     } catch (error) {
-      console.log('==== error', error);
+      setFailed(true);
+      toast({ type: 'error', title: t(F.loadFailed), description: error?.message });
     }
+    setLoading(false);
   };
 
   useEffect(() => {
     getFollowers();
   }, [currentPage]);
 
-  const columns: ColumnsType<Follower> = [
+  // Every action changes which list someone is on, so all are fetched again.
+  const run = async (url: string, data: Record<string, unknown>, done: string) => {
+    try {
+      await fetchData(url, { auth: true, method: 'POST', data });
+      toast({ type: 'success', title: done });
+      await getFollowers();
+      return true;
+    } catch (error) {
+      toast({ type: 'error', title: t(F.actionFailed), description: error?.message });
+      return false;
+    }
+  };
+
+  const setApproval = (follower: Follower, approved: boolean) =>
+    run(
+      SET_FOLLOWER_APPROVAL,
+      { actorIRI: follower.link, approved },
+      t(approved ? F.approved : F.blockedDone, { name: nameOf(follower) }),
+    );
+
+  const block = (follower: Follower) =>
+    confirmAction({
+      title: t(F.blockTitle, { name: nameOf(follower) }),
+      content: t(F.blockBody),
+      okText: t(F.block),
+      cancelText: t(Data.cancel),
+      danger: true,
+      onOk: () => setApproval(follower, false),
+    });
+
+  // Removing leaves them free to follow again.
+  const remove = (follower: Follower) =>
+    confirmAction({
+      title: t(F.removeTitle, { name: nameOf(follower) }),
+      content: t(F.removeBody),
+      okText: t(F.remove),
+      cancelText: t(Data.cancel),
+      danger: true,
+      onOk: () =>
+        run(REMOVE_FOLLOWER, { actorIRI: follower.link }, t(F.removed, { name: nameOf(follower) })),
+    });
+
+  const person: DataColumn<Follower>[] = [
     {
-      title: '',
-      dataIndex: 'image',
-      key: 'image',
-      width: 90,
-      render: image => <Avatar size={40} src={image || '/img/logo.svg'} />,
-    },
-    {
-      title: 'Name',
-      dataIndex: 'name',
+      title: t(F.name),
       key: 'name',
+      width: '34%',
+      narrow: 'lead',
       render: (_, follower) => (
-        <a href={follower.link} target="_blank" rel="noreferrer">
-          {follower.name || follower.username}
-        </a>
+        <Peer
+          name={nameOf(follower)}
+          href={follower.link}
+          image={follower.image}
+          detail={follower.name ? follower.username : undefined}
+        />
       ),
     },
     {
-      title: 'URL',
+      title: t(F.address),
       dataIndex: 'link',
       key: 'link',
-      render: (_, follower) => (
-        <a href={follower.link} target="_blank" rel="noreferrer">
-          {follower.link}
-        </a>
+      narrow: 'block',
+      render: link => (
+        <span className={styles.meta}>
+          <SafeLink href={link}>{link}</SafeLink>
+        </span>
       ),
     },
   ];
 
-  async function approveFollowRequest(request) {
-    try {
-      await fetchData(SET_FOLLOWER_APPROVAL, {
-        auth: true,
-        method: 'POST',
-        data: {
-          actorIRI: request.link,
-          approved: true,
-        },
-      });
-
-      // Refetch and update the current data.
-      getFollowers();
-    } catch (err) {
-      console.error(err);
-    }
-  }
-
-  async function rejectFollowRequest(request) {
-    try {
-      await fetchData(SET_FOLLOWER_APPROVAL, {
-        auth: true,
-        method: 'POST',
-        data: {
-          actorIRI: request.link,
-          approved: false,
-        },
-      });
-
-      // Refetch and update the current data.
-      getFollowers();
-    } catch (err) {
-      console.error(err);
-    }
-  }
-
-  // Remove a follower without blocking them. They are free to follow again.
-  async function removeFollower(request) {
-    try {
-      await fetchData(REMOVE_FOLLOWER, {
-        auth: true,
-        method: 'POST',
-        data: {
-          actorIRI: request.link,
-        },
-      });
-
-      // Refetch and update the current data.
-      getFollowers();
-    } catch (err) {
-      console.error(err);
-    }
-  }
-
-  const pendingColumns: ColumnsType<Follower> = [...columns];
-  pendingColumns.unshift(
-    {
-      title: 'Approve',
-      dataIndex: null,
-      key: null,
-      render: request => (
-        <Button
-          type="primary"
-          icon={<UserAddOutlined />}
-          onClick={() => {
-            approveFollowRequest(request);
-          }}
-        />
-      ),
-      width: 50,
-    },
-    {
-      title: 'Reject',
-      dataIndex: null,
-      key: null,
-      render: request => (
-        <Button
-          type="primary"
-          danger
-          title="Reject and block this request"
-          icon={<StopOutlined />}
-          onClick={() => {
-            rejectFollowRequest(request);
-          }}
-        />
-      ),
-      width: 50,
-    },
-  );
-
-  pendingColumns.push({
-    title: 'Requested',
+  const when = (title: string): DataColumn<Follower> => ({
+    title,
     dataIndex: 'timestamp',
-    key: 'requested',
-    width: 200,
-    render: timestamp => {
-      const dateObject = new Date(timestamp);
-      return <>{format(dateObject, 'P')}</>;
-    },
+    key: 'timestamp',
+    width: '10rem',
+    render: timestamp => <span className={styles.meta}>{formatWhen(timestamp)}</span>,
     sorter: (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
-    sortDirections: ['descend', 'ascend'] as SortOrder[],
-    defaultSortOrder: 'descend' as SortOrder,
+    sortDirections: ['descend', 'ascend'],
+    defaultSortOrder: 'descend',
   });
 
-  const blockedColumns: ColumnsType<Follower> = [...columns];
-  blockedColumns.unshift({
-    title: 'Approve',
-    dataIndex: null,
-    key: null,
-    render: request => (
-      <Button
-        type="primary"
-        icon={<UserAddOutlined />}
-        size="large"
-        onClick={() => {
-          approveFollowRequest(request);
+  const approveButton = (follower: Follower) => (
+    <Button size="small" type="primary" onClick={() => setApproval(follower, true)}>
+      {t(F.approve)}
+    </Button>
+  );
+
+  const actions: Record<View, DataColumn<Follower>> = {
+    followers: {
+      key: 'actions',
+      width: '7rem',
+      narrow: 'actions',
+      render: (_, follower) => (
+        <RowActions>
+          <RowAction
+            icon={UserRemove01Icon}
+            label={t(F.removeNamed, { name: nameOf(follower) })}
+            onClick={() => remove(follower)}
+          />
+          <RowAction
+            danger
+            icon={UserBlock01Icon}
+            label={t(F.blockNamed, { name: nameOf(follower) })}
+            onClick={() => block(follower)}
+          />
+        </RowActions>
+      ),
+    },
+    requests: {
+      key: 'actions',
+      width: '13rem',
+      narrow: 'block',
+      render: (_, follower) => (
+        <RowActions pinned>
+          <span className={styles.pair}>
+            <Button size="small" onClick={() => block(follower)}>
+              {t(F.reject)}
+            </Button>
+            {approveButton(follower)}
+          </span>
+        </RowActions>
+      ),
+    },
+    blocked: {
+      key: 'actions',
+      width: '8rem',
+      narrow: 'actions',
+      render: (_, follower) => <RowActions pinned>{approveButton(follower)}</RowActions>,
+    },
+  };
+
+  // Every list comes from the same load, so they fail together.
+  const orFailed = (empty: ReactElement) =>
+    failed ? <LoadFailed onRetry={getFollowers} /> : empty;
+
+  const lists = {
+    followers: (
+      <DataTable
+        columns={[...person, when(t(F.since)), actions.followers]}
+        dataSource={followers}
+        loading={loading}
+        rowKey="link"
+        pagination={{
+          current: currentPage,
+          pageSize: PAGE_SIZE,
+          hideOnSinglePage: true,
+          showSizeChanger: false,
+          total: totalCount,
         }}
+        onChange={pagination => setCurrentPage(pagination.current)}
+        empty={
+          enabled ? (
+            orFailed(
+              <EmptyState icon={<Icon icon={UserLove01Icon} size={20} />} title={t(F.empty)}>
+                {t(F.emptyHint)}
+              </EmptyState>,
+            )
+          ) : (
+            <EmptyState
+              icon={<Icon icon={UserLove01Icon} size={20} />}
+              title={t(F.disabled)}
+              action={
+                <LinkButton type="primary" href="/admin/config-federation">
+                  {t(F.openSettings)}
+                </LinkButton>
+              }
+            >
+              {t(F.disabledHint)}
+            </EmptyState>
+          )
+        }
       />
     ),
-    width: 50,
-  });
-
-  blockedColumns.push(
-    {
-      title: 'Requested',
-      dataIndex: 'timestamp',
-      key: 'requested',
-      width: 200,
-      render: timestamp => {
-        const dateObject = new Date(timestamp);
-        return <>{format(dateObject, 'P')}</>;
-      },
-      sorter: (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
-      sortDirections: ['descend', 'ascend'] as SortOrder[],
-      defaultSortOrder: 'descend' as SortOrder,
-    },
-    {
-      title: 'Rejected/Blocked',
-      dataIndex: 'timestamp',
-      key: 'disabled_at',
-      width: 200,
-      render: timestamp => {
-        const dateObject = new Date(timestamp);
-        return <>{format(dateObject, 'P')}</>;
-      },
-      sorter: (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
-      sortDirections: ['descend', 'ascend'] as SortOrder[],
-      defaultSortOrder: 'descend' as SortOrder,
-    },
-  );
-
-  const followersColumns: ColumnsType<Follower> = [...columns];
-
-  followersColumns.push(
-    {
-      title: 'Added',
-      dataIndex: 'timestamp',
-      key: 'timestamp',
-      width: 200,
-      render: timestamp => {
-        const dateObject = new Date(timestamp);
-        return <>{format(dateObject, 'P')}</>;
-      },
-      sorter: (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
-      sortDirections: ['descend', 'ascend'] as SortOrder[],
-      defaultSortOrder: 'descend' as SortOrder,
-    },
-    {
-      title: 'Remove',
-      dataIndex: null,
-      key: 'remove',
-      render: request => (
-        <Button
-          title="Remove this follower (they can follow again)"
-          icon={<DeleteOutlined />}
-          onClick={() => {
-            removeFollower(request);
-          }}
-        />
-      ),
-      width: 50,
-    },
-    {
-      title: 'Block',
-      dataIndex: null,
-      key: 'block',
-      render: request => (
-        <Button
-          type="primary"
-          danger
-          title="Block this follower (prevents them from following again)"
-          icon={<StopOutlined />}
-          onClick={() => {
-            rejectFollowRequest(request);
-          }}
-        />
-      ),
-      width: 50,
-    },
-  );
-
-  const followersTabTitle = <span>Followers {totalCount > 0 && `(${totalCount})`}</span>;
-  const followersTab = (
-    <>
-      <p>The following accounts get notified when you go live or send a post.</p>
-      <FollowersTable
-        data={followers}
-        tableColumns={followersColumns}
-        totalCount={totalCount}
-        setCurrentPage={setCurrentPage}
+    requests: (
+      <DataTable
+        columns={[...person, when(t(F.requested)), actions.requests]}
+        dataSource={pending}
+        rowKey="link"
+        pagination={{ hideOnSinglePage: true }}
+        empty={orFailed(
+          <EmptyState icon={<Icon icon={UserAdd01Icon} size={20} />} title={t(F.noRequests)}>
+            {t(F.noRequestsHint)}
+          </EmptyState>,
+        )}
       />
-    </>
-  );
-
-  const pendingRequestsTabTitle = (
-    <span>Requests {followersPending.length > 0 && `(${followersPending.length})`}</span>
-  );
-  const pendingRequestsTab = (
-    <>
-      <p>
-        The following people are requesting to follow your Owncast server on the{' '}
-        <a href="https://en.wikipedia.org/wiki/Fediverse" target="_blank" rel="noopener noreferrer">
-          Fediverse
-        </a>{' '}
-        and be alerted to when you go live. Each must be approved.
-      </p>
-      <Table
-        dataSource={followersPending}
-        columns={pendingColumns}
-        size="small"
-        rowKey={row => row.link}
+    ),
+    blocked: (
+      <DataTable
+        columns={[...person, when(t(F.blockedOn)), actions.blocked]}
+        dataSource={blocked}
+        rowKey="link"
+        pagination={{ hideOnSinglePage: true }}
+        empty={orFailed(
+          <EmptyState icon={<Icon icon={UserBlock01Icon} size={20} />} title={t(F.noBlocked)}>
+            {t(F.noBlockedHint)}
+          </EmptyState>,
+        )}
       />
-    </>
-  );
-
-  const blockedTabTitle = (
-    <span>Blocked {followersBlocked.length > 0 && `(${followersBlocked.length})`}</span>
-  );
-  const blockedTab = (
-    <>
-      <p>
-        The following people were either rejected or blocked by you. You can approve them as a
-        follower.
-      </p>
-      <p>
-        <Table
-          dataSource={followersBlocked}
-          columns={blockedColumns}
-          size="small"
-          rowKey={row => row.link}
-        />
-      </p>
-    </>
-  );
-
-  const items = [
-    { label: followersTabTitle, key: '1', children: followersTab },
-    ...(isPrivate
-      ? [{ label: pendingRequestsTabTitle, key: '2', children: pendingRequestsTab }]
-      : []),
-    { label: blockedTabTitle, key: '3', children: blockedTab },
-  ];
+    ),
+  };
 
   return (
     <div className="followers-section">
-      <Tabs defaultActiveKey="1" items={items} />
+      <PageHeader title={t(F.title)} description={t(F.description)} />
+      <div className={styles.views}>
+        <SegmentedControl
+          label={t(F.show)}
+          value={view}
+          onValueChange={value => setView(value as View)}
+          options={[
+            {
+              value: 'followers',
+              label: t(F.viewFollowers),
+              accessory: <Count value={totalCount} />,
+            },
+            ...(isPrivate
+              ? [
+                  {
+                    value: 'requests',
+                    label: t(F.viewRequests),
+                    accessory: <Count attention={pending.length > 0} value={pending.length} />,
+                  },
+                ]
+              : []),
+            {
+              value: 'blocked',
+              label: t(F.viewBlocked),
+              accessory: <Count value={blocked.length} />,
+            },
+          ]}
+        />
+      </div>
+      <Panel flush>{lists[view]}</Panel>
     </div>
   );
 }

@@ -1,15 +1,15 @@
-// PluginIcon: same component renders in two contexts, scaled
-// differently. The puzzle-piece SVG inherits the surrounding text
-// color via currentColor, so a missing-icon plugin matches the visual
-// weight of named-icon plugins in both the list and the sidebar.
-
 .list {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--ui-radius);
   object-fit: cover;
-  flex-shrink: 0;
-  color: var(--theme-color-text-muted, var(--theme-color-components-text-on-light, currentColor));
+}
+
+svg.list {
+  padding: 0.5rem;
+  background: var(--ui-wash);
+  color: var(--ui-text-2);
 }
 
 .sidebar {

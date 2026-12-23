@@ -1,14 +1,13 @@
 import { FC, useState } from 'react';
-import { Spin, Button, Avatar, Typography, Popconfirm, message } from 'antd';
+import { Button, message, Popconfirm } from 'antd';
 import { useTranslation } from 'next-export-i18n';
-import { DeleteOutlined, SendOutlined } from '@ant-design/icons';
-import { Translation } from '../../ui/Translation/Translation';
-import { Localization } from '../../../types/localization';
+import { GlobeIcon } from '@hugeicons/core-free-icons';
 import { DirectoryFollower } from '../../../hooks/useDirectoryFollowers';
-import { isValidUrl } from '../../../utils/validators';
-import styles from './FederatedServerList.module.scss';
-
-const { Text, Title, Paragraph } = Typography;
+import { Localization } from '../../../types/localization';
+import { Icon } from '../../ui/Icon/Icon';
+import { Peer } from '../data/Peer';
+import { EmptyState, Panel } from '../ui/AdminPage';
+import styles from './FederatedServers.module.scss';
 
 export interface DirectoryListingsProps {
   directories: DirectoryFollower[];
@@ -17,9 +16,9 @@ export interface DirectoryListingsProps {
   onResendApproval: (actorIRI: string) => Promise<void>;
 }
 
-// DirectoryListings shows the directories that are currently listing this
-// server (accepted directory followers), with the option to remove this server
-// from any of them. It renders nothing when there are none.
+const { FeaturedStreams: F } = Localization.Admin;
+
+// The servers that show this stream now, with the way out of each.
 export const DirectoryListings: FC<DirectoryListingsProps> = ({
   directories,
   loading = false,
@@ -34,7 +33,7 @@ export const DirectoryListings: FC<DirectoryListingsProps> = ({
     try {
       await onRemove(actorIRI);
     } catch {
-      message.error(t(Localization.Admin.FeaturedStreams.failedToRemoveDirectory));
+      message.error(t(F.failedToRemoveDirectory));
     } finally {
       setPendingAction(null);
     }
@@ -44,117 +43,63 @@ export const DirectoryListings: FC<DirectoryListingsProps> = ({
     setPendingAction(`resend:${actorIRI}`);
     try {
       await onResendApproval(actorIRI);
-      message.success(t(Localization.Admin.FeaturedStreams.approvalResent));
+      message.success(t(F.approvalResent));
     } catch {
-      message.error(t(Localization.Admin.FeaturedStreams.failedToResendApproval));
+      message.error(t(F.failedToResendApproval));
     } finally {
       setPendingAction(null);
     }
   };
 
   return (
-    <div>
-      <Title level={3}>
-        <Translation
-          translationKey={Localization.Admin.FeaturedStreams.directoryListingsTitle}
-          defaultText="Directories listing you"
-        />
-      </Title>
-      <Paragraph type="secondary">
-        <Translation
-          translationKey={Localization.Admin.FeaturedStreams.directoryListingsDescription}
-          defaultText="These directories follow your server so they can list your stream. Each one receives your live status. Remove one to stop sending it your status and drop your server from its listing."
-        />
-      </Paragraph>
-      {!loading && directories.length === 0 ? (
-        <Paragraph type="secondary">
-          <Translation
-            translationKey={Localization.Admin.FeaturedStreams.directoryListingsEmpty}
-            defaultText="No directories are featuring your stream yet."
-          />
-        </Paragraph>
-      ) : (
-        <Spin spinning={loading}>
-          <ul className={styles.list}>
-            {directories.map(directory => (
-              <li key={directory.link} className={styles.item}>
-                <div className={styles.meta}>
-                  {directory.image ? (
-                    <Avatar src={directory.image} />
-                  ) : (
-                    <Avatar>{(directory.name || directory.username || '?').charAt(0)}</Avatar>
-                  )}
-                  <div className={styles.text}>
-                    {/* Only render the remote-supplied link as a clickable anchor
-                        when it is a valid http(s) URL; otherwise show plain text so a
-                        hostile value (e.g. a javascript: URL) can't reach href. */}
-                    {isValidUrl(directory.link) ? (
-                      <a href={directory.link} target="_blank" rel="noopener noreferrer">
-                        {directory.name || directory.username || directory.link}
-                      </a>
-                    ) : (
-                      <span>{directory.name || directory.username || directory.link}</span>
-                    )}
-                    <Text type="secondary">{directory.username || directory.link}</Text>
-                  </div>
-                </div>
-                <div className={styles.actions}>
-                  <Button
-                    size="small"
-                    icon={<SendOutlined />}
-                    loading={pendingAction === `resend:${directory.link}`}
-                    disabled={pendingAction === `remove:${directory.link}`}
-                    onClick={() => handleResendApproval(directory.link)}
-                  >
-                    <Translation
-                      translationKey={Localization.Admin.FeaturedStreams.resendApprovalButton}
-                      defaultText="Resend approval"
-                    />
-                  </Button>
-                  <Popconfirm
-                    title={
-                      <Translation
-                        translationKey={
-                          Localization.Admin.FeaturedStreams.removeFromDirectoryConfirm
-                        }
-                        defaultText="Remove your server from this directory?"
-                      />
-                    }
-                    onConfirm={() => handleRemove(directory.link)}
-                    okText={
-                      <Translation
-                        translationKey={Localization.Admin.FeaturedStreams.confirmYes}
-                        defaultText="Yes"
-                      />
-                    }
-                    cancelText={
-                      <Translation
-                        translationKey={Localization.Admin.FeaturedStreams.confirmNo}
-                        defaultText="No"
-                      />
-                    }
-                  >
-                    <Button
-                      danger
-                      size="small"
-                      icon={<DeleteOutlined />}
-                      loading={pendingAction === `remove:${directory.link}`}
-                      disabled={pendingAction === `resend:${directory.link}`}
-                    >
-                      <Translation
-                        translationKey={
-                          Localization.Admin.FeaturedStreams.removeFromDirectoryButton
-                        }
-                        defaultText="Remove"
-                      />
-                    </Button>
-                  </Popconfirm>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Spin>
+    <Panel
+      flush
+      title={t(F.directoryListingsTitle)}
+      description={directories.length > 0 ? t(F.directoryListingsDescription) : undefined}
+    >
+      {!loading && directories.length === 0 && (
+        <EmptyState icon={<Icon icon={GlobeIcon} size={20} />} title={t(F.directoryListingsEmpty)}>
+          {t(F.directoryListingsEmptyHint)}
+        </EmptyState>
       )}
-    </div>
+      <ul className={styles.list} aria-busy={loading || undefined}>
+        {directories.map(({ link, name, username, image }) => (
+          <li key={link} className={styles.item}>
+            <Peer
+              name={name || username || link}
+              href={link}
+              image={image}
+              detail={username || link}
+            />
+            <div className={styles.actions}>
+              <Button
+                size="small"
+                loading={pendingAction === `resend:${link}`}
+                disabled={pendingAction === `remove:${link}`}
+                onClick={() => handleResendApproval(link)}
+              >
+                {t(F.resendApprovalButton)}
+              </Button>
+              <Popconfirm
+                title={t(F.removeFromDirectoryConfirm)}
+                okText={t(F.confirmYes)}
+                cancelText={t(F.confirmNo)}
+                placement="topRight"
+                onConfirm={() => handleRemove(link)}
+              >
+                <Button
+                  danger
+                  size="small"
+                  loading={pendingAction === `remove:${link}`}
+                  disabled={pendingAction === `resend:${link}`}
+                >
+                  {t(F.removeFromDirectoryButton)}
+                </Button>
+              </Popconfirm>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 };

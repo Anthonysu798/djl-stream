@@ -1,23 +1,12 @@
 import { FC } from 'react';
 import { Button, Dropdown } from 'antd';
-import classNames from 'classnames';
-import dynamic from 'next/dynamic';
+import { useTranslation } from 'next-export-i18n';
+import { FavouriteIcon, MoreHorizontalIcon, Notification03Icon } from '@hugeicons/core-free-icons';
+import { returnMenuFocus } from '../../../utils/returnMenuFocus';
+import { Localization } from '../../../types/localization';
+import { Icon } from '../../ui/Icon/Icon';
 import styles from './ActionButtonMenu.module.scss';
 import { ExternalAction, ExternalActionUtils } from '../../../interfaces/external-action';
-
-// Lazy loaded components
-
-const EllipsisOutlined = dynamic(() => import('@ant-design/icons/EllipsisOutlined'), {
-  ssr: false,
-});
-
-const HeartOutlined = dynamic(() => import('@ant-design/icons/HeartOutlined'), {
-  ssr: false,
-});
-
-const BellOutlined = dynamic(() => import('@ant-design/icons/BellOutlined'), {
-  ssr: false,
-});
 
 const NOTIFY_KEY = 'notify';
 const FOLLOW_KEY = 'follow';
@@ -28,7 +17,7 @@ export type ActionButtonMenuProps = {
   showNotifyItem?: boolean;
   externalActionSelected: (action: ExternalAction) => void;
   notifyItemSelected: () => void;
-  followItemSelected: () => void;
+  followItemSelected?: () => void;
   className?: string;
 };
 
@@ -41,13 +30,14 @@ export const ActionButtonMenu: FC<ActionButtonMenuProps> = ({
   showNotifyItem,
   className,
 }) => {
+  const { t } = useTranslation();
   const onClick = a => {
     if (a.key === NOTIFY_KEY) {
       notifyItemSelected();
       return;
     }
     if (a.key === FOLLOW_KEY) {
-      followItemSelected();
+      followItemSelected?.();
       return;
     }
     // Find the action using the utility function
@@ -61,7 +51,7 @@ export const ActionButtonMenu: FC<ActionButtonMenuProps> = ({
     key: ExternalActionUtils.generateKey(action),
     label: (
       <span className={styles.item}>
-        {action.icon && <img className={styles.icon} src={action.icon} alt={action.title} />}{' '}
+        {action.icon && <img className={styles.icon} src={action.icon} alt="" />}
         {action.title}
       </span>
     ),
@@ -72,7 +62,8 @@ export const ActionButtonMenu: FC<ActionButtonMenuProps> = ({
       key: FOLLOW_KEY,
       label: (
         <span className={styles.item}>
-          <HeartOutlined className={styles.icon} /> Follow this stream
+          <Icon icon={FavouriteIcon} size={18} />
+          {t(Localization.Frontend.Page.followStream)}
         </span>
       ),
     });
@@ -83,31 +74,28 @@ export const ActionButtonMenu: FC<ActionButtonMenuProps> = ({
       key: NOTIFY_KEY,
       label: (
         <span className={styles.item}>
-          <BellOutlined className={styles.icon} />
-          Notify when live
+          <Icon icon={Notification03Icon} size={18} />
+          {t(Localization.Frontend.Page.notifyWhenLive)}
         </span>
       ),
     });
   }
 
-  const dropdownClasses = classNames([styles.menu, className]);
-
   return (
     <Dropdown
+      autoFocus
+      onOpenChange={returnMenuFocus}
       menu={{ items, onClick }}
       placement="bottomRight"
       trigger={['click']}
-      className={dropdownClasses}
+      className={className}
     >
-      <div className={styles.buttonWrap}>
-        <Button
-          type="default"
-          onClick={e => e.preventDefault()}
-          size="large"
-          icon={<EllipsisOutlined size={6} style={{ rotate: '90deg' }} />}
-          className={styles.menuButton}
-        />
-      </div>
+      <Button
+        shape="circle"
+        onClick={e => e.preventDefault()}
+        icon={<Icon icon={MoreHorizontalIcon} size={20} />}
+        aria-label={t(Localization.Frontend.Page.moreActions)}
+      />
     </Dropdown>
   );
 };

@@ -5,9 +5,12 @@ import type { TabsProps } from 'antd';
 import { useTranslation } from 'next-export-i18n';
 import { ErrorBoundary } from 'react-error-boundary';
 import classNames from 'classnames';
+import { Menu01Icon } from '@hugeicons/core-free-icons';
+import { returnMenuFocus } from '../../../utils/returnMenuFocus';
 import { SocialLink } from '../../../interfaces/social-link.model';
 import { PluginTab } from '../../../interfaces/client-config.model';
 import { Localization } from '../../../types/localization';
+import { Icon } from '../Icon/Icon';
 import styles from './Content.module.scss';
 import { CustomPageContent } from '../CustomPageContent/CustomPageContent';
 import { PluginTabFrame } from '../PluginTabFrame/PluginTabFrame';
@@ -23,17 +26,12 @@ export type MobileContentProps = {
   pluginTabs: PluginTab[];
   setShowFollowModal: (show: boolean) => void;
   showFollowersTab: boolean;
-  online: boolean;
   federatedServers?: any[]; // Will be properly typed when API is implemented
 };
 
 // lazy loaded components
 
 const Tabs: ComponentType<TabsProps> = dynamic(() => import('antd').then(mod => mod.Tabs), {
-  ssr: false,
-});
-
-const UnorderedListOutlined = dynamic(() => import('@ant-design/icons/UnorderedListOutlined'), {
   ssr: false,
 });
 
@@ -68,7 +66,6 @@ export const MobileContent: FC<MobileContentProps> = ({
   pluginTabs,
   setShowFollowModal,
   showFollowersTab,
-  online,
   federatedServers = [],
 }) => {
   const { t } = useTranslation();
@@ -98,13 +95,21 @@ export const MobileContent: FC<MobileContentProps> = ({
 
   const items: NonNullable<TabsProps['items']> = [];
 
-  items.push({ label: 'About', key: '0', children: aboutTabContent });
+  items.push({ label: t(Localization.Frontend.Page.about), key: '0', children: aboutTabContent });
   if (showFollowersTab) {
-    items.push({ label: 'Followers', key: '1', children: followersTabContent });
+    items.push({
+      label: t(Localization.Frontend.Page.followers),
+      key: '1',
+      children: followersTabContent,
+    });
   }
   // Add Featured tab if there are featured streams
   if (federatedServers && federatedServers.length > 0) {
-    items.push({ label: 'Featured', key: '2', children: streamsTabContent });
+    items.push({
+      label: t(Localization.Frontend.Page.featured),
+      key: '2',
+      children: streamsTabContent,
+    });
   }
   // Plugin-contributed tabs render after the built-ins. Key is the
   // slug+title combination; the host's validator rejects duplicate
@@ -142,6 +147,8 @@ export const MobileContent: FC<MobileContentProps> = ({
 
   const allTabsMenu = (
     <Dropdown
+      autoFocus
+      onOpenChange={returnMenuFocus}
       menu={{
         items: items.map(({ key, label }) => ({ key, label })),
         onClick: ({ key }) => setActiveKey(key),
@@ -150,7 +157,11 @@ export const MobileContent: FC<MobileContentProps> = ({
       placement="bottomRight"
       trigger={['click']}
     >
-      <Button type="text" icon={<UnorderedListOutlined />} aria-label={showAllTabsLabel} />
+      <Button
+        type="text"
+        icon={<Icon icon={Menu01Icon} size={20} />}
+        aria-label={showAllTabsLabel}
+      />
     </Dropdown>
   );
 
@@ -162,7 +173,7 @@ export const MobileContent: FC<MobileContentProps> = ({
       )}
     >
       {items.length > 1 ? (
-        <div className={classNames([styles.lowerSectionMobileTabbed, online && styles.online])}>
+        <div className={classNames(styles.tabs, styles.lowerSectionMobileTabbed)}>
           <Tabs
             activeKey={activeKey}
             onChange={setActiveKey}

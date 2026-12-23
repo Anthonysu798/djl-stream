@@ -1,19 +1,20 @@
-import { Alert, Button, Input, Space, Spin, Collapse } from 'antd';
+import { Button, Input } from 'antd';
 import React, { FC, useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
-import styles from './FediAuthModal.module.scss';
+import { useTranslation } from 'next-export-i18n';
 import { isValidFediverseAccount } from '../../../utils/validators';
 import {
   getPendingFediverseAuth,
   setPendingFediverseAuth,
   clearPendingFediverseAuth,
 } from '../../../utils/fediverseAuthSession';
+import { AuthPanel } from '../AuthModal/AuthPanel';
+import panelStyles from '../AuthModal/AuthPanel.module.scss';
+import { CodeInput } from './CodeInput';
+import styles from './FediAuthModal.module.scss';
+import { Localization } from '../../../types/localization';
 
-// Lazy loaded components
-
-const CheckCircleOutlined = dynamic(() => import('@ant-design/icons/CheckCircleOutlined'), {
-  ssr: false,
-});
+const copy = Localization.Frontend.FediAuthModal;
+const CODE_LENGTH = 6;
 
 export type FediAuthModalProps = {
   authenticated: boolean;
@@ -26,6 +27,7 @@ export const FediAuthModal: FC<FediAuthModalProps> = ({
   displayName,
   accessToken,
 }) => {
+  const { t } = useTranslation();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [valid, setValid] = useState(false);
@@ -44,30 +46,15 @@ export const FediAuthModal: FC<FediAuthModalProps> = ({
     }
   }, []);
 
-  const message = !authenticated ? (
-    <span>
-      Receive a direct message on the Fediverse to link your account to{' '}
-      <strong>{displayName}</strong>, or login as a previously linked chat user.
-    </span>
-  ) : (
-    <span>
-      <b>You are already authenticated</b>. However, you can add other domains or log in as a
-      different user.
-    </span>
-  );
-
-  let errorMessageText = errorMessage;
-  if (errorMessageText) {
-    if (errorMessageText.includes('url does not support indieauth')) {
-      errorMessageText = 'The provided URL is either invalid or does not support IndieAuth.';
-    }
-  }
+  const errorMessageText = errorMessage?.includes('url does not support indieauth')
+    ? t(Localization.Frontend.IndieAuthModal.unsupportedUrl)
+    : errorMessage;
 
   const validate = (acct: string) => {
     setValid(isValidFediverseAccount(acct));
   };
 
-  const onInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onAccountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setAccount(e.target.value);
     validate(e.target.value);
   };
@@ -96,12 +83,17 @@ export const FediAuthModal: FC<FediAuthModalProps> = ({
     }
     if (!rawResponse.ok) {
       setLoading(false);
-      throw new Error('Something went wrong. Please try again.');
+      throw new Error(t(Localization.Frontend.AuthModal.genericError));
     }
   };
 
   const submitCodePressed = async () => {
+    if (code.length < CODE_LENGTH || loading) {
+      return;
+    }
+
     setLoading(true);
+    setErrorMessage(null);
     const url = `/api/auth/fediverse/verify?accessToken=${accessToken}`;
     const data = { code };
 
@@ -119,7 +111,7 @@ export const FediAuthModal: FC<FediAuthModalProps> = ({
   };
 
   const submitAccountPressed = async () => {
-    if (!valid) {
+    if (!valid || loading) {
       return;
     }
 
@@ -140,77 +132,86 @@ export const FediAuthModal: FC<FediAuthModalProps> = ({
     setLoading(false);
   };
 
+  const resetAccount = () => {
+    clearPendingFediverseAuth();
+    setVerifyingCode(false);
+    setCode('');
+    setErrorMessage(null);
+  };
+
   const inputCodeStep = (
-    <div>
-      Paste in the code that was sent to your Fediverse account. If you did not receive a code, make
-      sure you can accept direct messages.
-      <div className={styles.codeInputContainer}>
-        <Input
-          value={code}
-          onChange={e => setCode(e.target.value)}
-          className={styles.codeInput}
-          placeholder="123456"
-          maxLength={6}
-        />
+    <form
+      onSubmit={event => {
+        event.preventDefault();
+        submitCodePressed();
+      }}
+    >
+      <label htmlFor="fediauth-code" className={styles.codeLabel}>
+        {t(copy.codeDescription)} <strong>{account.replace(/^@+/, '')}</strong>
+      </label>
+      <CodeInput
+        id="fediauth-code"
+        value={code}
+        length={CODE_LENGTH}
+        invalid={!!errorMessage}
+        autoFocus
+        onChange={value => {
+          setCode(value);
+          setErrorMessage(null);
+        }}
+      />
+      <p className={styles.help}>{t(copy.codeHelp)}</p>
+      <div className={styles.actions}>
         <Button
           type="primary"
-          onClick={submitCodePressed}
-          disabled={code.length < 6}
-          className={styles.submitButton}
+          size="large"
+          htmlType="submit"
+          loading={loading}
+          disabled={code.length < CODE_LENGTH}
         >
-          Verify Code
+          {t(copy.verifyButton)}
+        </Button>
+        <Button type="text" size="large" onClick={resetAccount}>
+          {t(copy.changeAccount)}
         </Button>
       </div>
-    </div>
+    </form>
   );
 
   const inputAccountStep = (
-    <>
-      <div>Your Fediverse Account</div>
+    <label htmlFor="fediauth-account">
+      <span className={panelStyles.label}>{t(copy.accountLabel)}</span>
       <Input.Search
-        addonBefore="@"
-        onInput={onInput}
+        id="fediauth-account"
+        size="large"
+        prefix="@"
+        onChange={onAccountChange}
         value={account}
         placeholder="youraccount@yourserver.com"
+        inputMode="email"
+        autoCapitalize="none"
+        autoCorrect="off"
         status={!valid && account.length > 0 ? 'error' : undefined}
         onSearch={submitAccountPressed}
         enterButton={
-          <Button type={valid ? 'primary' : 'default'} disabled={!valid || account.length === 0}>
-            <CheckCircleOutlined />
+          <Button type="primary" disabled={!valid} loading={loading}>
+            {t(copy.sendCode)}
           </Button>
         }
       />
-    </>
+    </label>
   );
 
   return (
-    <Spin spinning={loading}>
-      <Space orientation="vertical">
-        {message}
-        {errorMessageText && (
-          <Alert message="Error" description={errorMessageText} type="error" showIcon />
-        )}
-        {verifyingCode ? inputCodeStep : inputAccountStep}
-        <Collapse
-          ghost
-          items={[
-            {
-              key: 'header',
-              label: 'Learn more about using the Fediverse to authenticate with chat.',
-              children: (
-                <p>
-                  You can link your chat identity with your Fediverse identity. Next time you want
-                  to use this chat identity you can again go through the Fediverse authentication.
-                </p>
-              ),
-            },
-          ]}
-        />
-        <div>
-          <strong>Note</strong>: This is for authentication purposes only, and no personal
-          information will be accessed or stored.
-        </div>
-      </Space>
-    </Spin>
+    <AuthPanel
+      authenticated={authenticated}
+      displayName={displayName}
+      description={t(copy.description)}
+      errorMessage={errorMessageText}
+      learnTitle={t(copy.learnTitle)}
+      learnContent={<p>{t(copy.learnDescription)}</p>}
+    >
+      {verifyingCode ? inputCodeStep : inputAccountStep}
+    </AuthPanel>
   );
 };

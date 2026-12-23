@@ -1,5 +1,5 @@
 export default {
-  title: 'owncast/Screenshots/macOS/Chrome',
+  title: 'DJL Stream/Screenshots/macOS/Chrome',
 
   parameters: {
     chromatic: {

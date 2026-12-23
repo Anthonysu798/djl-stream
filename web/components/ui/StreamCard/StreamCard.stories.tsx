@@ -2,13 +2,13 @@ import { Meta, StoryFn } from '@storybook/nextjs';
 import { StreamCard, StreamCardProps } from './StreamCard';
 
 export default {
-  title: 'owncast/Components/StreamCard',
+  title: 'DJL Stream/Components/StreamCard',
   component: StreamCard,
   parameters: {
     docs: {
       description: {
         component:
-          'A card component for displaying featured Owncast stream status and information.',
+          'A card component for displaying featured DJL Stream stream status and information.',
       },
     },
   },

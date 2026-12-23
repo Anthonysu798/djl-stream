@@ -4,7 +4,7 @@ import { OfflineEmbed } from './OfflineEmbed';
 import OfflineState from '../../../stories/assets/mocks/offline-state.png';
 
 const meta = {
-  title: 'owncast/Layout/Offline Embed',
+  title: 'DJL Stream/Layout/Offline Embed',
   component: OfflineEmbed,
   parameters: {
     design: {

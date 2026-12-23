@@ -37,13 +37,12 @@
 }
 
 .logo {
-  width: 70%;
+  margin-bottom: 1rem;
 
   // For some weir reason, the logo isn't displayed on screens <= 767px.
   // This coincides with the tablet breakpoint, but god knows what exactly
   // the issue is. Since it's just a design element, just hide the logo on
-  // those smaller screens. For more information, see
-  // https://github.com/owncast/owncast/pull/2592
+  // those smaller screens.
   @include screen(tablet) {
     display: none;
   }

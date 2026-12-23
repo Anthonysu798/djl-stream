@@ -2,7 +2,7 @@ import { Meta } from '@storybook/nextjs';
 import { ChatSocialMessage } from './ChatSocialMessage';
 
 const meta = {
-  title: 'owncast/Chat/Messages/Social-fediverse event',
+  title: 'DJL Stream/Chat/Messages/Social-fediverse event',
   component: ChatSocialMessage,
   parameters: {},
 } satisfies Meta<typeof ChatSocialMessage>;

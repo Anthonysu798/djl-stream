@@ -1,19 +1,35 @@
 import React, { FC } from 'react';
 import videojs from 'video.js';
 import type VideoJsPlayer from 'video.js/dist/types/player';
-import { useTranslation } from 'next-export-i18n';
-
+import { useSelectedLanguage, useTranslation } from 'next-export-i18n';
+import { Localization } from '../../../types/localization';
 import styles from './VideoJS.module.scss';
 
-const SHORTCUT_SUFFIXES: Record<string, string> = {
-  Play: ' (Space)',
-  Pause: ' (Space)',
-  Mute: ' (m)',
-  Unmute: ' (m)',
-  Fullscreen: ' (f)',
-  'Non-Fullscreen': ' (f)',
-  'Picture-in-Picture': ' (i)',
-  'Exit Picture-in-Picture': ' (i)',
+const { Player, unmute } = Localization.Frontend;
+
+// What video.js calls each control, our own string for it, and the key that
+// does the same.
+const CONTROL_TEXT: Record<string, [key: string, shortcut?: string]> = {
+  'Play Video': [Player.play, 'Space'],
+  Play: [Player.play, 'Space'],
+  Pause: [Player.pause, 'Space'],
+  Mute: [Player.mute, 'M'],
+  Unmute: [unmute, 'M'],
+  Fullscreen: [Player.fullscreen, 'F'],
+  'Exit Fullscreen': [Player.exitFullscreen, 'F'],
+  'Picture-in-Picture': [Player.pictureInPicture, 'I'],
+  'Exit Picture-in-Picture': [Player.exitPictureInPicture, 'I'],
+  'Playing in picture-in-picture': [Player.playingInPictureInPicture],
+  'Volume Level': [Player.volume],
+  LIVE: [Player.live],
+  'Seek to live, currently playing live': [Player.atLiveEdge],
+  'Seek to live, currently behind live': [Player.goToLive],
+  Settings: [Player.settings],
+  Auto: [Player.qualityAuto],
+  'Minimize latency': [Player.minimizeLatency],
+  'Experimental: slightly speeds up playback to keep you closer to live': [
+    Player.minimizeLatencyHint,
+  ],
 };
 
 export type VideoJSProps = {
@@ -22,43 +38,46 @@ export type VideoJSProps = {
 };
 
 export const VideoJS: FC<VideoJSProps> = ({ options, onReady }) => {
-  const videoRef = React.useRef<HTMLVideoElement | null>(null);
+  const containerRef = React.useRef<HTMLDivElement | null>(null);
   const playerRef = React.useRef<VideoJsPlayer | null>(null);
   const { t } = useTranslation();
 
-  const addShortcutsToLanguage = (vjs: typeof videojs, langCode: string) => {
-    const updates: Record<string, string> = {};
-    Object.keys(SHORTCUT_SUFFIXES).forEach(key => {
-      const currentLabel = key;
-      const suffix = SHORTCUT_SUFFIXES[key];
-      updates[key] = t(`${currentLabel}${suffix}`);
-    });
-    vjs.addLanguage(langCode, updates);
+  const { lang } = useSelectedLanguage();
+
+  const translateControls = (vjs: typeof videojs) => {
+    vjs.addLanguage(
+      lang,
+      Object.fromEntries(
+        Object.entries(CONTROL_TEXT).map(([name, [key, shortcut]]) => [
+          name,
+          shortcut ? `${t(key)} (${shortcut})` : t(key),
+        ]),
+      ),
+    );
   };
 
   React.useEffect(() => {
-    // Make sure Video.js player is only initialized once
-    if (!playerRef.current) {
-      const videoElement = videoRef.current;
+    // Disposing the player takes its element out of the page, so every player
+    // gets an element of its own instead of one that React renders.
+    const videoElement = document.createElement('video');
+    videoElement.className = `video-js vjs-big-play-centered vjs-show-big-play-button-on-pause ${styles.player} vjs-djl-stream`;
+    containerRef.current.appendChild(videoElement);
 
-      addShortcutsToLanguage(videojs, 'en');
-      const finalOptions = {
-        ...options,
-        noUITitleAttributes: true, // Prevents videojs from adding a title attribute to UI elements, thus preventing "double tooltips".
-      };
-      // eslint-disable-next-line no-multi-assign
-      const player: VideoJsPlayer = (playerRef.current = videojs(videoElement, finalOptions, () => {
-        console.debug('player is ready');
-        return onReady && onReady(player, videojs);
-      }));
+    translateControls(videojs);
+    const finalOptions = {
+      ...options,
+      language: lang,
+      noUITitleAttributes: true, // Prevents videojs from adding a title attribute to UI elements, thus preventing "double tooltips".
+    };
+    const player: VideoJsPlayer = videojs(videoElement, finalOptions, () => {
+      // It may have been disposed before it got this far.
+      if (player.isDisposed()) return undefined;
+      console.debug('player is ready');
+      return onReady && onReady(player, videojs);
+    });
+    playerRef.current = player;
 
-      player.autoplay(options.autoplay);
-      player.src(options.sources);
-    }
-  }, [options, videoRef]);
-
-  React.useEffect(() => {
-    videojs.getPlayer(videoRef.current).on('xhr-hooks-ready', () => {
+    player.on('xhr-hooks-ready', () => {
       const cachebusterRequestHook = o => {
         const { uri } = o;
         let updatedURI = uri;
@@ -75,19 +94,26 @@ export const VideoJS: FC<VideoJSProps> = ({ options, onReady }) => {
           uri: updatedURI,
         };
       };
-      (
-        videojs.getPlayer(videoRef.current).tech({ IWillNotUseThisInPlugins: true }) as any
-      )?.vhs.xhr.onRequest(cachebusterRequestHook);
+      (player.tech({ IWillNotUseThisInPlugins: true }) as any)?.vhs.xhr.onRequest(
+        cachebusterRequestHook,
+      );
     });
+
+    player.autoplay(options.autoplay);
+    player.src(options.sources);
+
+    // Left alone, a player keeps asking for the playlist after the stream ends.
+    return () => {
+      player.dispose();
+      playerRef.current = null;
+    };
   }, []);
 
-  return (
-    <div data-vjs-player>
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      <video
-        ref={videoRef}
-        className={`video-js vjs-big-play-centered vjs-show-big-play-button-on-pause ${styles.player} vjs-owncast`}
-      />
-    </div>
-  );
+  // The viewer's language loads after the page, usually after the player too.
+  React.useEffect(() => {
+    translateControls(videojs);
+    playerRef.current?.language(lang);
+  }, [lang]);
+
+  return <div ref={containerRef} style={{ display: 'contents' }} />;
 };

@@ -5,7 +5,7 @@ import { ChatContainer } from './ChatContainer';
 import { ChatMessage } from '../../../interfaces/chat-message.model';
 
 const meta = {
-  title: 'owncast/Chat/Chat messages container',
+  title: 'DJL Stream/Chat/Chat messages container',
   component: ChatContainer,
   parameters: {
     chromatic: { diffThreshold: 0.8 },
@@ -506,7 +506,7 @@ const testMessages = `[
 			"timestamp": "2022-10-05T01:47:13.909247665Z",
 			"type": "SYSTEM",
 			"user": {
-				"displayName": "Owncast TV"
+				"displayName": "DJL Stream TV"
 			}
 		},
 		{
@@ -566,7 +566,7 @@ const testMessages = `[
 			"title": "gabektest@mastodon.cloud",
 			"type": "FEDIVERSE_ENGAGEMENT_LIKE",
 			"user": {
-				"displayName": "New Owncast Server"
+				"displayName": "New DJL Stream Server"
 			}
 		}
 	]`;
@@ -630,7 +630,7 @@ export const AuthenticationRequired = {
     showInput: true,
     chatAvailable: true,
     inputEnabled: false,
-    inputDisabledPlaceholder: 'Authenticate to chat',
+    inputDisabledPlaceholder: 'Sign in to chat',
   },
 };
 

@@ -1,0 +1,22 @@
+// The picture keeps 16:9 and gives way only when the window is too short for
+// it, in which case it is letterboxed.
+.container {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: var(--player-container-height);
+  grid-template-rows: minmax(0, 1fr);
+  justify-items: center;
+
+  .player,
+  .poster {
+    width: 100%;
+    min-height: 0;
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .poster {
+    pointer-events: none;
+  }
+}

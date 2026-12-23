@@ -1,12 +1,12 @@
 const withBundleAnalyzer = require('@next/bundle-analyzer');
 const { PHASE_DEVELOPMENT_SERVER } = require('next/constants');
 
-// The dev server proxies API/asset requests to a running Owncast backend to
+// The dev server proxies API/asset requests to a running DJL Stream backend to
 // work around CORS. The target defaults to localhost:8080 but can be pointed
-// at any backend via OWNCAST_DEV_BACKEND, which lets you run a second dev
+// at any backend via DJL_STREAM_DEV_BACKEND, which lets you run a second dev
 // server against a second instance (e.g. localhost:8081) to test federation
 // between two instances without rebuilding the embedded web bundle.
-const BACKEND = process.env.OWNCAST_DEV_BACKEND || 'http://localhost:8080';
+const BACKEND = process.env.DJL_STREAM_DEV_BACKEND || 'http://localhost:8080';
 
 async function rewrites() {
   return {
@@ -57,6 +57,10 @@ async function rewrites() {
       {
         source: '/thumbnail.jpg',
         destination: `${BACKEND}/thumbnail.jpg`,
+      },
+      {
+        source: '/preview.gif',
+        destination: `${BACKEND}/preview.gif`,
       },
       {
         source: '/customjavascript',
@@ -112,10 +116,10 @@ module.exports = async phase => {
       ...nextConfig,
       rewrites,
       // Isolate the dev build cache so a second dev server (pointed at
-      // another backend via OWNCAST_DEV_BACKEND) doesn't fight the first
+      // another backend via DJL_STREAM_DEV_BACKEND) doesn't fight the first
       // over .next. Dev-phase only: production builds always emit to
       // .next, which the css inliner in pages/_document.tsx relies on.
-      distDir: process.env.OWNCAST_DEV_DISTDIR || '.next',
+      distDir: process.env.DJL_STREAM_DEV_DISTDIR || '.next',
     };
   } else {
     // The production build is a fully static export served by the Go

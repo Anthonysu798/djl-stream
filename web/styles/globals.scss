@@ -1,37 +1,151 @@
 @use './mixins' as *;
-@import '@fontsource/inter/300.css';
-@import '@fontsource/inter/400.css';
-@import '@fontsource/inter/600.css';
-@import '@fontsource/inter/800.css';
-@import '@fontsource/poppins/400.css';
-@import '@fontsource/poppins/600.css';
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
 
-// antd v4's stylesheet carried a universal border-box reset the whole layout
-// was built against. v6 ships no global styles, so the reset lives here now.
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
+/*
+Semantic layer. Components style themselves with these --ui-* variables and
+nothing else. Every value derives from a --theme-* variable, so the admin's
+appearance settings, plugin themes and the light admin theme all flow through
+without a component knowing about them. See DESIGN.md at the repo root.
+*/
 :root {
-  --content-padding: 0.95rem;
-  --module-spacing: 12px; // margin size between lines of stuff, if needed
-  --header-height: 70px; // needed for making main content scrollable;
-  --content-height: calc(100vh - var(--header-height));
-  --replacement-bar-height: 46px; // needed for making main content scrollable on mobile;
+  color-scheme: dark;
 
-  // chat modules
-  --chat-message-text-size: 0.825rem;
+  // Surfaces, from the page ground up.
+  --ui-bg: var(--theme-color-background-main);
+  --ui-surface: var(--theme-color-components-content-background);
+  --ui-raised: color-mix(in oklab, var(--ui-surface), var(--ui-text) 6%);
+  --ui-raised-hover: color-mix(in oklab, var(--ui-surface), var(--ui-text) 11%);
+  --ui-overlay: var(--theme-color-components-menu-background);
+
+  // The outer frame of a double-edged card: a tray holding a raised surface.
+  --ui-tray: color-mix(in oklab, var(--ui-bg), var(--ui-text) 3.5%);
+
+  // Text. 2 and 3 both hold 4.5:1 on every surface above.
+  --ui-text: var(--theme-color-components-text-on-light);
+  --ui-text-2: color-mix(in oklab, var(--ui-text) 78%, var(--ui-surface));
+  --ui-text-3: color-mix(in oklab, var(--ui-text) 64%, var(--ui-surface));
+
+  // Lines and hover washes.
+  --ui-line: color-mix(in oklab, var(--ui-text) 10%, transparent);
+  --ui-line-strong: color-mix(in oklab, var(--ui-text) 20%, transparent);
+  --ui-wash: color-mix(in oklab, var(--ui-text) 5%, transparent);
+  --ui-wash-strong: color-mix(in oklab, var(--ui-text) 10%, transparent);
+
+  // Action (monochrome) and on-air (ember). Ember means "live right now" and
+  // is never used for ordinary buttons, links or decoration.
+  --ui-action: var(--theme-color-action);
+  --ui-action-hover: var(--theme-color-action-hover);
+  --ui-on-action: var(--theme-color-components-primary-button-text);
+  --ui-live: var(--theme-color-components-video-live-indicator);
+  --ui-live-tint: color-mix(in oklab, var(--ui-live) 14%, transparent);
+  --ui-on-live: #1a0c03;
+
+  // Status.
+  --ui-ok: var(--theme-color-palette-13);
+  --ui-warning: var(--theme-color-warning);
+  --ui-error: var(--theme-color-error);
+  --ui-info: #7cbaff;
+
+  // Chart series, in the order they are assigned. Series 1 is live audience.
+  --ui-series-1: var(--ui-live);
+  --ui-series-2: #58c7b8;
+  --ui-series-3: #e0bd62;
+  --ui-series-4: #a99cf5;
+  --ui-ok-tint: color-mix(in oklab, var(--ui-ok) 13%, transparent);
+  --ui-warning-tint: color-mix(in oklab, var(--ui-warning) 13%, transparent);
+  --ui-error-tint: color-mix(in oklab, var(--ui-error) 13%, transparent);
+
+  // Shape.
+  --ui-radius-chip: 8px;
+  --ui-radius: var(--theme-rounded-corners);
+  --ui-radius-panel: calc(var(--theme-rounded-corners) + 8px);
+  --ui-radius-pill: 999px;
+  --ui-shadow-raised: 0 1px 2px rgb(0 0 0 / 28%), 0 10px 28px -12px rgb(0 0 0 / 50%);
+
+  // The lit top edge that makes a raised surface read as a physical thing.
+  --ui-edge-light: inset 0 1px 0 rgb(255 255 255 / 6%);
+  --ui-shadow-overlay: 0 1px 2px rgb(0 0 0 / 24%), 0 16px 40px -12px rgb(0 0 0 / 56%);
+
+  // Motion. Enter with ease-out, move with ease-in-out, never ease-in.
+  --ui-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  // Keyframes by variable: a name written in a CSS module would be made local.
+  --ui-rise: ui-rise;
+  --ui-spring: linear(
+    0,
+    0.0213,
+    0.0739,
+    0.1443,
+    0.2235,
+    0.305,
+    0.3849,
+    0.4606,
+    0.5305,
+    0.594,
+    0.6508,
+    0.7011,
+    0.7452,
+    0.7836,
+    0.8168,
+    0.8454,
+    0.8699,
+    0.8907,
+    0.9084,
+    0.9234,
+    0.9361,
+    0.9467,
+    0.9557,
+    0.9632,
+    0.9694,
+    0.9747,
+    0.979,
+    0.9826,
+    0.9857,
+    0.9882,
+    0.9902,
+    0.992,
+    0.9934,
+    0.9946,
+    0.9955,
+    0.9963,
+    1
+  );
+  --ui-fast: 120ms;
+  --ui-base: 180ms;
+  --ui-slow: 280ms;
+
+  // Type.
+  --ui-font: var(--theme-text-body-font-family);
+  --ui-mono: var(--font-djl-mono);
+
+  // Layout.
+  --content-padding: 1rem;
+  --module-spacing: 12px;
+  --header-height: 3.75rem;
+  --content-height: calc(100vh - var(--header-height));
+  /* stylelint-disable-next-line declaration-block-no-duplicate-custom-properties */
+  --content-height: calc(100dvh - var(--header-height));
+  --replacement-bar-height: 46px;
+
+  // Chat.
+  --chat-message-text-size: 0.875rem;
   --chat-notification-icon-padding: 6px;
   --chat-message-padding: 10px;
-  --chat-text-highlight-border-radius: 3px;
+  --chat-text-highlight-border-radius: 4px;
   --player-container-height: 75vh;
-  --status-bar-height: 2rem;
+  --status-bar-height: 2.75rem;
   --footer-padding-x: 1rem;
 
   @include screen(tablet) {
-    --header-height: 3.85rem;
+    --header-height: 3.5rem;
     --player-container-height: 400px;
   }
 
@@ -40,19 +154,72 @@
   }
 }
 
+// Admin light theme. Overrides theme inputs only; the --ui-* layer follows.
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --theme-color-background-main: #f7f7f4;
+  --theme-color-background-light: #fff;
+  --theme-color-background-header: #f7f7f4;
+  --theme-color-background-secondary: #fff;
+  --theme-color-components-content-background: #fff;
+  --theme-color-components-menu-background: #fff;
+  --theme-color-components-menu-item-text: #26251e;
+  --theme-color-components-menu-item-hover-bg: rgb(38 37 30 / 5%);
+  --theme-color-components-menu-item-focus-bg: rgb(38 37 30 / 9%);
+  --theme-color-components-text-on-light: #26251e;
+  --theme-color-components-text-on-dark: #26251e;
+  --theme-color-action: #26251e;
+  --theme-color-action-hover: #3b3a32;
+  --theme-color-action-disabled: #d3d2ca;
+  --theme-color-components-primary-button-text: #f7f7f4;
+  --theme-color-components-primary-button-text-disabled: #66655d;
+  --theme-color-components-secondary-button-background: #fff;
+  --theme-color-components-secondary-button-text: #26251e;
+  --theme-color-components-form-field-background: #fff;
+  --theme-color-components-form-field-text: #26251e;
+  --theme-color-components-form-field-border: #d3d2ca;
+  --theme-color-components-form-field-placeholder: #66655d;
+  --theme-color-components-chat-background: #fff;
+  --theme-color-components-chat-text: #26251e;
+  --theme-color-components-video-live-indicator: #b23c0a;
+  --theme-color-palette-10: #66655d;
+  --theme-color-palette-13: #15803d;
+  --theme-color-palette-14: #efeee8;
+  --theme-color-palette-15: #fff;
+  --theme-color-palette-error: #b91c3b;
+  --theme-color-palette-warning: #8f5f00;
+  --ui-on-live: #fff;
+  --ui-info: #1f5fa8;
+  --ui-series-2: #0b7d70;
+  --ui-series-3: #946a00;
+  --ui-series-4: #6547c9;
+  --ui-tray: #efeee8;
+  --ui-edge-light: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --ui-shadow-raised: 0 1px 2px rgb(38 37 30 / 5%), 0 10px 28px -14px rgb(38 37 30 / 18%);
+  --ui-shadow-overlay: 0 1px 2px rgb(38 37 30 / 6%), 0 16px 40px -12px rgb(38 37 30 / 22%);
+}
+
 ::selection {
-  background-color: var(--theme-color-palette-12);
+  background-color: color-mix(in oklab, var(--ui-live) 38%, transparent);
 }
 
 html {
-  font-size: clamp(15px, 1.35vw, 16px);
+  font-size: 16px;
+  scrollbar-color: var(--ui-line-strong) transparent;
 }
 
 body {
-  font-family: var(--theme-text-body-font-family);
-  font-weight: 300;
+  font-family: var(--ui-font);
+  font-weight: 400;
+  line-height: 1.5;
   margin: 0;
-  background-color: var(--theme-color-background-main);
+  color: var(--ui-text);
+  background-color: var(--ui-bg);
+  caret-color: var(--ui-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizelegibility;
 
   div,
   h1,
@@ -74,37 +241,48 @@ body {
   h5,
   h6 {
     font-family: var(--theme-text-display-font-family);
-    color: unset; // reset some colors from global.less file
+    color: unset;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
   }
 
   h1 {
-    font-size: 2em;
+    font-size: 1.625rem;
     font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
   }
 
   h2 {
-    font-size: 1.5em;
-    font-weight: 400;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
   }
 
   h3 {
-    font-family: var(--theme-text-body-font-family);
-    font-size: 1.25em;
+    font-size: 1.0625rem;
     font-weight: 600;
+    line-height: 1.4;
   }
 
   h4 {
-    font-size: 1em;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   ul {
-    list-style: square;
+    list-style: disc;
   }
 
   ul,
   ol {
     margin: 0.7em 0 0;
-    padding: 0 1em;
+    padding: 0 1.25em;
 
     ul,
     ol {
@@ -112,22 +290,44 @@ body {
     }
 
     li {
-      margin: 0.175em 0 0;
+      margin: 0.25em 0 0;
     }
   }
 
   a {
-    color: var(--theme-color-action);
+    color: var(--ui-action);
     overflow-wrap: break-word;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+    transition: color var(--ui-fast) var(--ui-ease-out);
 
     &:hover {
-      color: var(--theme-color-action-hover);
+      color: var(--ui-action-hover);
     }
   }
 
   strong,
   b {
     font-weight: 600;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--ui-mono);
+    font-size: 0.92em;
+  }
+
+  // Keyboard focus is one ring everywhere, offset so it reads on any surface.
+  :focus-visible {
+    outline: 2px solid var(--ui-action);
+    outline-offset: 2px;
+  }
+
+  // Ant's own link rules remove it.
+  a:focus-visible:focus-visible:focus-visible {
+    outline: 2px solid var(--ui-action);
   }
 }
 
@@ -138,4 +338,32 @@ body {
   margin-left: 2px;
   margin-right: 2px;
   vertical-align: middle;
+}
+
+// The one status mark for "on air". The dot breathes slowly so a live state is
+// noticed in peripheral vision without pulling focus from the video.
+@keyframes ui-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    // stylelint-disable declaration-no-important -- has to beat every component
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+    // stylelint-enable declaration-no-important
+  }
 }

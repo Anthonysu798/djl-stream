@@ -16,7 +16,7 @@ describe('generated theme variables', () => {
   // admin "Chat User Colors" pickers (which reference theme-color-users-0..7).
   test('declares all eight distinct chat user colors', () => {
     for (let i = 0; i < 8; i += 1) {
-      const declaration = `--theme-color-users-${i}: var(--color-owncast-user-${i});`;
+      const declaration = `--theme-color-users-${i}: var(--color-djl-user-${i});`;
       expect(css).toContain(declaration);
     }
   });

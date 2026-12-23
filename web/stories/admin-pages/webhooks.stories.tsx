@@ -5,7 +5,7 @@ import Webhooks from '../../pages/admin/webhooks';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Webhooks',
+  title: 'DJL Stream/Admin/Pages/Webhooks',
   component: Webhooks,
 } satisfies Meta<typeof Webhooks>;
 

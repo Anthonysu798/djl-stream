@@ -1,0 +1,56 @@
+.preview {
+  margin: 1rem 0 0;
+  padding: 0.625rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-tray);
+
+  figcaption {
+    padding: 0 0.25rem 0.5rem;
+    color: var(--ui-text-2);
+    font-size: 0.75rem;
+  }
+}
+
+.card {
+  display: flex;
+  gap: 0.75rem;
+  max-width: 24rem;
+  margin: 0 auto 0.25rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 14px;
+  background: var(--ui-raised);
+  box-shadow: var(--ui-edge-light), var(--ui-shadow-raised);
+
+  img {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9px;
+    object-fit: contain;
+  }
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--ui-text-2);
+  }
+}
+
+.heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  span {
+    color: var(--ui-text-3);
+    font-size: 0.75rem;
+  }
+}

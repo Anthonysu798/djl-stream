@@ -10,7 +10,7 @@ import {
 } from '../../stores/ClientConfigStore';
 
 const meta = {
-  title: 'owncast/Components/User settings menu',
+  title: 'DJL Stream/Components/User settings menu',
   component: UserDropdown,
   parameters: {},
 } satisfies Meta<typeof UserDropdown>;

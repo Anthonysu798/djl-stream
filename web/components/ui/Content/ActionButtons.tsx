@@ -1,11 +1,12 @@
 import { Dispatch, FC, SetStateAction } from 'react';
+import classNames from 'classnames';
 import dynamic from 'next/dynamic';
-import { Skeleton } from 'antd';
 import { ExternalAction, ExternalActionUtils } from '../../../interfaces/external-action';
 import { ActionButtonMenu } from '../../action-buttons/ActionButtonMenu/ActionButtonMenu';
 import { ActionButtonRow } from '../../action-buttons/ActionButtonRow/ActionButtonRow';
 import { FollowButton } from '../../action-buttons/FollowButton';
 import { NotifyButton } from '../../action-buttons/NotifyButton';
+import { ShareButton } from '../../action-buttons/ShareButton/ShareButton';
 import styles from './Content.module.scss';
 import { ActionButton } from '../../action-buttons/ActionButton/ActionButton';
 
@@ -18,13 +19,15 @@ interface ActionButtonProps {
   setShowNotifyModal: Dispatch<SetStateAction<boolean>>;
   disableNotifyReminderPopup: () => void;
   externalActionSelected: (action: ExternalAction) => void;
+  // Keeps every button in view on small screens instead of folding them into
+  // a menu.
+  expanded?: boolean;
 }
 
 const NotifyReminderPopup = dynamic(
   () => import('../NotifyReminderPopup/NotifyReminderPopup').then(mod => mod.NotifyReminderPopup),
   {
     ssr: false,
-    loading: () => <Skeleton loading active paragraph={{ rows: 8 }} />,
   },
 );
 
@@ -37,45 +40,57 @@ const ActionButtons: FC<ActionButtonProps> = ({
   disableNotifyReminderPopup,
   externalActions,
   externalActionSelected,
+  expanded = false,
 }) => {
   const externalActionButtons = externalActions.map(action => (
     <ActionButton
       key={ExternalActionUtils.generateKey(action)}
       action={action}
+      primary={false}
       externalActionSelected={externalActionSelected}
     />
   ));
 
+  // Follow leads when it is on offer, and Notify moves into the menu.
+  const foldedNotify = supportFediverseFeatures && supportsBrowserNotifications;
+
   return (
-    <div className={styles.actionButtonsContainer}>
+    <div className={classNames(styles.actionButtonsContainer, expanded && styles.expandedActions)}>
       <div className={styles.desktopActionButtons}>
         <ActionButtonRow>
+          <ShareButton />
           {externalActionButtons}
-          {supportFediverseFeatures && (
-            <FollowButton size="small" onClick={() => setShowFollowModal(true)} />
-          )}
           {supportsBrowserNotifications && (
             <NotifyReminderPopup
               open={showNotifyReminder}
               notificationClicked={() => setShowNotifyModal(true)}
               notificationClosed={() => disableNotifyReminderPopup()}
             >
-              <NotifyButton onClick={() => setShowNotifyModal(true)} />
+              <NotifyButton
+                primary={!supportFediverseFeatures}
+                onClick={() => setShowNotifyModal(true)}
+              />
             </NotifyReminderPopup>
+          )}
+          {supportFediverseFeatures && (
+            <FollowButton size="small" onClick={() => setShowFollowModal(true)} />
           )}
         </ActionButtonRow>
       </div>
       <div className={styles.mobileActionButtons}>
-        {(supportsBrowserNotifications ||
-          supportsBrowserNotifications ||
-          externalActions.length > 0) && (
+        {supportFediverseFeatures && (
+          <FollowButton id={undefined} onClick={() => setShowFollowModal(true)} />
+        )}
+        {!supportFediverseFeatures && supportsBrowserNotifications && (
+          <NotifyButton primary id={undefined} onClick={() => setShowNotifyModal(true)} />
+        )}
+        <ShareButton />
+        {(foldedNotify || externalActions.length > 0) && (
           <ActionButtonMenu
             actions={externalActions}
-            showFollowItem={supportFediverseFeatures}
-            showNotifyItem={supportsBrowserNotifications}
+            showNotifyItem={foldedNotify}
             externalActionSelected={externalActionSelected}
             notifyItemSelected={() => setShowNotifyModal(true)}
-            followItemSelected={() => setShowFollowModal(true)}
           />
         )}
       </div>

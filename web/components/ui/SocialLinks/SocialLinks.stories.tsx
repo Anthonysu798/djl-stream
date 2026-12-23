@@ -2,7 +2,7 @@ import { Meta } from '@storybook/nextjs';
 import { SocialLinks } from './SocialLinks';
 
 const meta = {
-  title: 'owncast/Components/Social links',
+  title: 'DJL Stream/Components/Social links',
   component: SocialLinks,
   parameters: {},
 } satisfies Meta<typeof SocialLinks>;
@@ -14,17 +14,17 @@ export const Populated = {
     links: [
       {
         platform: 'github',
-        url: 'https://github.com/owncast/owncast',
+        url: 'https://github.com/Anthonysu798/djl-stream',
         icon: '/img/platformlogos/github.svg',
       },
       {
         platform: 'Documentation',
-        url: 'https://owncast.online',
+        url: 'https://github.com/Anthonysu798/djl-stream',
         icon: '/img/platformlogos/link.svg',
       },
       {
         platform: 'mastodon',
-        url: 'https://fosstodon.org/users/owncast',
+        url: 'https://mastodon.example.com/users/nightshift',
         icon: '/img/platformlogos/mastodon.svg',
       },
     ],

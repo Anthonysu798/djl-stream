@@ -1,10 +1,7 @@
 import { FC } from 'react';
-import { Card, Tag, Typography } from 'antd';
 import classNames from 'classnames';
 import styles from './StreamCard.module.scss';
 import { StreamStatusBadge } from '../StreamStatusBadge/StreamStatusBadge';
-
-const { Text, Paragraph } = Typography;
 
 export interface StreamCardProps {
   serverName: string;
@@ -48,48 +45,13 @@ export const StreamCard: FC<StreamCardProps> = ({
   const cardCover = (
     <div className={styles.coverContainer}>
       {isOnline && thumbnail ? (
-        <img alt={serverName} src={thumbnail} className={styles.thumbnail} />
+        <img alt={serverName} src={thumbnail} className={styles.thumbnail} loading="lazy" />
       ) : (
         <div className={styles.placeholderThumbnail}>
           {serverLogo && <img src={serverLogo} alt={serverName} className={styles.logoOverlay} />}
         </div>
       )}
       <StreamStatusBadge isOnline={isOnline} className={styles.statusBadge} />
-    </div>
-  );
-
-  const cardDescription = (
-    <div className={styles.cardContent}>
-      <div className={styles.serverInfo}>
-        {serverLogo && <img src={serverLogo} alt={serverName} className={styles.serverLogo} />}
-        <div className={styles.textInfo}>
-          <Text strong className={styles.serverName}>
-            {serverName}
-          </Text>
-          <Text type="secondary" className={styles.serverHost} ellipsis>
-            {serverHost}
-          </Text>
-          {isOnline && streamTitle && (
-            <Text className={styles.streamTitle} ellipsis>
-              {streamTitle}
-            </Text>
-          )}
-        </div>
-      </div>
-      {streamDescription && (
-        <Paragraph ellipsis={{ rows: 2 }} className={styles.description}>
-          {streamDescription}
-        </Paragraph>
-      )}
-      {tags.length > 0 && (
-        <div className={styles.tags}>
-          {tags.slice(0, 3).map(tag => (
-            <Tag key={tag} className={styles.tag}>
-              {tag}
-            </Tag>
-          ))}
-        </div>
-      )}
     </div>
   );
 
@@ -104,16 +66,32 @@ export const StreamCard: FC<StreamCardProps> = ({
       rel="noopener noreferrer"
       onClick={onClick}
     >
-      <Card
+      <div
         role="article"
         className={classNames(styles.streamCard, {
           [styles.offline]: !isOnline,
         })}
-        cover={cardCover}
-        styles={{ body: { padding: 0 } }}
       >
-        {cardDescription}
-      </Card>
+        {cardCover}
+        <div className={styles.serverInfo}>
+          {serverLogo && <img src={serverLogo} alt={serverName} className={styles.serverLogo} />}
+          <div className={styles.textInfo}>
+            {isOnline && streamTitle && <div className={styles.streamTitle}>{streamTitle}</div>}
+            <div className={styles.serverName}>{serverName}</div>
+            <div className={styles.serverHost}>{serverHost}</div>
+          </div>
+        </div>
+        {streamDescription && <p className={styles.description}>{streamDescription}</p>}
+        {tags.length > 0 && (
+          <div className={styles.tags}>
+            {tags.slice(0, 3).map(tag => (
+              <span key={tag} className={styles.tag}>
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
     </a>
   );
 };

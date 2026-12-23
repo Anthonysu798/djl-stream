@@ -1,158 +1,90 @@
-@use '../../../styles/mixins' as *;
-
-$short-container-max-height: 480px;
-$short-container-min-height: 320px;
-$follow-modal-width: 300px;
-
+// Embeds are dropped into frames of any size, so type and spacing follow the
+// frame and the message is the first thing to give way when it is short.
 .offlineContainer {
-  --text-color: rgb(255 255 255 / 100%);
-
   position: absolute;
-  width: 100%;
-  height: 100%;
-  background-image:
-    linear-gradient(to bottom, rgb(18 22 29 / 0%) 0%, rgb(18 22 29 / 75%) 100%),
-    radial-gradient(circle, rgb(18 22 29 / 0%) 0%, rgb(18 22 29 / 50%) 100%),
-    linear-gradient(to bottom, rgb(122 92 243 / 100%) 0%, rgb(35 134 226 / 100%) 100%),
-    linear-gradient(rgb(240 243 248 / 100%), rgb(240 243 248 / 100%));
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: clamp(1rem, 5vmin, 3rem);
+  background: var(--ui-bg);
+  color: var(--ui-text);
+}
+
+.content {
+  position: relative;
   display: flex;
-  flex-flow: column nowrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
-  font-size: 16px;
+  width: min(100%, 38rem);
+  max-height: 100%;
+  text-align: center;
+}
 
-  @include screen(mobile) {
-    font-size: 12px;
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  max-width: 100%;
+}
+
+.logo {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.identity .streamName {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ui-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.content .offlineTitle {
+  margin: clamp(0.75rem, 4vh, 1.5rem) 0 0;
+  color: var(--ui-text);
+  font-family: var(--theme-text-display-font-family);
+  font-size: clamp(1.25rem, 5vmin, 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.024em;
+  text-wrap: balance;
+}
+
+.message {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-top: 0.75rem;
+  overflow-y: auto;
+  color: var(--ui-text-2);
+  font-size: clamp(0.875rem, 2.6vmin, 1rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+
+  &:empty {
+    display: none;
   }
 
-  @media (height <= $short-container-max-height) {
-    font-size: 12px;
+  p {
+    margin: 0;
   }
+}
 
-  /* Content */
-  .content {
-    color: var(--text-color);
-    display: flex;
-    flex-flow: column nowrap;
-    align-items: center;
-    gap: clamp(15px, 7vh, 50px);
-    padding: 24px;
-    text-align: center;
-    width: 100vw;
-    height: 100vh;
-    max-width: 1024px;
-    max-height: 576px;
-    justify-content: center;
+.followButton {
+  flex: none;
+  margin-top: clamp(0.875rem, 4vh, 1.75rem);
+}
 
-    .headerContainer {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-      margin: 0;
-      font-size: clamp(1em, 1.5em, 5vh);
-    }
-
-    .messageContainer {
-      width: 100%;
-
-      --description-height: auto;
-
-      @media (height <= $short-container-min-height) {
-        --description-height: 30vh;
-
-        margin: 0;
-      }
-
-      min-height: var(--description-height);
-
-      --gradient-mask: linear-gradient(to top, rgb(0 0 0 / 0%), rgb(0 0 0 / 100%) 17%);
-
-      overflow: hidden;
-      overflow-y: auto;
-      max-height: var(--description-height);
-      mask-image: var(--gradient-mask);
-      mask-repeat: repeat-x;
-      mask-size: auto var(--description-height);
-      mask-position: top;
-      padding-bottom: 0.5rem;
-    }
-
-    /* Message */
-    .message {
-      color: var(--text-color);
-      font-family: var(--theme-text-body-font-family);
-      font-style: normal;
-      font-size: clamp(1.5em, 4.8vh, 30px);
-      line-height: clamp(1.3em, 8vh, 35px);
-      letter-spacing: 0;
-      text-decoration: none;
-      text-transform: none;
-      display: block;
-      margin: auto;
-      margin-top: 2vh;
-
-      @include screen(desktop) {
-        width: 80%;
-      }
-    }
-
-    /* Heading */
-    .offlineTitle {
-      color: var(--text-color);
-      font-family: var(--theme-text-display-font-family);
-      font-style: normal;
-      font-size: clamp(1.3em, 5vh, 2em);
-      font-weight: 600;
-      line-height: 1.125;
-      letter-spacing: -0.125px;
-      text-decoration: none;
-      text-transform: none;
-      margin: 0;
-    }
-
-    /* Page Logo */
-    .pageLogo {
-      position: relative;
-      min-height: 3em;
-      min-width: 3em;
-      max-height: 100px;
-      max-width: 100px;
-      border-radius: 96px;
-      background-color: rgb(255 255 255 / 100%);
-      border: 2px solid rgb(18 22 29 / 100%);
-      display: flex;
-      flex-flow: row nowrap;
-      align-items: flex-start;
-      justify-content: flex-start;
-      gap: 0;
-      padding: 10px;
-      background-size: cover;
-      background-position: center;
-    }
-
-    /* Stream Name */
-    .streamName {
-      color: var(--text-color);
-      font-family: var(--theme-text-display-font-family);
-      font-style: normal;
-      font-size: 2.5em;
-      font-weight: 500;
-      line-height: 1.1875;
-      letter-spacing: -0.0625px;
-      text-decoration: none;
-      text-transform: none;
-      text-align: left;
-    }
-
-    .followButton {
-      display: none;
-
-      @media (width > $follow-modal-width) {
-        display: block;
-      }
-    }
+@media (height <= 260px) {
+  .message {
+    display: none;
   }
 }

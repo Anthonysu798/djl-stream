@@ -1,17 +1,21 @@
-import dynamic from 'next/dynamic';
 import { FC } from 'react';
+import { useTranslation } from 'next-export-i18n';
+import { SecurityCheckIcon } from '@hugeicons/core-free-icons';
+import { Localization } from '../../../types/localization';
+import { Icon } from '../../ui/Icon/Icon';
 import { ChatUserBadge } from './ChatUserBadge';
-
-// Lazy loaded components
-
-const StarFilled = dynamic(() => import('@ant-design/icons/StarFilled'), {
-  ssr: false,
-});
 
 export type ModerationBadgeProps = {
   userColor: number;
 };
 
-export const ModerationBadge: FC<ModerationBadgeProps> = ({ userColor }) => (
-  <ChatUserBadge badge={<StarFilled />} userColor={userColor} title="Moderator" />
-);
+export const ModerationBadge: FC<ModerationBadgeProps> = ({ userColor }) => {
+  const { t } = useTranslation();
+  return (
+    <ChatUserBadge
+      badge={<Icon icon={SecurityCheckIcon} size={14} />}
+      userColor={userColor}
+      title={t(Localization.Frontend.Chat.badgeModerator)}
+    />
+  );
+};

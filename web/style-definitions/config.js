@@ -22,7 +22,7 @@ module.exports = {
         ``,
         `How to edit these values:`,
         `Edit the corresponding token file under the style-definitions directory`,
-        `in the Owncast web project.`,
+        `in the DJL Stream web project.`,
       ],
     },
   },

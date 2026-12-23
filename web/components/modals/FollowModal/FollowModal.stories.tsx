@@ -8,13 +8,13 @@ const Example = () => (
       open
       handleClose={() => {}}
       account="@fake@server.name"
-      name="Fake Owncast Server"
+      name="Fake DJL Stream Server"
     />
   </div>
 );
 
 const meta = {
-  title: 'owncast/Modals/Follow',
+  title: 'DJL Stream/Modals/Follow',
   component: FollowModal,
   parameters: {
     design: {
@@ -24,7 +24,7 @@ const meta = {
     },
     docs: {
       description: {
-        component: `The Follow modal allows an end user to type in their Fediverse account information to follow this Owncast instance. It must:
+        component: `The Follow modal allows an end user to type in their Fediverse account information to follow this DJL Stream instance. It must:
 
 - Validate the input to make sure it's a valid looking account.
 - Handle errors that come back from the server.

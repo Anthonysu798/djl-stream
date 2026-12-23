@@ -273,6 +273,6 @@ describe('ClientConfigStore', () => {
     const store = renderStore(services);
 
     await waitFor(() => expect(store.get(fatalErrorStateAtom)).not.toBeNull());
-    expect(store.get(fatalErrorStateAtom).title).toBe('Unable to reach Owncast server');
+    expect(store.get(fatalErrorStateAtom).title).toBe('Unable to reach the server');
   });
 });

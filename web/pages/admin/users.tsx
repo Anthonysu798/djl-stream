@@ -1,7 +1,12 @@
-import { ReactElement, useContext, useEffect, useState } from 'react';
-import { Table, Input, Select, Tag, Space, Typography, Tabs } from 'antd';
-import { ColumnsType, SortOrder } from 'antd/lib/table/interface';
+import { ReactElement, useContext, useEffect, useRef, useState } from 'react';
+import { SortOrder } from 'antd/lib/table/interface';
 import { useTranslation } from 'next-export-i18n';
+import {
+  Shield01Icon,
+  UserBlock01Icon,
+  UserGroupIcon,
+  Wifi01Icon,
+} from '@hugeicons/core-free-icons';
 import { AdminLayout } from '../../components/layouts/AdminLayout';
 import { ServerStatusContext } from '../../utils/server-status-context';
 import {
@@ -14,123 +19,156 @@ import {
 } from '../../utils/apis';
 import { User, Client } from '../../types/chat';
 import { formatDateOnly } from '../../utils/format';
+import SegmentedControl from '../../components/arc/segmented-control/segmented-control';
 import { ClientTable } from '../../components/admin/ClientTable';
-import { BannedIPsTable } from '../../components/admin/BannedIPsTable';
+import { BannedIP, BannedIPsTable } from '../../components/admin/BannedIPsTable';
 import { UserActionsDropdown } from '../../components/admin/UserActionsDropdown';
-import { UserDetailsModal } from '../../components/admin/UserDetailsModal';
-import { Translation } from '../../components/ui/Translation/Translation';
+import { UserPopover } from '../../components/admin/UserPopover';
+import { DataColumn, DataTable } from '../../components/admin/data/DataTable';
+import { LoadFailed } from '../../components/admin/data/LoadFailed';
+import { NoMatches } from '../../components/admin/data/NoMatches';
+import { Count, SearchField, Toolbar } from '../../components/admin/data/Toolbar';
+import { useDebounced } from '../../components/admin/data/useDebounced';
+import { UserPills } from '../../components/admin/data/UserPills';
+import { EmptyState, PageHeader, Panel } from '../../components/admin/ui/AdminPage';
+import { Icon } from '../../components/ui/Icon/Icon';
 import { Localization } from '../../types/localization';
+import styles from '../../components/admin/data/pages.module.scss';
 
 const PAGE_SIZE = 25;
 const LIVE_FETCH_INTERVAL = 10 * 1000; // 10 sec
 
-const STATUS_OPTIONS = [
-  { value: 'all', label: 'All' },
-  { value: 'active', label: 'Active' },
-  { value: 'bots', label: 'Bots' },
-];
+const { Users: U } = Localization.Admin;
+
+type View = 'connected' | 'all' | 'moderators' | 'banned' | 'ipbans';
 
 export default function UsersAdmin() {
   const context = useContext(ServerStatusContext);
   const { online } = context || {};
   const { t } = useTranslation();
 
-  // "All Users" tab state (server-side paginated + filtered).
+  // "Everyone" is paginated, searched and sorted by the server.
   const [users, setUsers] = useState<User[]>([]);
-  const [total, setTotal] = useState<number>(0);
-  const [currentPage, setCurrentPage] = useState<number>(1);
-  const [search, setSearch] = useState<string>('');
-  const [status, setStatus] = useState<string>('all');
-  // Server-side sort of the paginated list by creation date ('desc' = newest
-  // first, 'asc' = oldest first). The API sorts across every page, not just the
-  // rows already fetched.
+  const [total, setTotal] = useState(0);
+  const [everyone, setEveryone] = useState<number>();
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState('all');
   const [sort, setSort] = useState<'asc' | 'desc'>('desc');
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState(true);
 
-  // Exhaustive lists (the paginated endpoint can't return a complete set).
+  // Complete lists: the paginated endpoint cannot return a full set.
   const [moderators, setModerators] = useState<User[]>([]);
   const [bannedUsers, setBannedUsers] = useState<User[]>([]);
 
-  // Live tabs state (connected clients + IP bans).
   const [clients, setClients] = useState<Client[]>([]);
-  const [ipBans, setIPBans] = useState([]);
+  const [ipBans, setIPBans] = useState<BannedIP[]>([]);
 
-  // The user whose detail modal is open (null when closed). Set by clicking a
-  // table row.
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  // Tab the admin explicitly clicked; until then the active tab follows live
-  // status (Connected while streaming, All Users otherwise).
-  const [activeTab, setActiveTab] = useState<string>(null);
+  // Which of the lists above could not be read the last time.
+  const [failed, setFailed] = useState<Partial<Record<View, boolean>>>({});
+  const loaded = (list: View) => setFailed(current => ({ ...current, [list]: false }));
+  const notLoaded = (list: View) => (error: unknown) => {
+    // eslint-disable-next-line no-console
+    console.error(`error fetching users (${list})`, error);
+    setFailed(current => ({ ...current, [list]: true }));
+  };
 
+  const [query, setQuery] = useState('');
+  const search = useDebounced(query.trim());
+
+  // Reset while rendering, so a new search never asks for the old page first.
+  const [searched, setSearched] = useState(search);
+  if (search !== searched) {
+    setSearched(search);
+    setPage(1);
+  }
+
+  // Until the admin picks one, the view follows the stream: who is here while
+  // live, everyone otherwise.
+  const [picked, setPicked] = useState<View | null>(null);
+  const view: View = picked ?? (online ? 'connected' : 'all');
+
+  const latest = useRef(0);
   const getUsers = async () => {
+    latest.current += 1;
+    const request = latest.current;
     setLoading(true);
     try {
       const params = new URLSearchParams({
-        offset: String((currentPage - 1) * PAGE_SIZE),
+        offset: String((page - 1) * PAGE_SIZE),
         limit: String(PAGE_SIZE),
         sort,
       });
-      if (search) {
-        params.set('search', search);
-      }
-      if (status && status !== 'all') {
-        params.set('status', status);
-      }
+      if (search) params.set('search', search);
+      if (status !== 'all') params.set('status', status);
+
       const result = await fetchData(`${USERS}?${params.toString()}`, { auth: true });
-      setUsers(result?.results || []);
-      setTotal(result?.total || 0);
-    } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error(e);
+      if (request !== latest.current) return;
+      const matches = result?.total || 0;
+      // A user can leave the list they were on, and take the last page with them.
+      const lastPage = Math.max(1, Math.ceil(matches / PAGE_SIZE));
+      if (page > lastPage) setPage(lastPage);
+      else setUsers(result?.results || []);
+      setTotal(matches);
+      loaded('all');
+      if (!search && status === 'all') setEveryone(matches);
+    } catch (error) {
+      if (request !== latest.current) return;
+      notLoaded('all')(error);
       setUsers([]);
       setTotal(0);
     } finally {
-      setLoading(false);
+      if (request === latest.current) setLoading(false);
     }
   };
 
-  // Moderators and banned users are complete sets, not pages, so they come from
-  // their dedicated endpoints rather than the paginated users API.
-  const getLists = async () => {
-    try {
-      setModerators((await fetchData(MODERATORS, { auth: true })) || []);
-    } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error('error fetching moderators', e);
-    }
-    try {
-      setBannedUsers((await fetchData(DISABLED_USERS, { auth: true })) || []);
-    } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error('error fetching banned users', e);
-    }
-  };
+  const getLists = () =>
+    Promise.all([
+      fetchData(MODERATORS, { auth: true })
+        .then(result => {
+          setModerators(result || []);
+          loaded('moderators');
+        })
+        .catch(notLoaded('moderators')),
+      fetchData(DISABLED_USERS, { auth: true })
+        .then(result => {
+          setBannedUsers(result || []);
+          loaded('banned');
+        })
+        .catch(notLoaded('banned')),
+    ]);
 
-  const getLiveInfo = async () => {
-    try {
-      setClients(await fetchData(CONNECTED_CLIENTS));
-    } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error('error fetching connected clients', e);
-    }
-    try {
-      setIPBans(await fetchData(BANNED_IPS));
-    } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error('error fetching banned ips', e);
-    }
-  };
+  const getLiveInfo = () =>
+    Promise.all([
+      fetchData(CONNECTED_CLIENTS)
+        .then((result: Client[]) => {
+          // The API sends no id for a connection, and the table needs one.
+          setClients(
+            (result || []).map(client => ({
+              ...client,
+              id: `${client.user.id}-${client.connectedAt}`,
+            })),
+          );
+          loaded('connected');
+        })
+        .catch(notLoaded('connected')),
+      fetchData(BANNED_IPS)
+        .then(result => {
+          setIPBans(result || []);
+          loaded('ipbans');
+        })
+        .catch(notLoaded('ipbans')),
+    ]);
 
-  // A user action (ban, moderator toggle, delete) can move a user between the
-  // paginated view and either list, so refresh all three.
+  // One action can move a user between every list on this page.
   const refresh = () => {
     getUsers();
     getLists();
+    getLiveInfo();
   };
 
   useEffect(() => {
     getUsers();
-  }, [currentPage, search, status, sort]);
+  }, [page, search, status, sort]);
 
   useEffect(() => {
     getLists();
@@ -142,235 +180,248 @@ export default function UsersAdmin() {
     return () => clearInterval(id);
   }, [online]);
 
-  const columns: ColumnsType<User> = [
+  const clearFilters = () => {
+    setQuery('');
+    setStatus('all');
+    setPage(1);
+  };
+
+  const columns: DataColumn<User>[] = [
     {
-      title: 'Display Name',
-      dataIndex: 'displayName',
+      title: t(U.name),
       key: 'displayName',
-      render: (displayName: string) => <span className="display-name">{displayName}</span>,
-    },
-    {
-      title: 'Status',
-      key: 'status',
+      narrow: 'lead',
       render: (_, user) => (
-        <Space size={[0, 4]} wrap>
-          {user.disabledAt ? <Tag color="red">Banned</Tag> : <Tag color="green">Active</Tag>}
-          {user.scopes?.includes('MODERATOR') && <Tag color="blue">Moderator</Tag>}
-          {user.isBot && <Tag>Bot</Tag>}
-        </Space>
+        <UserPopover user={user} onChanged={refresh}>
+          {user.displayName}
+        </UserPopover>
       ),
     },
     {
-      title: 'Authentication',
-      key: 'authentication',
-      render: (_, user) => {
-        if (user.authProviders?.length) {
-          return (
-            <Space size={[0, 4]} wrap>
-              {user.authProviders.map(provider => (
-                <Tag color="gold" key={provider} title={`Authenticated with ${provider}`}>
-                  {provider}
-                </Tag>
-              ))}
-            </Space>
-          );
-        }
-        if (user.authenticated) {
-          return <Tag color="gold">Authenticated</Tag>;
-        }
-        return <Typography.Text type="secondary">Anonymous</Typography.Text>;
-      },
+      title: t(U.role),
+      key: 'status',
+      width: '30%',
+      narrow: 'block',
+      render: (_, user) => <UserPills user={user} showAuth />,
     },
     {
-      title: 'Created',
+      title: t(U.joined),
       dataIndex: 'createdAt',
       key: 'createdAt',
-      render: (date: Date) => formatDateOnly(date),
-      sorter: (a: User, b: User) =>
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+      width: '10rem',
+      render: (date: Date) => <span className={styles.meta}>{formatDateOnly(date)}</span>,
+      sorter: (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
       sortDirections: ['descend', 'ascend'] as SortOrder[],
     },
     {
-      title: '',
       key: 'actions',
-      className: 'actions-col',
-      // Stop clicks in the actions cell from also opening the row's detail modal.
-      render: (_, user) => (
-        <span
-          onClick={e => e.stopPropagation()}
-          onKeyDown={e => e.stopPropagation()}
-          role="presentation"
-        >
-          <UserActionsDropdown user={user} onChanged={refresh} />
-        </span>
-      ),
+      width: '4rem',
+      narrow: 'actions',
+      render: (_, user) => <UserActionsDropdown user={user} onChanged={refresh} />,
     },
   ];
 
-  // Clicking a row opens that user's detail modal. Shared by the paginated "All
-  // Users" table and the Moderators/Banned list tables.
-  const rowInteraction = (record: User) => ({
-    onClick: () => setSelectedUser(record),
-    style: { cursor: 'pointer' },
-  });
+  const byName = (user: User) => user.displayName.toLowerCase().includes(search.toLowerCase());
 
-  // The "All Users" table is server-paginated, so its Created column sorts via
-  // the API across every page rather than only the rows in hand. The dedicated
-  // Moderators/Banned tables hold complete sets, so they keep the shared
-  // client-side sorter from `columns`.
-  const usersColumns: ColumnsType<User> = columns.map(col =>
-    col.key === 'createdAt'
-      ? { ...col, sorter: true, sortOrder: (sort === 'asc' ? 'ascend' : 'descend') as SortOrder }
-      : col,
+  const userList = (data: User[], empty: ReactElement) => (
+    <DataTable
+      columns={columns}
+      dataSource={data.filter(byName)}
+      rowKey="id"
+      pagination={{ pageSize: PAGE_SIZE, showSizeChanger: false, hideOnSinglePage: true }}
+      empty={data.length > 0 ? <NoMatches onClear={clearFilters} /> : empty}
+    />
   );
 
-  const allUsersTab = (
-    <>
-      <Typography.Paragraph>
-        <Translation
-          translationKey={Localization.Admin.Users.pageDescription}
-          defaultText="Everyone known to your server: chat viewers, authenticated and plugin-created users, and API integrations. Change moderator access, ban, or permanently remove users."
-        />
-      </Typography.Paragraph>
+  const matchingClients = clients.filter(client => byName(client.user));
 
-      <Space style={{ marginBottom: 16 }} wrap>
-        <Input.Search
-          placeholder="Search by display name"
-          allowClear
-          enterButton
-          onSearch={value => {
-            setCurrentPage(1);
-            setSearch(value);
-          }}
-          style={{ width: 320 }}
-        />
-        <Select
-          value={status}
-          onChange={value => {
-            setCurrentPage(1);
-            setStatus(value);
-          }}
-          options={STATUS_OPTIONS}
-          style={{ width: 160 }}
-        />
-      </Space>
-
-      <Table
-        loading={loading}
-        className="table-container"
-        columns={usersColumns}
+  const views: Record<View, () => ReactElement> = {
+    connected: () => {
+      if (!online) {
+        return (
+          <EmptyState icon={<Icon icon={Wifi01Icon} size={20} />} title={t(U.offlineTitle)}>
+            {t(U.offlineHint)}
+          </EmptyState>
+        );
+      }
+      if (clients.length > 0 && matchingClients.length === 0) {
+        return <NoMatches onClear={clearFilters} />;
+      }
+      return (
+        <>
+          <ClientTable data={matchingClients} onChanged={refresh} />
+          <p className={styles.note}>
+            {t(U.locationHint)}{' '}
+            <a
+              href="https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#viewers"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t(U.locationLink)}
+            </a>
+          </p>
+        </>
+      );
+    },
+    all: () => (
+      <DataTable
+        // The server sorts across every page, so the column only reports it.
+        columns={columns.map(column =>
+          column.key === 'createdAt'
+            ? {
+                ...column,
+                sorter: true,
+                sortOrder: sort === 'asc' ? 'ascend' : 'descend',
+                // Without the third step a click on "ascend" clears the sort
+                // instead of turning it around.
+                sortDirections: ['descend', 'ascend', 'descend'],
+              }
+            : column,
+        )}
         dataSource={users}
-        size="small"
+        loading={loading}
         rowKey="id"
-        onRow={rowInteraction}
         pagination={{
-          current: currentPage,
+          current: page,
           pageSize: PAGE_SIZE,
           total,
           showSizeChanger: false,
           hideOnSinglePage: true,
         }}
         onChange={(pagination, _filters, sorter) => {
-          // A sort change resets to the first page; a page change keeps the
-          // current sort.
-          const activeSorter = Array.isArray(sorter) ? sorter[0] : sorter;
-          if (activeSorter?.columnKey === 'createdAt') {
-            const nextSort = activeSorter.order === 'ascend' ? 'asc' : 'desc';
-            if (nextSort !== sort) {
-              setSort(nextSort);
-              setCurrentPage(1);
-              return;
-            }
+          const active = Array.isArray(sorter) ? sorter[0] : sorter;
+          const nextSort = active?.order === 'ascend' ? 'asc' : 'desc';
+          if (active?.columnKey === 'createdAt' && nextSort !== sort) {
+            setSort(nextSort);
+            setPage(1);
+            return;
           }
-          setCurrentPage(pagination.current || 1);
+          setPage(pagination.current || 1);
         }}
+        empty={
+          search || status !== 'all' ? (
+            <NoMatches onClear={clearFilters} />
+          ) : (
+            <EmptyState icon={<Icon icon={UserGroupIcon} size={20} />} title={t(U.noUsers)}>
+              {t(U.noUsersHint)}
+            </EmptyState>
+          )
+        }
       />
-    </>
-  );
+    ),
+    moderators: () =>
+      userList(
+        moderators,
+        <EmptyState icon={<Icon icon={Shield01Icon} size={20} />} title={t(U.noModerators)}>
+          {t(U.noModeratorsHint)}
+        </EmptyState>,
+      ),
+    banned: () =>
+      userList(
+        bannedUsers,
+        <EmptyState icon={<Icon icon={UserBlock01Icon} size={20} />} title={t(U.noBanned)}>
+          {t(U.noBannedHint)}
+        </EmptyState>,
+      ),
+    ipbans: () => (
+      <BannedIPsTable
+        data={ipBans.filter(ip => ip.ipAddress.includes(search))}
+        onChanged={refresh}
+      />
+    ),
+  };
 
-  const connectedTab = online ? (
-    <>
-      <ClientTable data={clients} />
-      <p className="description">
-        {t('Visit the')}{' '}
-        <a
-          href="https://owncast.online/docs/viewers/?source=admin"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t('documentation')}
-        </a>{' '}
-        {t('to configure additional details about your viewers.')}
-      </p>
-    </>
-  ) : (
-    <p className="description">
-      {t(
-        'When a stream is active and chat is enabled, connected chat clients will be displayed here.',
-      )}
-    </p>
-  );
+  // A list with rows keeps them; the next refresh may well succeed.
+  const rowsIn: Record<View, number> = {
+    connected: online ? clients.length : 1,
+    all: users.length,
+    moderators: moderators.length,
+    banned: bannedUsers.length,
+    ipbans: ipBans.length,
+  };
+  const unreadable = failed[view] && !rowsIn[view];
 
-  // Full, unpaginated tables for the dedicated lists.
-  const listTable = (data: User[]) => (
-    <Table
-      className="table-container"
-      columns={columns}
-      dataSource={data}
-      size="small"
-      rowKey="id"
-      onRow={rowInteraction}
-      pagination={{ pageSize: PAGE_SIZE, showSizeChanger: false, hideOnSinglePage: true }}
-    />
-  );
-
-  const items = [
-    {
-      label: <span>{`${t('Connected')} (${online ? clients.length : t('offline')})`}</span>,
-      key: 'connected',
-      children: connectedTab,
-    },
-    { label: t('All Users'), key: 'all', children: allUsersTab },
-    {
-      label: <span>{`${t('Moderators')} (${moderators.length})`}</span>,
-      key: 'moderators',
-      children: listTable(moderators),
-    },
-    {
-      label: <span>{`${t('Banned')} (${bannedUsers.length})`}</span>,
-      key: 'banned',
-      children: listTable(bannedUsers),
-    },
-    {
-      label: <span>{`${t('IP Bans')} (${ipBans.length})`}</span>,
-      key: 'ipbans',
-      children: <BannedIPsTable data={ipBans} />,
-    },
-  ];
+  const searchable = {
+    connected: clients.length > 5,
+    all: true,
+    moderators: moderators.length > 5,
+    banned: bannedUsers.length > 5,
+    ipbans: ipBans.length > 5,
+  }[view];
 
   return (
-    <div>
-      <Typography.Title level={3}>
-        <Translation translationKey={Localization.Admin.Users.pageTitle} defaultText="Users" />
-      </Typography.Title>
-      <Tabs
-        activeKey={activeTab ?? (online ? 'connected' : 'all')}
-        onChange={setActiveTab}
-        items={items}
-      />
-      {selectedUser && (
-        <UserDetailsModal
-          user={selectedUser}
-          open
-          onClose={() => {
-            setSelectedUser(null);
-            // A ban or moderator change made from the modal should be reflected
-            // in the lists.
-            refresh();
+    <>
+      <PageHeader title={t(U.pageTitle)} description={t(U.pageDescription)} />
+
+      <div className={styles.views}>
+        <SegmentedControl
+          label={t(U.show)}
+          value={view}
+          onValueChange={next => {
+            setPicked(next as View);
+            clearFilters();
           }}
+          options={[
+            {
+              value: 'connected',
+              label: t(U.viewConnected),
+              accessory: <Count value={online ? clients.length : 0} />,
+            },
+            {
+              value: 'all',
+              label: t(U.viewAll),
+              accessory: everyone !== undefined && <Count value={everyone} />,
+            },
+            {
+              value: 'moderators',
+              label: t(U.viewModerators),
+              accessory: <Count value={moderators.length} />,
+            },
+            {
+              value: 'banned',
+              label: t(U.viewBanned),
+              accessory: <Count value={bannedUsers.length} />,
+            },
+            {
+              value: 'ipbans',
+              label: t(U.viewIpBans),
+              accessory: <Count value={ipBans.length} />,
+            },
+          ]}
         />
-      )}
-    </div>
+      </div>
+
+      <Panel flush>
+        {(searchable || query) && (
+          <Toolbar
+            end={
+              view === 'all' && (
+                <SegmentedControl
+                  label={t(U.filter)}
+                  value={status}
+                  onValueChange={value => {
+                    setStatus(value);
+                    setPage(1);
+                  }}
+                  options={[
+                    { value: 'all', label: t(U.filterAll) },
+                    { value: 'active', label: t(U.filterActive) },
+                    { value: 'bots', label: t(U.filterBots) },
+                  ]}
+                />
+              )
+            }
+          >
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              label={t(view === 'ipbans' ? U.searchIp : U.searchPlaceholder)}
+            />
+          </Toolbar>
+        )}
+        {unreadable ? <LoadFailed onRetry={refresh} /> : views[view]()}
+      </Panel>
+    </>
   );
 }
 

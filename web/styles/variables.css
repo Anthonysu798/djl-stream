@@ -4,7 +4,7 @@
  * 
  * How to edit these values:
  * Edit the corresponding token file under the style-definitions directory
- * in the Owncast web project.
+ * in the DJL Stream web project.
  */
 
 :root {
@@ -19,72 +19,76 @@
   --border-radius-base: var(--theme-rounded-corners);
   --background-color-light: var(--theme-color-background-main);
   --modal-close-color: var(--theme-color-components-modal-header-text);
-  --primary-color: #6544e9; /** Text link/secondary light text */
-  --primary-color-hover: #2386e2; /** Fun color 1 */
-  --primary-color-active: #7a5cf3; /** Text link hover */
-  --primary-1: #6544e9; /** Text link/secondary light text */
-  --primary-2: #2386e2; /** Fun color 1 */
-  --primary-3: #7a5cf3; /** Text link hover */
-  --primary-4: #da9eff; /** Fun color 2 */
-  --primary-5: #6544e9; /** Text link/secondary light text */
-  --primary-6: #2386e2; /** Fun color 1 */
-  --primary-7: #7a5cf3; /** Text link hover */
-  --primary-8: #da9eff; /** Fun color 2 */
-  --component-background: #e2e8f0; /** Light primary */
-  --body-background: #e2e8f0; /** Light primary */
-  --theme-rounded-corners: 9px; /** How much corners are rounded in places in the UI. */
+  --primary-color: #f2f0e9; /** Text link/secondary light text */
+  --primary-color-hover: #ff7a33; /** Fun color 1 */
+  --primary-color-active: #ffffff; /** Text link hover */
+  --primary-1: #f2f0e9; /** Text link/secondary light text */
+  --primary-2: #ff7a33; /** Fun color 1 */
+  --primary-3: #ffffff; /** Text link hover */
+  --primary-4: #f3d7c4; /** Fun color 2 */
+  --primary-5: #f2f0e9; /** Text link/secondary light text */
+  --primary-6: #ff7a33; /** Fun color 1 */
+  --primary-7: #ffffff; /** Text link hover */
+  --primary-8: #f3d7c4; /** Fun color 2 */
+  --component-background: #f2f0e9; /** Light primary */
+  --body-background: #f2f0e9; /** Light primary */
+  --theme-rounded-corners: 12px; /** How much corners are rounded in places in the UI. */
   --theme-unknown-1: green; /** This should never be used and it means something is wrong. */
   --theme-unknown-2: red; /** This should never be used and it means something is wrong. */
   --theme-text-body-font-family: var(
-    --font-owncast-body
+    --font-djl-body
   ); /** The font family used for the body text. */
   --theme-text-display-font-family: var(
-    --font-owncast-display
+    --font-djl-display
   ); /** The font family used for the display/header text. */
-  --theme-color-users-0: var(--color-owncast-user-0);
-  --theme-color-users-1: var(--color-owncast-user-1);
-  --theme-color-users-2: var(--color-owncast-user-2);
-  --theme-color-users-3: var(--color-owncast-user-3);
-  --theme-color-users-4: var(--color-owncast-user-4);
-  --theme-color-users-5: var(--color-owncast-user-5);
-  --theme-color-users-6: var(--color-owncast-user-6);
-  --theme-color-users-7: var(--color-owncast-user-7);
-  --theme-color-palette-0: var(--color-owncast-palette-0); /** Dark primary */
-  --theme-color-palette-1: var(--color-owncast-palette-1); /** Dark secondary */
-  --theme-color-palette-2: var(--color-owncast-palette-2); /** Dark alternate */
-  --theme-color-palette-3: var(--color-owncast-palette-3); /** Light primary */
-  --theme-color-palette-4: var(--color-owncast-palette-4); /** Light secondary */
-  --theme-color-palette-5: var(--color-owncast-palette-5); /** Light alternate */
-  --theme-color-palette-6: var(--color-owncast-palette-6); /** Text link/secondary light text */
-  --theme-color-palette-7: var(--color-owncast-palette-7); /** Text link hover */
-  --theme-color-palette-8: var(--color-owncast-palette-8); /** Disabled background */
-  --theme-color-palette-9: var(--color-owncast-palette-9); /** Neutral dark */
-  --theme-color-palette-10: var(--color-owncast-palette-10); /** Neutral gray light */
-  --theme-color-palette-11: var(--color-owncast-palette-11); /** Fun color 1 */
-  --theme-color-palette-12: var(--color-owncast-palette-12); /** Fun color 2 */
-  --theme-color-palette-13: var(--color-owncast-palette-13); /** Fun color 3 */
-  --theme-color-palette-14: var(--color-owncast-palette-14); /** Light background */
-  --theme-color-palette-15: var(--color-owncast-palette-15); /** Lighter background */
-  --theme-color-palette-error: var(--color-owncast-palette-error); /** Error */
-  --theme-color-palette-warning: var(--color-owncast-palette-warning); /** Warning */
-  --theme-color-background-main: var(--theme-color-palette-3); /** Light primary */
-  --theme-color-background-light: var(--theme-color-palette-3); /** Light primary */
-  --theme-color-background-header: var(--theme-color-palette-0); /** Dark primary */
-  --theme-color-background-secondary: var(--theme-color-palette-1); /** Dark secondary */
+  --theme-color-users-0: var(--color-djl-user-0);
+  --theme-color-users-1: var(--color-djl-user-1);
+  --theme-color-users-2: var(--color-djl-user-2);
+  --theme-color-users-3: var(--color-djl-user-3);
+  --theme-color-users-4: var(--color-djl-user-4);
+  --theme-color-users-5: var(--color-djl-user-5);
+  --theme-color-users-6: var(--color-djl-user-6);
+  --theme-color-users-7: var(--color-djl-user-7);
+  --theme-color-palette-0: var(--color-djl-palette-0); /** Dark primary */
+  --theme-color-palette-1: var(--color-djl-palette-1); /** Dark secondary */
+  --theme-color-palette-2: var(--color-djl-palette-2); /** Dark alternate */
+  --theme-color-palette-3: var(--color-djl-palette-3); /** Light primary */
+  --theme-color-palette-4: var(--color-djl-palette-4); /** Light secondary */
+  --theme-color-palette-5: var(--color-djl-palette-5); /** Light alternate */
+  --theme-color-palette-6: var(--color-djl-palette-6); /** Text link/secondary light text */
+  --theme-color-palette-7: var(--color-djl-palette-7); /** Text link hover */
+  --theme-color-palette-8: var(--color-djl-palette-8); /** Disabled background */
+  --theme-color-palette-9: var(--color-djl-palette-9); /** Neutral dark */
+  --theme-color-palette-10: var(--color-djl-palette-10); /** Neutral gray light */
+  --theme-color-palette-11: var(--color-djl-palette-11); /** Fun color 1 */
+  --theme-color-palette-12: var(--color-djl-palette-12); /** Fun color 2 */
+  --theme-color-palette-13: var(--color-djl-palette-13); /** Fun color 3 */
+  --theme-color-palette-14: var(--color-djl-palette-14); /** Light background */
+  --theme-color-palette-15: var(--color-djl-palette-15); /** Lighter background */
+  --theme-color-palette-error: var(--color-djl-palette-error); /** Error */
+  --theme-color-palette-warning: var(--color-djl-palette-warning); /** Warning */
+  --theme-color-background-main: var(--theme-color-palette-0); /** Page ground */
+  --theme-color-background-light: var(--theme-color-palette-15); /** Surface */
+  --theme-color-background-header: var(--theme-color-palette-0); /** Page ground */
+  --theme-color-background-secondary: var(--theme-color-palette-15); /** Surface */
   --theme-color-action: var(--theme-color-palette-6); /** Text link/secondary light text */
   --theme-color-action-hover: var(--theme-color-palette-7); /** Text link hover */
   --theme-color-action-disabled: var(--theme-color-palette-8); /** Disabled background */
   --theme-color-error: var(--theme-color-palette-error); /** Error */
   --theme-color-warning: var(--theme-color-palette-warning); /** Warning */
-  --theme-color-components-text-on-light: var(--theme-color-palette-0); /** Dark primary */
-  --theme-color-components-text-on-dark: var(--theme-color-palette-3); /** Light primary */
+  --theme-color-components-text-on-light: var(
+    --theme-color-palette-3
+  ); /** Text on page and content surfaces */
+  --theme-color-components-text-on-dark: var(
+    --theme-color-palette-3
+  ); /** Text on the header, modals and video */
   --theme-color-components-primary-button-background: var(
     --theme-color-action
   ); /** Text link/secondary light text */
   --theme-color-components-primary-button-background-disabled: var(
     --theme-color-action-disabled
   ); /** Disabled background */
-  --theme-color-components-primary-button-text: var(--theme-color-palette-4); /** Light secondary */
+  --theme-color-components-primary-button-text: var(--theme-color-palette-0); /** Page ground */
   --theme-color-components-primary-button-text-disabled: var(
     --theme-color-palette-10
   ); /** Neutral gray light */
@@ -94,96 +98,109 @@
   --theme-color-components-primary-button-border-disabled: var(
     --theme-color-action-disabled
   ); /** Disabled background */
-  --theme-color-components-secondary-button-background: var(
-    --theme-color-palette-4
-  ); /** Light secondary */
+  --theme-color-components-secondary-button-background: color-mix(
+    in oklab,
+    var(--theme-color-components-content-background),
+    var(--theme-color-components-text-on-light) 6%
+  ); /** Raised surface */
   --theme-color-components-secondary-button-background-disabled: transparent;
   --theme-color-components-secondary-button-text: var(
-    --theme-color-action-disabled
-  ); /** Disabled background */
+    --theme-color-components-text-on-light
+  ); /** Text */
   --theme-color-components-secondary-button-text-disabled: var(
     --theme-color-action-disabled
   ); /** Disabled background */
-  --theme-color-components-secondary-button-border: var(
-    --theme-color-action
-  ); /** Text link/secondary light text */
+  --theme-color-components-secondary-button-border: var(--theme-color-palette-8); /** Neutral */
   --theme-color-components-secondary-button-border-disabled: var(
     --theme-color-action-disabled
   ); /** Disabled background */
-  --theme-color-components-chat-background: var(--theme-color-palette-1); /** Dark secondary */
-  --theme-color-components-chat-text: var(--theme-color-palette-15); /** Lighter background */
-  --theme-color-components-content-background: var(
-    --theme-color-palette-15
-  ); /** Lighter background */
+  --theme-color-components-chat-background: var(--theme-color-palette-15); /** Surface */
+  --theme-color-components-chat-text: var(--theme-color-palette-3); /** Text */
+  --theme-color-components-content-background: color-mix(
+    in oklab,
+    var(--theme-color-background-main),
+    var(--theme-color-components-text-on-light) 4%
+  ); /** Surface, a step up from the page */
   --theme-color-components-modal-header-background: var(
-    --theme-color-background-secondary
-  ); /** Dark secondary */
+    --theme-color-components-content-background
+  ); /** Same surface as the body */
   --theme-color-components-modal-header-text: var(
-    --theme-color-components-text-on-dark
-  ); /** Light primary */
+    --theme-color-components-text-on-light
+  ); /** Text */
   --theme-color-components-modal-content-background: var(
     --theme-color-components-content-background
   ); /** Lighter background */
   --theme-color-components-modal-content-text: var(
     --theme-color-components-text-on-light
   ); /** Dark primary */
-  --theme-color-components-menu-background: var(--theme-color-palette-3); /** Light primary */
-  --theme-color-components-menu-item-text: var(--theme-color-palette-0); /** Dark primary */
+  --theme-color-components-menu-background: color-mix(
+    in oklab,
+    var(--theme-color-components-content-background),
+    var(--theme-color-components-text-on-light) 3%
+  ); /** Overlay surface */
+  --theme-color-components-menu-item-text: var(--theme-color-components-text-on-light); /** Text */
   --theme-color-components-menu-item-bg: transparent;
-  --theme-color-components-menu-item-hover-bg: rgba(0, 0, 0, 0.05);
-  --theme-color-components-menu-item-focus-bg: rgba(0, 0, 0, 0.1);
-  --theme-color-components-form-field-background: var(
-    --theme-color-palette-4
-  ); /** Light secondary */
-  --theme-color-components-form-field-placeholder: var(
-    --theme-color-action-disabled
-  ); /** Disabled background */
-  --theme-color-components-form-field-text: var(--theme-color-palette-0); /** Dark primary */
-  --theme-color-components-form-field-border: var(--theme-color-palette-0); /** Dark primary */
+  --theme-color-components-menu-item-hover-bg: color-mix(
+    in oklab,
+    transparent,
+    var(--theme-color-components-text-on-light) 7%
+  ); /** Text wash */
+  --theme-color-components-menu-item-focus-bg: color-mix(
+    in oklab,
+    transparent,
+    var(--theme-color-components-text-on-light) 11%
+  ); /** Text wash */
+  --theme-color-components-form-field-background: color-mix(
+    in oklab,
+    var(--theme-color-components-content-background),
+    var(--theme-color-components-text-on-light) 6%
+  ); /** Raised surface */
+  --theme-color-components-form-field-placeholder: color-mix(
+    in oklab,
+    var(--theme-color-components-content-background),
+    var(--theme-color-components-text-on-light) 64%
+  ); /** Muted text */
+  --theme-color-components-form-field-text: var(--theme-color-components-text-on-light); /** Text */
+  --theme-color-components-form-field-border: var(--theme-color-palette-8); /** Neutral */
   --theme-color-components-video-background: var(--theme-color-palette-2); /** Dark alternate */
-  --theme-color-components-video-live-indicator: var(
-    --theme-color-action
-  ); /** The Live dot indicator in the control bar of the video player */
+  --theme-color-components-video-live-indicator: var(--theme-color-palette-11); /** Ember: on air */
   --theme-color-components-video-status-bar-background: var(
-    --theme-color-palette-2
-  ); /** The background color of the video status bar */
-  --theme-color-components-video-status-bar-foreground: var(
-    --theme-color-palette-4
-  ); /** The foreground color of the video status bar */
+    --theme-color-palette-0
+  ); /** Page ground */
+  --theme-color-components-video-status-bar-foreground: var(--theme-color-palette-3); /** Text */
   --color-unknown: #7a5cf3;
   --color-unknown-2: #fffffe;
-  --color-owncast-user-0: #ff717b;
-  --color-owncast-user-1: #f4e413;
-  --color-owncast-user-2: #b99c45;
-  --color-owncast-user-3: #58f40b;
-  --color-owncast-user-4: #0bf4f4;
-  --color-owncast-user-5: #16a8f7;
-  --color-owncast-user-6: #9a92ff;
-  --color-owncast-user-7: #ff53ff;
-  --color-owncast-palette-0: #12161d; /** Dark primary */
-  --color-owncast-palette-1: #2d3748; /** Dark secondary */
-  --color-owncast-palette-2: #000000; /** Dark alternate */
-  --color-owncast-palette-3: #e2e8f0; /** Light primary */
-  --color-owncast-palette-4: #ffffff; /** Light secondary */
-  --color-owncast-palette-5: #c3dafe; /** Light alternate */
-  --color-owncast-palette-6: #6544e9; /** Text link/secondary light text */
-  --color-owncast-palette-7: #7a5cf3; /** Text link hover */
-  --color-owncast-palette-8: #b6b3c6; /** Disabled background */
-  --color-owncast-palette-9: #39373d; /** Neutral dark */
-  --color-owncast-palette-10: #5d5f72; /** Neutral gray light */
-  --color-owncast-palette-11: #2386e2; /** Fun color 1 */
-  --color-owncast-palette-12: #da9eff; /** Fun color 2 */
-  --color-owncast-palette-13: #42bea6; /** Fun color 3 */
-  --color-owncast-palette-14: #f0f3f8; /** Light background */
-  --color-owncast-palette-15: #eff1f4; /** Lighter background */
-  --color-owncast-palette-error: #ff4b39; /** Error */
-  --color-owncast-palette-warning: #ffc655; /** Warning */
-  --font-owncast-body:
-    'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
-    Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji';
-  --font-owncast-display:
-    'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
-    Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji';
+  --color-djl-user-0: #ff8f80;
+  --color-djl-user-1: #f2c55c;
+  --color-djl-user-2: #cdb98a;
+  --color-djl-user-3: #93d672;
+  --color-djl-user-4: #66d4c8;
+  --color-djl-user-5: #7cbaff;
+  --color-djl-user-6: #b0abff;
+  --color-djl-user-7: #f59bd9;
+  --color-djl-palette-0: #100f0d; /** Dark primary */
+  --color-djl-palette-1: #1f1d19; /** Dark secondary */
+  --color-djl-palette-2: #000000; /** Dark alternate */
+  --color-djl-palette-3: #f2f0e9; /** Light primary */
+  --color-djl-palette-4: #ffffff; /** Light secondary */
+  --color-djl-palette-5: #d9d5c8; /** Light alternate */
+  --color-djl-palette-6: #f2f0e9; /** Action */
+  --color-djl-palette-7: #ffffff; /** Action hover */
+  --color-djl-palette-8: #4a4841; /** Disabled background */
+  --color-djl-palette-9: #26251e; /** Neutral dark */
+  --color-djl-palette-10: #a19e94; /** Neutral gray light */
+  --color-djl-palette-11: #ff7a33; /** Ember: on air */
+  --color-djl-palette-12: #f3d7c4; /** Ember tint */
+  --color-djl-palette-13: #4cc38a; /** Healthy */
+  --color-djl-palette-14: #26241f; /** Raised surface */
+  --color-djl-palette-15: #181714; /** Surface */
+  --color-djl-palette-error: #ff6b7d; /** Error */
+  --color-djl-palette-warning: #f2b84b; /** Warning */
+  --font-djl-body:
+    'Geist Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
+    -apple-system, 'Segoe UI', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  --font-djl-display:
+    'Geist Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
+    -apple-system, 'Segoe UI', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  --font-djl-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }

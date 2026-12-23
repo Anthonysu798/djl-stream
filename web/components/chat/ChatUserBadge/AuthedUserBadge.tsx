@@ -1,17 +1,21 @@
-import dynamic from 'next/dynamic';
 import { FC } from 'react';
+import { useTranslation } from 'next-export-i18n';
+import { CheckmarkBadge01Icon } from '@hugeicons/core-free-icons';
+import { Localization } from '../../../types/localization';
+import { Icon } from '../../ui/Icon/Icon';
 import { ChatUserBadge } from './ChatUserBadge';
-
-// Lazy loaded components
-
-const SafetyCertificateFilled = dynamic(() => import('@ant-design/icons/SafetyCertificateFilled'), {
-  ssr: false,
-});
 
 export type AuthedUserBadgeProps = {
   userColor: number;
 };
 
-export const AuthedUserBadge: FC<AuthedUserBadgeProps> = ({ userColor }) => (
-  <ChatUserBadge badge={<SafetyCertificateFilled />} userColor={userColor} title="Authenticated" />
-);
+export const AuthedUserBadge: FC<AuthedUserBadgeProps> = ({ userColor }) => {
+  const { t } = useTranslation();
+  return (
+    <ChatUserBadge
+      badge={<Icon icon={CheckmarkBadge01Icon} size={14} />}
+      userColor={userColor}
+      title={t(Localization.Frontend.Chat.badgeAuthenticated)}
+    />
+  );
+};

@@ -5,7 +5,7 @@ import { AuthedUserBadge } from './AuthedUserBadge';
 import { BotUserBadge } from './BotUserBadge';
 
 const meta = {
-  title: 'owncast/Chat/Messages/User Flag',
+  title: 'DJL Stream/Chat/Messages/User Flag',
   component: ChatUserBadge,
   argTypes: {
     userColor: {

@@ -1,465 +1,209 @@
-import { Button, Checkbox, Form, Input, Modal, Select, Space, Table, Typography } from 'antd';
-import CodeMirror from '@uiw/react-codemirror';
-import { bbedit } from '@uiw/codemirror-theme-bbedit';
-import { html as codeMirrorHTML } from '@codemirror/lang-html';
-import dynamic from 'next/dynamic';
-import { ReactElement, useContext, useEffect, useState } from 'react';
-import { useTranslation } from 'next-export-i18n';
-import { FormStatusIndicator } from '../../components/admin/FormStatusIndicator';
-import { ExternalAction } from '../../interfaces/external-action';
+import { ReactElement, useContext, useState } from 'react';
+import { Button } from 'antd';
 import {
-  API_EXTERNAL_ACTIONS,
-  postConfigUpdateToAPI,
-  RESET_TIMEOUT,
-} from '../../utils/config-constants';
-import { createInputStatus, STATUS_ERROR, STATUS_SUCCESS } from '../../utils/input-statuses';
+  Add01Icon,
+  CodeIcon,
+  CursorMagicSelection01Icon,
+  Delete02Icon,
+  PencilEdit02Icon,
+} from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../utils/useTranslation';
+import { ExternalAction, ExternalActionUtils } from '../../interfaces/external-action';
+import { API_EXTERNAL_ACTIONS, postConfigUpdateToAPI } from '../../utils/config-constants';
 import { ServerStatusContext } from '../../utils/server-status-context';
-import { isValidUrl, DEFAULT_TEXTFIELD_URL_PATTERN } from '../../utils/validators';
 import { Localization } from '../../types/localization';
-import { Translation } from '../../components/ui/Translation/Translation';
-
+import { ActionButton } from '../../components/action-buttons/ActionButton/ActionButton';
+import { CopyButton } from '../../components/arc/copy-button/copy-button';
+import { useToastStack } from '../../components/arc/toast-stack/toast-stack';
+import { confirmAction } from '../../components/admin/data/confirmAction';
+import { DataColumn, DataTable } from '../../components/admin/data/DataTable';
+import { Pill } from '../../components/admin/data/Pill';
+import { RowAction, RowActions } from '../../components/admin/data/RowActions';
+import { ActionDialog } from '../../components/admin/integrations/ActionDialog';
+import { EmptyState, PageHeader, Panel } from '../../components/admin/ui/AdminPage';
 import { AdminLayout } from '../../components/layouts/AdminLayout';
+import { Icon } from '../../components/ui/Icon/Icon';
+import listStyles from '../../components/admin/data/pages.module.scss';
+import styles from '../../components/admin/integrations/integrations.module.scss';
 
-const { Title, Paragraph } = Typography;
-
-// Lazy loaded components
-
-const DeleteOutlined = dynamic(() => import('@ant-design/icons/DeleteOutlined'), {
-  ssr: false,
-});
-
-const EditOutlined = dynamic(() => import('@ant-design/icons/EditOutlined'), {
-  ssr: false,
-});
-
-let resetTimer = null;
-
-interface Props {
-  onCancel: () => void;
-  onOk: (
-    oldAction: ExternalAction | null,
-    oldActionIndex: number | null,
-    actionUrl: string,
-    actionHTML: string,
-    actionTitle: string,
-    actionDescription: string,
-    actionIcon: string,
-    actionColor: string,
-    openExternally: boolean,
-  ) => void;
-  open: boolean;
-  action: ExternalAction | null;
-  index: number | null;
-}
-
-// ActionType is only used here to save either only the URL or only the HTML.
-type ActionType = 'url' | 'html';
-
-const ActionModal = (props: Props) => {
-  const { onOk, onCancel, open, action } = props;
-  const { t } = useTranslation();
-
-  const [actionType, setActionType] = useState<ActionType>('url');
-
-  const [actionUrl, setActionUrl] = useState('');
-  const [actionHTML, setActionHTML] = useState('');
-  const [actionTitle, setActionTitle] = useState('');
-  const [actionDescription, setActionDescription] = useState('');
-  const [actionIcon, setActionIcon] = useState('');
-  const [actionColor, setActionColor] = useState('');
-  const [openExternally, setOpenExternally] = useState(false);
-
-  useEffect(() => {
-    setActionType((action?.html?.length || 0) > 0 ? 'html' : 'url');
-    setActionUrl(action?.url || '');
-    setActionHTML(action?.html || '');
-    setActionTitle(action?.title || '');
-    setActionDescription(action?.description || '');
-    setActionIcon(action?.icon || '');
-    setActionColor(action?.color || '');
-    setOpenExternally(action?.openExternally || false);
-  }, [action]);
-
-  function save() {
-    onOk(
-      action,
-      props.index,
-      // Save only one of the properties
-      actionType === 'html' ? '' : actionUrl,
-      actionType === 'html' ? actionHTML : '',
-      actionTitle,
-      actionDescription,
-      actionIcon,
-      actionColor,
-      openExternally,
-    );
-    setActionUrl('');
-    setActionHTML('');
-    setActionTitle('');
-    setActionDescription('');
-    setActionIcon('');
-    setActionColor('');
-    setOpenExternally(false);
-  }
-
-  function canSave(): Boolean {
-    if (actionType === 'html') {
-      return actionHTML !== '' && actionTitle !== '';
-    }
-    return isValidUrl(actionUrl, ['https:']) && actionTitle !== '';
-  }
-
-  const okButtonProps = {
-    disabled: !canSave(),
-  };
-
-  const onOpenExternallyChanged = checkbox => {
-    setOpenExternally(checkbox.target.checked);
-  };
-
-  const onActionHTMLChanged = (newActionHTML: string) => {
-    setActionHTML(newActionHTML);
-  };
-
-  return (
-    <Modal
-      destroyOnClose
-      title={
-        action == null
-          ? t(Localization.Admin.Actions.createNewActionTitle)
-          : t(Localization.Admin.Actions.editActionTitle)
-      }
-      open={open}
-      onOk={save}
-      onCancel={onCancel}
-      okButtonProps={okButtonProps}
-    >
-      <Form initialValues={action}>
-        <Translation translationKey={Localization.Admin.Actions.modalDescription} />{' '}
-        <strong>
-          <Translation translationKey={Localization.Admin.Actions.onlyHttpsSupported} />
-        </strong>
-        <p>
-          <a
-            href="https://owncast.online/thirdparty/actions/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Translation translationKey={Localization.Admin.Actions.readMoreAboutActions} />
-          </a>
-        </p>
-        <Form.Item>
-          <Select
-            value={actionType}
-            onChange={setActionType}
-            placeholder={t(Localization.Admin.Actions.selectActionType)}
-            options={[
-              { label: t(Localization.Admin.Actions.linkOrEmbedUrl), value: 'url' },
-              { label: t(Localization.Admin.Actions.customHtml), value: 'html' },
-            ]}
-          />
-        </Form.Item>
-        {actionType === 'html' ? (
-          <Form.Item name="html">
-            <CodeMirror
-              value={actionHTML}
-              placeholder={t(Localization.Admin.Actions.htmlEmbedPlaceholder)}
-              theme={bbedit}
-              height="200px"
-              extensions={[codeMirrorHTML()]}
-              onChange={onActionHTMLChanged}
-            />
-          </Form.Item>
-        ) : (
-          <Form.Item name="url">
-            <Input
-              required
-              placeholder={t(Localization.Admin.Actions.urlPlaceholder)}
-              onChange={input => setActionUrl(input.currentTarget.value.trim())}
-              type="url"
-              pattern={DEFAULT_TEXTFIELD_URL_PATTERN}
-            />
-          </Form.Item>
-        )}
-        <Form.Item name="title">
-          <Input
-            value={actionTitle}
-            required
-            placeholder={t(Localization.Admin.Actions.titlePlaceholder)}
-            onChange={input => setActionTitle(input.currentTarget.value)}
-          />
-        </Form.Item>
-        <Form.Item name="description">
-          <Input
-            value={actionDescription}
-            placeholder={t(Localization.Admin.Actions.descriptionPlaceholder)}
-            onChange={input => setActionDescription(input.currentTarget.value)}
-          />
-        </Form.Item>
-        <Form.Item name="icon">
-          <Input
-            value={actionIcon}
-            placeholder={t(Localization.Admin.Actions.iconPlaceholder)}
-            onChange={input => setActionIcon(input.currentTarget.value)}
-          />
-        </Form.Item>
-        <div>
-          <Form.Item name="color" style={{ marginBottom: '0px' }}>
-            <Input
-              type="color"
-              value={actionColor}
-              onChange={input => setActionColor(input.currentTarget.value)}
-            />
-          </Form.Item>
-          <Translation translationKey={Localization.Admin.Actions.optionalBackgroundColor} />
-        </div>
-        {actionType === 'html' ? null : (
-          <Form.Item name="openExternally">
-            <Checkbox
-              checked={openExternally}
-              defaultChecked={openExternally}
-              onChange={onOpenExternallyChanged}
-            >
-              <Translation translationKey={Localization.Admin.Actions.openExternally} />
-            </Checkbox>
-          </Form.Item>
-        )}
-      </Form>
-    </Modal>
-  );
-};
+const { Actions: A, Data } = Localization.Admin;
 
 const Actions = () => {
   const { t } = useTranslation();
-  const serverStatusData = useContext(ServerStatusContext);
-  const { serverConfig, setFieldInConfigState } = serverStatusData || {};
-  const { externalActions } = serverConfig;
-  const [actions, setActions] = useState<ExternalAction[]>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState(null);
-  const [editAction, setEditAction] = useState<ExternalAction>(null);
-  const [editActionIndex, setEditActionIndex] = useState(-1);
+  const { toast } = useToastStack();
+  const { serverConfig, setFieldInConfigState } = useContext(ServerStatusContext) || {};
+  const actions: ExternalAction[] = serverConfig?.externalActions || [];
 
-  const resetStates = () => {
-    setSubmitStatus(null);
-    resetTimer = null;
-    clearTimeout(resetTimer);
-  };
+  // The position being edited, or -1 for a new action.
+  const [editing, setEditing] = useState(-1);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  useEffect(() => {
-    setActions(externalActions || []);
-  }, [externalActions]);
-
-  async function save(actionsData) {
+  // The API takes the whole list. The table follows the saved config, so
+  // nothing moves until the server has agreed. Resolves to an error message.
+  const save = async (value: ExternalAction[]) => {
+    let failure: string | undefined;
     await postConfigUpdateToAPI({
       apiPath: API_EXTERNAL_ACTIONS,
-      data: { value: actionsData },
-      onSuccess: () => {
-        setFieldInConfigState({ fieldName: 'externalActions', value: actionsData, path: '' });
-        setSubmitStatus(
-          createInputStatus(STATUS_SUCCESS, t(Localization.Admin.StatusMessages.updated)),
-        );
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
-      },
+      data: { value },
+      onSuccess: () => setFieldInConfigState({ fieldName: 'externalActions', value, path: '' }),
       onError: (message: string) => {
-        console.log(message);
-        setSubmitStatus(createInputStatus(STATUS_ERROR, message));
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
+        failure = message || t(A.saveFailed);
       },
     });
-  }
-
-  async function handleDelete(index) {
-    const actionsData = [...actions];
-    actionsData.splice(index, 1);
-
-    try {
-      // Don't optimistically update local state - let the server response
-      // update externalActions in context, which will then update actions
-      // via useEffect. This prevents race conditions causing visual glitches.
-      await save(actionsData);
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
-  async function handleSave(
-    _oldAction: ExternalAction | null,
-    oldActionIndex: number,
-    url: string,
-    html: string,
-    title: string,
-    description: string,
-    icon: string,
-    color: string,
-    openExternally: boolean,
-  ) {
-    try {
-      const actionsData = [...actions];
-
-      const newAction: ExternalAction = {
-        url,
-        html,
-        title,
-        description,
-        icon,
-        color,
-        openExternally,
-      };
-
-      // Replace old action if edited or append the new action
-      if (oldActionIndex >= 0) {
-        actionsData[oldActionIndex] = newAction;
-      } else {
-        actionsData.push(newAction);
-      }
-
-      // Don't optimistically update local state - let the server response
-      // update externalActions in context, which will then update actions
-      // via useEffect. This prevents race conditions causing visual glitches.
-      await save(actionsData);
-    } catch (error) {
-      console.error(error);
-    }
-  }
-
-  async function handleEdit(action: ExternalAction, index) {
-    setEditActionIndex(index);
-    setEditAction(action);
-    setIsModalOpen(true);
-  }
-
-  const showCreateModal = () => {
-    setEditAction(null);
-    setEditActionIndex(-1);
-    setIsModalOpen(true);
+    return failure;
   };
 
-  const handleModalSaveButton = (
-    oldAction: ExternalAction | null,
-    oldActionIndex: number,
-    actionUrl: string,
-    actionHTML: string,
-    actionTitle: string,
-    actionDescription: string,
-    actionIcon: string,
-    actionColor: string,
-    openExternally: boolean,
-  ) => {
-    setIsModalOpen(false);
-    handleSave(
-      oldAction,
-      oldActionIndex,
-      actionUrl,
-      actionHTML,
-      actionTitle,
-      actionDescription,
-      actionIcon,
-      actionColor,
-      openExternally,
+  const saveAction = async (action: ExternalAction) => {
+    const failure = await save(
+      editing >= 0
+        ? actions.map((other, index) => (index === editing ? action : other))
+        : [...actions, action],
     );
-    setEditAction(null);
-    setEditActionIndex(-1);
+    if (!failure) toast({ type: 'success', title: t(A.saved, { title: action.title }) });
+    return failure;
   };
 
-  const handleModalCancelButton = () => {
-    setIsModalOpen(false);
+  const deleteAction = (index: number) => {
+    const { title } = actions[index];
+    confirmAction({
+      title: t(A.deleteTitle, { title }),
+      content: t(A.deleteBody),
+      okText: t(A.delete),
+      cancelText: t(Data.cancel),
+      danger: true,
+      onOk: async () => {
+        const failure = await save(actions.filter((_, other) => other !== index));
+        if (failure) toast({ type: 'error', title: t(A.saveFailed), description: failure });
+        else toast({ type: 'success', title: t(A.deleted, { title }) });
+        return !failure;
+      },
+    });
   };
 
-  const columns = [
+  const openDialog = (index: number) => {
+    setEditing(index);
+    setIsDialogOpen(true);
+  };
+
+  const columns: DataColumn<ExternalAction>[] = [
     {
-      title: '',
-      key: 'delete-edit',
-      render: (_, record, index) => (
-        <Space size="middle">
-          <Button onClick={() => handleDelete(index)} icon={<DeleteOutlined />} />
-          <Button onClick={() => handleEdit(record, index)} icon={<EditOutlined />} />
-        </Space>
+      title: t(A.button),
+      key: 'title',
+      width: '30%',
+      narrow: 'lead',
+      render: (_, action, index) => (
+        <ActionButton
+          primary={false}
+          action={action}
+          externalActionSelected={() => openDialog(index)}
+        />
       ),
     },
     {
-      title: 'Name',
-      dataIndex: 'title',
-      key: 'title',
-    },
-    {
-      title: 'Description',
+      title: t(A.details),
       dataIndex: 'description',
       key: 'description',
+      narrow: 'block',
+      render: description => description && <span className={listStyles.meta}>{description}</span>,
     },
     {
-      title: 'URL / Embed',
+      title: t(A.opens),
       key: 'url',
-      dataIndex: 'url',
-      render: (_, record) => (record.html ? 'HTML embed' : record.url),
+      narrow: 'block',
+      render: (_, action) => (
+        <span className={styles.actionCell}>
+          {action.html ? (
+            <Pill icon={CodeIcon}>{t(A.html)}</Pill>
+          ) : (
+            <span className={styles.address}>
+              <code>{action.url}</code>
+              <CopyButton iconOnly variant="plain" value={action.url} label={t(A.copyUrl)} />
+            </span>
+          )}
+          <span className={styles.actionHint}>
+            {t(!action.openExternally || action.html ? A.inOverlay : A.inTab)}
+          </span>
+        </span>
+      ),
     },
     {
-      title: 'Icon',
-      dataIndex: 'icon',
-      key: 'icon',
-      render: (url: string) => (url ? <img style={{ width: '2vw' }} src={url} alt="" /> : null),
-    },
-    {
-      title: 'Color',
-      dataIndex: 'color',
-      key: 'color',
-      render: (color: string) =>
-        color ? <div style={{ backgroundColor: color, height: '30px' }}>{color}</div> : null,
-    },
-    {
-      title: 'Opens',
-      key: 'openExternally',
-      dataIndex: 'openExternally',
-      // Note: embeds will always open in the same tab / in a modal
-      render: (openExternally: boolean, record) =>
-        !openExternally || record.html ? 'In the same tab' : 'In a new tab',
+      key: 'actions',
+      width: '7rem',
+      narrow: 'actions',
+      render: (_, action, index) => (
+        <RowActions>
+          <RowAction
+            icon={PencilEdit02Icon}
+            label={t(A.editNamed, { title: action.title })}
+            onClick={() => openDialog(index)}
+          />
+          <RowAction
+            danger
+            icon={Delete02Icon}
+            label={t(A.deleteNamed, { title: action.title })}
+            onClick={() => deleteAction(index)}
+          />
+        </RowActions>
+      ),
     },
   ];
 
+  const createButton = (
+    <Button
+      type="primary"
+      icon={<Icon icon={Add01Icon} size={16} />}
+      onClick={() => openDialog(-1)}
+    >
+      {t(A.newAction)}
+    </Button>
+  );
+
   return (
-    <div>
-      <Title>
-        <Translation translationKey={Localization.Admin.Actions.title} />
-      </Title>
-      <Paragraph>
-        <Translation translationKey={Localization.Admin.Actions.description} />
-      </Paragraph>
-      <Paragraph>
-        <Translation translationKey={Localization.Admin.Actions.readMoreLink} />{' '}
-        <a
-          href="https://owncast.online/thirdparty/?source=admin"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          our documentation
-        </a>
-        .
-      </Paragraph>
-
-      <Table
-        rowKey={record => `${record.title}-${record.url}`}
-        columns={columns}
-        dataSource={actions}
-        pagination={false}
+    <>
+      <PageHeader
+        title={t(A.title)}
+        description={
+          <>
+            {t(A.description)}{' '}
+            <a
+              href="https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#integrations"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t(A.docs)}
+            </a>
+          </>
+        }
+        actions={actions.length > 0 && createButton}
       />
-      <br />
-      <Button type="primary" onClick={showCreateModal}>
-        <Translation translationKey={Localization.Admin.Actions.createNewAction} />
-      </Button>
-      <FormStatusIndicator status={submitStatus} />
-
-      <ActionModal
-        action={editAction}
-        index={editActionIndex}
-        open={isModalOpen}
-        onOk={handleModalSaveButton}
-        onCancel={handleModalCancelButton}
+      <Panel flush>
+        <DataTable
+          rowKey={ExternalActionUtils.generateKey}
+          columns={columns}
+          dataSource={actions}
+          empty={
+            <EmptyState
+              icon={<Icon icon={CursorMagicSelection01Icon} size={20} />}
+              title={t(A.empty)}
+              action={createButton}
+            >
+              {t(A.emptyHint)}
+            </EmptyState>
+          }
+        />
+      </Panel>
+      <ActionDialog
+        open={isDialogOpen}
+        action={editing >= 0 ? actions[editing] : null}
+        onClose={() => setIsDialogOpen(false)}
+        onSave={saveAction}
       />
-    </div>
+    </>
   );
 };
 
 Actions.getLayout = function getLayout(page: ReactElement) {
   return <AdminLayout page={page} />;
 };
+
 export default Actions;

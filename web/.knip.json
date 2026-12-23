@@ -13,12 +13,12 @@
 		"i18next-parser.config.mjs",
 		"types/index.ts",
 		"scripts/i18n-extract.js",
+		"scripts/vendor-arc.mjs",
+		"components/arc/**",
 		"build-scripts/extract-antd-styles.js",
 		"build-scripts/generate-sw.js"
 	],
 	"ignoreDependencies": [
-		"@fontsource/inter",
-		"@fontsource/poppins",
 		"yaml",
 		"sharp",
 		"@mdx-js/react",

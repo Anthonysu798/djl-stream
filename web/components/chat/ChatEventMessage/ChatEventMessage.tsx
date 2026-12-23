@@ -1,20 +1,12 @@
 import { FC } from 'react';
-import dynamic from 'next/dynamic';
+import { Login01Icon, Logout01Icon } from '@hugeicons/core-free-icons';
 import { ModerationBadge } from '../ChatUserBadge/ModerationBadge';
+import { ChatNotice } from '../ChatNotice/ChatNotice';
+import { authorStyle } from '../useAuthorGround';
 import { Translation } from '../../ui/Translation/Translation';
 import { Localization } from '../../../types/localization';
 
 import styles from './ChatEventMessage.module.scss';
-
-// Lazy loaded components
-
-const UsergroupAddOutlined = dynamic(() => import('@ant-design/icons/UsergroupAddOutlined'), {
-  ssr: false,
-});
-
-const UsergroupDeleteOutlined = dynamic(() => import('@ant-design/icons/UsergroupDeleteOutlined'), {
-  ssr: false,
-});
 
 export enum ChatEventType {
   Join = 'join',
@@ -23,12 +15,12 @@ export enum ChatEventType {
 
 const variants = {
   [ChatEventType.Join]: {
-    Icon: UsergroupAddOutlined,
+    icon: Login01Icon,
     translationKey: Localization.Frontend.Chat.userJoined,
     defaultText: 'joined the chat.',
   },
   [ChatEventType.Part]: {
-    Icon: UsergroupDeleteOutlined,
+    icon: Logout01Icon,
     translationKey: Localization.Frontend.Chat.userLeft,
     defaultText: 'left the chat.',
   },
@@ -47,28 +39,19 @@ export const ChatEventMessage: FC<ChatEventMessageProps> = ({
   userColor,
   displayName,
 }) => {
-  const color = userColor !== undefined ? `var(--theme-color-users-${userColor})` : 'inherit';
-  const { Icon, translationKey, defaultText } = variants[type];
+  const { icon, translationKey, defaultText } = variants[type];
 
   return (
-    <div className={styles.root}>
-      <span style={{ color }}>
-        <span className={styles.icon}>
-          <Icon />
-        </span>
-        {isAuthorModerator && (
-          <span className={styles.moderatorBadge}>
-            <ModerationBadge userColor={userColor} />
-          </span>
-        )}
-        <span className={styles.message}>
-          <span className={styles.user} style={{ color }}>
-            {displayName}
-          </span>
-          <span> </span>
-          <Translation translationKey={translationKey} defaultText={defaultText} />
-        </span>
-      </span>
-    </div>
+    <ChatNotice icon={icon}>
+      <span className={styles.user} style={authorStyle(userColor)}>
+        {displayName}
+      </span>{' '}
+      {isAuthorModerator && (
+        <>
+          <ModerationBadge userColor={userColor} />{' '}
+        </>
+      )}
+      <Translation translationKey={translationKey} defaultText={defaultText} />
+    </ChatNotice>
   );
 };

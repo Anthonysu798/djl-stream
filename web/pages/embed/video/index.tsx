@@ -2,7 +2,6 @@
 import { useEffect } from 'react';
 import { useAtomValue } from 'jotai';
 import { useRouter } from 'next/router';
-import { Skeleton } from 'antd';
 import {
   clientConfigStateAtom,
   ClientConfigStore,
@@ -11,8 +10,9 @@ import {
   serverStatusState,
   appStateAtom,
 } from '../../../components/stores/ClientConfigStore';
+import { Loader } from '../../../components/ui/Loader/Loader';
 import { Statusbar } from '../../../components/ui/Statusbar/Statusbar';
-import { OwncastPlayer } from '../../../components/video/OwncastPlayer/OwncastPlayer';
+import { StreamPlayer } from '../../../components/video/StreamPlayer/StreamPlayer';
 import { Theme } from '../../../components/theme/Theme';
 import styles from './VideoEmbed.module.scss';
 import { OfflineEmbed } from '../../../components/ui/OfflineEmbed/OfflineEmbed';
@@ -53,7 +53,11 @@ export default function VideoEmbed() {
   const autoplayOverride = resolveAutoplaySetting(query.autoplay, autoplay);
   const supportsSocialFollow = socialEnabled && query.supportsSocialFollow !== 'false';
 
-  const loadingState = <Skeleton active style={{ padding: '10px' }} paragraph={{ rows: 10 }} />;
+  const loadingState = (
+    <div className={styles.loading}>
+      <Loader />
+    </div>
+  );
 
   // This is a hack to force a specific body background color for just this page.
   useEffect(() => {
@@ -78,7 +82,7 @@ export default function VideoEmbed() {
           }
         `}
       </style>
-      <OwncastPlayer
+      <StreamPlayer
         source="/hls/stream.m3u8"
         online={online}
         initiallyMuted={initiallyMuted}
@@ -86,6 +90,7 @@ export default function VideoEmbed() {
         autoplay={autoplayOverride}
       />
       <Statusbar
+        className={styles.statusbar}
         online={online}
         lastConnectTime={lastConnectTime}
         lastDisconnectTime={lastDisconnectTime}

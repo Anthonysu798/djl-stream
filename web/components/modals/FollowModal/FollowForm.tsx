@@ -1,6 +1,5 @@
-/* eslint-disable react/no-unescaped-entities */
-import { FC, useState } from 'react';
-import { Input, Button, Alert, Spin, Space } from 'antd';
+import { FC, useId, useState } from 'react';
+import { Input, Button, Alert } from 'antd';
 import { useTranslation } from 'next-export-i18n';
 import styles from './FollowModal.module.scss';
 import { isValidFediverseAccount } from '../../../utils/validators';
@@ -8,37 +7,28 @@ import { Translation } from '../../ui/Translation/Translation';
 import { Localization } from '../../../types/localization';
 
 const ENDPOINT = '/api/remotefollow';
+const JOIN_URL = 'https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#fediverse';
+const copy = Localization.Frontend.FollowModal;
 
 export type FollowFormProps = {
   handleClose?: () => void;
 };
 
 export const FollowForm: FC<FollowFormProps> = ({ handleClose }: FollowFormProps) => {
-  const [remoteAccount, setRemoteAccount] = useState(null);
-  const [valid, setValid] = useState(false);
+  const [remoteAccount, setRemoteAccount] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const { t } = useTranslation();
-
-  const handleAccountChange = a => {
-    setRemoteAccount(a);
-    if (isValidFediverseAccount(a)) {
-      setValid(true);
-    } else {
-      setValid(false);
-    }
-  };
-
-  const joinButtonPressed = () => {
-    window.open('https://owncast.online/join-fediverse', '_blank');
-  };
+  const fieldId = useId();
+  const valid = isValidFediverseAccount(remoteAccount);
 
   const remoteFollowButtonPressed = async () => {
-    if (!valid) {
+    if (!valid || loading) {
       return;
     }
 
     setLoading(true);
+    setErrorMessage(null);
 
     try {
       const sanitizedAccount = remoteAccount.replace(/^@+/, '');
@@ -51,17 +41,12 @@ export const FollowForm: FC<FollowFormProps> = ({ handleClose }: FollowFormProps
 
       if (result.redirectUrl) {
         window.open(result.redirectUrl, '_blank');
-        handleClose();
+        handleClose?.();
       }
       if (!result.success) {
         setErrorMessage(result.message);
-        setLoading(false);
-        return;
-      }
-      if (!result.redirectUrl) {
-        setErrorMessage(t(Localization.Frontend.FollowModal.unableToFollow) || 'Unable to follow.');
-        setLoading(false);
-        return;
+      } else if (!result.redirectUrl) {
+        setErrorMessage(t(copy.unableToFollow) || 'Unable to follow.');
       }
     } catch (e) {
       setErrorMessage(e.message);
@@ -70,60 +55,52 @@ export const FollowForm: FC<FollowFormProps> = ({ handleClose }: FollowFormProps
   };
 
   return (
-    <Spin spinning={loading}>
+    <form
+      className={styles.form}
+      onSubmit={event => {
+        event.preventDefault();
+        remoteFollowButtonPressed();
+      }}
+    >
       {errorMessage && (
         <Alert
-          message={
-            <Translation
-              translationKey={Localization.Frontend.FollowModal.followError}
-              defaultText="Follow Error"
-            />
-          }
+          title={<Translation translationKey={copy.followError} defaultText="Could not follow" />}
           description={errorMessage}
           type="error"
-          closable
+          showIcon
+          closable={{ onClose: () => setErrorMessage(null) }}
           className={styles.errorAlert}
         />
       )}
 
-      <div className={styles.inputContainer}>
-        <div className={styles.instructions}>
-          <Translation
-            translationKey={Localization.Frontend.FollowModal.instructions}
-            defaultText="Enter your username @server to follow"
-          />
-        </div>
-        <Input
-          value={remoteAccount}
-          size="large"
-          onChange={e => handleAccountChange(e.target.value)}
-          placeholder={
-            t(Localization.Frontend.FollowModal.placeholder) ||
-            'Your fediverse account @account@server'
-          }
-          defaultValue={remoteAccount}
+      <label htmlFor={fieldId} className={styles.label}>
+        <Translation translationKey={copy.instructions} defaultText="Your Fediverse account" />
+      </label>
+      <Input
+        id={fieldId}
+        value={remoteAccount}
+        size="large"
+        onChange={e => setRemoteAccount(e.target.value)}
+        placeholder={t(copy.accountPlaceholder)}
+        inputMode="email"
+        autoCapitalize="none"
+        autoCorrect="off"
+        autoComplete="off"
+      />
+      <p className={styles.hint}>
+        <Translation
+          translationKey={copy.redirectMessage}
+          defaultText="Your own server opens in a new tab and asks you to confirm."
         />
-        <div className={styles.footer}>
-          <Translation
-            translationKey={Localization.Frontend.FollowModal.redirectMessage}
-            defaultText="You'll be redirected to your Fediverse server and asked to confirm the action."
-          />
-        </div>
+      </p>
+      <div className={styles.buttons}>
+        <Button type="primary" size="large" htmlType="submit" disabled={!valid} loading={loading}>
+          <Translation translationKey={copy.followButton} defaultText="Follow" />
+        </Button>
+        <Button type="text" size="large" onClick={() => window.open(JOIN_URL, '_blank')}>
+          <Translation translationKey={copy.joinFediverse} defaultText="Join the Fediverse" />
+        </Button>
       </div>
-      <Space className={styles.buttons}>
-        <Button onClick={joinButtonPressed} type="text">
-          <Translation
-            translationKey={Localization.Frontend.FollowModal.joinFediverse}
-            defaultText="Join the Fediverse"
-          />
-        </Button>
-        <Button disabled={!valid} type="primary" onClick={remoteFollowButtonPressed}>
-          <Translation
-            translationKey={Localization.Frontend.FollowModal.followButton}
-            defaultText="Follow"
-          />
-        </Button>
-      </Space>
-    </Spin>
+    </form>
   );
 };

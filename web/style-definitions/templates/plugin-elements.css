@@ -3,7 +3,7 @@
  *
  * This is appended (by build.sh) to the generated :root token block to form
  * the served plugin.css. It styles plain HTML elements (no AntD class names)
- * with the Owncast theme tokens so a plugin author's semantic HTML adopts
+ * with the DJL Stream theme tokens so a plugin author's semantic HTML adopts
  * the native look with no CSS of their own. It only ever *references*
  * tokens — never hard-codes values — so the generated :root defaults (and
  * the admin's appearanceVariables/customStyles layered on top) flow through.
@@ -13,7 +13,7 @@
  * free to add their own styles on top.
  *
  * Note on fonts: the generated :root above already defines
- * --font-owncast-body/-display (the theme font tokens reference them), so
+ * --font-djl-body/-display (the theme font tokens reference them), so
  * plugin content gets the right family. The web-font files themselves
  * aren't loaded inside a frame, so text falls back to the system fonts in
  * those stacks — acceptable, and the same as the prior admin stylesheet.
@@ -165,7 +165,7 @@ input:not(
 textarea:focus,
 select:focus {
   border-color: var(--theme-color-action);
-  box-shadow: 0 0 0 2px rgb(101 68 233 / 15%);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-color-action) 18%, transparent);
 }
 
 input::placeholder,
@@ -241,7 +241,7 @@ table {
   border-collapse: collapse;
   width: 100%;
   background: var(--theme-color-background-main);
-  border: 1px solid rgb(0 0 0 / 12%);
+  border: 1px solid color-mix(in srgb, var(--theme-color-components-text-on-light) 14%, transparent);
   border-radius: var(--theme-rounded-corners);
   overflow: hidden;
 }
@@ -277,7 +277,7 @@ article {
  * box — but transparent, so it groups without painting its own panel color. */
 fieldset {
   background: transparent;
-  border: 1px solid rgb(0 0 0 / 12%);
+  border: 1px solid color-mix(in srgb, var(--theme-color-components-text-on-light) 14%, transparent);
   border-radius: var(--theme-rounded-corners);
   padding: 16px;
   margin: 0 0 16px;
@@ -300,7 +300,7 @@ fieldset legend {
  * building blocks — a card surface, a responsive card grid, pill tags, simple
  * layout — without hand-copying theme values. Everything references theme
  * tokens, so it re-themes along with the host. Documented at
- * https://owncast.online/docs/plugins/ui.
+ * https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#plugins.
  * ------------------------------------------------------------------------ */
 
 /* Card — the native card surface (the same look as the followers and featured
@@ -308,7 +308,7 @@ fieldset legend {
  * flush on the panel by design. */
 .card {
   background: var(--theme-color-background-main);
-  border: 1px solid rgb(0 0 0 / 12%);
+  border: 1px solid color-mix(in srgb, var(--theme-color-components-text-on-light) 14%, transparent);
   border-radius: var(--theme-rounded-corners);
   padding: 16px;
 }
@@ -323,7 +323,7 @@ fieldset legend {
 
 .card.interactive:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 40%);
 }
 
 /* Responsive card grid, mirroring the native followers/streams layout: fills

@@ -21,7 +21,7 @@ const sleep = (ms: number) => {
 };
 
 const meta = {
-  title: 'owncast/Feedback',
+  title: 'DJL Stream/Feedback',
   component: FeedbackDemo,
   parameters: {
     chromatic: { delay: 1000 },

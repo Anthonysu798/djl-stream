@@ -2,13 +2,13 @@ import { Meta, StoryFn } from '@storybook/nextjs';
 import { FeatureRequests, FeatureRequestsProps } from './FeatureRequests';
 
 export default {
-  title: 'owncast/Admin/Featured Streams/FeatureRequests',
+  title: 'DJL Stream/Admin/Featured streams/FeatureRequests',
   component: FeatureRequests,
   parameters: {
     docs: {
       description: {
         component:
-          'Lists incoming requests from other Owncast servers asking to feature this server’s stream, with approve/reject actions. Renders nothing when there are no pending requests.',
+          'Lists incoming requests from other DJL Stream servers asking to feature this server’s stream, with approve/reject actions. Renders nothing when there are no pending requests.',
       },
     },
   },
@@ -35,12 +35,4 @@ WithRequests.args = {
       username: 'music@music.example.com',
     },
   ],
-};
-
-export const Loading = Template.bind({});
-Loading.args = {
-  onApprove: noop,
-  onReject: noop,
-  loading: true,
-  requests: [],
 };

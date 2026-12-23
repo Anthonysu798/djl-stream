@@ -14,7 +14,6 @@ import {
   clientConfigStateAtom,
   fatalErrorStateAtom,
   appStateAtom,
-  serverStatusState,
 } from '../../stores/ClientConfigStore';
 import { Content } from '../../ui/Content/Content';
 import { Header } from '../../ui/Header/Header';
@@ -40,7 +39,6 @@ const FatalErrorStateModal = dynamic(
 
 export const Main: FC = () => {
   const clientConfig = useAtomValue(clientConfigStateAtom);
-  const clientStatus = useAtomValue(serverStatusState);
   const { name } = clientConfig;
   const isChatAvailable = useAtomValue(isChatAvailableSelector);
   const fatalError = useAtomValue(fatalErrorStateAtom);
@@ -48,14 +46,12 @@ export const Main: FC = () => {
   const layoutRef = useRef<HTMLDivElement>(null);
   const { chatDisabled } = clientConfig;
   const { videoAvailable } = appState;
-  const { online, streamTitle } = clientStatus;
 
   useEffect(() => {
     setupNoLinkReferrer(layoutRef.current);
   }, []);
 
   const isProduction = process.env.NODE_ENV === 'production';
-  const headerText = online ? streamTitle || name : name;
 
   return (
     <>
@@ -65,10 +61,7 @@ export const Main: FC = () => {
         <link rel="icon" href="/favicon.ico" />
         <link rel="manifest" href="/manifest.json" />
         <link rel="authorization_endpoint" href="/api/auth/provider/indieauth" />
-        <meta
-          name="viewport"
-          content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-        />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
         <base target="_blank" />
@@ -86,7 +79,7 @@ export const Main: FC = () => {
         fallbackRender={({ error }) => (
           <FatalErrorStateModal
             title="Error"
-            message={`There was an unexpected error. Please refresh the page to retry. If this error continues please file a bug with the Owncast project: ${error}`}
+            message={`There was an unexpected error. Please refresh the page to retry. If this error continues please file a bug with the DJL Stream project: ${error}`}
           />
         )}
       >
@@ -103,7 +96,7 @@ export const Main: FC = () => {
       <Script strategy="afterInteractive" src="/customjavascript" />
       <Layout ref={layoutRef} className={styles.layout}>
         <Header
-          name={headerText}
+          name={name}
           chatAvailable={isChatAvailable}
           chatDisabled={chatDisabled}
           online={videoAvailable}

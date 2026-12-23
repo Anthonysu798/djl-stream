@@ -5,7 +5,7 @@ import StreamHealth from '../../pages/admin/stream-health';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Stream Health',
+  title: 'DJL Stream/Admin/Pages/Stream Health',
   component: StreamHealth,
 } satisfies Meta<typeof StreamHealth>;
 

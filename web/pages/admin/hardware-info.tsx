@@ -1,145 +1,145 @@
-import { Row, Col, Typography, Alert, Spin } from 'antd';
+import { Alert } from 'antd';
 import { ReactElement, useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { useTranslation } from 'next-export-i18n';
+import { CpuIcon } from '@hugeicons/core-free-icons';
 import { fetchData, FETCH_INTERVAL, HARDWARE_STATS } from '../../utils/apis';
-import { Chart } from '../../components/admin/Chart';
-import { StatisticItem } from '../../components/admin/StatisticItem';
 import { Localization } from '../../types/localization';
-
 import { AdminLayout } from '../../components/layouts/AdminLayout';
+import { EmptyState, PageHeader, Panel } from '../../components/admin/ui/AdminPage';
+import { Gauge, gaugeTone } from '../../components/admin/overview/Gauge';
+import { TimedValue, TimeSeriesChart } from '../../components/charts/TimeSeriesChart';
+import { Icon } from '../../components/ui/Icon/Icon';
+import { Loader } from '../../components/ui/Loader/Loader';
+import styles from '../../components/admin/overview/monitoring.module.scss';
 
-// Lazy loaded components
+type HardwareStats = { cpu: TimedValue[]; memory: TimedValue[]; disk: TimedValue[] };
 
-const BulbOutlined = dynamic(() => import('@ant-design/icons/BulbOutlined'), {
-  ssr: false,
-});
+const { HardwareInfo: H } = Localization.Admin;
 
-const LaptopOutlined = dynamic(() => import('@ant-design/icons/LaptopOutlined'), {
-  ssr: false,
-});
+// `warning` is where the server itself starts logging about it, see
+// metrics/alerting.go.
+const RESOURCES = [
+  {
+    key: 'cpu',
+    warning: 85,
+    critical: 95,
+    fine: H.cpuFine,
+    high: H.cpuHigh,
+    color: 'var(--ui-series-2)',
+    fill: 'gradient',
+  },
+  {
+    key: 'memory',
+    warning: 85,
+    critical: 95,
+    fine: H.memoryFine,
+    high: H.memoryHigh,
+    color: 'var(--ui-series-4)',
+    fill: 'none',
+  },
+  {
+    key: 'disk',
+    warning: 90,
+    critical: 97,
+    fine: H.diskFine,
+    high: H.diskHigh,
+    color: 'var(--ui-series-3)',
+    fill: 'none',
+    dashed: true,
+  },
+] as const;
 
-const SaveOutlined = dynamic(() => import('@ant-design/icons/SaveOutlined'), {
-  ssr: false,
-});
+const statusKey = { ok: H.fine, warning: H.high, error: H.critical };
 
 export default function HardwareInfo() {
   const { t } = useTranslation();
-  const [hardwareStatus, setHardwareStatus] = useState({
-    cpu: [], // Array<TimedValue>(),
-    memory: [], // Array<TimedValue>(),
-    disk: [], // Array<TimedValue>(),
-    message: '',
-  });
-
-  const getHardwareStatus = async () => {
-    try {
-      const result = await fetchData(HARDWARE_STATS);
-      setHardwareStatus({ ...result });
-    } catch (error) {
-      setHardwareStatus({ ...hardwareStatus, message: error.message });
-    }
-  };
+  const [stats, setStats] = useState<HardwareStats | null>(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    let getStatusIntervalId = null;
-
-    getHardwareStatus();
-    getStatusIntervalId = setInterval(getHardwareStatus, FETCH_INTERVAL); // runs every 1 min.
-
-    // returned function will be called on component unmount
-    return () => {
-      clearInterval(getStatusIntervalId);
+    const load = async () => {
+      try {
+        setStats(await fetchData(HARDWARE_STATS));
+        setError('');
+      } catch (e) {
+        setError(e.message);
+      }
     };
+    load();
+    const interval = setInterval(load, FETCH_INTERVAL);
+    return () => clearInterval(interval);
   }, []);
 
-  if (!hardwareStatus.cpu) {
-    return (
-      <div>
-        <Typography.Title>{t(Localization.Admin.HardwareInfo.title)}</Typography.Title>
+  const header = <PageHeader title={t(H.title)} description={t(H.description)} />;
+  const alert = error && (
+    <Alert
+      className={styles.alert}
+      type="error"
+      showIcon
+      title={t(H.loadFailed)}
+      description={error}
+    />
+  );
 
-        <Alert
-          style={{ marginTop: '10px' }}
-          banner
-          message={t(Localization.Admin.HardwareInfo.pleaseWait)}
-          description={t(Localization.Admin.HardwareInfo.noDetails)}
-          type="info"
-        />
-        <Spin spinning style={{ width: '100%', margin: '10px' }} />
-      </div>
+  if (!stats) {
+    return (
+      <>
+        {header}
+        {alert || <Loader />}
+      </>
     );
   }
 
-  const currentCPUUsage = hardwareStatus.cpu[hardwareStatus.cpu.length - 1]?.value;
-  const currentRamUsage = hardwareStatus.memory[hardwareStatus.memory.length - 1]?.value;
-  const currentDiskUsage = hardwareStatus.disk[hardwareStatus.disk.length - 1]?.value;
-
-  const series = [
-    {
-      name: t(Localization.Admin.HardwareInfo.cpu),
-      color: '#B63FFF',
-      data: hardwareStatus.cpu,
-      pointStyle: 'rect',
-    },
-    {
-      name: t(Localization.Admin.HardwareInfo.memory),
-      color: '#2087E2',
-      data: hardwareStatus.memory,
-      pointStyle: 'circle',
-    },
-    {
-      name: t(Localization.Admin.HardwareInfo.disk),
-      color: '#FF7700',
-      data: hardwareStatus.disk,
-      pointStyle: 'rectRounded',
-    },
-  ];
+  if (!stats.cpu?.length) {
+    return (
+      <>
+        {header}
+        {alert}
+        <Panel>
+          <EmptyState icon={<Icon icon={CpuIcon} size={20} />} title={t(H.noDetails)}>
+            {t(H.pleaseWait)}
+          </EmptyState>
+        </Panel>
+      </>
+    );
+  }
 
   return (
     <>
-      <Typography.Title>{t(Localization.Admin.HardwareInfo.title)}</Typography.Title>
-      <br />
-      <div>
-        <Row gutter={[16, 16]} justify="space-around">
-          <Col>
-            <StatisticItem
-              title={series[0].name}
-              value={Math.round(currentCPUUsage) || 0}
-              prefix={<LaptopOutlined style={{ color: series[0].color }} />}
-              color={series[0].color}
-              progress
-              centered
-            />
-          </Col>
-          <Col>
-            <StatisticItem
-              title={series[1].name}
-              value={Math.round(currentRamUsage) || 0}
-              prefix={<BulbOutlined style={{ color: series[1].color }} />}
-              color={series[1].color}
-              progress
-              centered
-            />
-          </Col>
-          <Col>
-            <StatisticItem
-              title={series[2].name}
-              value={Math.round(currentDiskUsage) || 0}
-              prefix={<SaveOutlined style={{ color: series[2].color }} />}
-              color={series[2].color}
-              progress
-              centered
-            />
-          </Col>
-        </Row>
-
-        <Chart
-          title={`% ${t(Localization.Admin.HardwareInfo.used)}`}
-          dataCollections={series}
-          color="#FF7700"
-          unit="%"
-        />
+      {header}
+      {alert}
+      <div className={styles.gauges}>
+        {RESOURCES.map(({ key, warning, critical, fine, high }) => {
+          const value = stats[key]?.at(-1)?.value;
+          const tone = gaugeTone(value, warning, critical);
+          return (
+            <Gauge
+              key={key}
+              label={t(H[key])}
+              value={value}
+              warning={warning}
+              critical={critical}
+              status={t(statusKey[tone])}
+            >
+              {value !== undefined && t(tone === 'ok' ? fine : high)}
+            </Gauge>
+          );
+        })}
       </div>
+      <Panel inset title={t(H.history)} description={t(H.historyDescription)}>
+        <TimeSeriesChart
+          height={300}
+          downloadName="hardware"
+          formatValue={value => `${Math.round(value)}%`}
+          series={RESOURCES.map(({ key, color, fill, ...item }) => ({
+            name: t(H[key]),
+            data: stats[key] ?? [],
+            color,
+            fill,
+            dashed: 'dashed' in item,
+          }))}
+        />
+      </Panel>
     </>
   );
 }

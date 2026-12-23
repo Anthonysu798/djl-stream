@@ -1,56 +1,47 @@
-// This displays a clickable user name (or whatever children element you provide), and displays a simple tooltip of created time. OnClick a modal with more information about the user is displayed.
-
 import { useState, ReactNode, FC } from 'react';
-import { Tooltip } from 'antd';
-import { format } from 'date-fns';
-
-import { UserDetailsModal } from './UserDetailsModal';
-
+import { useTranslation } from '../../utils/useTranslation';
 import { User, UserConnectionInfo } from '../../types/chat';
+import { Localization } from '../../types/localization';
+import { UserAvatar } from './data/UserAvatar';
+import { UserDetailsModal } from './UserDetailsModal';
+import styles from './UserPopover.module.scss';
 
 export type UserPopoverProps = {
   user: User;
   connectionInfo?: UserConnectionInfo | null;
+  // The name, or whatever else should open the details.
   children: ReactNode;
+  // Called after the user was banned, unbanned or given another role.
+  onChanged?: () => void;
 };
 
-export const UserPopover: FC<UserPopoverProps> = ({ user, connectionInfo = null, children }) => {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const handleShowModal = () => {
-    setIsModalOpen(true);
-  };
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-  };
-
-  const createdAtDate = format(new Date(user.createdAt), 'PP pp');
+// A user's avatar and name. Opens everything known about them.
+export const UserPopover: FC<UserPopoverProps> = ({
+  user,
+  connectionInfo = null,
+  children,
+  onChanged,
+}) => {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
 
   return (
     <>
-      <Tooltip
-        title={
-          <>
-            Created at: {createdAtDate}.
-            <br /> Click for more info.
-          </>
-        }
-        placement="bottomLeft"
+      <button
+        type="button"
+        title={t(Localization.Admin.Users.openDetails, { name: user.displayName })}
+        className={styles.trigger}
+        onClick={() => setOpen(true)}
       >
-        <button
-          type="button"
-          aria-label="Display more details about this user"
-          className="user-item-container"
-          onClick={handleShowModal}
-        >
-          {children}
-        </button>
-      </Tooltip>
-
+        <UserAvatar name={user.displayName} color={user.displayColor} />
+        <span className={styles.name}>{children}</span>
+      </button>
       <UserDetailsModal
         user={user}
         connectionInfo={connectionInfo}
-        open={isModalOpen}
-        onClose={handleCloseModal}
+        open={open}
+        onClose={() => setOpen(false)}
+        onChanged={onChanged}
       />
     </>
   );

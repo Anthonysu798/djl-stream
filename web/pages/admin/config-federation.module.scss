@@ -1,0 +1,16 @@
+.handle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.1875rem 0.1875rem 0.1875rem 0.875rem;
+  border-radius: var(--ui-radius);
+  background: var(--ui-wash);
+
+  code {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--ui-mono);
+    font-size: 0.8125rem;
+  }
+}

@@ -2,7 +2,7 @@ import { Meta } from '@storybook/nextjs';
 import ConfigFederation from '../pages/admin/config-federation';
 
 const meta = {
-  title: 'owncast/Admin/Config/Federation',
+  title: 'DJL Stream/Admin/Config/Federation',
   component: ConfigFederation,
   parameters: {},
 } satisfies Meta<typeof ConfigFederation>;

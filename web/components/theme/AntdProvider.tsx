@@ -1,16 +1,19 @@
 import { FC, ReactNode, useEffect, useMemo } from 'react';
-import { ConfigProvider } from 'antd';
+import { ConfigProvider, theme as antdTheme } from 'antd';
 import type { ThemeConfig } from 'antd';
 import { useAtomValue } from 'jotai';
 import { clientConfigStateAtom } from '../stores/ClientConfigStore';
+import { derivedColors } from '../../utils/derivedColors';
+import { UiTheme, uiThemeAtom } from './uiTheme';
 import antdDefaultTheme from './antd-default-theme.json';
+import antdLightTheme from './antd-light-theme.json';
 
 /*
 Theme bridge for Ant Design.
 
 There is exactly ONE instance of this provider, mounted in pages/_app.tsx
 (and mirrored as a Storybook decorator in .storybook/preview.js). It maps
-the Owncast theme onto antd design tokens: static defaults below mirror
+the DJL Stream theme onto antd design tokens: static defaults below mirror
 web/style-definitions default theme values; runtime admin customizations
 arrive through clientConfig.appearanceVariables (the same values Theme.tsx
 sets as CSS variables) and override the defaults.
@@ -25,8 +28,33 @@ tokens, so theme changes apply live with no runtime style generation.
 // values into the pre-extracted stylesheet as the pre-hydration fallback.
 const defaultTheme = antdDefaultTheme as ThemeConfig;
 
-// Map the admin-customizable Owncast appearance variables (documented at
-// https://owncast.online and set as CSS variables by Theme.tsx) onto v6
+// The light theme only lists what differs from the default (dark) theme.
+// Keep this merge in step with build-scripts/extract-antd-styles.js.
+const lightComponents = antdLightTheme.components as Record<string, object>;
+const lightTheme: ThemeConfig = {
+  ...defaultTheme,
+  cssVar: antdLightTheme.cssVar,
+  token: { ...defaultTheme.token, ...antdLightTheme.token },
+  components: Object.fromEntries(
+    Object.entries(defaultTheme.components).map(([name, tokens]) => [
+      name,
+      { ...tokens, ...lightComponents[name] },
+    ]),
+  ),
+};
+
+// True for a plain hex color that reads as light. Anything else (a var(), an
+// rgba() value, nothing at all) leaves the base theme's algorithm in place.
+function isLightHex(color: string | undefined): boolean {
+  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color?.trim() ?? '');
+  if (!match) return false;
+  const hex = match[1].length === 3 ? match[1].replace(/./g, '$&$&') : match[1];
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5;
+}
+
+// Map the admin-customizable appearance variables (documented at
+// https://github.com/Anthonysu798/djl-stream and set as CSS variables by Theme.tsx) onto v6
 // design tokens. Only variables relevant to migrated components are mapped;
 // extend this as more components move to v6.
 type TokenOverrides = NonNullable<ThemeConfig['token']>;
@@ -34,25 +62,58 @@ type ComponentOverrides = NonNullable<ThemeConfig['components']>;
 type ModalOverrides = NonNullable<ComponentOverrides['Modal']>;
 type TabsOverrides = NonNullable<ComponentOverrides['Tabs']>;
 type DropdownOverrides = NonNullable<ComponentOverrides['Dropdown']>;
+type ButtonOverrides = NonNullable<ComponentOverrides['Button']>;
 type MenuOverrides = NonNullable<ComponentOverrides['Menu']>;
 
-function buildTheme(appearanceVariables: Record<string, string>): ThemeConfig {
-  const vars = appearanceVariables || {};
-  const token: TokenOverrides = { ...defaultTheme.token };
-  const modal: ModalOverrides = { ...defaultTheme.components?.Modal };
-  const tabs: TabsOverrides = { ...defaultTheme.components?.Tabs };
-  const dropdown: DropdownOverrides = { ...defaultTheme.components?.Dropdown };
-  // The admin sider menu runs antd's dark theme; these tokens come straight
-  // from the default theme file and are not admin-customizable (the admin
-  // never receives appearanceVariables).
-  const menu: MenuOverrides = { ...defaultTheme.components?.Menu };
+// The dark algorithm mutes the primary color. An action color someone chose on
+// purpose is used exactly as given.
+const keepActionColor: typeof antdTheme.darkAlgorithm = (seed, map) => ({
+  ...map,
+  colorPrimary: seed.colorPrimary,
+  colorLink: seed.colorLink,
+});
+
+function buildTheme(
+  appearanceVariables: Record<string, string>,
+  uiTheme: UiTheme = 'dark',
+): ThemeConfig {
+  const picked = appearanceVariables || {};
+  const vars = { ...derivedColors(picked), ...picked };
+  // An admin who picks a light page color for the viewer needs the light
+  // neutrals underneath it, or borders and disabled states stay dark.
+  const customSurface =
+    picked['theme-color-components-content-background'] || picked['theme-color-background-main'];
+  const isLight = uiTheme === 'light' || isLightHex(customSurface);
+  const baseTheme = isLight ? lightTheme : defaultTheme;
+  // Whether any admin appearance customization is in play. The pre-extracted
+  // antd.css bakes the DEFAULT token values under the stable cssVar key so
+  // the static export is fully styled at first paint. Those static value
+  // blocks have the same specificity as the runtime-injected ones, so a
+  // customized theme must live under a DIFFERENT scope key: otherwise the
+  // static defaults can win the cascade and admin theming silently reverts
+  // to default (a primary button stuck on the default color).
+  const hasCustomizations = Object.keys(vars).length > 0;
+
+  const token: TokenOverrides = { ...baseTheme.token };
+  const modal: ModalOverrides = { ...baseTheme.components?.Modal };
+  const tabs: TabsOverrides = { ...baseTheme.components?.Tabs };
+  const dropdown: DropdownOverrides = { ...baseTheme.components?.Dropdown };
+  // Used by the admin sidebar. Not admin-customizable (the admin never
+  // receives appearanceVariables).
+  const button: ButtonOverrides = { ...baseTheme.components?.Button };
+  const menu: MenuOverrides = { ...baseTheme.components?.Menu };
 
   if (vars['theme-color-action']) {
     token.colorPrimary = vars['theme-color-action'];
+    // The keyboard focus ring.
+    token.colorPrimaryBorder = vars['theme-color-action'];
     token.colorLink = vars['theme-color-action'];
     tabs.itemActiveColor = vars['theme-color-action'];
     tabs.itemSelectedColor = vars['theme-color-action'];
     tabs.inkBarColor = vars['theme-color-action'];
+  }
+  if (vars['theme-color-components-primary-button-text']) {
+    button.primaryColor = vars['theme-color-components-primary-button-text'];
   }
   if (vars['theme-color-action-hover']) {
     token.colorLinkHover = vars['theme-color-action-hover'];
@@ -75,28 +136,20 @@ function buildTheme(appearanceVariables: Record<string, string>): ThemeConfig {
     token.colorBgContainer = vars['theme-color-components-form-field-background'];
   }
 
-  if (vars['theme-color-components-modal-header-background']) {
-    modal.headerBg = vars['theme-color-components-modal-header-background'];
-  }
-  if (vars['theme-color-components-modal-header-text']) {
-    modal.titleColor = vars['theme-color-components-modal-header-text'];
-    // The close (X) button inherits the global icon color, which is dark and
-    // invisible on the dark header; tie it to the header text color instead.
-    modal.colorIcon = vars['theme-color-components-modal-header-text'];
-    modal.colorIconHover = vars['theme-color-components-modal-header-text'];
-  }
-  if (vars['theme-color-components-modal-content-background']) {
-    modal.contentBg = vars['theme-color-components-modal-content-background'];
-  }
-
-  if (vars['theme-color-components-menu-background']) {
-    dropdown.colorBgElevated = vars['theme-color-components-menu-background'];
-  }
-  if (vars['theme-color-components-menu-item-text']) {
-    dropdown.colorText = vars['theme-color-components-menu-item-text'];
-  }
-  if (vars['theme-color-components-menu-item-hover-bg']) {
-    dropdown.controlItemBgHover = vars['theme-color-components-menu-item-hover-bg'];
+  // Dialogs, menus and popovers follow the CSS variables, whose defaults derive
+  // from the page's own surface and text. A custom page color reaches them even
+  // when their own variables are not set.
+  if (hasCustomizations) {
+    token.colorTextPlaceholder = 'var(--theme-color-components-form-field-placeholder)';
+    token.colorBgElevated = 'var(--theme-color-components-menu-background)';
+    modal.headerBg = 'var(--theme-color-components-modal-header-background)';
+    modal.titleColor = 'var(--theme-color-components-modal-header-text)';
+    modal.colorIcon = 'var(--theme-color-components-modal-header-text)';
+    modal.colorIconHover = 'var(--theme-color-components-modal-header-text)';
+    modal.contentBg = 'var(--theme-color-components-modal-content-background)';
+    dropdown.colorBgElevated = 'var(--theme-color-components-menu-background)';
+    dropdown.colorText = 'var(--theme-color-components-menu-item-text)';
+    dropdown.controlItemBgHover = 'var(--theme-color-components-menu-item-hover-bg)';
   }
   if (vars['theme-color-components-menu-item-focus-bg']) {
     // v4 themed the tab bar divider with this variable (ant-overrides.scss
@@ -104,18 +157,20 @@ function buildTheme(appearanceVariables: Record<string, string>): ThemeConfig {
     tabs.colorBorderSecondary = vars['theme-color-components-menu-item-focus-bg'];
   }
 
-  // Whether any admin appearance customization is in play. The pre-extracted
-  // antd.css bakes the DEFAULT token values under the stable cssVar key so
-  // the static export is fully styled at first paint. Those static value
-  // blocks have the same specificity as the runtime-injected ones, so a
-  // customized theme must live under a DIFFERENT scope key: otherwise the
-  // static defaults can win the cascade and admin theming silently reverts
-  // to default (a stuck-purple primary button).
-  const hasCustomizations = Object.keys(vars).length > 0;
-
   return {
     token,
-    components: { Modal: modal, Tabs: tabs, Dropdown: dropdown, Menu: menu },
+    algorithm: [
+      isLight ? antdTheme.defaultAlgorithm : antdTheme.darkAlgorithm,
+      ...(vars['theme-color-action'] ? [keepActionColor] : []),
+    ],
+    components: {
+      ...baseTheme.components,
+      Button: button,
+      Modal: modal,
+      Tabs: tabs,
+      Dropdown: dropdown,
+      Menu: menu,
+    },
     // Stable css-var scope key. Without an explicit key antd derives it from
     // React useId, which differs between the extraction script, the Next
     // build render, and the browser, so the class baked into the static
@@ -123,8 +178,8 @@ function buildTheme(appearanceVariables: Record<string, string>): ThemeConfig {
     // var()-sized components (like the header Avatar) render unconstrained
     // until hydration injects the runtime values.
     cssVar: hasCustomizations
-      ? { ...defaultTheme.cssVar, key: `${defaultTheme.cssVar.key}-custom` }
-      : defaultTheme.cssVar,
+      ? { ...baseTheme.cssVar, key: `${baseTheme.cssVar.key}-custom` }
+      : baseTheme.cssVar,
     // Component style RULES come from the pre-extracted styles/antd.css
     // (see build-scripts/extract-antd-styles.js); the runtime only injects
     // the CSS-variable VALUES derived from the tokens above, which is what
@@ -155,11 +210,12 @@ export type AntdProviderProps = {
 
 export const AntdProvider: FC<AntdProviderProps> = ({ children }) => {
   const clientConfig = useAtomValue(clientConfigStateAtom);
+  const uiTheme = useAtomValue(uiThemeAtom);
   const { appearanceVariables } = clientConfig;
 
   // Stringify so the memo reacts to content changes, not object identity.
   const appearanceKey = JSON.stringify(appearanceVariables);
-  const theme = useMemo(() => buildTheme(appearanceVariables), [appearanceKey]);
+  const theme = useMemo(() => buildTheme(appearanceVariables, uiTheme), [appearanceKey, uiTheme]);
 
   useEffect(() => {
     staticsTheme = theme;

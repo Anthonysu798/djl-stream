@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/addon-docs/blocks';
 
-<Meta title="owncast/Documentation/{{title}}" parameters=\{{previewTabs: { canvas: { hidden: true } }, chromatic: { disableSnapshot: true }}}/>
+<Meta title="DJL Stream/Documentation/{{title}}" parameters=\{{previewTabs: { canvas: { hidden: true } }, chromatic: { disableSnapshot: true }}}/>
 
 {{content}}

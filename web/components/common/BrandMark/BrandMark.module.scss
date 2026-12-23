@@ -1,0 +1,32 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ui-text);
+
+  img {
+    display: block;
+    flex: none;
+  }
+}
+
+.root .onLight {
+  display: none;
+}
+
+:global(:root[data-theme='light']) .root {
+  .onDark {
+    display: none;
+  }
+
+  .onLight {
+    display: block;
+  }
+}
+
+.name {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}

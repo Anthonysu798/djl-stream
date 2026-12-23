@@ -1,17 +1,21 @@
-import dynamic from 'next/dynamic';
 import { FC } from 'react';
+import { useTranslation } from 'next-export-i18n';
+import { BotIcon } from '@hugeicons/core-free-icons';
+import { Localization } from '../../../types/localization';
+import { Icon } from '../../ui/Icon/Icon';
 import { ChatUserBadge } from './ChatUserBadge';
-
-// Lazy loaded components
-
-const BulbFilled = dynamic(() => import('@ant-design/icons/BulbFilled'), {
-  ssr: false,
-});
 
 export type BotBadgeProps = {
   userColor: number;
 };
 
-export const BotUserBadge: FC<BotBadgeProps> = ({ userColor }) => (
-  <ChatUserBadge badge={<BulbFilled />} userColor={userColor} title="Bot" />
-);
+export const BotUserBadge: FC<BotBadgeProps> = ({ userColor }) => {
+  const { t } = useTranslation();
+  return (
+    <ChatUserBadge
+      badge={<Icon icon={BotIcon} size={14} />}
+      userColor={userColor}
+      title={t(Localization.Frontend.Chat.badgeBot)}
+    />
+  );
+};

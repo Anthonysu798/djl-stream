@@ -1,55 +1,51 @@
-import { Alert, Button, Popconfirm, Space, Switch, Table, Tag, Tooltip, Typography } from 'antd';
-import { useTranslation } from 'next-export-i18n';
-import dynamic from 'next/dynamic';
+import { ReactNode } from 'react';
+import { Button, Switch } from 'antd';
+import { Delete02Icon, PuzzleIcon, RefreshIcon, Settings02Icon } from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../../utils/useTranslation';
 import { Plugin } from '../../../interfaces/plugin';
 import { formatLinkHostname } from '../../../utils/format';
 import { Localization } from '../../../types/localization';
-import { permissionDescriptionKey, permissionNameKey } from './permissionDescriptions';
+import { Icon } from '../../ui/Icon/Icon';
+import { confirmAction } from '../data/confirmAction';
+import { RowAction } from '../data/RowActions';
+import { SafeLink } from '../data/SafeLink';
+import { EmptyState, Panel } from '../ui/AdminPage';
 import { PluginIcon } from './PluginIcon';
-import s from './PluginsList.module.scss';
-
-const { Text } = Typography;
-
-// Lazy-loaded icons match the pattern used elsewhere in admin/.
-const ReloadOutlined = dynamic(() => import('@ant-design/icons/ReloadOutlined'), { ssr: false });
-const WarningFilled = dynamic(() => import('@ant-design/icons/WarningFilled'), { ssr: false });
-const AppstoreOutlined = dynamic(() => import('@ant-design/icons/AppstoreOutlined'), {
-  ssr: false,
-});
-const DeleteOutlined = dynamic(() => import('@ant-design/icons/DeleteOutlined'), { ssr: false });
-const LinkOutlined = dynamic(() => import('@ant-design/icons/LinkOutlined'), { ssr: false });
+import { PermissionsToggle } from './PluginPermissions';
+import { PluginStatus, PluginStatusHint } from './PluginStatus';
+import cards from './PluginCards.module.scss';
 
 export type PluginsListProps = {
   plugins: Plugin[];
   loading: boolean;
-  // Plugin names whose enable/disable request is in flight — drives the Switch
-  // spinner. Per-plugin (not a single global flag) so two concurrent toggles
-  // don't lock the whole table.
+  // Slugs with a request in flight. One set per action, so work on one plugin
+  // never locks the rest of the list.
   togglingNames: Set<string>;
-  // Same idea for the Reload button.
   reloadingNames: Set<string>;
-  // And for the Uninstall button.
   uninstallingNames: Set<string>;
-  // Map of plugin name -> newer version available in the registry.
-  // Each entry shows up as a clickable "Update available" tag next
-  // to the installed version. Optional so the component works fine
-  // when the registry isn't configured.
+  // Slug to the newer version in the catalog, for plugins that have one.
   availableUpdates?: Map<string, string>;
   onToggleEnabled: (plugin: Plugin, enabled: boolean) => Promise<void> | void;
   onReload: (plugin: Plugin) => Promise<void> | void;
   onUninstall: (plugin: Plugin) => Promise<void> | void;
-  // Called when the admin clicks an "Update available" tag. The
-  // parent runs the registry-install endpoint with the new version
-  // (treated as a fresh install path: same SHA256 check, same
-  // post-install confirmation modal).
+  // Installs that newer version, with the same checks as a first install.
   onUpdate?: (plugin: Plugin, version: string) => Promise<void> | void;
   onSelect: (plugin: Plugin) => void;
+  // What to offer when nothing is installed yet.
+  emptyAction?: ReactNode;
 };
 
-// PluginsList renders one row per discovered plugin with metadata, an
-// enable/disable toggle, a reload button, and a click-to-detail action.
-// Plugins that declare manifest.admin.pages expose a "View" button that takes
-// the admin to the per-plugin detail with embedded iframe(s).
+const { Plugins: P } = Localization.Admin;
+
+export const PluginsSkeleton = () => (
+  <div className={cards.list} aria-busy="true">
+    <div className={cards.skeleton} />
+    <div className={cards.skeleton} />
+  </div>
+);
+
+// The installed plugins: what each one is, how it is doing, what it may do,
+// and the switch that turns it on.
 export const PluginsList = ({
   plugins,
   loading,
@@ -62,214 +58,135 @@ export const PluginsList = ({
   onUninstall,
   onUpdate,
   onSelect,
+  emptyAction,
 }: PluginsListProps) => {
   const { t } = useTranslation();
-  const columns = [
-    {
-      title: t(Localization.Admin.Plugins.pluginColumn),
-      key: 'name',
-      render: (_: unknown, plugin: Plugin) => (
-        <div className={s.pluginCell}>
-          <PluginIcon plugin={plugin} size="list" />
-          <Space direction="vertical" size={2}>
-            <Text strong>{plugin.name}</Text>
-            {plugin.version && (
-              <Space size={6} align="center">
-                <Text type="secondary" className={s.secondaryText}>
-                  v{plugin.version}
-                </Text>
-                {availableUpdates?.has(plugin.slug) && onUpdate && (
-                  <Popconfirm
-                    title={t(Localization.Admin.Plugins.updateConfirmTitle, {
-                      name: plugin.name,
-                      version: availableUpdates.get(plugin.slug),
-                    })}
-                    okText={t(Localization.Admin.Plugins.updateConfirmOk)}
-                    cancelText={t(Localization.Admin.Plugins.updateConfirmCancel)}
-                    okButtonProps={{ type: 'primary' }}
-                    onConfirm={() => onUpdate(plugin, availableUpdates.get(plugin.slug) as string)}
-                  >
-                    <Tag color="blue" className={s.updateTag}>
-                      {t(Localization.Admin.Plugins.updateAvailable, {
-                        version: availableUpdates.get(plugin.slug),
-                      })}
-                    </Tag>
-                  </Popconfirm>
-                )}
-              </Space>
-            )}
-            {plugin.description && (
-              <Text type="secondary" className={s.secondaryText}>
-                {plugin.description}
-              </Text>
-            )}
-            {plugin.homepage && (
-              <Typography.Link
-                href={plugin.homepage}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={s.secondaryText}
-              >
-                <LinkOutlined /> {formatLinkHostname(plugin.homepage)}
-              </Typography.Link>
-            )}
-            {plugin.lastError && (
-              <Alert
-                type="error"
-                showIcon
-                icon={<WarningFilled />}
-                message={t(Localization.Admin.Plugins.pluginFailedToLoad)}
-                description={plugin.lastError}
-                className={s.errorAlert}
-              />
-            )}
-          </Space>
-        </div>
-      ),
-    },
-    {
-      title: t(Localization.Admin.Plugins.permissionsColumn),
-      key: 'permissions',
-      render: (_: unknown, plugin: Plugin) => {
-        if (!plugin.permissions || plugin.permissions.length === 0) {
-          return <Text type="secondary">{t(Localization.Admin.Plugins.none)}</Text>;
-        }
-        return (
-          <Space size={[4, 4]} wrap>
-            {plugin.permissions.map(p => {
-              const nameKey = permissionNameKey[p];
-              const descKey = permissionDescriptionKey[p];
-              const label = nameKey ? t(nameKey) : p;
-              const description = descKey ? t(descKey) : p;
-              return (
-                <Tooltip key={p} title={description}>
-                  <Tag>{label}</Tag>
-                </Tooltip>
-              );
-            })}
-          </Space>
-        );
-      },
-    },
-    {
-      title: t(Localization.Admin.Plugins.statusColumn),
-      key: 'status',
-      render: (_: unknown, plugin: Plugin) => {
-        if ((plugin.pendingPermissions?.length ?? 0) > 0) {
-          return (
-            <Tooltip title={t(Localization.Admin.Plugins.statusPendingApprovalTooltip)}>
-              <Tag color="orange">{t(Localization.Admin.Plugins.statusPendingApproval)}</Tag>
-            </Tooltip>
-          );
-        }
-        if (plugin.lastError) {
-          return <Tag color="red">{t(Localization.Admin.Plugins.statusError)}</Tag>;
-        }
-        if (plugin.autoDisabled) {
-          return (
-            <Tooltip title={t(Localization.Admin.Plugins.statusAutoDisabledTooltip)}>
-              <Tag color="red">{t(Localization.Admin.Plugins.statusAutoDisabled)}</Tag>
-            </Tooltip>
-          );
-        }
-        if (plugin.loaded) {
-          return <Tag color="green">{t(Localization.Admin.Plugins.statusRunning)}</Tag>;
-        }
-        if (plugin.enabled) {
-          return <Tag color="orange">{t(Localization.Admin.Plugins.statusEnabledNotLoaded)}</Tag>;
-        }
-        return <Tag>{t(Localization.Admin.Plugins.statusDisabled)}</Tag>;
-      },
-    },
-    {
-      title: t(Localization.Admin.Plugins.enabledColumn),
-      key: 'enabled',
-      render: (_: unknown, plugin: Plugin) => {
-        if ((plugin.pendingPermissions?.length ?? 0) > 0) {
-          return (
-            <Tooltip title={t(Localization.Admin.Plugins.approveTooltip)}>
-              <Button
-                type="primary"
-                loading={togglingNames.has(plugin.slug)}
-                onClick={() => onToggleEnabled(plugin, true)}
-              >
-                {t(Localization.Admin.Plugins.approveButton)}
-              </Button>
-            </Tooltip>
-          );
-        }
-        return (
-          <Switch
-            checked={plugin.enabled}
-            loading={togglingNames.has(plugin.slug)}
-            onChange={checked => onToggleEnabled(plugin, checked)}
-            aria-label={t(Localization.Admin.Plugins.toggleAria, { name: plugin.name })}
-          />
-        );
-      },
-    },
-    {
-      title: '',
-      key: 'actions',
-      render: (_: unknown, plugin: Plugin) => (
-        <Space>
-          <Tooltip title={t(Localization.Admin.Plugins.reloadTooltip)}>
-            <Button
-              icon={<ReloadOutlined />}
-              loading={reloadingNames.has(plugin.slug)}
-              onClick={() => onReload(plugin)}
-              disabled={!plugin.enabled}
-            />
-          </Tooltip>
-          {/*
-              Every plugin has a details page now (permissions tab, plus an
-              instructions tab and any admin-page tabs the manifest declares),
-              so the details button is always shown.
-            */}
-          <Tooltip title={t(Localization.Admin.Plugins.openPluginAdmin)}>
-            <Button icon={<AppstoreOutlined />} onClick={() => onSelect(plugin)}>
-              {t(Localization.Admin.Plugins.configure)}
-            </Button>
-          </Tooltip>
-          <Popconfirm
-            title={
-              <div className={s.uninstallPrompt}>
-                <div className={s.uninstallPromptTitle}>
-                  {t(Localization.Admin.Plugins.uninstallConfirmTitle)}
-                </div>
-                <div className={s.uninstallPromptDescription}>
-                  {t(Localization.Admin.Plugins.uninstallConfirmDescription, {
-                    name: plugin.name,
-                  })}
-                </div>
-              </div>
-            }
-            okText={t(Localization.Admin.Plugins.uninstallConfirmOk)}
-            cancelText={t(Localization.Admin.Plugins.uninstallConfirmCancel)}
-            okButtonProps={{ danger: true }}
-            onConfirm={() => onUninstall(plugin)}
-          >
-            <Tooltip title={t(Localization.Admin.Plugins.uninstallTooltip)}>
-              <Button
-                danger
-                icon={<DeleteOutlined />}
-                loading={uninstallingNames.has(plugin.slug)}
-                aria-label={t(Localization.Admin.Plugins.uninstallAria, { name: plugin.name })}
-              />
-            </Tooltip>
-          </Popconfirm>
-        </Space>
-      ),
-    },
-  ];
+
+  if (plugins.length === 0) {
+    if (loading) return <PluginsSkeleton />;
+    return (
+      <Panel>
+        <EmptyState
+          icon={<Icon icon={PuzzleIcon} size={20} />}
+          title={t(P.emptyTitle)}
+          action={emptyAction}
+        >
+          {t(P.emptyHint)}
+        </EmptyState>
+      </Panel>
+    );
+  }
+
+  const confirmUpdate = (plugin: Plugin, version: string) =>
+    confirmAction({
+      title: t(P.updateConfirmTitle, { name: plugin.name, version }),
+      content: t(P.updateConfirmDescription),
+      okText: t(P.updateConfirmOk),
+      cancelText: t(P.updateConfirmCancel),
+      onOk: () => onUpdate(plugin, version),
+    });
+
+  const confirmUninstall = (plugin: Plugin) =>
+    confirmAction({
+      danger: true,
+      title: t(P.uninstallConfirmTitle, { name: plugin.name }),
+      content: t(P.uninstallConfirmDescription, { name: plugin.name }),
+      okText: t(P.uninstallConfirmOk),
+      cancelText: t(P.uninstallConfirmCancel),
+      onOk: () => onUninstall(plugin),
+    });
 
   return (
-    <Table
-      rowKey={p => p.slug}
-      columns={columns}
-      dataSource={plugins}
-      loading={loading}
-      pagination={false}
-    />
+    <ul className={cards.list} aria-busy={loading || undefined}>
+      {plugins.map(plugin => {
+        const update = availableUpdates?.get(plugin.slug);
+        const needsApproval = plugin.pendingPermissions?.length > 0;
+        const isToggling = togglingNames.has(plugin.slug);
+
+        return (
+          <li key={plugin.slug} className={cards.card}>
+            <PluginIcon plugin={plugin} size="list" />
+            <div className={cards.body}>
+              <h2 className={cards.name}>
+                {plugin.name}
+                <PluginStatus plugin={plugin} />
+              </h2>
+              <div className={cards.facts}>
+                {plugin.version && <span>v{plugin.version}</span>}
+                {plugin.homepage && (
+                  <SafeLink href={plugin.homepage}>{formatLinkHostname(plugin.homepage)}</SafeLink>
+                )}
+              </div>
+              {plugin.description && <p className={cards.summary}>{plugin.description}</p>}
+              <PluginStatusHint plugin={plugin} className={cards.hint} />
+              {plugin.lastError && (
+                <div className={cards.failure}>
+                  {t(P.pluginFailedToLoad)}
+                  <code>{plugin.lastError}</code>
+                </div>
+              )}
+            </div>
+            <div className={cards.switch}>
+              {needsApproval ? (
+                <Button
+                  type="primary"
+                  loading={isToggling}
+                  onClick={() => onToggleEnabled(plugin, true)}
+                >
+                  {t(P.approveButton)}
+                </Button>
+              ) : (
+                <Switch
+                  checked={plugin.enabled}
+                  loading={isToggling}
+                  onChange={checked => onToggleEnabled(plugin, checked)}
+                  aria-label={t(P.toggleAria, { name: plugin.name })}
+                />
+              )}
+            </div>
+            <div className={cards.foot}>
+              <PermissionsToggle
+                permissions={plugin.permissions ?? []}
+                pending={plugin.pendingPermissions}
+                allowedHosts={plugin.allowedHosts}
+              />
+              <div className={cards.actions}>
+                {update && onUpdate && (
+                  <Button
+                    size="small"
+                    type="primary"
+                    className={cards.update}
+                    onClick={() => confirmUpdate(plugin, update)}
+                  >
+                    {t(P.browseUpdate, { version: update })}
+                  </Button>
+                )}
+                <Button
+                  size="small"
+                  icon={<Icon icon={Settings02Icon} size={15} />}
+                  onClick={() => onSelect(plugin)}
+                >
+                  {t(P.configure)}
+                </Button>
+                <RowAction
+                  icon={RefreshIcon}
+                  label={t(P.reloadTooltip)}
+                  loading={reloadingNames.has(plugin.slug)}
+                  disabled={!plugin.enabled}
+                  onClick={() => onReload(plugin)}
+                />
+                <RowAction
+                  danger
+                  icon={Delete02Icon}
+                  label={t(P.uninstallAria, { name: plugin.name })}
+                  loading={uninstallingNames.has(plugin.slug)}
+                  onClick={() => confirmUninstall(plugin)}
+                />
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 };

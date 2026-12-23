@@ -2,6 +2,11 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { StreamCard, StreamCardProps } from '../components/ui/StreamCard/StreamCard';
 
+// Mock the Translation component
+jest.mock('../components/ui/Translation/Translation', () => ({
+  Translation: ({ defaultText }: { defaultText: string }) => <span>{defaultText}</span>,
+}));
+
 describe('StreamCard', () => {
   const defaultProps: StreamCardProps = {
     serverName: 'Test Server',
@@ -13,7 +18,7 @@ describe('StreamCard', () => {
     render(<StreamCard {...defaultProps} />);
 
     expect(screen.getByText('Test Server')).toBeInTheDocument();
-    expect(screen.getByText('OFFLINE')).toBeInTheDocument();
+    expect(screen.getByText('Offline')).toBeInTheDocument();
   });
 
   it('shows the real server hostname so a spoofed name cannot fully masquerade', () => {
@@ -37,7 +42,7 @@ describe('StreamCard', () => {
     render(<StreamCard {...props} />);
 
     expect(screen.getByText('Test Server')).toBeInTheDocument();
-    expect(screen.getByText('LIVE')).toBeInTheDocument();
+    expect(screen.getByText('Live')).toBeInTheDocument();
     expect(screen.getByText('Live Stream Title')).toBeInTheDocument();
     expect(screen.getByText('This is a test stream description')).toBeInTheDocument();
     expect(screen.getByText('test')).toBeInTheDocument();

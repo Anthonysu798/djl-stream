@@ -1,0 +1,100 @@
+# Raw DJL Stream palette. The `djl-stream` key is kept because it generates the
+# --color-djl-* variable names that existing plugins and custom themes use.
+color:
+  unknown:
+    value: '#7a5cf3'
+
+  # this ends up being primary button text
+  unknown-2:
+    value: '#fffffe'
+
+  djl:
+    # These are the colors assigned to chat users.
+    # If you add more colors here make sure to add them to
+    # GenerateRandomDisplayColor in the Go codebase so it knows the max
+    # number of colors to use.
+
+    user:
+      0:
+        value: '#ff8f80'
+      1:
+        value: '#f2c55c'
+      2:
+        value: '#cdb98a'
+      3:
+        value: '#93d672'
+      4:
+        value: '#66d4c8'
+      5:
+        value: '#7cbaff'
+      6:
+        value: '#b0abff'
+      7:
+        value: '#f59bd9'
+
+    palette:
+      0:
+        value: '#100f0d'
+        comment: 'Dark primary'
+      1:
+        value: '#1f1d19'
+        comment: 'Dark secondary'
+      2:
+        value: '#000000'
+        comment: 'Dark alternate'
+      3:
+        value: '#f2f0e9'
+        comment: 'Light primary'
+      4:
+        value: '#ffffff'
+        comment: 'Light secondary'
+      5:
+        value: '#d9d5c8'
+        comment: 'Light alternate'
+      6:
+        value: '#f2f0e9'
+        comment: 'Action'
+      7:
+        value: '#ffffff'
+        comment: 'Action hover'
+      8:
+        value: '#4a4841'
+        comment: 'Disabled background'
+      9:
+        value: '#26251e'
+        comment: 'Neutral dark'
+      10:
+        value: '#a19e94'
+        comment: 'Neutral gray light'
+      11:
+        value: '#ff7a33'
+        comment: 'Ember: on air'
+      12:
+        value: '#f3d7c4'
+        comment: 'Ember tint'
+      13:
+        value: '#4cc38a'
+        comment: 'Healthy'
+      14:
+        value: '#26241f'
+        comment: 'Raised surface'
+      15:
+        value: '#181714'
+        comment: 'Surface'
+      error:
+        value: '#ff6b7d'
+        comment: 'Error'
+      warning:
+        value: '#f2b84b'
+        comment: 'Warning'
+
+font:
+  djl:
+    body:
+      value: "'Geist Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system,
+        'Segoe UI', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'"
+    display:
+      value: "'Geist Variable', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system,
+        'Segoe UI', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji'"
+    mono:
+      value: "'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace"

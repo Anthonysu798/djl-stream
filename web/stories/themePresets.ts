@@ -6,7 +6,7 @@
 // maps them onto Ant Design design tokens.
 const THEMES: Record<string, { label: string; variables: Record<string, string> }> = {
   default: {
-    label: 'Owncast default',
+    label: 'DJL Stream default',
     variables: {},
   },
   midnight: {

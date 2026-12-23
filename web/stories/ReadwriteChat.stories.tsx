@@ -12,7 +12,7 @@ import {
 import { ClientConfig } from '../interfaces/client-config.model';
 
 const meta = {
-  title: 'owncast/Chat/Embeds/Read-write chat',
+  title: 'DJL Stream/Chat/Embeds/Read-write chat',
   component: ReadWritePage,
   parameters: {
     chromatic: { diffThreshold: 0.8 },
@@ -33,7 +33,7 @@ const Page = () => {
   const fakeConfig: ClientConfig = {
     chatDisabled: false,
     chatRequireAuthentication: false,
-    name: 'Fake Owncast Server',
+    name: 'Example stream',
     summary: '',
     logo: '',
     tags: [],

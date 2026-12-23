@@ -12,21 +12,29 @@ export const Footer: FC = () => {
   const { t } = useTranslation();
   return (
     <footer className={styles.footer} id="footer">
-      <span id="owncast-powered-by-text">
+      <span id="djl-stream-powered-by-text">
         <Translation
-          translationKey={Localization.Common.poweredByOwncastVersion}
+          translationKey={Localization.Common.poweredByVersion}
           vars={{ versionNumber }}
-          defaultText="Powered by <a href='https://owncast.online'>Owncast v{{versionNumber}}</a>"
+          defaultText="Powered by <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>"
         />
       </span>
       <span className={styles.links}>
-        <a href="https://owncast.online/docs" target="_blank" rel="noreferrer">
+        <a
+          href="https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md"
+          target="_blank"
+          rel="noreferrer"
+        >
           {t(Localization.Frontend.Footer.documentation)}
         </a>
-        <a href="https://owncast.online/help" target="_blank" rel="noreferrer">
+        <a
+          href="https://github.com/Anthonysu798/djl-stream/blob/develop/CONTRIBUTING.md"
+          target="_blank"
+          rel="noreferrer"
+        >
           {t(Localization.Frontend.Footer.contribute)}
         </a>
-        <a href="https://github.com/owncast/owncast" target="_blank" rel="noreferrer">
+        <a href="https://github.com/Anthonysu798/djl-stream" target="_blank" rel="noreferrer">
           {t(Localization.Frontend.Footer.source)}
         </a>
       </span>

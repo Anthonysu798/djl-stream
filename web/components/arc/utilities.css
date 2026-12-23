@@ -1,0 +1,35 @@
+/* Arc's text and badge utility classes, unchanged. */
+:where(:root) {
+  & .v2-display { font: 500 var(--v2-text-display)/1.125 var(--font-display); letter-spacing: -.03em; }
+  & .v2-title { font: 500 var(--v2-text-title)/1.3 var(--font-body); letter-spacing: -.02em; }
+  & .v2-heading { font: 500 var(--v2-text-heading)/calc(20 / 15) var(--font-body); letter-spacing: -.01em; }
+  & .v2-body { font: 400 var(--v2-text-body)/calc(19 / 13) var(--font-body); letter-spacing: var(--tracking-body); }
+  & .v2-label { font: 500 var(--v2-text-label)/calc(18 / 13) var(--font-body); letter-spacing: var(--tracking-body); }
+  & .v2-caption { font: 400 var(--v2-text-caption)/calc(16 / 12) var(--font-body); letter-spacing: 0; }
+  & .v2-numeric { font: 500 var(--v2-text-numeric)/calc(20 / 14) var(--font-body); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  & .v2-display:is(h1,h2,h3,h4,h5,h6) { line-height: 1.125 !important; }
+  & .v2-title:is(h1,h2,h3,h4,h5,h6) { line-height: 1.3 !important; }
+  & .v2-heading:is(h1,h2,h3,h4,h5,h6) { line-height: calc(20 / 15) !important; }
+}
+:is(.v2-status, .v2-badge) {
+  --v2-ink: var(--v2-neutral);
+  &[data-tone="blue"] { --v2-ink: var(--v2-blue); }
+  &[data-tone="green"] { --v2-ink: var(--v2-green); }
+  &[data-tone="amber"] { --v2-ink: var(--v2-amber); }
+  &[data-tone="red"] { --v2-ink: var(--v2-red); }
+  --v2-bg: color-mix(in oklab, var(--v2-ink) var(--v2-tint), var(--surface));
+  --v2-border: color-mix(in oklab, var(--v2-ink) var(--v2-edge), var(--surface));
+}
+.v2-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--v2-border);
+  border-radius: var(--radius-pill);
+  background: var(--v2-bg);
+  color: var(--v2-ink);
+  font: 500 var(--v2-text-caption)/calc(16 / 12) var(--font-body);
+  letter-spacing: 0;
+  white-space: nowrap;
+}

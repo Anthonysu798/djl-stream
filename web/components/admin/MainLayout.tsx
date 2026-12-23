@@ -1,492 +1,267 @@
-import { FC, ReactNode, useContext, useEffect, useState } from 'react';
-import Link from 'next/link';
+import { FC, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
-import { differenceInSeconds } from 'date-fns';
 import { useRouter } from 'next/router';
-import { Layout, Menu, Alert, Button, Space, Tooltip, Badge } from 'antd';
-
-import { useTranslation } from 'next-export-i18n';
+import { Alert, Drawer } from 'antd';
+import {
+  ArrowUpRight01Icon,
+  Copy01Icon,
+  Moon02Icon,
+  PencilEdit02Icon,
+  SidebarLeftIcon,
+  Sun03Icon,
+  TextIcon,
+} from '@hugeicons/core-free-icons';
 import classNames from 'classnames';
-import dynamic from 'next/dynamic';
+import { useTranslation } from '../../utils/useTranslation';
 import { upgradeVersionAvailable } from '../../utils/apis';
 import { PluginsContext } from '../../utils/plugins-context';
-import { PluginIcon } from './plugins/PluginIcon';
 import { Localization } from '../../types/localization';
-import { parseSecondsToDurationString } from '../../utils/format';
-
-import { OwncastLogo } from '../common/OwncastLogo/OwncastLogo';
 import { ServerStatusContext } from '../../utils/server-status-context';
 import { AlertMessageContext } from '../../utils/alert-message-context';
-
-import { TextFieldWithSubmit } from './TextFieldWithSubmit';
-import { TEXTFIELD_PROPS_STREAM_TITLE } from '../../utils/config-constants';
-import { ComposeFederatedPost } from './ComposeFederatedPost';
 import { usePendingFeatureRequestCount } from '../../hooks/useFeatureRequests';
-import { UpdateArgs } from '../../types/config-section';
+import { useToastStack } from '../arc/toast-stack/toast-stack';
 import { FatalErrorStateModal } from '../modals/FatalErrorStateModal/FatalErrorStateModal';
-
-// Lazy loaded components
-
-const SettingOutlined = dynamic(() => import('@ant-design/icons/SettingOutlined'), {
-  ssr: false,
-}); // Lazy loaded components
-
-const HomeOutlined = dynamic(() => import('@ant-design/icons/HomeOutlined'), {
-  ssr: false,
-});
-
-const TeamOutlined = dynamic(() => import('@ant-design/icons/TeamOutlined'), {
-  ssr: false,
-});
-
-const LineChartOutlined = dynamic(() => import('@ant-design/icons/LineChartOutlined'), {
-  ssr: false,
-});
-
-const ToolOutlined = dynamic(() => import('@ant-design/icons/ToolOutlined'), {
-  ssr: false,
-});
-
-const PlayCircleFilled = dynamic(() => import('@ant-design/icons/PlayCircleFilled'), {
-  ssr: false,
-});
-
-const MinusSquareFilled = dynamic(() => import('@ant-design/icons/MinusSquareFilled'), {
-  ssr: false,
-});
-
-const QuestionCircleOutlined = dynamic(() => import('@ant-design/icons/QuestionCircleOutlined'), {
-  ssr: false,
-});
-
-const MessageOutlined = dynamic(() => import('@ant-design/icons/MessageOutlined'), {
-  ssr: false,
-});
-
-const ExperimentOutlined = dynamic(() => import('@ant-design/icons/ExperimentOutlined'), {
-  ssr: false,
-});
-
-const AppstoreOutlined = dynamic(() => import('@ant-design/icons/AppstoreOutlined'), {
-  ssr: false,
-});
-
-const EditOutlined = dynamic(() => import('@ant-design/icons/EditOutlined'), {
-  ssr: false,
-});
-
-const DownloadOutlined = dynamic(() => import('@ant-design/icons/DownloadOutlined'), {
-  ssr: false,
-});
-
-const StarOutlined = dynamic(() => import('@ant-design/icons/StarOutlined'), {
-  ssr: false,
-});
-
-const FediverseOutlined = dynamic(() => import('../../assets/images/icons/fediverse.svg'), {
-  ssr: false,
-});
+import { useUiTheme } from '../theme/uiTheme';
+import { Icon } from '../ui/Icon/Icon';
+import { ComposeFederatedPost } from './ComposeFederatedPost';
+import { Command, CommandMenu } from './shell/CommandMenu';
+import { activeNavKey, buildNavigation } from './shell/navigation';
+import { Sidebar } from './shell/Sidebar';
+import { StreamTitleHandle } from './shell/StreamTitle';
+import { streamUrl } from './shell/streamUrl';
+import { TopBar } from './shell/TopBar';
+import { useLeaveGuard } from './shell/useLeaveGuard';
+import { useSidebarRail } from './shell/useSidebarRail';
+import styles from './MainLayout.module.scss';
 
 export type MainLayoutProps = {
   children: ReactNode;
 };
 
+const { Nav, Shell } = Localization.Admin;
+
 export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
   const { t } = useTranslation();
   const context = useContext(ServerStatusContext);
-  const { serverConfig, online, broadcaster, versionNumber, error: serverError } = context || {};
-  const { instanceDetails, chatDisabled, federation } = serverConfig;
+  const { serverConfig, online, versionNumber, error: serverError } = context || {};
+  const { chatDisabled, federation, rtmpServerPort } = serverConfig;
   const { enabled: federationEnabled } = federation;
 
-  // Drives the badge on the Featured Streams sidebar item.
-  const pendingFeatureRequestCount = usePendingFeatureRequestCount(federationEnabled);
-
-  const [currentStreamTitle, setCurrentStreamTitle] = useState('');
-  const [postModalDisplayed, setPostModalDisplayed] = useState(false);
-
   const alertMessage = useContext(AlertMessageContext);
+  // Shared with the Plugins page, so an install or uninstall there updates the
+  // sidebar without a refresh.
+  const { plugins } = useContext(PluginsContext);
+  const pendingFeatureRequests = usePendingFeatureRequestCount(federationEnabled);
+  const { toast } = useToastStack();
+  const [theme, setTheme] = useUiTheme();
+  const [rail, toggleRail] = useSidebarRail();
+  const guardLeave = useLeaveGuard();
 
   const router = useRouter();
-  const { route } = router || {};
+  const route = router?.route || '/admin';
 
-  const { Header, Footer, Content, Sider } = Layout;
-
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [upgradeVersion, setUpgradeVersion] = useState('');
-  const checkForUpgrade = async () => {
-    if (versionNumber === '0.0.0') {
-      return;
-    }
-    try {
-      const result = await upgradeVersionAvailable(versionNumber);
-      setUpgradeVersion(result);
-    } catch (error) {
-      console.log('==== error', error);
-    }
-  };
+  const title = useRef<StreamTitleHandle>(null);
 
   useEffect(() => {
-    checkForUpgrade();
+    if (versionNumber === '0.0.0') return;
+    upgradeVersionAvailable(versionNumber)
+      .then(version => setUpgradeVersion(version || ''))
+      .catch(error => console.log('==== error', error));
   }, [versionNumber]);
 
-  // Plugins with declared admin pages drive the sidebar's Plugins
-  // submenu. Read from the shared PluginsContext so an install or
-  // uninstall on the Plugins page updates the submenu live, without the
-  // admin needing to refresh the whole page.
-  const { plugins } = useContext(PluginsContext);
-
   useEffect(() => {
-    setCurrentStreamTitle(instanceDetails.streamTitle);
-  }, [instanceDetails]);
-
-  const handleStreamTitleChanged = ({ value }: UpdateArgs) => {
-    setCurrentStreamTitle(value);
-  };
-
-  const handleCreatePostButtonPressed = () => {
-    setPostModalDisplayed(true);
-  };
-
-  const appClass = classNames({
-    'app-container': true,
-    online,
-  });
-
-  const upgradeVersionString = `${upgradeVersion}` || '';
-  const upgradeMessage = `Upgrade to v${upgradeVersionString}`;
-  const openMenuItems = upgradeVersion ? ['utilities-menu'] : [];
-
-  const clearAlertMessage = () => {
-    alertMessage.setMessage(null);
-  };
-
-  const headerAlertMessage = alertMessage.message ? (
-    <Alert message={alertMessage.message} afterClose={clearAlertMessage} banner closable />
-  ) : null;
-
-  // status indicator items
-  const streamDurationString = broadcaster
-    ? parseSecondsToDurationString(differenceInSeconds(new Date(), new Date(broadcaster.time)))
-    : '';
-
-  const statusIcon = online ? <PlayCircleFilled /> : <MinusSquareFilled />;
-  const statusMessage = online ? `Online ${streamDurationString}` : 'Offline';
-
-  const statusIndicator = (
-    <div className="online-status-indicator">
-      <span className="status-label">{statusMessage}</span>
-      <span className="status-icon">{statusIcon}</span>
-    </div>
-  );
-
-  const integrationsMenu = [
-    {
-      label: <Link href="/admin/webhooks">Webhooks</Link>,
-      key: '/admin/webhooks',
-    },
-    {
-      label: <Link href="/admin/access-tokens">Access Tokens</Link>,
-      key: '/admin/access-tokens',
-    },
-    {
-      label: <Link href="/admin/actions">External Actions</Link>,
-      key: '/admin/actions',
-    },
-  ];
-
-  const chatMenu = [
-    {
-      label: <Link href="/admin/chat/messages">Messages</Link>,
-      key: '/admin/chat/messages',
-    },
-    {
-      label: <Link href="/admin/chat/emojis">Emojis</Link>,
-      key: '/admin/chat/emojis',
-    },
-  ];
-
-  const utilitiesMenu = [
-    {
-      label: <Link href="/admin/hardware-info">Hardware</Link>,
-      key: '/admin/hardware-info',
-    },
-    {
-      label: <Link href="/admin/stream-health">Stream Health</Link>,
-      key: '/admin/stream-health',
-    },
-    {
-      label: <Link href="/admin/logs">Logs</Link>,
-      key: '/admin/logs',
-    },
-    ...(federationEnabled
-      ? [
-          {
-            label: <Link href="/admin/federation/actions">Social Actions</Link>,
-            key: '/admin/federation/actions',
-          },
-        ]
-      : []),
-  ];
-
-  const configurationMenu = [
-    {
-      label: <Link href="/admin/config/general">General</Link>,
-      key: '/admin/config/general',
-    },
-    {
-      label: <Link href="/admin/config/server">Server Setup</Link>,
-      key: '/admin/config/server',
-    },
-    {
-      label: <Link href="/admin/config-video">Video</Link>,
-      key: '/admin/config-video',
-    },
-    {
-      label: <Link href="/admin/config-chat">Chat</Link>,
-      key: '/admin/config-chat',
-    },
-    {
-      label: <Link href="/admin/config-federation">Social</Link>,
-      key: '/admin/config-federation',
-    },
-    {
-      label: <Link href="/admin/config-notify">Notifications</Link>,
-      key: '/admin/config-notify',
-    },
-  ];
-
-  const menuItems = [
-    { label: <Link href="/admin">Home</Link>, icon: <HomeOutlined />, key: '/admin' },
-    {
-      label: <Link href="/admin/viewer-info">Viewers</Link>,
-      icon: <LineChartOutlined />,
-      key: '/admin/viewer-info',
-    },
-    {
-      label: <Link href="/admin/users">Users</Link>,
-      icon: <TeamOutlined />,
-      key: '/admin/users',
-    },
-    ...(!chatDisabled
-      ? [
-          {
-            label: <span>Chat</span>,
-            icon: <MessageOutlined />,
-            children: chatMenu,
-            key: 'chat',
-          },
-        ]
-      : []),
-    ...(federationEnabled
-      ? [
-          {
-            key: '/admin/federation/followers',
-            label: <Link href="/admin/federation/followers">Followers</Link>,
-            icon: (
-              <span
-                role="img"
-                aria-label="message"
-                className="anticon anticon-message ant-menu-item-icon"
-              >
-                {/* Wrapping the icon in span for consistency with other icons used
-                directly from antd */}
-                <FediverseOutlined />
-              </span>
-            ),
-          },
-        ]
-      : []),
-    ...(federationEnabled
-      ? [
-          {
-            key: '/admin/config-featured',
-            label: (
-              <Link href="/admin/config-featured">
-                Featured Streams
-                {pendingFeatureRequestCount > 0 && (
-                  <Badge
-                    count={pendingFeatureRequestCount}
-                    size="small"
-                    style={{ marginInlineStart: 8 }}
-                  />
-                )}
-              </Link>
-            ),
-            icon: <StarOutlined />,
-          },
-        ]
-      : []),
-    {
-      key: 'configuration',
-      label: 'Configuration',
-      icon: <SettingOutlined />,
-      children: configurationMenu,
-    },
-    {
-      key: 'utilities',
-      label: 'Utilities',
-      icon: <ToolOutlined />,
-      children: utilitiesMenu,
-    },
-    {
-      key: 'integrations',
-      label: 'Integrations',
-      icon: <ExperimentOutlined />,
-      children: integrationsMenu,
-    },
-    {
-      key: 'plugins-menu',
-      label: t(Localization.Admin.Plugins.sidebarTitle),
-      icon: <AppstoreOutlined />,
-      children: [
-        {
-          key: '/admin/plugins',
-          label: <Link href="/admin/plugins">{t(Localization.Admin.Plugins.overview)}</Link>,
-        },
-        // One entry per enabled plugin that declares at least one admin
-        // page, so the admin can jump straight to a plugin's config
-        // without going through the overview + Configure button. Disabled
-        // plugins are omitted — their admin pages don't serve. URL is
-        // a static route plus an id query param (the plugin's slug)
-        // because the admin UI is statically exported and can't
-        // enumerate plugin identifiers at build time. Sidebar labels use
-        // the human-readable display name.
-        ...plugins
-          .filter(p => p.enabled && Object.keys(p.adminPages ?? {}).length > 0)
-          .map(p => ({
-            key: `/admin/plugins/configure?id=${p.slug}`,
-            label: (
-              <Link href={{ pathname: '/admin/plugins/configure', query: { id: p.slug } }}>
-                {p.name}
-              </Link>
-            ),
-            icon: <PluginIcon plugin={p} size="sidebar" />,
-          })),
-      ],
-    },
-    ...(upgradeVersion
-      ? [
-          {
-            type: 'divider' as const,
-            key: 'upgrade-divider',
-          },
-        ]
-      : []),
-    ...(upgradeVersion
-      ? [
-          {
-            key: '/admin/upgrade',
-            label: (
-              <Link href="/admin/upgrade">
-                <strong>{upgradeMessage}</strong>
-              </Link>
-            ),
-            icon: <DownloadOutlined />,
-          },
-        ]
-      : []),
-    {
-      key: '/admin/help',
-      label: <Link href="/admin/help">Help</Link>,
-      icon: <QuestionCircleOutlined />,
-    },
-  ];
-
-  const [openKeys, setOpenKeys] = useState(openMenuItems);
-
-  const onOpenChange = (keys: string[]) => {
-    setOpenKeys(keys);
-  };
-
-  useEffect(() => {
-    menuItems.forEach(item =>
-      item?.children?.forEach(child => {
-        if (child?.key === route) setOpenKeys([...openMenuItems, item.key]);
-      }),
-    );
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen(open => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // The per-plugin configure page is a query-string route
-  // (/admin/plugins/configure?id=...), so the literal-key match above
-  // doesn't fire when navigating to a specific plugin. Open the plugins
-  // submenu whenever the URL is anywhere in /admin/plugins.
-  useEffect(() => {
-    if (route && route.startsWith('/admin/plugins')) {
-      setOpenKeys(prev => (prev.includes('plugins-menu') ? prev : [...prev, 'plugins-menu']));
+  const groups = buildNavigation({
+    t,
+    chatDisabled,
+    federationEnabled,
+    pendingFeatureRequests,
+    plugins,
+    upgradeVersion: `${upgradeVersion || ''}`,
+  });
+  const activeKey = activeNavKey(groups, route, router?.query?.id as string);
+
+  const copyStreamUrl = async () => {
+    const url = streamUrl(rtmpServerPort);
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ type: 'success', title: t(Shell.streamUrlCopied), description: url });
+    } catch {
+      toast({
+        type: 'error',
+        title: t(Shell.copyFailed),
+        description: t(Shell.copyFailedHint, { url }),
+      });
     }
-  }, [route]);
+  };
+
+  const commands = useMemo<Command[]>(() => {
+    if (!searchOpen) return [];
+    const action = (
+      id: string,
+      labelKey: string,
+      icon: Parameters<typeof Icon>[0]['icon'],
+      run: () => void,
+      keywords: string[] = [],
+    ): Command => ({
+      id,
+      label: t(labelKey),
+      group: t(Shell.actions),
+      icon: <Icon icon={icon} />,
+      run,
+      keywords,
+    });
+
+    return [
+      ...groups.flatMap(group =>
+        group.items.map(item => ({
+          id: item.key,
+          label: item.label,
+          group: group.label,
+          icon: item.icon,
+          keywords: item.keywords,
+          run: () => guardLeave(() => router.push(item.href)),
+        })),
+      ),
+      {
+        id: '/admin/config-social-items',
+        label: t(Nav.socialLinks),
+        group: t(Nav.configure),
+        icon: <Icon icon={ArrowUpRight01Icon} />,
+        keywords: ['social', 'handles'],
+        run: () => guardLeave(() => router.push('/admin/config-social-items')),
+      },
+      {
+        id: 'edit-title',
+        label: t(Shell.editTitle),
+        group: t(Shell.actions),
+        icon: <Icon icon={TextIcon} />,
+        keywords: ['rename'],
+        run: () => title.current?.focus(),
+      },
+      ...(streamUrl(rtmpServerPort)
+        ? [
+            action('copy-url', Shell.copyStreamUrl, Copy01Icon, copyStreamUrl, [
+              'rtmp',
+              'obs',
+              'server',
+            ]),
+          ]
+        : []),
+      ...(federationEnabled
+        ? [
+            action('compose', Shell.composePost, PencilEdit02Icon, () => setComposeOpen(true), [
+              'fediverse',
+            ]),
+          ]
+        : []),
+      action(
+        'theme',
+        theme === 'dark' ? Shell.useLightTheme : Shell.useDarkTheme,
+        theme === 'dark' ? Sun03Icon : Moon02Icon,
+        () => setTheme(theme === 'dark' ? 'light' : 'dark'),
+        ['appearance', 'mode', 'theme', 'dark', 'light'],
+      ),
+      action('rail', rail ? Shell.expandSidebar : Shell.collapseSidebar, SidebarLeftIcon, () =>
+        toggleRail(),
+      ),
+      action('open-page', Shell.viewPage, ArrowUpRight01Icon, () => {
+        window.open('/', '_blank', 'noopener');
+      }),
+    ];
+    // The list is a snapshot taken when the palette opens, so results do not
+    // shift under the pointer when a poll lands.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchOpen]);
 
   return (
-    <Layout id="admin-page" className={appClass}>
+    <div id="admin-page" className={classNames('app-container', styles.shell, { online })}>
       <Head>
-        <title>Owncast Admin</title>
+        <title>DJL Stream</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
 
-      {serverError?.type === 'OWNCAST_SERVICE_UNREACHABLE' && (
-        <FatalErrorStateModal title="Server Unreachable" message={serverError.msg} />
+      <a href="#admin-content" className={styles.skip}>
+        {t(Shell.skipToContent)}
+      </a>
+
+      {serverError?.type === 'DJL_STREAM_SERVICE_UNREACHABLE' && (
+        <FatalErrorStateModal title={t(Shell.unreachableTitle)} message={t(Shell.unreachable)} />
       )}
 
-      <Sider width={240} className="side-nav">
-        <h1 className="owncast-title">
-          <span className="logo-container">
-            <OwncastLogo variant="simple" />
-          </span>
-          <span className="title-label">Owncast Admin</span>
-        </h1>
-        <Menu
-          mode="inline"
-          theme="dark"
-          className="menu-container"
-          items={menuItems}
-          selectedKeys={[route || '/admin']}
-          openKeys={openKeys}
-          onOpenChange={onOpenChange}
+      <aside className={styles.aside}>
+        <Sidebar groups={groups} activeKey={activeKey} rail={rail} />
+      </aside>
+
+      <Drawer
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        placement="left"
+        size={296}
+        closable={false}
+        aria-label={t(Nav.label)}
+        styles={{ body: { padding: 0 } }}
+      >
+        <Sidebar
+          groups={groups}
+          activeKey={activeKey}
+          onNavigate={() => setMenuOpen(false)}
+          testId="admin-nav-menu"
         />
-      </Sider>
+      </Drawer>
 
-      <Layout className="layout-main">
-        <Header className="layout-header">
-          <Space orientation="horizontal">
-            <Tooltip title="Compose post to your social followers">
-              <Button
-                type="link"
-                icon={<EditOutlined />}
-                size="small"
-                onClick={handleCreatePostButtonPressed}
-                style={{ display: federationEnabled ? 'block' : 'none', margin: '10px' }}
-              >
-                Compose Post
-              </Button>
-            </Tooltip>
-          </Space>
-          <div className="global-stream-title-container">
-            <TextFieldWithSubmit
-              fieldName="streamTitle"
-              {...TEXTFIELD_PROPS_STREAM_TITLE}
-              placeholder="What are you streaming now? (Stream title)"
-              value={currentStreamTitle}
-              initialValue={instanceDetails.streamTitle}
-              onChange={handleStreamTitleChanged}
-            />
+      <div className={styles.main}>
+        <TopBar
+          rail={rail}
+          onToggleRail={toggleRail}
+          menuOpen={menuOpen}
+          onOpenMenu={() => setMenuOpen(true)}
+          onOpenSearch={() => setSearchOpen(true)}
+          onCompose={federationEnabled ? () => setComposeOpen(true) : undefined}
+          titleRef={title}
+        />
+
+        {alertMessage.message && (
+          <Alert
+            title={alertMessage.message}
+            afterClose={() => alertMessage.setMessage(null)}
+            banner
+            closable
+          />
+        )}
+
+        <main id="admin-content" className={styles.content} tabIndex={-1}>
+          <div key={route} className={styles.page}>
+            {children}
           </div>
-          <Space orientation="horizontal">{statusIndicator}</Space>
-        </Header>
+        </main>
 
-        {headerAlertMessage}
-
-        <Content className="main-content-container">{children}</Content>
-
-        <Footer className="footer-container">
-          <a href="https://owncast.online/?source=admin" target="_blank" rel="noopener noreferrer">
-            About Owncast v{versionNumber}
+        <footer className={styles.footer}>
+          <a
+            href="https://github.com/Anthonysu798/djl-stream"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t(Shell.about, { version: versionNumber })}
           </a>
-        </Footer>
-      </Layout>
+        </footer>
+      </div>
 
-      <ComposeFederatedPost
-        open={postModalDisplayed}
-        handleClose={() => setPostModalDisplayed(false)}
-      />
-    </Layout>
+      <CommandMenu open={searchOpen} onClose={() => setSearchOpen(false)} commands={commands} />
+      <ComposeFederatedPost open={composeOpen} handleClose={() => setComposeOpen(false)} />
+    </div>
   );
 };

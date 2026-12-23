@@ -1,0 +1,142 @@
+/*
+Token contract for the vendored Arc UI components in components/arc
+(MIT, https://uiarc.dev, see components/arc/LICENSE). The names are Arc's; the
+values come from this project's --ui-* layer, so Arc components follow the
+same theme as everything else. Write new styles against --ui-*, not these.
+*/
+:root {
+  --background: var(--ui-bg);
+  --surface: var(--ui-surface);
+  --surface-raised: var(--ui-overlay);
+  --surface-muted: var(--ui-raised);
+  --foreground: var(--ui-text);
+  --text-secondary: var(--ui-text-2);
+  --text-muted: var(--ui-text-3);
+  --border: var(--ui-line);
+  --border-subtle: var(--ui-line);
+  --border-strong: var(--ui-line-strong);
+  --accent: var(--ui-action);
+  --accent-strong: var(--ui-action-hover);
+  --accent-subtle: var(--ui-wash-strong);
+  --accent-foreground: var(--ui-on-action);
+  --link-accent: var(--ui-text);
+  --accent-soft: var(--ui-raised);
+  --accent-soft-hover: var(--ui-raised-hover);
+  --accent-soft-lit: var(--ui-raised);
+  --accent-soft-ring: inset 0 0 0 1px var(--ui-line);
+  --copy-done: var(--ui-ok);
+  --control-on: var(--ui-action);
+  --control-on-subtle: var(--ui-wash-strong);
+  --control-glyph: var(--ui-on-action);
+  --control-track: var(--ui-line-strong);
+  --control-track-hover: color-mix(in oklab, var(--ui-text) 28%, transparent);
+  --control-thumb: var(--ui-text);
+  --control-thumb-on: var(--ui-on-action);
+  --control-fill: var(--ui-text-2);
+  --control-thumb-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  --focus-ring: transparent;
+  --success: var(--ui-ok);
+  --warning: var(--ui-warning);
+  --danger: var(--ui-error);
+  --info: var(--ui-info);
+  --tone-teal: var(--ui-series-2);
+  --tone-sky: var(--ui-info);
+  --tone-orchid: var(--ui-series-4);
+  --tone-violet: var(--ui-series-4);
+  --tone-rose: var(--ui-error);
+  --tone-amber: var(--ui-warning);
+  --tone-green: var(--ui-ok);
+  --series-1: var(--ui-series-1);
+  --series-2: var(--ui-series-2);
+  --series-3: var(--ui-series-3);
+  --series-4: var(--ui-series-4);
+  --shadow-resting: 0 1px 2px rgb(0 0 0 / 14%);
+  --shadow-raised: var(--ui-shadow-raised);
+  --shadow-floating: var(--ui-shadow-overlay);
+  --scrim: rgb(8 7 6 / 58%);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.125rem;
+  --space-6: 1.25rem;
+  --space-8: 1.5rem;
+  --space-10: 2rem;
+  --space-12: 2.5rem;
+  --space-16: 3rem;
+  --space-20: 3.5rem;
+  --space-24: 4rem;
+  --radius-control: var(--ui-radius);
+  --radius-panel: var(--ui-radius-panel);
+  --radius-surface: calc(var(--ui-radius-panel) + 4px);
+  --radius-pill: 9999px;
+  --control-height-xs: 1.75rem;
+  --control-height-sm: 2rem;
+  --control-height-md: 2.375rem;
+  --control-height-lg: 2.75rem;
+  --font-display: var(--theme-text-display-font-family);
+  --font-body: var(--ui-font);
+  --font-mono: var(--ui-mono);
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 0.9375rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.25rem;
+  --text-3xl: 1.5rem;
+  --text-4xl: 2rem;
+  --text-5xl: 2.5rem;
+  --text-field: max(var(--text-sm), var(--text-field-floor, 0px));
+  --text-field-floor: 0px;
+  --tracking-display: -0.03em;
+  --tracking-body: -0.005em;
+  --leading-display: 1.1;
+  --leading-body: 1.45;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: var(--ui-ease-out);
+  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: var(--ui-ease-in-out);
+  --ease-spring: var(--ui-spring);
+  --duration-instant: 80ms;
+  --duration-fast: var(--ui-fast);
+  --duration-standard: var(--ui-base);
+  --duration-considered: var(--ui-slow);
+  --duration-spring: 240ms;
+  --duration-exit: 120ms;
+  --press-scale: 0.97;
+  --press-scale-icon: 0.94;
+  --v2-text-display: var(--text-4xl);
+  --v2-text-title: var(--text-2xl);
+  --v2-text-heading: var(--text-lg);
+  --v2-text-body: var(--text-sm);
+  --v2-text-label: var(--text-sm);
+  --v2-text-caption: var(--text-xs);
+  --v2-text-numeric: var(--text-base);
+  --v2-neutral: var(--ui-text-2);
+  --v2-blue: var(--ui-info);
+  --v2-green: var(--ui-ok);
+  --v2-amber: var(--ui-warning);
+  --v2-red: var(--ui-error);
+  --v2-tint: 12%;
+  --v2-edge: 24%;
+}
+
+@media (width <= 640px) {
+  :root {
+    --text-field: 1rem;
+    --text-field-floor: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1;
+    --press-scale-icon: 1;
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-exit: 0ms;
+    --duration-standard: 0ms;
+    --duration-considered: 0ms;
+    --duration-spring: 0ms;
+  }
+}

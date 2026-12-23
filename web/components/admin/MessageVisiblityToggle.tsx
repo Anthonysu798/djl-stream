@@ -1,29 +1,11 @@
-// Custom component for AntDesign Button that makes an api call, then displays a confirmation icon upon
-import { useState, useEffect, useRef, FC } from 'react';
-import { Button, Tooltip } from 'antd';
-
-import dynamic from 'next/dynamic';
-import { fetchData, UPDATE_CHAT_MESSGAE_VIZ } from '../../utils/apis';
+import { FC, useState } from 'react';
+import { useTranslation } from 'next-export-i18n';
+import { ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
 import { MessageType } from '../../types/chat';
+import { Localization } from '../../types/localization';
 import { isEmptyObject } from '../../utils/format';
-
-// Lazy loaded components
-
-const EyeOutlined = dynamic(() => import('@ant-design/icons/EyeOutlined'), {
-  ssr: false,
-});
-
-const EyeInvisibleOutlined = dynamic(() => import('@ant-design/icons/EyeInvisibleOutlined'), {
-  ssr: false,
-});
-
-const CheckCircleFilled = dynamic(() => import('@ant-design/icons/CheckCircleFilled'), {
-  ssr: false,
-});
-
-const ExclamationCircleFilled = dynamic(() => import('@ant-design/icons/ExclamationCircleFilled'), {
-  ssr: false,
-});
+import { RowAction, RowActions } from './data/RowActions';
+import { useMessageVisibility } from './data/useMessageVisibility';
 
 export type MessageToggleProps = {
   isVisible: boolean;
@@ -36,75 +18,31 @@ export const MessageVisiblityToggle: FC<MessageToggleProps> = ({
   message,
   setMessage,
 }) => {
-  const outcomeTimeout = useRef<number | null>(null);
-  const [outcome, setOutcome] = useState(0);
-
-  useEffect(
-    () => () => {
-      clearTimeout(outcomeTimeout.current);
-      outcomeTimeout.current = null;
-    },
-    [],
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const setVisibility = useMessageVisibility((_ids, visible) =>
+    setMessage({ ...message, visible }),
   );
+  const { Messages } = Localization.Admin;
 
   if (!message || isEmptyObject(message)) {
     return null;
   }
 
-  const { id: messageId } = message;
-
-  const resetOutcome = () => {
-    clearTimeout(outcomeTimeout.current);
-    outcomeTimeout.current = window.setTimeout(() => {
-      setOutcome(0);
-    }, 3000);
+  const toggle = async () => {
+    setBusy(true);
+    await setVisibility([message.id], !isVisible);
+    setBusy(false);
   };
 
-  const updateChatMessage = async () => {
-    clearTimeout(outcomeTimeout.current);
-    setOutcome(0);
-    const result = await fetchData(UPDATE_CHAT_MESSGAE_VIZ, {
-      auth: true,
-      method: 'POST',
-      data: {
-        visible: !isVisible,
-        idArray: [messageId],
-      },
-    });
-
-    if (result.success && result.message === 'changed') {
-      setMessage({ ...message, visible: !isVisible });
-      setOutcome(1);
-    } else {
-      setMessage({ ...message, visible: isVisible });
-      setOutcome(-1);
-    }
-    resetOutcome();
-  };
-
-  let outcomeIcon = <CheckCircleFilled style={{ color: 'transparent' }} />;
-  if (outcome) {
-    outcomeIcon =
-      outcome > 0 ? (
-        <CheckCircleFilled style={{ color: 'var(--ant-success)' }} />
-      ) : (
-        <ExclamationCircleFilled style={{ color: 'var(--ant-warning)' }} />
-      );
-  }
-
-  const toolTipMessage = `Click to ${isVisible ? 'hide' : 'show'} this message`;
   return (
-    <div className={`toggle-switch ${isVisible ? '' : 'hidden'}`}>
-      <span className="outcome-icon">{outcomeIcon}</span>
-      <Tooltip title={toolTipMessage} placement="topRight">
-        <Button
-          shape="circle"
-          size="small"
-          type="text"
-          icon={isVisible ? <EyeOutlined /> : <EyeInvisibleOutlined />}
-          onClick={updateChatMessage}
-        />
-      </Tooltip>
-    </div>
+    <RowActions pinned={!isVisible}>
+      <RowAction
+        icon={isVisible ? ViewOffSlashIcon : ViewIcon}
+        label={t(isVisible ? Messages.hideOne : Messages.showOne)}
+        disabled={busy}
+        onClick={toggle}
+      />
+    </RowActions>
   );
 };

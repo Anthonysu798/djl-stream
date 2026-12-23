@@ -1,5 +1,5 @@
 /*
-The Owncast Latency Compensator.
+The DJL Stream Latency Compensator.
 
 Tries to keep playback as close to the live edge as possible without ever
 making the experience worse for the viewer. It slowly adjusts the playback
@@ -72,7 +72,7 @@ const MIN_BUFFER_FLOOR_SECONDS_TRUSTED = 3; // ...but never below this many seco
 const SKEW_ESTIMATION_MIN_ERROR = 10 * 1000; // Only correct clock errors bigger than this.
 const SKEW_SIGHTING_WINDOW = 10; // New-segment sightings kept for estimation.
 
-const REBUFFER_STORAGE_KEY = 'owncast-latency-compensator.rebuffers';
+const REBUFFER_STORAGE_KEY = 'djl-stream-latency-compensator.rebuffers';
 
 // The playable-buffer floor the compensator will never spend below.
 // Untrusted: 1.5 segments, at least 4s. Trusted: one production cadence plus
@@ -493,6 +493,7 @@ class LatencyCompensator {
     this.player.on('ended', this.handleEnded.bind(this));
     this.player.on('canplaythrough', this.handlePlaying.bind(this));
     this.player.on('canplay', this.handlePlaying.bind(this));
+    this.player.on('dispose', () => this.disable());
 
     this.onStats = null;
 
@@ -567,9 +568,13 @@ class LatencyCompensator {
     clearTimeout(this.timeoutTimer);
     clearTimeout(this.bufferingTimer);
     this.inTimeout = false;
+    this.enabled = false;
+    // A disposed player has already been through here, and has no video left.
+    if (this.player.isDisposed?.()) {
+      return;
+    }
     this.stop();
     this.resetPlaybackRate();
-    this.enabled = false;
   }
 
   // Runs on a timer: gather player state, ask decide() what to do, act on it.

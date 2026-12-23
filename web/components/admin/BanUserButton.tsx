@@ -1,103 +1,37 @@
-import { Modal, Button } from 'antd';
 import { FC } from 'react';
-import dynamic from 'next/dynamic';
-import { USER_ENABLED_TOGGLE, fetchData } from '../../utils/apis';
+import { Button } from 'antd';
+import { useTranslation } from 'next-export-i18n';
+import { UserBlock01Icon, UserCheck01Icon } from '@hugeicons/core-free-icons';
 import { User } from '../../types/chat';
-
-// Lazy loaded components
-
-const ExclamationCircleFilled = dynamic(() => import('@ant-design/icons/ExclamationCircleFilled'), {
-  ssr: false,
-});
-
-const QuestionCircleFilled = dynamic(() => import('@ant-design/icons/QuestionCircleFilled'), {
-  ssr: false,
-});
-
-const StopTwoTone = dynamic(() => import('@ant-design/icons/StopTwoTone'), {
-  ssr: false,
-});
+import { Localization } from '../../types/localization';
+import { Icon } from '../ui/Icon/Icon';
+import { useUserActions } from './data/useUserActions';
 
 export type BanUserButtonProps = {
   user: User;
-  isEnabled: Boolean; // = this user's current status
+  isEnabled: boolean; // = this user's current status
   label?: string;
+  // Called once the change has gone through.
   onClick?: () => void;
 };
 
-export const BanUserButton: FC<BanUserButtonProps> = ({
-  user,
-  isEnabled,
-  label = '',
-  onClick = null,
-}) => {
-  async function buttonClicked({ id }): Promise<Boolean> {
-    const data = {
-      userId: id,
-      enabled: !isEnabled, // set user to this value
-    };
-    try {
-      const result = await fetchData(USER_ENABLED_TOGGLE, {
-        data,
-        method: 'POST',
-        auth: true,
-      });
-      return result.success;
-    } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error(e);
-    }
-    return false;
-  }
-
-  const actionString = isEnabled ? 'ban' : 'unban';
-  const icon = isEnabled ? (
-    <ExclamationCircleFilled style={{ color: 'var(--ant-error)' }} />
-  ) : (
-    <QuestionCircleFilled style={{ color: 'var(--ant-warning)' }} />
-  );
-
-  const content = (
-    <>
-      Are you sure you want to {actionString} <strong>{user.displayName}</strong>
-      {isEnabled ? ' and remove their messages?' : '?'}
-    </>
-  );
-
-  const confirmBlockAction = () => {
-    Modal.confirm({
-      title: `Confirm ${actionString}`,
-      content,
-      onCancel: () => {},
-      onOk: () =>
-        new Promise((resolve, reject) => {
-          const result = buttonClicked(user);
-          if (result) {
-            // wait a bit before closing so the user/client tables repopulate
-            // GW: TODO: put users/clients data in global app context instead, then call a function here to update that state. (current in another branch)
-            setTimeout(() => {
-              resolve(result);
-              onClick?.();
-            }, 3000);
-          } else {
-            reject();
-          }
-        }),
-      okType: 'danger',
-      okText: isEnabled ? 'Absolutely' : null,
-      icon,
-    });
-  };
+export const BanUserButton: FC<BanUserButtonProps> = ({ user, isEnabled, label, onClick }) => {
+  const { t } = useTranslation();
+  const { Users } = Localization.Admin;
+  // The caller knows the current status; the user record may be older.
+  const current =
+    isEnabled === !user.disabledAt ? user : { ...user, disabledAt: isEnabled ? null : new Date() };
+  const { toggleBan } = useUserActions(current, onClick);
 
   return (
     <Button
-      type="primary"
-      onClick={confirmBlockAction}
       size="small"
-      icon={isEnabled ? <StopTwoTone twoToneColor="#ff4d4f" /> : null}
+      danger={isEnabled}
       className="block-user-button"
+      icon={<Icon icon={isEnabled ? UserBlock01Icon : UserCheck01Icon} size={15} />}
+      onClick={toggleBan}
     >
-      {label || actionString}
+      {label || t(isEnabled ? Users.ban : Users.unban)}
     </Button>
   );
 };

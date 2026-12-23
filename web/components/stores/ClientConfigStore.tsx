@@ -31,7 +31,7 @@ import { DisplayableError } from '../../types/displayable-error';
 
 const SERVER_STATUS_POLL_DURATION = 5000;
 
-// Helper to safely parse hydration data injected into the page by the Owncast
+// Helper to safely parse hydration data injected into the page by the DJL Stream
 // server (see ServerRenderedHydration). Read from a mount effect, never during
 // render: the statically-exported HTML was built with empty config/status, so
 // initializing state from this data during hydration makes React's first
@@ -69,9 +69,8 @@ const ACCESS_TOKEN_KEY = 'accessToken';
 
 let serverStatusRefreshPoll: ReturnType<typeof setInterval>;
 let hasBeenModeratorNotified = false;
-let hasWebsocketDisconnected = false;
 
-const serverConnectivityError = `Cannot connect to the Owncast service. Please check your internet connection and verify this Owncast server is running.`;
+const serverConnectivityError = `The stream server is not responding. Check your internet connection and that the server is running.`;
 
 // Server status is what gets updated such as viewer count, durations,
 // stream title, online/offline state, etc.
@@ -123,7 +122,7 @@ const removedMessageIdsAtom = atom<string[]>([]);
 export const isChatAvailableSelector = atom(get => {
   const state: AppStateOptions = get(appStateAtom);
   const accessToken: string = get(accessTokenAtom);
-  return Boolean(accessToken && state.chatAvailable && !hasWebsocketDisconnected);
+  return Boolean(accessToken && state.chatAvailable);
 });
 
 // The requested state of chat in the UI
@@ -217,7 +216,7 @@ export const ClientConfigStore: FC = () => {
       setGlobalFatalErrorMessage(null);
       setHasLoadedConfig(true);
     } catch (error) {
-      setGlobalFatalError('Unable to reach Owncast server', serverConnectivityError);
+      setGlobalFatalError('Unable to reach the server', serverConnectivityError);
       console.error(`ClientConfigService -> getConfig() ERROR: \n`, error);
     }
   };
@@ -236,7 +235,7 @@ export const ClientConfigStore: FC = () => {
       setGlobalFatalErrorMessage(null);
     } catch (error) {
       sendEvent([AppStateEvent.Fail]);
-      setGlobalFatalError('Unable to reach Owncast server', serverConnectivityError);
+      setGlobalFatalError('Unable to reach the server', serverConnectivityError);
       console.error(`serverStatusState -> getStatus() ERROR: \n`, error);
     }
   };
@@ -287,14 +286,6 @@ export const ClientConfigStore: FC = () => {
     } else {
       setHiddenMessageIds(currentState => [...currentState, ...ids]);
     }
-  };
-
-  const handleSocketDisconnect = () => {
-    hasWebsocketDisconnected = true;
-  };
-
-  const handleSocketConnected = () => {
-    hasWebsocketDisconnected = false;
   };
 
   const handleMessage = (message: SocketEvent) => {
@@ -383,8 +374,6 @@ export const ClientConfigStore: FC = () => {
 
       ws = new WebsocketService(accessToken, '/ws', host);
       ws.handleMessage = handleMessage;
-      ws.socketDisconnected = handleSocketDisconnect;
-      ws.socketConnected = handleSocketConnected;
       setWebsocketService(ws);
     } catch (error) {
       console.error(`ChatService -> startChat() ERROR: \n${error}`);

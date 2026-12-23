@@ -7,7 +7,7 @@ import ActionButtons from './ActionButtons';
 const noop = () => {};
 
 const meta = {
-  title: 'owncast/Components/Action buttons row',
+  title: 'DJL Stream/Components/Action buttons row',
   component: ActionButtons,
 } satisfies Meta<typeof ActionButtons>;
 

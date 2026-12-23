@@ -1,27 +1,22 @@
-import React, { useMemo, useState } from 'react';
-import {
-  Alert,
-  Button,
-  Card,
-  Empty,
-  Input,
-  Select,
-  Space,
-  Spin,
-  Tag,
-  Tooltip,
-  Typography,
-} from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useMemo, useState } from 'react';
+import cn from 'classnames';
+import { Button, Select } from 'antd';
+import { PackageIcon, WifiDisconnected01Icon } from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../../utils/useTranslation';
 import { Localization } from '../../../types/localization';
 import { isPluginUpdateAvailable } from '../../../utils/apis';
 import { formatLinkHostname } from '../../../utils/format';
 import { readableBytes } from '../../../utils/images';
-import { PuzzlePiece } from './PluginIcon';
-import { permissionDescriptionKey, permissionNameKey } from './permissionDescriptions';
-import s from './BrowseRegistry.module.scss';
-
-const { Text, Paragraph } = Typography;
+import { Icon } from '../../ui/Icon/Icon';
+import { Pill } from '../data/Pill';
+import { SafeLink } from '../data/SafeLink';
+import { SearchField } from '../data/Toolbar';
+import { EmptyState, Panel } from '../ui/AdminPage';
+import { RegistryPluginIcon } from './PluginIcon';
+import { PermissionsToggle } from './PluginPermissions';
+import { PluginsSkeleton } from './PluginsList';
+import { permissionNameKey } from './permissionDescriptions';
+import cards from './PluginCards.module.scss';
 
 // RegistryManifest is the embedded plugin.manifest.json from inside the
 // .ocpkg, surfaced by the registry so the Browse tab can preview what
@@ -67,6 +62,8 @@ export type RegistryPlugin = {
   };
   versions?: { version: string }[];
 };
+
+const { Plugins: P } = Localization.Admin;
 
 // Canonical plugin category taxonomy (slug -> label i18n key). Keep in
 // lock-step with the registry's category list and
@@ -121,7 +118,7 @@ export type BrowseRegistryProps = {
 
 // BrowseRegistry renders the publicly-available plugins as a list of
 // cards inside the Browse tab. The bytes never pass through the
-// browser: the Owncast host downloads from the registry, verifies
+// browser: the server downloads from the registry, verifies
 // SHA256, and runs the same Install path as a manual .ocpkg upload.
 export const BrowseRegistry = ({
   installedVersions,
@@ -223,230 +220,152 @@ export const BrowseRegistry = ({
     }
   };
 
-  if (registryLoading) {
-    return (
-      <div className={s.loader}>
-        <Spin />
-      </div>
-    );
-  }
+  if (registryLoading) return <PluginsSkeleton />;
 
-  // Catalog unreachable: distinct from the empty-but-reachable state.
-  // Shows the actual error (network, 502, etc.) so an admin
-  // troubleshooting a misconfigured OWNCAST_PLUGIN_REGISTRY env or a
-  // down upstream has something concrete to act on.
+  // The reason is shown as it came, for whoever has to fix the connection.
   if (registryError !== null) {
     return (
-      <Alert
-        type="warning"
-        showIcon
-        message={t(Localization.Admin.Plugins.browseUnavailableTitle)}
-        description={
-          <Space direction="vertical" size={8}>
-            <Text>{t(Localization.Admin.Plugins.browseUnavailableDescription)}</Text>
-            <Text type="secondary">
-              <code>{registryError}</code>
-            </Text>
-            {onRetry && (
-              <Button size="small" onClick={onRetry}>
-                {t(Localization.Admin.Plugins.browseUnavailableRetry)}
-              </Button>
-            )}
-          </Space>
-        }
-      />
+      <Panel>
+        <EmptyState
+          icon={<Icon icon={WifiDisconnected01Icon} size={20} />}
+          title={t(P.browseUnavailableTitle)}
+          action={onRetry && <Button onClick={onRetry}>{t(P.browseUnavailableRetry)}</Button>}
+        >
+          {t(P.browseUnavailableDescription)}
+          <div className={cards.message}>{registryError}</div>
+        </EmptyState>
+      </Panel>
     );
   }
 
   if (registry.length === 0) {
-    return <Empty description={t(Localization.Admin.Plugins.browseEmpty)} />;
-  }
-
-  const filterBar = (
-    <Space wrap className={s.filters}>
-      <Input
-        allowClear
-        className={s.filterSelect}
-        placeholder={t(Localization.Admin.Plugins.browseSearch)}
-        value={searchTerm}
-        onChange={e => setSearchTerm(e.target.value)}
-      />
-      {categoryOptions.length > 0 && (
-        <Select
-          allowClear
-          className={s.filterSelect}
-          placeholder={t(Localization.Admin.Plugins.browseFilterCategory)}
-          value={categoryFilter}
-          onChange={setCategoryFilter}
-          options={categoryOptions}
-        />
-      )}
-      <Select
-        mode="multiple"
-        allowClear
-        className={s.filterSelect}
-        placeholder={t(Localization.Admin.Plugins.browseFilterPermissions)}
-        value={permissionFilter}
-        onChange={setPermissionFilter}
-        options={permissionOptions}
-      />
-      <Select
-        allowClear
-        className={s.filterSelect}
-        placeholder={t(Localization.Admin.Plugins.browseFilterAuthor)}
-        value={authorFilter}
-        onChange={setAuthorFilter}
-        options={authorOptions}
-      />
-    </Space>
-  );
-
-  // Filters excluded everything: keep the bar visible so the admin can
-  // adjust, and offer a one-click reset.
-  if (filteredRegistry.length === 0) {
     return (
-      <>
-        {filterBar}
-        <Empty description={t(Localization.Admin.Plugins.browseFilteredEmpty)}>
-          <Button onClick={clearFilters}>{t(Localization.Admin.Plugins.browseClearFilters)}</Button>
-        </Empty>
-      </>
+      <Panel>
+        <EmptyState icon={<Icon icon={PackageIcon} size={20} />} title={t(P.browseEmpty)}>
+          {t(P.browseEmptyHint)}
+        </EmptyState>
+      </Panel>
     );
   }
 
+  const installButton = (plugin: RegistryPlugin) => {
+    const installed = installedVersions.get(plugin.slug);
+    const latest = plugin.latest?.version;
+    const hasUpdate = installed !== undefined && isPluginUpdateAvailable(installed, latest);
+
+    if (installed !== undefined && !hasUpdate) {
+      return <Pill tone="ok">{t(P.browseInstalled)}</Pill>;
+    }
+    return (
+      <Button
+        size="small"
+        type="primary"
+        disabled={!plugin.latest}
+        loading={installing.has(plugin.slug)}
+        onClick={() => triggerInstall(plugin)}
+      >
+        {hasUpdate ? t(P.browseUpdate, { version: latest }) : t(P.browseInstall)}
+      </Button>
+    );
+  };
+
+  const authorOf = (plugin: RegistryPlugin) => {
+    if (!plugin.authorName) return null;
+    const by = t(P.browseAuthor, { name: plugin.authorName });
+    return plugin.authorURL ? <SafeLink href={plugin.authorURL}>{by}</SafeLink> : <span>{by}</span>;
+  };
+
   return (
     <>
-      {filterBar}
-      <Space direction="vertical" size="middle" className={s.list}>
-        {filteredRegistry.map(plugin => {
-          const installedVersion = installedVersions.get(plugin.slug);
-          const latestVersion = plugin.latest?.version;
-          const isInstalled = installedVersion !== undefined;
-          const hasUpdate = isInstalled && isPluginUpdateAvailable(installedVersion, latestVersion);
+      <div className={cards.filters}>
+        <SearchField value={searchTerm} onChange={setSearchTerm} label={t(P.browseSearch)} />
+        {categoryOptions.length > 0 && (
+          <Select
+            allowClear
+            aria-label={t(P.browseFilterCategory)}
+            placeholder={t(P.browseFilterCategory)}
+            value={categoryFilter}
+            onChange={setCategoryFilter}
+            options={categoryOptions}
+          />
+        )}
+        <Select
+          mode="multiple"
+          allowClear
+          maxTagCount="responsive"
+          aria-label={t(P.browseFilterPermissions)}
+          placeholder={t(P.browseFilterPermissions)}
+          value={permissionFilter}
+          onChange={setPermissionFilter}
+          options={permissionOptions}
+        />
+        <Select
+          allowClear
+          aria-label={t(P.browseFilterAuthor)}
+          placeholder={t(P.browseFilterAuthor)}
+          value={authorFilter}
+          onChange={setAuthorFilter}
+          options={authorOptions}
+        />
+      </div>
 
-          let actionButton: React.ReactNode;
-          if (!plugin.latest) {
-            actionButton = <Button disabled>{t(Localization.Admin.Plugins.browseInstall)}</Button>;
-          } else if (hasUpdate) {
-            actionButton = (
-              <Button
-                type="primary"
-                loading={installing.has(plugin.slug)}
-                onClick={() => triggerInstall(plugin)}
-              >
-                {t(Localization.Admin.Plugins.browseUpdate, { version: latestVersion })}
-              </Button>
-            );
-          } else if (isInstalled) {
-            actionButton = (
-              <Button disabled>{t(Localization.Admin.Plugins.browseInstalled)}</Button>
-            );
-          } else {
-            actionButton = (
-              <Button
-                type="primary"
-                loading={installing.has(plugin.slug)}
-                onClick={() => triggerInstall(plugin)}
-              >
-                {t(Localization.Admin.Plugins.browseInstall)}
-              </Button>
-            );
-          }
-
-          return (
-            <Card key={plugin.slug} size="small">
-              <div className={s.row}>
-                <div className={s.icon}>
-                  {plugin.iconURL ? (
-                    <img src={plugin.iconURL} alt="" />
-                  ) : (
-                    <PuzzlePiece className={s.iconFallback} />
-                  )}
-                </div>
-                <div className={s.body}>
-                  <div className={s.title}>
-                    <strong>{plugin.name}</strong>
-                    {plugin.latest && <Text type="secondary"> v{plugin.latest.version}</Text>}
-                    {plugin.latest?.sizeBytes ? (
-                      <Text type="secondary">
-                        {' '}
-                        &middot; {readableBytes(plugin.latest.sizeBytes)}
-                      </Text>
-                    ) : null}
-                    {pluginCategory(plugin) && (
-                      <Tag className={s.categoryTag}>{categoryLabel(pluginCategory(plugin))}</Tag>
+      {filteredRegistry.length === 0 ? (
+        <Panel>
+          <EmptyState
+            title={t(P.browseFilteredEmpty)}
+            action={<Button onClick={clearFilters}>{t(P.browseClearFilters)}</Button>}
+          />
+        </Panel>
+      ) : (
+        <ul className={cn(cards.list, cards.grid)}>
+          {filteredRegistry.map(plugin => {
+            const category = pluginCategory(plugin);
+            return (
+              <li key={plugin.slug} className={cards.card}>
+                <RegistryPluginIcon url={plugin.iconURL} />
+                <div className={cards.body}>
+                  <h2 className={cards.name}>
+                    <span>{plugin.name}</span>
+                    {category && <Pill>{categoryLabel(category)}</Pill>}
+                  </h2>
+                  <div className={cards.facts}>
+                    {authorOf(plugin)}
+                    {plugin.latest && <span>v{plugin.latest.version}</span>}
+                    {plugin.latest?.sizeBytes > 0 && (
+                      <span>{readableBytes(plugin.latest.sizeBytes)}</span>
+                    )}
+                    {plugin.homepage && (
+                      <SafeLink href={plugin.homepage}>
+                        {formatLinkHostname(plugin.homepage)}
+                      </SafeLink>
                     )}
                   </div>
-                  {plugin.authorName &&
-                    (plugin.authorURL ? (
-                      <Typography.Link
-                        href={plugin.authorURL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={s.author}
-                      >
-                        {t(Localization.Admin.Plugins.browseAuthor, { name: plugin.authorName })}
-                      </Typography.Link>
-                    ) : (
-                      <Text type="secondary" className={s.author}>
-                        {t(Localization.Admin.Plugins.browseAuthor, { name: plugin.authorName })}
-                      </Text>
-                    ))}
-                  {plugin.summary && <Paragraph className={s.summary}>{plugin.summary}</Paragraph>}
-                  {plugin.homepage && (
-                    <Typography.Link
-                      href={plugin.homepage}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={s.homepage}
-                    >
-                      {formatLinkHostname(plugin.homepage)}
-                    </Typography.Link>
-                  )}
+                  {plugin.summary && <p className={cards.summary}>{plugin.summary}</p>}
                   {plugin.previewURL && (
                     <img
-                      className={s.preview}
+                      className={cards.preview}
                       src={plugin.previewURL}
-                      alt={t(Localization.Admin.Plugins.browsePreviewAlt, { name: plugin.name })}
+                      alt={t(P.browsePreviewAlt, { name: plugin.name })}
                       loading="lazy"
                     />
                   )}
-                  {plugin.latest?.manifest?.permissions &&
-                    plugin.latest.manifest.permissions.length > 0 && (
-                      // Permissions the plugin's manifest declares, so the
-                      // admin sees the scope they'd be granting before
-                      // clicking Install. Each tag shows the short label;
-                      // the tooltip carries the full plain-language
-                      // description. Same maps as the Installed tab so the
-                      // copy stays in lock-step between views.
-                      <Space size={[4, 4]} wrap className={s.permissions}>
-                        {plugin.latest.manifest.permissions.map(perm => {
-                          const nameKey = permissionNameKey[perm];
-                          const descKey = permissionDescriptionKey[perm];
-                          const label = nameKey ? t(nameKey) : perm;
-                          const description = descKey ? t(descKey) : perm;
-                          return (
-                            <Tooltip key={perm} title={description}>
-                              <Tag>{label}</Tag>
-                            </Tooltip>
-                          );
-                        })}
-                      </Space>
-                    )}
-                  {plugin.tags && plugin.tags.length > 0 && (
-                    <Space size={[4, 4]} wrap>
+                  {plugin.tags?.length > 0 && (
+                    <div className={cards.tags}>
                       {plugin.tags.map(tag => (
-                        <Tag key={tag}>{tag}</Tag>
+                        <Pill key={tag}>{tag}</Pill>
                       ))}
-                    </Space>
+                    </div>
                   )}
                 </div>
-                <div className={s.actions}>{actionButton}</div>
-              </div>
-            </Card>
-          );
-        })}
-      </Space>
+                <div className={cards.foot}>
+                  <PermissionsToggle permissions={plugin.latest?.manifest?.permissions ?? []} />
+                  <div className={cards.actions}>{installButton(plugin)}</div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 };

@@ -3,14 +3,18 @@ import Head from 'next/head';
 import { FC, useEffect, useState } from 'react';
 import { useAtomValue } from 'jotai';
 import { clientConfigStateAtom } from '../stores/ClientConfigStore';
+import { derivedColors } from '../../utils/derivedColors';
 
 export const Theme: FC = () => {
   const clientConfig = useAtomValue(clientConfigStateAtom);
   const { appearanceVariables, customStyles, pluginStyles } = clientConfig;
 
-  const appearanceVars = Object.keys(appearanceVariables || {})
-    .filter(variable => !!appearanceVariables[variable])
-    .map(variable => `--${variable}: ${appearanceVariables[variable]}`);
+  const picked = Object.fromEntries(
+    Object.entries(appearanceVariables || {}).filter(([, value]) => !!value),
+  );
+  const appearanceVars = Object.entries({ ...derivedColors(picked), ...picked }).map(
+    ([variable, value]) => `--${variable}: ${value}`,
+  );
 
   const [themeColor, setThemeColor] = useState('#fff');
 

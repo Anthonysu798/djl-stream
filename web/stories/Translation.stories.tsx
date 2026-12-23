@@ -3,7 +3,7 @@ import { Translation } from '../components/ui/Translation/Translation';
 import { Localization } from '../types/localization';
 
 const meta: Meta<typeof Translation> = {
-  title: 'owncast/Components/Translation',
+  title: 'DJL Stream/Components/Translation',
   component: Translation,
   parameters: {
     chromatic: { diffThreshold: 0.8 },

@@ -3,13 +3,13 @@ import { getLocalStorage } from '../../utils/localStorage';
 
 export const LATENCY_COMPENSATION_ENABLED = 'latencyCompensatorEnabled';
 
-const toggleBadgeStyle = (enabled: boolean): string =>
-  `display: inline-block; min-width: 34px; text-align: center; padding: 1px 8px; ` +
-  `border-radius: 9px; font-size: 0.75em; font-weight: 600; letter-spacing: 0.5px; ${
-    enabled
-      ? 'background: #12b76a; color: #fff; border: 1px solid #12b76a;'
-      : 'background: transparent; color: #999; border: 1px solid #777;'
-  }`;
+// video.js turns a finger's click into its own "tap", and never sends both.
+const PRESS = ['tap', 'click'];
+
+// VideoJS.tsx holds the translations for these.
+const AUTO = 'Auto';
+const LATENCY = 'Minimize latency';
+const LATENCY_HINT = 'Experimental: slightly speeds up playback to keep you closer to live';
 
 export function createVideoSettingsMenuButton(
   player,
@@ -27,14 +27,15 @@ export function createVideoSettingsMenuButton(
       super(p, options);
     }
 
-    createEl(tag = 'button', props = {}, attributes = {}) {
+    createEl(tag = 'li', props = {}, attributes = {}) {
       const el = super.createEl(tag, props, attributes);
-      el.innerHTML = '<hr style="opacity: 0.3; margin-left: 10px; margin-right: 10px;" />';
+      el.classList.add('vjs-menu-separator');
+      el.innerHTML = '';
       return el;
     }
   }
 
-  // The "Minimize latency" toggle renders its own on/off pill so the state
+  // The "Minimize latency" toggle renders its own switch so the state
   // is obvious at a glance, instead of relying on the subtle vjs-selected
   // styling.
   class LowLatencyMenuItem extends VjsMenuItem {
@@ -45,38 +46,43 @@ export function createVideoSettingsMenuButton(
 
     createEl(tag = 'button', props = {}, attributes = {}) {
       const el = super.createEl(tag, props, attributes);
-      el.setAttribute(
-        'title',
-        'Experimental: slightly speeds up playback to keep you closer to live',
-      );
+      el.setAttribute('title', this.localize(LATENCY_HINT));
+      el.classList.add('vjs-latency-item');
       el.innerHTML =
-        '<span style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 10px;">' +
-        '<span>Minimize latency</span>' +
-        `<span class="latency-toggle-state" style="${toggleBadgeStyle(false)}">OFF</span>` +
+        '<span class="vjs-latency-row">' +
+        '<span class="vjs-menu-item-text"></span>' +
+        '<span class="vjs-latency-switch" aria-hidden="true"></span>' +
         '</span>';
+      el.querySelector('.vjs-menu-item-text').textContent = this.localize(LATENCY);
       return el;
     }
 
     setToggleState(enabled: boolean) {
       this.selected(enabled);
-      const badge = this.el().querySelector('.latency-toggle-state') as HTMLElement | null;
-      if (badge) {
-        badge.textContent = enabled ? 'ON' : 'OFF';
-        badge.setAttribute('style', toggleBadgeStyle(enabled));
-      }
     }
   }
 
   const lowLatencyItem = new LowLatencyMenuItem(player, {
     selectable: true,
-    label: 'Minimize latency',
+    label: LATENCY,
   });
   // Reflect the saved preference: the player auto-starts the compensator
   // from local storage, and the menu item should agree with it on load.
   lowLatencyItem.setToggleState(getLocalStorage(LATENCY_COMPENSATION_ENABLED) === 'true');
-  lowLatencyItem.on('click', () => {
+  lowLatencyItem.on(PRESS, () => {
     const enabled: boolean = latencyItemPressed();
     lowLatencyItem.setToggleState(enabled);
+  });
+
+  // The viewer's language arrives after the player does, and video.js does not
+  // translate a menu item again.
+  const relabel = (item, text: string) => {
+    // eslint-disable-next-line no-param-reassign
+    item.$('.vjs-menu-item-text').textContent = player.localize(text);
+  };
+  player.on('languagechange', () => {
+    relabel(lowLatencyItem, LATENCY);
+    lowLatencyItem.setAttribute('title', player.localize(LATENCY_HINT));
   });
 
   const separator = new MenuSeparator(player, {
@@ -95,8 +101,10 @@ export function createVideoSettingsMenuButton(
       const defaultAutoItem = new MenuItem(player, {
         selectable: true,
         selected: true,
-        label: 'Auto',
+        label: AUTO,
       });
+
+      player.on('languagechange', () => relabel(defaultAutoItem, AUTO));
 
       const items = Array(qualities.length);
       qualities.forEach(item => {
@@ -106,17 +114,10 @@ export function createVideoSettingsMenuButton(
         });
       });
 
-      let clickEvent;
-      if ('ontouchstart' in window) {
-        clickEvent = 'touchend'; // Use touchend event for touch devices
-      } else {
-        clickEvent = 'click'; // Use click for all other devices
-      }
-
       for (let i = 0; i < items.length; i += 1) {
         const item = items[i];
         // Quality selected
-        item.on(clickEvent, () => {
+        item.on(PRESS, () => {
           // If for some reason tech doesn't exist, then don't do anything
           if (!tech) {
             console.warn('Invalid attempt to access null player tech');
@@ -132,7 +133,7 @@ export function createVideoSettingsMenuButton(
         });
       }
 
-      defaultAutoItem.on(clickEvent, () => {
+      defaultAutoItem.on(PRESS, () => {
         // Re-enable all representations.
         tech.vhs.representations().forEach(rep => {
           rep.enabled(true);
@@ -161,10 +162,10 @@ export function createVideoSettingsMenuButton(
   }
 
   const menuButton = new MenuButton();
-  menuButton.el().setAttribute('aria-label', 'Settings');
+  // Names the button itself and gives it the tooltip its neighbours have.
+  menuButton.menuButton_.controlText('Settings');
 
   menuButton.addClass('vjs-quality-selector');
-  videojs.registerComponent('MenuButton', MenuButton);
 
   return menuButton;
 }

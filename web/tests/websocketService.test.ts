@@ -110,6 +110,17 @@ describe('WebsocketService', () => {
     expect(JSON.parse(socket.sent[0])).toEqual({ type: MessageType.PONG });
   });
 
+  it('delivers what follows a PING or a blank line in the same batch', () => {
+    const service = connect();
+    const chat = { type: MessageType.CHAT, id: 'msg-1', body: 'one' };
+    const ping = JSON.stringify({ type: MessageType.PING });
+
+    lastSocket().onmessage({ data: `${ping}\n\n${JSON.stringify(chat)}\n` });
+
+    expect(lastSocket().sent).toHaveLength(1);
+    expect(service.handleMessage).toHaveBeenLastCalledWith(chat);
+  });
+
   it('survives malformed JSON without throwing or delivering', () => {
     const service = connect();
 

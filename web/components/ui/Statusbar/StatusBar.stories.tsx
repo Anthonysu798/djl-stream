@@ -3,7 +3,7 @@ import { subHours, subMinutes, subSeconds } from 'date-fns';
 import { Statusbar } from './Statusbar';
 
 const meta = {
-  title: 'owncast/Player/Status bar',
+  title: 'DJL Stream/Player/Status bar',
   component: Statusbar,
   parameters: {},
 } satisfies Meta<typeof Statusbar>;

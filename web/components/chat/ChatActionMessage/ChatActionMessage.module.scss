@@ -1,17 +1,36 @@
-.chatActionPadding {
-  padding: 4px 1rem;
+// Something happened in the room, drawn as a break in the conversation.
+.action {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.5rem 0.875rem;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+
+  &::before,
+  &::after {
+    flex: 1 0 0.75rem;
+    height: 1px;
+    background: var(--ui-line);
+    content: '';
+  }
 }
 
-.chatAction {
-  padding: 8px;
-	border-radius: 4px;
-	text-align: center;
-	font-size: 12px;
-	color: var(--theme-color-components-chat-text);
-	background-color: var(--theme-color-palette-0);
+.text {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
 
+  p {
+    margin: 0;
+  }
 
-	p {
-		margin: 0;
-	}
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
 }

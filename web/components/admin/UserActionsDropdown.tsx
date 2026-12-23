@@ -1,137 +1,69 @@
-import { Button, Dropdown, Modal } from 'antd';
-import type { MenuProps } from 'antd';
-import { FC, ReactNode } from 'react';
-import dynamic from 'next/dynamic';
-import { USER_ENABLED_TOGGLE, USER_SET_MODERATOR, DELETE_USER, fetchData } from '../../utils/apis';
+import { FC } from 'react';
+import { Button, Dropdown } from 'antd';
+import {
+  Delete02Icon,
+  MoreHorizontalIcon,
+  Shield01Icon,
+  UserBlock01Icon,
+  UserCheck01Icon,
+} from '@hugeicons/core-free-icons';
+import { returnMenuFocus } from '../../utils/returnMenuFocus';
+import { useTranslation } from '../../utils/useTranslation';
 import { User } from '../../types/chat';
-
-// Lazy loaded components
-
-const DownOutlined = dynamic(() => import('@ant-design/icons/DownOutlined'), {
-  ssr: false,
-});
-
-const ExclamationCircleFilled = dynamic(() => import('@ant-design/icons/ExclamationCircleFilled'), {
-  ssr: false,
-});
+import { Localization } from '../../types/localization';
+import { Icon } from '../ui/Icon/Icon';
+import { RowActions } from './data/RowActions';
+import { useUserActions } from './data/useUserActions';
 
 export type UserActionsDropdownProps = {
   user: User;
   onChanged?: () => void;
 };
 
-// UserActionsDropdown collapses the per-user moderation actions (moderator
-// toggle, ban/unban, delete) into a single dropdown. Every action confirms
-// before it runs, and calls onChanged so the caller can refresh its data.
-export const UserActionsDropdown: FC<UserActionsDropdownProps> = ({ user, onChanged = null }) => {
-  const isEnabled = !user.disabledAt;
-  const isModerator = user.scopes?.includes('MODERATOR');
-
-  async function runAction(url: string, data: Record<string, unknown>) {
-    try {
-      const result = await fetchData(url, { data, method: 'POST', auth: true });
-      if (result?.success) {
-        onChanged?.();
-      }
-    } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error(e);
-    }
-  }
-
-  function showConfirm(options: {
-    title: string;
-    content: ReactNode;
-    okText: string;
-    danger?: boolean;
-    onOk: () => Promise<void>;
-  }) {
-    Modal.confirm({
-      title: options.title,
-      icon: (
-        <ExclamationCircleFilled
-          style={{ color: options.danger ? 'var(--ant-error)' : 'var(--ant-warning)' }}
-        />
-      ),
-      content: options.content,
-      okText: options.okText,
-      okType: options.danger ? 'danger' : 'primary',
-      onOk: options.onOk,
-    });
-  }
-
-  const onModerator = () =>
-    showConfirm({
-      title: isModerator ? 'Remove moderator' : 'Add moderator',
-      content: isModerator ? (
-        <>
-          Remove moderator access from <strong>{user.displayName}</strong>?
-        </>
-      ) : (
-        <>
-          Make <strong>{user.displayName}</strong> a moderator?
-        </>
-      ),
-      okText: isModerator ? 'Remove' : 'Add',
-      onOk: () => runAction(USER_SET_MODERATOR, { userId: user.id, isModerator: !isModerator }),
-    });
-
-  const onBan = () =>
-    showConfirm({
-      title: isEnabled ? 'Ban user' : 'Unban user',
-      danger: true,
-      content: isEnabled ? (
-        <>
-          Ban <strong>{user.displayName}</strong> and remove their messages?
-        </>
-      ) : (
-        <>
-          Unban <strong>{user.displayName}</strong>?
-        </>
-      ),
-      okText: isEnabled ? 'Ban' : 'Unban',
-      onOk: () => runAction(USER_ENABLED_TOGGLE, { userId: user.id, enabled: !isEnabled }),
-    });
-
-  const onDelete = () =>
-    showConfirm({
-      title: 'Delete user',
-      danger: true,
-      content: (
-        <>
-          Permanently delete <strong>{user.displayName}</strong> and all of their data? This cannot
-          be undone.
-        </>
-      ),
-      okText: 'Delete',
-      onOk: () => runAction(DELETE_USER, { userId: user.id }),
-    });
-
-  const menuItems: MenuProps['items'] = [
-    {
-      key: 'moderator',
-      label: isModerator ? 'Remove moderator' : 'Add moderator',
-      onClick: onModerator,
-    },
-    {
-      key: 'ban',
-      label: isEnabled ? 'Ban user' : 'Unban user',
-      onClick: onBan,
-    },
-    { type: 'divider' },
-    {
-      key: 'delete',
-      label: 'Delete user',
-      danger: true,
-      onClick: onDelete,
-    },
-  ];
+// The per-user moderation actions behind one button at the end of a row.
+export const UserActionsDropdown: FC<UserActionsDropdownProps> = ({ user, onChanged }) => {
+  const { t } = useTranslation();
+  const { Users } = Localization.Admin;
+  const { toggleBan, toggleModerator, remove } = useUserActions(user, onChanged);
 
   return (
-    <Dropdown menu={{ items: menuItems }} trigger={['click']}>
-      <Button size="small">
-        Actions <DownOutlined />
-      </Button>
-    </Dropdown>
+    <RowActions>
+      <Dropdown
+        autoFocus
+        onOpenChange={returnMenuFocus}
+        trigger={['click']}
+        placement="bottomRight"
+        menu={{
+          items: [
+            {
+              key: 'moderator',
+              icon: <Icon icon={Shield01Icon} size={16} />,
+              label: t(user.scopes?.includes('MODERATOR') ? Users.demote : Users.promote),
+              onClick: toggleModerator,
+            },
+            {
+              key: 'ban',
+              icon: <Icon icon={user.disabledAt ? UserCheck01Icon : UserBlock01Icon} size={16} />,
+              label: t(user.disabledAt ? Users.unban : Users.ban),
+              onClick: toggleBan,
+            },
+            { type: 'divider' },
+            {
+              key: 'delete',
+              danger: true,
+              icon: <Icon icon={Delete02Icon} size={16} />,
+              label: t(Users.delete),
+              onClick: remove,
+            },
+          ],
+        }}
+      >
+        <Button
+          type="text"
+          aria-label={t(Users.actionsFor, { name: user.displayName })}
+          icon={<Icon icon={MoreHorizontalIcon} />}
+        />
+      </Dropdown>
+    </RowActions>
   );
 };

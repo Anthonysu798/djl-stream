@@ -91,7 +91,7 @@ export interface Plugin {
   adminPages?: Record<string, PluginAdminPage>;
   // config is the plugin's manifest-declared settings schema (key → field).
   // The admin auto-renders an editable form from it; saved values are read
-  // back by the plugin via owncast.config.get(). Absent when the plugin
+  // back by the plugin via djl-stream.config.get(). Absent when the plugin
   // declares no config.
   config?: Record<string, PluginConfigField>;
   // commands lists the plugin's chat commands, derived by the SDK and

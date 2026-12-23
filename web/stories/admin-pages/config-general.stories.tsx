@@ -5,7 +5,7 @@ import ConfigGeneral from '../../pages/admin/config/general';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Config General',
+  title: 'DJL Stream/Admin/Pages/Config General',
   component: ConfigGeneral,
 } satisfies Meta<typeof ConfigGeneral>;
 

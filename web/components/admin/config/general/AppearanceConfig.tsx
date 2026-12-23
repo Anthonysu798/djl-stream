@@ -1,145 +1,103 @@
 import React, { FC, useContext, useCallback, useEffect, useMemo, useState } from 'react';
-
-import { Alert, Button, Col, Collapse, Row, Slider, Space, Tooltip, Typography } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { Alert, Button, Popconfirm, Slider, Tooltip } from 'antd';
+import { useTranslation } from '../../../../utils/useTranslation';
 import { EditCustomStyles } from '../../EditCustomStyles';
-import s from './appearance.module.scss';
-import { postConfigUpdateToAPI, RESET_TIMEOUT } from '../../../../utils/config-constants';
-import {
-  createInputStatus,
-  StatusState,
-  STATUS_ERROR,
-  STATUS_SUCCESS,
-} from '../../../../utils/input-statuses';
+import { postConfigUpdateToAPI } from '../../../../utils/config-constants';
+import { STATUS_ERROR, STATUS_PROCESSING, STATUS_SUCCESS } from '../../../../utils/input-statuses';
+import { derivedColors } from '../../../../utils/derivedColors';
+import { cssColorToHex } from '../../../../utils/cssColorToHex';
+import { useDraft } from '../../../../utils/useDraft';
+import { useSubmitStatus } from '../../../../utils/useSubmitStatus';
+import { useUnsavedChanges } from '../../../../utils/unsavedChanges';
 import { Localization } from '../../../../types/localization';
 import { ServerStatusContext } from '../../../../utils/server-status-context';
 import { FormStatusIndicator } from '../../FormStatusIndicator';
-
-const { Panel } = Collapse;
-const { Title, Paragraph } = Typography;
+import { Panel } from '../../ui/AdminPage';
+import { Field } from '../../ui/Field';
+import { AppearancePreview } from './AppearancePreview';
+import styles from './AppearanceConfig.module.scss';
 
 const ENDPOINT = '/appearance';
+const CORNERS = 'theme-rounded-corners';
 
-interface AppearanceVariable {
+const { Appearance: Text } = Localization.Admin;
+
+const pageColors = [
+  { name: 'theme-color-background-main', label: Text.background },
+  { name: 'theme-color-background-header', label: Text.header },
+  { name: 'theme-color-components-content-background', label: Text.content },
+  { name: 'theme-color-components-text-on-light', label: Text.textOnLight },
+  { name: 'theme-color-components-text-on-dark', label: Text.textOnDark },
+  { name: 'theme-color-action', label: Text.action },
+  { name: 'theme-color-action-hover', label: Text.actionHover },
+  { name: 'theme-color-components-primary-button-text', label: Text.buttonText },
+  { name: 'theme-color-components-primary-button-border', label: Text.buttonBorder },
+  { name: 'theme-color-components-chat-background', label: Text.chatBackground },
+  { name: 'theme-color-components-chat-text', label: Text.chatText },
+  { name: 'theme-color-components-video-status-bar-background', label: Text.statusBackground },
+  { name: 'theme-color-components-video-status-bar-foreground', label: Text.statusText },
+];
+
+const chatColors = Array.from({ length: 8 }, (_, index) => ({
+  name: `theme-color-users-${index}`,
+  label: Text.chatColorName,
+  number: index + 1,
+}));
+
+type ColorSwatchProps = {
+  name: string;
+  label: string;
   value: string;
-  description: string;
-}
-
-type ColorCollectionProps = {
-  variables: { name; description; value }[];
-  // overrides maps a variable name (without the leading `--`) to the
-  // display names of enabled plugins that also set it, so each swatch
-  // can flag that a plugin is styling that color too.
-  overrides: Record<string, string[]>;
-  updateColor: (variable: string, color: string, description: string) => void;
+  // Enabled plugins that also set this variable.
+  alsoSetBy?: string[];
+  onChange: (name: string, value: string) => void;
 };
 
-const chatColorVariables = [
-  { name: 'theme-color-users-0', description: '' },
-  { name: 'theme-color-users-1', description: '' },
-  { name: 'theme-color-users-2', description: '' },
-  { name: 'theme-color-users-3', description: '' },
-  { name: 'theme-color-users-4', description: '' },
-  { name: 'theme-color-users-5', description: '' },
-  { name: 'theme-color-users-6', description: '' },
-  { name: 'theme-color-users-7', description: '' },
-];
-
-const componentColorVariables = [
-  { name: 'theme-color-background-main', description: 'Background' },
-  { name: 'theme-color-action', description: 'Action' },
-  { name: 'theme-color-action-hover', description: 'Action Hover' },
-  { name: 'theme-color-components-primary-button-border', description: 'Primary Button Border' },
-  { name: 'theme-color-components-primary-button-text', description: 'Primary Button Text' },
-  { name: 'theme-color-components-chat-background', description: 'Chat Background' },
-  { name: 'theme-color-components-chat-text', description: 'Text: Chat' },
-  { name: 'theme-color-components-text-on-dark', description: 'Text: Light' },
-  { name: 'theme-color-components-text-on-light', description: 'Text: Dark' },
-  { name: 'theme-color-background-header', description: 'Header/Footer' },
-  { name: 'theme-color-components-content-background', description: 'Page Content' },
-  {
-    name: 'theme-color-components-video-status-bar-background',
-    description: 'Video Status Bar Background',
-  },
-  {
-    name: 'theme-color-components-video-status-bar-foreground',
-    description: 'Video Status Bar Foreground',
-  },
-];
-
-const others = [{ name: 'theme-rounded-corners', description: 'Corner radius' }];
-
-// Create an object so these vars can be indexed by name.
-const allAvailableValues = [...componentColorVariables, ...chatColorVariables, ...others].reduce(
-  (obj, val) => {
-    // eslint-disable-next-line no-param-reassign
-    obj[val.name] = { name: val.name, description: val.description };
-    return obj;
-  },
-  {},
-);
-
-// eslint-disable-next-line react/function-component-definition
-const ColorPicker = React.memo(
-  ({
-    value,
-    name,
-    description,
-    alsoSetBy,
-    onChange,
-  }: {
-    value: string;
-    name: string;
-    description: string;
-    alsoSetBy?: string[];
-    onChange: (name: string, value: string, description: string) => void;
-  }) => {
+const ColorSwatch: FC<ColorSwatchProps> = React.memo(
+  ({ name, label, value, alsoSetBy, onChange }) => {
     const { t } = useTranslation();
+    const hex = cssColorToHex(value);
     return (
-      <Col span={3} key={name}>
+      <label className={styles.color} htmlFor={name}>
         <input
           type="color"
           id={name}
-          name={description}
-          title={description}
-          value={value}
-          className={s.colorPicker}
-          onChange={e => onChange(name, e.target.value, description)}
+          value={hex}
+          onChange={event => onChange(name, event.target.value)}
         />
-        <div style={{ padding: '2px' }}>{description}</div>
-        {alsoSetBy && alsoSetBy.length > 0 && (
-          <Tooltip
-            title={t(Localization.Admin.Appearance.alsoSetByPluginTooltip, {
-              plugins: alsoSetBy.join(', '),
-            })}
-          >
-            <div style={{ padding: '2px', fontSize: 11, opacity: 0.7 }}>
-              {t(Localization.Admin.Appearance.alsoSetByPlugin, { plugins: alsoSetBy.join(', ') })}
-            </div>
-          </Tooltip>
-        )}
-      </Col>
+        <span className={styles.colorText}>
+          {label}
+          <code>{hex}</code>
+          {alsoSetBy?.length > 0 && (
+            <Tooltip title={t(Text.alsoSetByPluginTooltip, { plugins: alsoSetBy.join(', ') })}>
+              <small>{t(Text.alsoSetByPlugin, { plugins: alsoSetBy.join(', ') })}</small>
+            </Tooltip>
+          )}
+        </span>
+      </label>
     );
   },
 );
 
-const ColorCollection: FC<ColorCollectionProps> = ({ variables, overrides, updateColor }) => {
-  const cc = variables.map(colorVar => {
-    const { name, description, value } = colorVar;
-
-    return (
-      <ColorPicker
-        key={name}
-        value={value}
-        name={name}
-        description={description}
-        alsoSetBy={overrides[name]}
-        onChange={updateColor}
-      />
-    );
-  });
-  // eslint-disable-next-line react/jsx-no-useless-fragment
-  return <>{cc}</>;
+// The light theme belongs to the admin. Viewers start from the dark one, so it
+// is put aside for the moment it takes to read the defaults, with transitions
+// off so that nothing on the page moves.
+const readViewerDefaults = (names: string[]) => {
+  const root = document.documentElement;
+  const { theme } = root.dataset;
+  const still = document.createElement('style');
+  still.textContent = '*, *::before, *::after { transition: none !important; }';
+  document.head.append(still);
+  delete root.dataset.theme;
+  const computed = getComputedStyle(root);
+  const values = Object.fromEntries(
+    names.map(name => [name, computed.getPropertyValue(`--${name}`).trim()]),
+  );
+  if (theme) root.dataset.theme = theme;
+  // Settles the page on its own theme again before transitions return.
+  computed.getPropertyValue('color');
+  still.remove();
+  return values;
 };
 
 // eslint-disable-next-line react/function-component-definition
@@ -166,205 +124,140 @@ export default function Appearance() {
     return m;
   }, [styleContributors]);
 
-  const [defaultValues, setDefaultValues] = useState<Record<string, AppearanceVariable>>();
-  const [customValues, setCustomValues] = useState<Record<string, AppearanceVariable>>();
-
-  const [submitStatus, setSubmitStatus] = useState<StatusState>(null);
-
-  let resetTimer = null;
-  const resetStates = () => {
-    setSubmitStatus(null);
-    resetTimer = null;
-    clearTimeout(resetTimer);
-  };
-
-  const setDefaults = () => {
-    const c = {};
-    [...componentColorVariables, ...chatColorVariables, ...others].forEach(color => {
-      const resolvedColor = getComputedStyle(document.documentElement).getPropertyValue(
-        `--${color.name}`,
-      );
-      c[color.name] = { value: resolvedColor.trim(), description: color.description };
-    });
-    setDefaultValues(c);
-  };
+  const [defaultValues, setDefaultValues] = useState<Record<string, string>>();
+  const [customValues, setCustomValues] = useDraft<Record<string, string>>(
+    appearanceVariables ?? {},
+  );
+  const [status, setStatus] = useSubmitStatus();
 
   useEffect(() => {
-    setDefaults();
+    setDefaultValues(
+      readViewerDefaults([...pageColors, ...chatColors, { name: CORNERS }].map(({ name }) => name)),
+    );
   }, []);
 
-  useEffect(() => {
-    if (Object.keys(appearanceVariables).length === 0) return;
-
-    const c = {};
-    Object.keys(appearanceVariables).forEach(key => {
-      c[key] = {
-        value: appearanceVariables[key],
-        description: allAvailableValues[key]?.description || '',
-      };
-    });
-    setCustomValues(c);
-  }, [appearanceVariables]);
-
-  const updateColor = useCallback((variable: string, color: string, description: string) => {
-    setCustomValues(oldCustomValues => ({
-      ...oldCustomValues,
-      [variable]: { value: color, description },
-    }));
+  const updateValue = useCallback((name: string, value: string) => {
+    setCustomValues(current => ({ ...current, [name]: value }));
   }, []);
 
-  const reset = async () => {
+  const saved = appearanceVariables ?? {};
+  const hasChanged = JSON.stringify(customValues) !== JSON.stringify(saved);
+  useUnsavedChanges(hasChanged);
+
+  const save = async (value: Record<string, string>) => {
+    setStatus(STATUS_PROCESSING);
     await postConfigUpdateToAPI({
       apiPath: ENDPOINT,
-      data: { value: {} },
+      data: { value },
       onSuccess: () => {
-        setSubmitStatus(
-          createInputStatus(STATUS_SUCCESS, t(Localization.Admin.StatusMessages.updated)),
-        );
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
-        setCustomValues({});
-      },
-      onError: (message: string) => {
-        setSubmitStatus(createInputStatus(STATUS_ERROR, message));
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
-      },
-    });
-  };
-
-  const save = async () => {
-    const c = {};
-    Object.keys(customValues).forEach(color => {
-      c[color] = customValues[color].value;
-    });
-
-    await postConfigUpdateToAPI({
-      apiPath: ENDPOINT,
-      data: { value: c },
-      onSuccess: () => {
-        setSubmitStatus(
-          createInputStatus(STATUS_SUCCESS, t(Localization.Admin.StatusMessages.updated)),
-        );
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
-
         setFieldInConfigState({
           fieldName: 'appearanceVariables',
-          value: c,
+          value,
           path: 'instanceDetails',
         });
+        setStatus(STATUS_SUCCESS);
       },
-      onError: (message: string) => {
-        setSubmitStatus(createInputStatus(STATUS_ERROR, message));
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
-      },
+      onError: (message: string) => setStatus(STATUS_ERROR, message),
     });
   };
 
-  const onBorderRadiusChange = (value: string) => {
-    const variableName = 'theme-rounded-corners';
-
-    updateColor(variableName, `${value.toString()}px`, '');
+  const reset = () => {
+    setCustomValues({});
+    save({});
   };
 
   if (!defaultValues) {
-    return <div>Loading...</div>;
+    return null;
   }
 
-  const transformToColorMap = variables =>
-    variables.map(colorVar => {
-      const source = customValues?.[colorVar.name] ? customValues : defaultValues;
-      const { name, description } = colorVar;
-      const { value } = source[name];
-      return { name, description, value };
-    });
+  const values = {
+    ...defaultValues,
+    ...derivedColors(customValues, defaultValues),
+    ...customValues,
+  };
+  const isBusy = status?.type === STATUS_PROCESSING;
 
   return (
     <>
-      <Space direction="vertical">
-        <Title>Customize Appearance</Title>
-        <Paragraph>The following colors are used across the user interface.</Paragraph>
-        {styleContributors.length > 0 && (
-          <Alert
-            type="info"
-            showIcon
-            message={t(Localization.Admin.Appearance.pluginStylingActive)}
-            description={t(Localization.Admin.Appearance.pluginStylingDescription, {
-              plugins: styleContributors.map(p => p.name).join(', '),
-            })}
-          />
-        )}
-        <div>
-          <Collapse defaultActiveKey={['1']}>
-            <Panel header={<strong>Section Colors</strong>} key="1">
-              <p>
-                Certain sections of the interface can be customized by selecting new colors for
-                them.
-              </p>
-              <Row gutter={[16, 16]}>
-                <ColorCollection
-                  variables={transformToColorMap(componentColorVariables)}
-                  overrides={pluginVarOverrides}
-                  updateColor={updateColor}
+      {styleContributors.length > 0 && (
+        <Alert
+          className={styles.notice}
+          type="info"
+          showIcon
+          title={t(Text.pluginStylingActive)}
+          description={t(Text.pluginStylingDescription, {
+            plugins: styleContributors.map(p => p.name).join(', '),
+          })}
+        />
+      )}
+      <Panel title={t(Text.title)} description={t(Text.description)}>
+        <div className={styles.layout}>
+          <div>
+            <h3 className={styles.groupTitle}>{t(Text.sectionColors)}</h3>
+            <div className={styles.colors}>
+              {pageColors.map(({ name, label }) => (
+                <ColorSwatch
+                  key={name}
+                  name={name}
+                  label={t(label)}
+                  value={values[name]}
+                  alsoSetBy={pluginVarOverrides[name]}
+                  onChange={updateValue}
                 />
-              </Row>
-            </Panel>
-            <Panel header={<strong>Chat User Colors</strong>} key="2">
-              <Row gutter={[16, 16]}>
-                <ColorCollection
-                  variables={transformToColorMap(chatColorVariables)}
-                  overrides={pluginVarOverrides}
-                  updateColor={updateColor}
+              ))}
+            </div>
+            <h3 className={styles.groupTitle}>{t(Text.chatColors)}</h3>
+            <div className={styles.colors}>
+              {chatColors.map(({ name, label, number }) => (
+                <ColorSwatch
+                  key={name}
+                  name={name}
+                  label={t(label, { number })}
+                  value={values[name]}
+                  alsoSetBy={pluginVarOverrides[name]}
+                  onChange={updateValue}
                 />
-              </Row>
-            </Panel>
-            <Panel header={<strong>Other Settings</strong>} key="4">
-              How rounded should corners be?
-              <Row gutter={[16, 16]}>
-                <Col span={12}>
-                  <Slider
-                    min={0}
-                    max={20}
-                    tooltip={{ formatter: null }}
-                    onChange={v => {
-                      onBorderRadiusChange(v);
-                    }}
-                    value={Number(
-                      customValues?.['theme-rounded-corners']?.value?.replace('px', '') ??
-                        defaultValues?.['theme-rounded-corners']?.value?.replace('px', '') ??
-                        0,
-                    )}
-                  />
-                </Col>
-                <Col span={4}>
-                  <div
-                    style={{
-                      width: '100px',
-                      height: '30px',
-                      borderRadius: `${
-                        customValues?.['theme-rounded-corners']?.value ??
-                        defaultValues?.['theme-rounded-corners']?.value
-                      }`,
-                      backgroundColor: 'var(--theme-color-palette-7)',
-                    }}
-                  />
-                </Col>
-              </Row>
-            </Panel>
-          </Collapse>
+              ))}
+            </div>
+            <Field label={t(Text.corners)} tip={t(Text.cornersTip)}>
+              <Slider
+                min={0}
+                max={20}
+                tooltip={{ formatter: value => `${value}px` }}
+                onChange={value => updateValue(CORNERS, `${value}px`)}
+                value={parseInt(values[CORNERS], 10) || 0}
+                ariaLabelForHandle={t(Text.corners)}
+              />
+            </Field>
+          </div>
+          <div className={styles.preview}>
+            <h3 className={styles.groupTitle}>{t(Text.preview)}</h3>
+            <AppearancePreview name={instanceDetails.name} values={values} />
+            <div className={styles.actions}>
+              <Button
+                type="primary"
+                disabled={!hasChanged}
+                loading={isBusy}
+                onClick={() => save(customValues)}
+              >
+                {t(Text.save)}
+              </Button>
+              <Popconfirm
+                title={t(Text.resetConfirm)}
+                okText={t(Text.reset)}
+                cancelText={t(Localization.Admin.Data.cancel)}
+                onConfirm={reset}
+              >
+                <Button disabled={isBusy || Object.keys(customValues).length === 0}>
+                  {t(Text.reset)}
+                </Button>
+              </Popconfirm>
+              <FormStatusIndicator status={status} />
+            </div>
+          </div>
         </div>
-
-        <Space direction="horizontal">
-          <Button type="primary" onClick={save}>
-            Save Colors
-          </Button>
-          <Button ghost onClick={reset}>
-            Reset to Defaults
-          </Button>
-        </Space>
-        <FormStatusIndicator status={submitStatus} />
-      </Space>
-      <div className="form-module page-content-module">
-        <EditCustomStyles />
-      </div>
+      </Panel>
+      <EditCustomStyles />
     </>
   );
 }

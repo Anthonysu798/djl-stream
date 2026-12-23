@@ -1,6 +1,5 @@
 import { useAtom, useAtomValue } from 'jotai';
-import { Skeleton, Row, Button, Spin } from 'antd';
-import MessageFilled from '@ant-design/icons/MessageFilled';
+import { Message01Icon } from '@hugeicons/core-free-icons';
 import { FC, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import classnames from 'classnames';
@@ -26,16 +25,20 @@ import {
 } from '../../stores/ClientConfigStore';
 
 import styles from './Content.module.scss';
-import desktopStyles from './DesktopContent.module.scss';
+import { Icon } from '../Icon/Icon';
+import { Loader } from '../Loader/Loader';
 import { OfflineBanner } from '../OfflineBanner/OfflineBanner';
 import { OfflineRecommendation } from '../OfflineRecommendation/OfflineRecommendation';
 import { Statusbar } from '../Statusbar/Statusbar';
+import { DotField } from '../DotField/DotField';
+import { ChatMessage } from '../../../interfaces/chat-message.model';
 import { ExternalAction } from '../../../interfaces/external-action';
 import { Modal } from '../Modal/Modal';
 import { DesktopContent } from './DesktopContent';
 import { MobileContent } from './MobileContent';
 import { Footer } from '../Footer/Footer';
 import { useFederatedServers } from '../../../hooks/useFederatedServers';
+import { MessageType } from '../../../interfaces/socket-events';
 
 // Lazy loaded components
 const ChatContainer = dynamic(
@@ -66,11 +69,11 @@ const BrowserNotifyModal = dynamic(
   },
 );
 
-const OwncastPlayer = dynamic(
-  () => import('../../video/OwncastPlayer/OwncastPlayer').then(mod => mod.OwncastPlayer),
+const StreamPlayer = dynamic(
+  () => import('../../video/StreamPlayer/StreamPlayer').then(mod => mod.StreamPlayer),
   {
     ssr: false,
-    loading: () => <Skeleton loading active paragraph={{ rows: 12 }} />,
+    loading: () => <div className={styles.stagePlaceholder} />,
   },
 );
 
@@ -257,20 +260,45 @@ export const Content: FC = () => {
     ? t(Localization.Frontend.Chat.authenticateToChat)
     : t(Localization.Frontend.chatDisabled);
 
+  // The mobile chat bar quotes the latest message, so the conversation is
+  // visible before the chat is opened.
+  const latestMessage = messages?.findLast(message => message.type === MessageType.CHAT);
+  const latestBody = (latestMessage as ChatMessage)?.body?.replace(/<[^>]*>/g, '').trim();
+
+  const showPlayer = online && configLoaded;
+  const showOffline = !online && !appState.appLoading;
+
+  const actionButtons = (
+    <ActionButtons
+      supportFediverseFeatures={supportFediverseFeatures}
+      supportsBrowserNotifications={supportsBrowserNotifications}
+      showNotifyReminder={showNotifyReminder}
+      setShowNotifyModal={setShowNotifyModal}
+      disableNotifyReminderPopup={disableNotifyReminderPopup}
+      externalActions={externalActions || []}
+      setShowFollowModal={setShowFollowModal}
+      externalActionSelected={externalActionSelected}
+      expanded={showOffline}
+    />
+  );
+
   return (
     <div className={styles.main}>
       <div className={styles.mainColumn}>
-        {appState.appLoading && (
-          <div
-            className={classnames([styles.topSectionElement, styles.centerSpinner])}
-            style={{ height: '30vh' }}
-          >
-            <Spin delay={2} size="large" tip="One moment..." />
-          </div>
-        )}
-        <Row>
-          {online && configLoaded && (
-            <OwncastPlayer
+        <div
+          className={classnames(
+            styles.stage,
+            showPlayer && styles.onAir,
+            !showChat && styles.withoutChat,
+          )}
+        >
+          {!showPlayer && !showOffline && (
+            <div className={styles.stagePlaceholder}>
+              <Loader>{t(Localization.Frontend.Page.connecting)}</Loader>
+            </div>
+          )}
+          {showPlayer && (
+            <StreamPlayer
               source="/hls/stream.m3u8"
               online={online}
               title={streamTitle || name}
@@ -278,15 +306,11 @@ export const Content: FC = () => {
               className={styles.topSectionElement}
             />
           )}
-          {!online && !appState.appLoading && (
-            <div
-              id="offline-message"
-              className={classnames(styles.offlineSection, {
-                [styles.topSectionElement]: !!recommendedServer,
-              })}
-            >
+          {showOffline && (
+            <div id="offline-message" className={styles.offlineSection}>
+              <DotField origin="center" />
               <div
-                className={classnames({
+                className={classnames(styles.offlineLayout, {
                   [styles.offlineRecommendationLayout]: !!recommendedServer,
                 })}
               >
@@ -299,9 +323,7 @@ export const Content: FC = () => {
                   lastLive={lastDisconnectTime}
                   onNotifyClick={() => setShowNotifyModal(true)}
                   onFollowClick={() => setShowFollowModal(true)}
-                  className={classnames(styles.offlineBanner, {
-                    [styles.topSectionElement]: !recommendedServer,
-                  })}
+                  actions={actionButtons}
                 />
                 {recommendedServer && (
                   <OfflineRecommendation localStreamName={name} server={recommendedServer} />
@@ -309,30 +331,22 @@ export const Content: FC = () => {
               </div>
             </div>
           )}
-        </Row>
-        <Row>
-          {isStreamLive && (
-            <Statusbar
-              online={online}
-              lastConnectTime={lastConnectTime}
-              lastDisconnectTime={lastDisconnectTime}
-              viewerCount={viewerCount}
-              className={classnames(styles.topSectionElement, styles.statusBar)}
-            />
-          )}
-        </Row>
-        <Row>
-          <ActionButtons
-            supportFediverseFeatures={supportFediverseFeatures}
-            supportsBrowserNotifications={supportsBrowserNotifications}
-            showNotifyReminder={showNotifyReminder}
-            setShowNotifyModal={setShowNotifyModal}
-            disableNotifyReminderPopup={disableNotifyReminderPopup}
-            externalActions={externalActions || []}
-            setShowFollowModal={setShowFollowModal}
-            externalActionSelected={externalActionSelected}
-          />
-        </Row>
+        </div>
+
+        {isStreamLive && (
+          <div className={styles.streamHeading}>
+            <div className={styles.streamHeadingText}>
+              {streamTitle && <h2 className={styles.streamTitle}>{streamTitle}</h2>}
+              <Statusbar
+                online={online}
+                lastConnectTime={lastConnectTime}
+                lastDisconnectTime={lastDisconnectTime}
+                viewerCount={viewerCount}
+              />
+            </div>
+            {!showOffline && actionButtons}
+          </div>
+        )}
 
         {showNotifyModal && (
           <BrowserNotifyModal
@@ -340,8 +354,7 @@ export const Content: FC = () => {
             handleClose={() => disableNotifyReminderPopup()}
           />
         )}
-        <Row>
-          {!name && <Skeleton active loading style={{ marginLeft: '10vw', marginRight: '10vw' }} />}
+        <div className={styles.lowerSection}>
           {isMobile ? (
             <MobileContent
               name={name}
@@ -352,26 +365,22 @@ export const Content: FC = () => {
               pluginTabs={pluginTabs}
               setShowFollowModal={setShowFollowModal}
               showFollowersTab={showFollowersTab}
-              online={online}
               federatedServers={federatedServers}
             />
           ) : (
-            <div className={desktopStyles.bottomSectionContent}>
-              <DesktopContent
-                name={name}
-                summary={summary}
-                tags={tags}
-                socialHandles={socialHandles}
-                extraPageContent={extraPageContent}
-                pluginTabs={pluginTabs}
-                setShowFollowModal={setShowFollowModal}
-                showFollowersTab={showFollowersTab}
-                federatedServers={federatedServers}
-              />
-            </div>
+            <DesktopContent
+              name={name}
+              summary={summary}
+              tags={tags}
+              socialHandles={socialHandles}
+              extraPageContent={extraPageContent}
+              pluginTabs={pluginTabs}
+              setShowFollowModal={setShowFollowModal}
+              showFollowersTab={showFollowersTab}
+              federatedServers={federatedServers}
+            />
           )}
-        </Row>
-        <div style={{ flex: '1 1' }} />
+        </div>
         <Footer />
       </div>
       {showChat && !isMobile && currentUser && (
@@ -411,14 +420,24 @@ export const Content: FC = () => {
         />
       )}
       {isMobile && isChatAvailable && !chatDisabled && (
-        <Button
+        <button
+          type="button"
           id="mobile-chat-button"
-          type="primary"
           onClick={() => setShowChatModal(true)}
-          className={styles.floatingMobileChatModalButton}
+          className={styles.mobileChatBar}
+          aria-label={t(Localization.Frontend.Page.openChat)}
         >
-          Chat <MessageFilled />
-        </Button>
+          <Icon icon={Message01Icon} size={20} />
+          <span className={styles.mobileChatPreview} key={latestMessage?.id}>
+            {latestBody ? (
+              <>
+                <strong>{(latestMessage as ChatMessage).user?.displayName}</strong> {latestBody}
+              </>
+            ) : (
+              t(Localization.Frontend.Page.joinChat)
+            )}
+          </span>
+        </button>
       )}
     </div>
   );

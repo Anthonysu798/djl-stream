@@ -1,13 +1,13 @@
 # How we develop components
 
-This document outlines how we develop the components for the Owncast Web UI.
+This document outlines how we develop the components for the DJL Stream web UI.
 
 You should use this document as a guide when making changes to existing components, and adding new ones.
-Working with the same development process help keep the project maintainable.
+Working with the same development process helps keep the project maintainable.
 
 ## What are components
 
-A component in React is a custom HTML element. They're included in the DOM just like regular elements `<ChatBox /`>.
+A component in React is a custom HTML element. They're included in the DOM just like regular elements `<ChatBox />`.
 
 ## Functional Components
 
@@ -20,8 +20,8 @@ See the [React Functional Component docs](https://reactjs.org/docs/components-an
 
 ### How we write Functional Components
 
-We've defined a pattern for how we write Functional Components in the Owncast Web UI.
-There's a few ways to to write Functional Components that are common, so defining a standard helps keep this project readable and consistent.
+We've defined a pattern for how we write Functional Components in the DJL Stream web UI.
+There's a few ways to write Functional Components that are common, so defining a standard helps keep this project readable and consistent.
 
 The pattern we've settled on is:
 
@@ -34,7 +34,7 @@ export type MyNewButtonProps = {
 };
 
 export const MyNewButton: FC<MyNewButtonProps> = ({ label, onClick }) => (
-  <button onClick={onCLick}>{label}</button>
+  <button onClick={onClick}>{label}</button>
 );
 ```
 
@@ -53,16 +53,9 @@ export const MyNewButton: FC<MyNewButtonProps> = ({ label, onClick }) => {
     onClick && onClick();
   }, [label, onClick]);
 
-  return <button onClick={onCLick}>{label}</button>;
+  return <button onClick={onClick}>{label}</button>;
 };
 ```
-
-### Rationale
-
-Since there's a lot of ways to create components, settling on one pattern helps maintain readability.
-But why _this_ style?
-
-See the discussion on the PR that introduced this pattern: [#2082](https://github.com/owncast/owncast/pull/2082).
 
 ## Error Boundaries
 

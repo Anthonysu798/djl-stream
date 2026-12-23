@@ -7,14 +7,15 @@ import '../styles/antd.css';
 import 'video.js/dist/video-js.css';
 import '../components/video/VideoJS/VideoJS.scss';
 import './preview.scss';
-import { themes } from 'storybook/theming';
+import '../styles/arc-tokens.css';
+import '../components/arc/utilities.css';
 import { DocsContainer } from './storybook-theme';
 import { INITIAL_VIEWPORTS } from 'storybook/viewport';
-import _ from 'lodash';
 import { initialize, mswLoader } from 'msw-storybook-addon';
 import React from 'react';
 import { Provider, useSetAtom } from 'jotai';
 import { AntdProvider } from '../components/theme/AntdProvider';
+import { ToastStackProvider } from '../components/arc/toast-stack/toast-stack';
 import { Theme } from '../components/theme/Theme';
 import { clientConfigStateAtom } from '../components/stores/ClientConfigStore';
 import { makeEmptyClientConfig } from '../interfaces/client-config.model';
@@ -96,20 +97,6 @@ export const parameters = {
     },
     viewMode: 'docs',
   },
-  darkMode: {
-    current: 'dark',
-    // Override the default dark theme
-    dark: {
-      ...themes.dark,
-      appBg: '#171523',
-      brandImage: 'https://owncast.online/images/logo.svg',
-      brandTitle: 'Owncast',
-      brandUrl: 'https://owncast.online',
-      appContentBg: '#171523',
-    },
-    // Override the default light theme
-    light: { ...themes.normal },
-  },
   viewport: {
     // Keep the base viewport keys (stories reference 'tablet', 'mobile1', ...)
     // and add the rotated variants; replacing `options` wholesale would drop
@@ -131,8 +118,8 @@ export const loaders = [mswLoader];
 // story can be checked against custom themes, not just the Theme
 // playground. Admin stories are exempt: the admin UI is not themed.
 export const globalTypes = {
-  owncastTheme: {
-    description: 'Owncast appearance theme preset',
+  djlStreamTheme: {
+    description: 'Appearance theme preset',
     toolbar: {
       title: 'Theme',
       icon: 'paintbrush',
@@ -142,7 +129,7 @@ export const globalTypes = {
   },
 };
 
-export const initialGlobals = { owncastTheme: 'default' };
+export const initialGlobals = { djlStreamTheme: 'default' };
 
 const ApplyStorybookTheme = ({ theme, children }) => {
   const setClientConfig = useSetAtom(clientConfigStateAtom);
@@ -167,7 +154,7 @@ const ApplyStorybookTheme = ({ theme, children }) => {
 };
 
 // Mirror the app-wide providers from pages/_app.tsx: antd components rely on
-// AntdProvider for the Owncast theme tokens. Without this decorator those
+// AntdProvider for the theme tokens, and admin pages on the layout's toasts. Without this decorator those
 // stories would render unthemed. AntdProvider reads jotai atoms, so a
 // Provider wraps it (stories with their own Provider simply nest; that
 // is supported). The Provider is keyed by the selected toolbar theme so
@@ -176,13 +163,19 @@ export const decorators = [
   (Story, context) => {
     // Appearance themes only apply to the end-user experience; the admin
     // interface never receives appearanceVariables.
-    const isAdminStory = context.id.startsWith('owncast-admin');
-    const theme = isAdminStory ? 'default' : context.globals.owncastTheme;
+    const isAdminStory = /^djl-stream-admin/.test(context.id);
+    const theme = isAdminStory ? 'default' : context.globals.djlStreamTheme;
     return (
       <Provider key={theme || 'default'}>
         <AntdProvider>
           <ApplyStorybookTheme theme={theme}>
-            <Story />
+            {isAdminStory ? (
+              <ToastStackProvider>
+                <Story />
+              </ToastStackProvider>
+            ) : (
+              <Story />
+            )}
           </ApplyStorybookTheme>
         </AntdProvider>
       </Provider>

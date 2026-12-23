@@ -48,7 +48,7 @@ module.exports = {
     options: {},
   },
 
-  staticDirs: ['../public', '../../static', './story-assets'],
+  staticDirs: ['../public', '../../static'],
   docs: {},
 
   typescript: {

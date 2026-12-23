@@ -1,0 +1,24 @@
+.input {
+  width: 100%;
+}
+
+.rules {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.625rem 0 0.125rem;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: color var(--ui-base) var(--ui-ease-out);
+  }
+
+  [data-met] {
+    color: var(--ui-ok);
+  }
+}

@@ -182,10 +182,6 @@ describe('Localization Keys Cross-Language Validation', () => {
         key: Localization.Admin.EditInstanceDetails.directoryDescription,
         name: 'Admin.EditInstanceDetails.directoryDescription',
       },
-      {
-        key: Localization.Admin.EditInstanceDetails.serverUrlRequiredForDirectory,
-        name: 'Admin.EditInstanceDetails.serverUrlRequiredForDirectory',
-      },
 
       // HardwareInfo
       {
@@ -223,10 +219,6 @@ describe('Localization Keys Cross-Language Validation', () => {
         name: 'Admin.Help.title',
       },
       {
-        key: Localization.Admin.Help.searchPlaceholder,
-        name: 'Admin.Help.searchPlaceholder',
-      },
-      {
         key: Localization.Admin.Help.learnMore,
         name: 'Admin.Help.learnMore',
       },
@@ -237,10 +229,6 @@ describe('Localization Keys Cross-Language Validation', () => {
       {
         key: Localization.Admin.Help.fixButton,
         name: 'Admin.Help.fixButton',
-      },
-      {
-        key: Localization.Admin.Help.communityButton,
-        name: 'Admin.Help.communityButton',
       },
       {
         key: Localization.Admin.Help.copySupportInfo,
@@ -283,20 +271,6 @@ describe('Localization Keys Cross-Language Validation', () => {
       {
         key: Localization.Admin.LogTable.logs,
         name: 'Admin.LogTable.logs',
-      },
-
-      // NewsFeed keys
-      {
-        key: Localization.Admin.NewsFeed.link,
-        name: 'Admin.NewsFeed.link',
-      },
-      {
-        key: Localization.Admin.NewsFeed.noNews,
-        name: 'Admin.NewsFeed.noNews',
-      },
-      {
-        key: Localization.Admin.NewsFeed.title,
-        name: 'Admin.NewsFeed.title',
       },
 
       // ViewerInfo keys
@@ -390,7 +364,7 @@ describe('Localization Keys Cross-Language Validation', () => {
 
   describe('Common Keys', () => {
     const commonTestKeys = [
-      { key: Localization.Common.poweredByOwncastVersion, name: 'Common.poweredByOwncastVersion' },
+      { key: Localization.Common.poweredByVersion, name: 'Common.poweredByVersion' },
     ];
 
     commonTestKeys.forEach(({ key, name }) => {
@@ -404,14 +378,14 @@ describe('Localization Keys Cross-Language Validation', () => {
 
     test('should identify missing common keys in localization.ts vs translation files', () => {
       // All Common keys are now properly used and extracted automatically
-      // Only poweredByOwncastVersion remains as it's actually used in Footer.tsx
+      // Only poweredByVersion remains as it's actually used in Footer.tsx
       const englishValue = getNestedValue(
         englishTranslations,
-        Localization.Common.poweredByOwncastVersion,
+        Localization.Common.poweredByVersion,
       );
       expect(englishValue).toBeDefined();
       expect(typeof englishValue).toBe('string');
-      // console.log(`✓ Common key "poweredByOwncastVersion" found: "${englishValue}"`);
+      // console.log(`✓ Common key "poweredByVersion" found: "${englishValue}"`);
     });
   });
 
@@ -530,7 +504,7 @@ describe('Localization Keys Cross-Language Validation', () => {
         Localization.Frontend.NameChangeModal.placeholder,
         Localization.Frontend.BrowserNotifyModal.allowButton,
         Localization.Frontend.offlineBasic,
-        Localization.Common.poweredByOwncastVersion,
+        Localization.Common.poweredByVersion,
       ];
 
       const report: Record<string, { total: number; missing: number; coverage: string }> = {};
@@ -599,7 +573,7 @@ describe('Localization Keys Cross-Language Validation', () => {
       const testKeys = [
         Localization.Frontend.NameChangeModal.placeholder,
         Localization.Frontend.BrowserNotifyModal.allowButton,
-        Localization.Common.poweredByOwncastVersion,
+        Localization.Common.poweredByVersion,
       ];
 
       testKeys.forEach(key => {
@@ -619,9 +593,9 @@ describe('Localization Keys Cross-Language Validation', () => {
           description: 'Component error message should interpolate {{message}}',
         },
         {
-          key: Localization.Common.poweredByOwncastVersion,
+          key: Localization.Common.poweredByVersion,
           expectedVars: ['versionNumber'],
-          description: 'Powered by Owncast should interpolate {{versionNumber}}',
+          description: 'Powered by text should interpolate {{versionNumber}}',
         },
         {
           key: Localization.Frontend.offlineNotifyOnly,
@@ -652,7 +626,7 @@ describe('Localization Keys Cross-Language Validation', () => {
         /^Frontend\.BrowserNotifyModal\./,
       );
       expect(Localization.Admin.Chat.moderationMessagesSent).toMatch(/^Admin\.Chat\./);
-      expect(Localization.Common.poweredByOwncastVersion).toMatch(/^Common\./);
+      expect(Localization.Common.poweredByVersion).toMatch(/^Common\./);
 
       // Test that basic frontend keys are direct translation strings
       expect(typeof Localization.Frontend.chatOffline).toBe('string');

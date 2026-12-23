@@ -1,20 +1,7 @@
-.nameChangeView {
-  display: flex;
-  font-size: var(--chat-message-text-size);
-  font-weight: 400;
-  border-radius: var(--theme-rounded-corners);
-  padding: 5px 15px;
-  color: var(--theme-color-components-chat-text);
+@use '../author';
 
-  & .nameChangeText {
-    font-weight: 400;
+.name {
+  font-weight: 500;
 
-    & .plain {
-      font-weight: 400;
-    }
-  }
-}
-
-.icon {
-  padding-right: var(--chat-notification-icon-padding);
+  @include author.color;
 }

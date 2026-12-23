@@ -2,7 +2,7 @@ import { Meta } from '@storybook/nextjs';
 import { ComponentError } from './ComponentError';
 
 const meta = {
-  title: 'owncast/Components/Component Error',
+  title: 'DJL Stream/Components/Component Error',
   component: ComponentError,
   parameters: {
     docs: {

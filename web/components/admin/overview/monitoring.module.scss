@@ -1,0 +1,52 @@
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1px;
+  margin: 0 0 1.25rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-line);
+  overflow: clip;
+}
+
+// The old chart stays, dimmed, while another period loads.
+.chart {
+  margin: 0;
+  transition: opacity var(--ui-base) var(--ui-ease-out);
+
+  &[data-loading] {
+    opacity: 0.4;
+  }
+}
+
+.advice {
+  max-width: 72ch;
+  margin: 1rem 0 0;
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+}
+
+.alert {
+  margin: 0 0 1.125rem;
+}
+
+.scope {
+  margin: 0 0 1.25rem;
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+}
+
+.unit {
+  margin-left: 0.25rem;
+  color: var(--ui-text-3);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.quietValue {
+  color: var(--ui-text-3);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}

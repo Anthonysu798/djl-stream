@@ -5,7 +5,7 @@ import HardwareInfo from '../../pages/admin/hardware-info';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Hardware Info',
+  title: 'DJL Stream/Admin/Pages/Hardware Info',
   component: HardwareInfo,
 } satisfies Meta<typeof HardwareInfo>;
 

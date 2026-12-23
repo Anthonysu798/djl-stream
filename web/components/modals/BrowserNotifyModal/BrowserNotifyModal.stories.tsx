@@ -10,7 +10,7 @@ const Example = () => (
 );
 
 const meta = {
-  title: 'owncast/Modals/Browser Notifications',
+  title: 'DJL Stream/Modals/Browser Notifications',
   component: BrowserNotifyModal,
   parameters: {
     chromatic: { diffThreshold: 0.9 },

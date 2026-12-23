@@ -1,14 +1,19 @@
 import { ReactElement, useEffect, useState } from 'react';
-import { Table, Typography } from 'antd';
-import { ColumnsType } from 'antd/lib/table/interface';
-import { format } from 'date-fns';
+import { useTranslation } from 'next-export-i18n';
+import { FavouriteIcon, RepeatIcon, UserAdd01Icon } from '@hugeicons/core-free-icons';
 import { FEDERATION_ACTIONS, fetchData } from '../../../utils/apis';
-
 import { isEmptyObject } from '../../../utils/format';
-
+import { Localization } from '../../../types/localization';
+import { useToastStack } from '../../../components/arc/toast-stack/toast-stack';
+import { DataColumn, DataTable } from '../../../components/admin/data/DataTable';
+import { formatWhen } from '../../../components/admin/data/formatWhen';
+import { LoadFailed } from '../../../components/admin/data/LoadFailed';
+import { Pill } from '../../../components/admin/data/Pill';
+import { SafeLink } from '../../../components/admin/data/SafeLink';
+import { EmptyState, PageHeader, Panel } from '../../../components/admin/ui/AdminPage';
 import { AdminLayout } from '../../../components/layouts/AdminLayout';
-
-const { Title, Paragraph } = Typography;
+import { Icon } from '../../../components/ui/Icon/Icon';
+import styles from '../../../components/admin/data/pages.module.scss';
 
 export interface Action {
   iri: string;
@@ -17,123 +22,104 @@ export interface Action {
   timestamp: Date;
 }
 
+const PAGE_SIZE = 50;
+
+const { FediverseActions: F } = Localization.Admin;
+
+const kinds = {
+  FEDIVERSE_ENGAGEMENT_REPOST: { icon: RepeatIcon, label: F.share },
+  FEDIVERSE_ENGAGEMENT_LIKE: { icon: FavouriteIcon, label: F.like },
+  FEDIVERSE_ENGAGEMENT_FOLLOW: { icon: UserAdd01Icon, label: F.follow },
+};
+
 export default function FediverseActions() {
+  const { t } = useTranslation();
+  const { toast } = useToastStack();
   const [actions, setActions] = useState<Action[]>([]);
-  const [totalCount, setTotalCount] = useState<number>(0);
-  const [currentPage, setCurrentPage] = useState<number>(0);
+  const [totalCount, setTotalCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const getActions = async () => {
+    setLoading(true);
     try {
-      const limit = 50;
-      const offset = currentPage * limit;
-      const u = `${FEDERATION_ACTIONS}?offset=${offset}&limit=${limit}`;
-      const result = await fetchData(u, { auth: true });
-      const { results, total } = result;
-      setTotalCount(total);
-      if (isEmptyObject(results)) {
-        setActions([]);
-      } else {
-        setActions(results);
-      }
+      const offset = (currentPage - 1) * PAGE_SIZE;
+      const result = await fetchData(`${FEDERATION_ACTIONS}?offset=${offset}&limit=${PAGE_SIZE}`, {
+        auth: true,
+      });
+      setTotalCount(result.total || 0);
+      setActions(isEmptyObject(result.results) ? [] : result.results);
+      setFailed(false);
     } catch (error) {
-      console.log('==== error', error);
+      setFailed(true);
+      toast({ type: 'error', title: t(F.loadFailed), description: error?.message });
     }
+    setLoading(false);
   };
 
   useEffect(() => {
     getActions();
   }, [currentPage]);
 
-  const columns: ColumnsType<Action> = [
+  const columns: DataColumn<Action>[] = [
     {
-      title: 'Action',
+      title: t(F.what),
       dataIndex: 'type',
       key: 'type',
-      width: 50,
-      render: (_, record) => {
-        let image;
-        let title;
-        switch (record.type) {
-          case 'FEDIVERSE_ENGAGEMENT_REPOST':
-            image = '/img/repost.svg';
-            title = 'Share';
-            break;
-          case 'FEDIVERSE_ENGAGEMENT_LIKE':
-            image = '/img/like.svg';
-            title = 'Like';
-            break;
-          case 'FEDIVERSE_ENGAGEMENT_FOLLOW':
-            image = '/img/follow.svg';
-            title = 'Follow';
-            break;
-          default:
-            image = '';
-        }
-
-        return (
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexDirection: 'column',
-            }}
-          >
-            <img src={image} width="70%" alt={title} title={title} />
-            <div style={{ fontSize: '0.7rem' }}>{title}</div>
-          </div>
-        );
+      width: '9rem',
+      narrow: 'lead',
+      render: (type: string) => {
+        const kind = kinds[type];
+        return <Pill icon={kind?.icon}>{kind ? t(kind.label) : type}</Pill>;
       },
     },
     {
-      title: 'From',
+      title: t(F.from),
       dataIndex: 'actorIRI',
       key: 'from',
-      render: (_, record) => <a href={record.actorIRI}>{record.actorIRI}</a>,
+      narrow: 'block',
+      render: actorIRI => <SafeLink href={actorIRI}>{actorIRI}</SafeLink>,
     },
     {
-      title: 'When',
+      title: t(F.when),
       dataIndex: 'timestamp',
       key: 'timestamp',
-      render: (_, record) => {
-        const dateObject = new Date(record.timestamp);
-        return format(dateObject, 'P pp');
-      },
+      width: '11rem',
+      narrow: 'actions',
+      render: timestamp => <span className={styles.meta}>{formatWhen(timestamp)}</span>,
     },
   ];
 
-  function makeTable(data: Action[], tableColumns: ColumnsType<Action>) {
-    return (
-      <Table
-        dataSource={data}
-        columns={tableColumns}
-        size="small"
-        rowKey={row => row.iri}
-        pagination={{
-          pageSize: 50,
-          hideOnSinglePage: true,
-          showSizeChanger: false,
-          total: totalCount,
-        }}
-        onChange={pagination => {
-          const page = pagination.current;
-          setCurrentPage(page);
-        }}
-      />
-    );
-  }
-
   return (
-    <div>
-      <Title level={3}>Fediverse Actions</Title>
-      <Paragraph>
-        Below is a list of actions that were taken by others in response to your posts as well as
-        people who requested to follow you.
-      </Paragraph>
-      {makeTable(actions, columns)}
-    </div>
+    <>
+      <PageHeader title={t(F.title)} description={t(F.description)} />
+      <Panel flush>
+        <DataTable
+          columns={columns}
+          dataSource={actions}
+          loading={loading}
+          rowKey={({ iri, type, actorIRI }) => `${iri}-${type}-${actorIRI}`}
+          pagination={{
+            current: currentPage,
+            pageSize: PAGE_SIZE,
+            hideOnSinglePage: true,
+            showSizeChanger: false,
+            total: totalCount,
+          }}
+          onChange={pagination => setCurrentPage(pagination.current)}
+          empty={
+            failed ? (
+              <LoadFailed onRetry={getActions} />
+            ) : (
+              <EmptyState icon={<Icon icon={FavouriteIcon} size={20} />} title={t(F.empty)}>
+                {t(F.emptyHint)}
+              </EmptyState>
+            )
+          }
+        />
+      </Panel>
+    </>
   );
 }
 

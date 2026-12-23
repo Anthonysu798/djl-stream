@@ -1,96 +1,471 @@
-/* Change all text and icon colors in the player. */
-.vjs-owncast {
-  .video-js {
-    color: var(--theme-color-components-text-on-light);
+/*
+Player chrome sits on arbitrary footage, so it carries its own dark frosted
+ground and light ink instead of following the page theme.
+*/
+.vjs-djl-stream {
+  --chrome-ground: rgb(16 15 13 / 58%);
+  --chrome-ink: #f7f5ef;
+  --chrome-control: 2.25rem;
+  --chrome-wash: rgb(255 255 255 / 12%);
+  --chrome-edge: inset 0 0 0 1px rgb(255 255 255 / 10%), inset 0 1px 0 rgb(255 255 255 / 12%);
+
+  // A finger needs more room than a pointer.
+  @media (pointer: coarse) {
+    --chrome-control: 2.75rem;
   }
 
-  .vjs-volume-bar.vjs-slider-horizontal {
-    width: 100px;
-    flex-shrink: 0;
+  // Hugeicons, as in the rest of the interface. Play and pause are filled, being
+  // the two a viewer reaches for most.
+  --icon-play: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3e%3cpath d='M18.8906 12.846C18.5371 14.189 16.8667 15.138 13.5257 17.0361C10.296 18.8709 8.6812 19.7884 7.37983 19.4196C6.8418 19.2671 6.35159 18.9776 5.95624 18.5787C5 17.6139 5 15.7426 5 12C5 8.2574 5 6.3861 5.95624 5.42132C6.35159 5.02245 6.8418 4.73288 7.37983 4.58042C8.6812 4.21165 10.296 5.12907 13.5257 6.96393C16.8667 8.86197 18.5371 9.811 18.8906 11.154C19.0365 11.7084 19.0365 12.2916 18.8906 12.846Z' stroke='%23000' stroke-linejoin='round' stroke-width='1.5' fill='%23000'/%3e%3c/svg%3e");
+  --icon-pause: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3e%3cpath d='M4 7C4 5.58579 4 4.87868 4.43934 4.43934C4.87868 4 5.58579 4 7 4C8.41421 4 9.12132 4 9.56066 4.43934C10 4.87868 10 5.58579 10 7V17C10 18.4142 10 19.1213 9.56066 19.5607C9.12132 20 8.41421 20 7 20C5.58579 20 4.87868 20 4.43934 19.5607C4 19.1213 4 18.4142 4 17V7Z' stroke='%23000' stroke-width='1.5' fill='%23000'/%3e%3cpath d='M14 7C14 5.58579 14 4.87868 14.4393 4.43934C14.8787 4 15.5858 4 17 4C18.4142 4 19.1213 4 19.5607 4.43934C20 4.87868 20 5.58579 20 7V17C20 18.4142 20 19.1213 19.5607 19.5607C19.1213 20 18.4142 20 17 20C15.5858 20 14.8787 20 14.4393 19.5607C14 19.1213 14 18.4142 14 17V7Z' stroke='%23000' stroke-width='1.5' fill='%23000'/%3e%3c/svg%3e");
+  --icon-replay: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3e%3cpath d='M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C15.0413 2 17.7655 3.35767 19.5996 5.5' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3cpath d='M20 2.5V6H16.5' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3cpath d='M15.9453 12.3577C15.7686 12.9844 14.9333 13.4273 13.2629 14.3131C11.648 15.1693 10.8406 15.5975 10.1899 15.4254C9.9209 15.3542 9.6758 15.2191 9.47812 15.0329C9 14.5827 9 13.7094 9 11.9629C9 10.2163 9 9.34307 9.47812 8.89284C9.6758 8.7067 9.9209 8.57157 10.1899 8.50042C10.8406 8.32833 11.648 8.75646 13.2629 9.61272C14.9333 10.4985 15.7686 10.9414 15.9453 11.5681C16.0182 11.8268 16.0182 12.099 15.9453 12.3577Z' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3c/svg%3e");
+  --icon-mute: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3e%3cpath d='M14 14.8135V9.18646C14 6.04126 14 4.46866 13.0747 4.0773C12.1494 3.68593 11.0603 4.79793 8.88232 7.02192C7.75439 8.17365 7.11085 8.42869 5.50604 8.42869C4.10257 8.42869 3.40084 8.42869 2.89675 8.77262C1.85035 9.48655 2.00852 10.882 2.00852 12C2.00852 13.118 1.85035 14.5134 2.89675 15.2274C3.40084 15.5713 4.10257 15.5713 5.50604 15.5713C7.11085 15.5713 7.75439 15.8264 8.88232 16.9781C11.0603 19.2021 12.1494 20.3141 13.0747 19.9227C14 19.5313 14 17.9587 14 14.8135Z' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3cpath d='M18 10L22 14M18 14L22 10' stroke='%23000' stroke-linecap='round' stroke-width='1.5'/%3e%3c/svg%3e");
+  --icon-volume-low: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3e%3cpath d='M19 9C19.6254 9.81968 20 10.8634 20 12C20 13.1366 19.6254 14.1803 19 15' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3cpath d='M16 14.8135V9.18646C16 6.04126 16 4.46866 15.0747 4.0773C14.1494 3.68593 13.0604 4.79793 10.8823 7.02192C9.7544 8.17365 9.11086 8.42869 7.50605 8.42869C6.10259 8.42869 5.40086 8.42869 4.89677 8.77262C3.85036 9.48655 4.00854 10.882 4.00854 12C4.00854 13.118 3.85036 14.5134 4.89677 15.2274C5.40086 15.5713 6.10259 15.5713 7.50605 15.5713C9.11086 15.5713 9.7544 15.8264 10.8823 16.9781C13.0604 19.2021 14.1494 20.3141 15.0747 19.9227C16 19.5313 16 17.9587 16 14.8135Z' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3c/svg%3e");
+  --icon-volume-high: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3e%3cpath d='M14 14.8135V9.18646C14 6.04126 14 4.46866 13.0747 4.0773C12.1494 3.68593 11.0603 4.79793 8.88232 7.02192C7.75439 8.17365 7.11085 8.42869 5.50604 8.42869C4.10257 8.42869 3.40084 8.42869 2.89675 8.77262C1.85035 9.48655 2.00852 10.882 2.00852 12C2.00852 13.118 1.85035 14.5134 2.89675 15.2274C3.40084 15.5713 4.10257 15.5713 5.50604 15.5713C7.11085 15.5713 7.75439 15.8264 8.88232 16.9781C11.0603 19.2021 12.1494 20.3141 13.0747 19.9227C14 19.5313 14 17.9587 14 14.8135Z' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3cpath d='M17 9C17.6254 9.81968 18 10.8634 18 12C18 13.1366 17.6254 14.1803 17 15' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3cpath d='M20 7C21.2508 8.36613 22 10.1057 22 12C22 13.8943 21.2508 15.6339 20 17' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3c/svg%3e");
+  --icon-settings: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3e%3cpath d='M3.95631 10.5829L3.03254 9.07084C2.74505 8.60024 2.7389 8.00978 3.01652 7.5333L3.63533 6.47124C3.90953 6.00064 4.41721 5.71571 4.96162 5.7269L6.69131 5.76245C6.92616 5.76728 7.15379 5.68727 7.34333 5.54846C7.79531 5.21745 8.28334 4.93276 8.80042 4.70139C9.01191 4.60675 9.19222 4.45165 9.30469 4.24903L10.1203 2.77965C10.3847 2.30328 10.8865 2.00781 11.4312 2.00781H12.6937C13.2384 2.00781 13.7403 2.30329 14.0047 2.77966L14.8202 4.24902C14.9327 4.45165 15.113 4.60675 15.3245 4.70139C15.8416 4.93274 16.3296 5.2174 16.7815 5.54838C16.9711 5.68718 17.1987 5.76718 17.4336 5.76235L19.1634 5.72676C19.7078 5.71557 20.2155 6.00049 20.4897 6.47111L21.1085 7.53314C21.3862 8.00963 21.38 8.60009 21.0925 9.07068L20.1687 10.5828C20.0481 10.7803 20.002 11.0134 20.0235 11.2439C20.0707 11.7486 20.0707 12.267 20.0235 12.7717C20.002 13.0022 20.0481 13.2353 20.1687 13.4329L21.0924 14.9448C21.3799 15.4154 21.3861 16.0058 21.1084 16.4823L20.4896 17.5444C20.2154 18.015 19.7077 18.2999 19.1633 18.2887L17.4338 18.2531C17.1989 18.2483 16.9713 18.3283 16.7817 18.4671C16.3297 18.7982 15.8416 19.0829 15.3245 19.3142C15.113 19.4089 14.9327 19.564 14.8202 19.7666L14.0047 21.236C13.7403 21.7123 13.2384 22.0078 12.6937 22.0078H11.4312C10.8866 22.0078 10.3847 21.7123 10.1203 21.236L9.30468 19.7665C9.19222 19.5639 9.01191 19.4088 8.80042 19.3142C8.28329 19.0828 7.79519 18.798 7.34316 18.467C7.15362 18.3282 6.92597 18.2482 6.69111 18.253L4.96175 18.2886C4.41733 18.2998 3.90963 18.0148 3.63543 17.5442L3.01663 16.4822C2.739 16.0057 2.74515 15.4152 3.03264 14.9446L3.95631 13.4327C4.07699 13.2351 4.12309 13.002 4.10154 12.7715C4.05437 12.267 4.05438 11.7486 4.10154 11.244C4.12308 11.0135 4.07699 10.7805 3.95631 10.5829Z' stroke='%23000' stroke-width='1.5'/%3e%3ccircle cx='12.0625' cy='12.0078' r='3.5' stroke='%23000' stroke-width='1.5'/%3e%3c/svg%3e");
+  --icon-pip: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3e%3cpath d='M11.5 20H10C6.22876 20 4.34315 20 3.17157 18.8284C2 17.6569 2 15.7712 2 12C2 8.22876 2 6.34315 3.17157 5.17157C4.34315 4 6.22876 4 10 4H14C17.7712 4 19.6569 4 20.8284 5.17157C21.947 6.29018 21.9976 8.05974 21.9999 11.5' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3cpath d='M20.5 14H15.5C14.6716 14 14 14.6716 14 15.5V18.5C14 19.3284 14.6716 20 15.5 20H20.5C21.3284 20 22 19.3284 22 18.5V15.5C22 14.6716 21.3284 14 20.5 14Z' stroke='%23000' stroke-width='1.5'/%3e%3cpath d='M11 9.5V12C11.0475 12.5744 10.6034 13.0238 10 13H7.5M6 8L10 12' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3c/svg%3e");
+  --icon-pip-exit: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3e%3cpath d='M11.5 20H10C6.22876 20 4.34315 20 3.17157 18.8284C2 17.6569 2 15.7712 2 12C2 8.22876 2 6.34315 3.17157 5.17157C4.34315 4 6.22876 4 10 4H14C17.7712 4 19.6569 4 20.8284 5.17157C21.947 6.29018 21.9976 8.05974 21.9999 11.5' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3cpath d='M20.5 14H15.5C14.6716 14 14 14.6716 14 15.5V18.5C14 19.3284 14.6716 20 15.5 20H20.5C21.3284 20 22 19.3284 22 18.5V15.5C22 14.6716 21.3284 14 20.5 14Z' stroke='%23000' stroke-width='1.5'/%3e%3cpath d='M6.00391 11.501L6.00391 9.00098C5.95641 8.42657 6.40047 7.97715 7.00391 8.00098L9.50391 8.00098M11.0039 13.001L7.00391 9.00098' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3c/svg%3e");
+  --icon-fullscreen: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3e%3cpath d='M15.5 21C16.8956 21 17.5933 21 18.1611 20.8278C19.4395 20.44 20.44 19.4395 20.8278 18.1611C21 17.5933 21 16.8956 21 15.5M21 8.5C21 7.10444 21 6.40666 20.8278 5.83886C20.44 4.56046 19.4395 3.56004 18.1611 3.17224C17.5933 3 16.8956 3 15.5 3M8.5 21C7.10444 21 6.40666 21 5.83886 20.8278C4.56046 20.44 3.56004 19.4395 3.17224 18.1611C3 17.5933 3 16.8956 3 15.5M3 8.5C3 7.10444 3 6.40666 3.17224 5.83886C3.56004 4.56046 4.56046 3.56004 5.83886 3.17224C6.40666 3 7.10444 3 8.5 3' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3c/svg%3e");
+  --icon-fullscreen-exit: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3e%3cpath d='M6.50232 13.2635C7.34673 13.2515 10.1432 12.6706 10.7361 13.2635C11.329 13.8564 10.7481 16.6529 10.7361 17.4973M13.2685 6.49733C13.2565 7.34173 12.6756 10.1382 13.2685 10.7311C13.8614 11.324 16.6579 10.7431 17.5023 10.7311M20.9991 2.99902L13.6103 10.3812M10.3691 13.6237L3 21.001' stroke='%23000' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5'/%3e%3c/svg%3e");
+
+  // The settings menu measures itself against the picture.
+  container-type: size;
+  background-color: transparent;
+  color: var(--chrome-ink);
+  font-family: var(--ui-font);
+
+  .vjs-control-bar {
+    right: 0.75rem;
+    bottom: 0.75rem;
+    left: 0.75rem;
+    z-index: 12;
+    align-items: center;
+    width: auto;
+    height: 3rem;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background-color: var(--chrome-ground);
+    box-shadow: var(--chrome-edge);
+    color: var(--chrome-ink);
+    backdrop-filter: blur(20px) saturate(1.5);
   }
 
-  .vjs-hover.vjs-volume-panel-horizontal {
-    // vjs default is 5em icon+padding + 5em slider.
-    // should match the value above.
-    width: calc(5em + 100px) !important;
+  // Slides away with its fade instead of only dimming out.
+  &.vjs-has-started .vjs-control-bar {
+    transition:
+      opacity var(--ui-slow) var(--ui-ease-out),
+      transform var(--ui-slow) var(--ui-ease-out),
+      visibility var(--ui-slow);
   }
 
-  .vjs-menu li {
-    color: var(--theme-color-components-text-on-dark);
+  &.vjs-has-started.vjs-user-inactive.vjs-playing .vjs-control-bar {
+    transform: translateY(0.625rem);
+  }
+
+  .vjs-control {
+    width: var(--chrome-control);
+    height: var(--chrome-control);
+    color: var(--chrome-ink);
+  }
+
+  .vjs-control-bar .vjs-button {
+    border-radius: 50%;
+    transition:
+      background-color var(--ui-fast) var(--ui-ease-out),
+      transform var(--ui-fast) var(--ui-ease-out);
+
+    &:active {
+      transform: scale(0.93);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--chrome-ink);
+      outline-offset: -2px;
+    }
+  }
+
+  .vjs-play-control {
+    --icon: var(--icon-play);
+
+    &.vjs-playing {
+      --icon: var(--icon-pause);
+    }
+
+    &.vjs-ended {
+      --icon: var(--icon-replay);
+    }
+  }
+
+  .vjs-mute-control {
+    --icon: var(--icon-volume-high);
+
+    &.vjs-vol-0 {
+      --icon: var(--icon-mute);
+    }
+
+    &.vjs-vol-1 {
+      --icon: var(--icon-volume-low);
+    }
+  }
+
+  .vjs-quality-selector {
+    --icon: var(--icon-settings);
+  }
+
+  .vjs-picture-in-picture-control {
+    --icon: var(--icon-pip);
+  }
+
+  &.vjs-picture-in-picture .vjs-picture-in-picture-control {
+    --icon: var(--icon-pip-exit);
+  }
+
+  .vjs-fullscreen-control {
+    --icon: var(--icon-fullscreen);
+  }
+
+  &.vjs-fullscreen .vjs-fullscreen-control {
+    --icon: var(--icon-fullscreen-exit);
   }
 
   .vjs-big-play-button {
+    --icon: var(--icon-play);
+  }
+
+  .vjs-play-control,
+  .vjs-mute-control,
+  .vjs-quality-selector,
+  .vjs-picture-in-picture-control,
+  .vjs-fullscreen-control,
+  .vjs-big-play-button {
+    .vjs-icon-placeholder.vjs-icon-placeholder::before {
+      inset: 0;
+      width: 1.375rem;
+      height: 1.375rem;
+      margin: auto;
+      background: currentcolor;
+      content: '';
+      mask: var(--icon) center / contain no-repeat;
+    }
+  }
+
+  @media (hover: hover) {
+    .vjs-control-bar .vjs-button:hover {
+      background-color: var(--chrome-wash);
+    }
+  }
+
+  // Everything after the live control sits on the right.
+  .vjs-live-control,
+  .vjs-seek-to-live-control {
+    margin-inline-end: auto;
+  }
+
+  .vjs-custom-control-spacer {
+    flex: 1 1 auto;
+  }
+
+  // Volume.
+  .vjs-volume-panel {
+    display: flex;
+    align-items: center;
+    width: auto;
+
+    .vjs-mute-control {
+      flex: none;
+      width: var(--chrome-control);
+    }
+  }
+
+  .vjs-volume-panel.vjs-volume-panel-horizontal {
+    width: var(--chrome-control);
+    transition: width var(--ui-slow) var(--ui-ease-out);
+
+    &.vjs-hover,
+    &:hover,
+    &:active,
+    &:focus-within,
+    &.vjs-slider-active {
+      width: 8.75rem;
+    }
+
+    .vjs-volume-control {
+      height: var(--chrome-control);
+      margin: 0;
+    }
+
+    &.vjs-hover .vjs-volume-control,
+    &:hover .vjs-volume-control,
+    &:focus-within .vjs-volume-control,
+    &.vjs-slider-active .vjs-volume-control {
+      width: 6rem;
+      height: var(--chrome-control);
+    }
+  }
+
+  .vjs-volume-bar.vjs-slider-horizontal {
+    flex-shrink: 0;
+    width: 5rem;
+    height: 0.25rem;
+    margin: 1rem 0.375rem;
+    border-radius: 4px;
+    background-color: rgb(255 255 255 / 26%);
+  }
+
+  .vjs-volume-level {
+    height: 100%;
+    border-radius: inherit;
+    background-color: var(--chrome-ink);
+
+    &::before {
+      top: 50%;
+      right: -0.375rem;
+      width: 0.75rem;
+      height: 0.75rem;
+      border-radius: 50%;
+      background: var(--chrome-ink);
+      box-shadow: 0 1px 4px rgb(0 0 0 / 45%);
+      content: '';
+      transform: translateY(-50%);
+    }
+  }
+
+  // Live edge.
+  .vjs-seek-to-live-control {
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    padding: 0 0.875rem 0 0.625rem;
+    border-radius: 999px !important;
+    font-size: 0.8125rem;
+    font-weight: 600;
+
+    .vjs-icon-placeholder {
+      width: 0.5rem;
+      height: 0.5rem;
+      margin-inline-end: 0.4375rem;
+      border-radius: 50%;
+      background: rgb(255 255 255 / 45%);
+      transition: background-color var(--ui-slow) var(--ui-ease-out);
+
+      &::before {
+        display: none !important;
+      }
+    }
+
+    .vjs-seek-to-live-text {
+      padding: 0;
+      line-height: 1;
+      text-transform: lowercase;
+
+      &::first-letter {
+        text-transform: uppercase;
+      }
+    }
+
+    &.vjs-at-live-edge .vjs-icon-placeholder {
+      background: var(--theme-color-components-video-live-indicator);
+    }
+  }
+
+  // Settings.
+  .vjs-menu-button-popup .vjs-menu {
+    left: auto;
+    right: -2.5rem;
+    width: 14rem;
+    margin-bottom: 0;
+
+    .vjs-menu-content {
+      bottom: 3.125rem;
+      width: 100%;
+      max-height: min(18rem, 100cqh - 4.75rem);
+      padding: 0.375rem;
+      border-radius: 14px;
+      background-color: rgb(24 23 20 / 86%);
+      box-shadow:
+        var(--chrome-edge),
+        0 16px 40px -12px rgb(0 0 0 / 60%);
+      font-family: var(--ui-font);
+      backdrop-filter: blur(24px) saturate(1.4);
+      transform-origin: bottom right;
+    }
+
+    &.vjs-lock-showing .vjs-menu-content {
+      animation: vjs-menu-in var(--ui-base) var(--ui-ease-out);
+    }
+  }
+
+  .vjs-menu li {
+    justify-content: flex-start;
+    padding: 0.5rem 0.75rem;
+    border-radius: 9px;
+    color: var(--chrome-ink);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    text-align: start;
+    text-transform: none;
+
+    &:hover,
+    &:focus {
+      background-color: var(--chrome-wash);
+    }
+
+    &.vjs-selected {
+      background-color: transparent;
+      color: var(--chrome-ink);
+      font-weight: 600;
+
+      &:hover,
+      &:focus {
+        background-color: var(--chrome-wash);
+      }
+    }
+
+    &.vjs-selected:not(.vjs-latency-item)::after {
+      width: 0.375rem;
+      height: 0.6875rem;
+      margin-inline: auto 0.25rem;
+      border: solid var(--chrome-ink);
+      border-width: 0 1.5px 1.5px 0;
+      content: '';
+      transform: rotate(45deg) translate(-1px, -1px);
+    }
+
+    &.vjs-menu-separator {
+      height: 1px;
+      margin: 0.375rem 0.75rem;
+      padding: 0;
+      background: rgb(255 255 255 / 14%);
+      pointer-events: none;
+    }
+  }
+
+  .vjs-latency-item .vjs-latency-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .vjs-latency-switch {
+    position: relative;
+    width: 2rem;
+    height: 1.1875rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 24%);
+    transition: background-color var(--ui-base) var(--ui-ease-out);
+
+    &::after {
+      position: absolute;
+      top: 0.125rem;
+      left: 0.125rem;
+      width: 0.9375rem;
+      height: 0.9375rem;
+      border-radius: 50%;
+      background: var(--chrome-ink);
+      content: '';
+      transition: transform var(--ui-base) var(--ui-ease-out);
+    }
+  }
+
+  .vjs-latency-item.vjs-selected .vjs-latency-switch {
+    background: var(--chrome-ink);
+
+    &::after {
+      background: #171613;
+      transform: translateX(0.8125rem);
+    }
+  }
+
+  // The first press: one large frosted button.
+  .vjs-big-play-button.vjs-big-play-button {
     z-index: 10;
-    color: var(--theme-color-action);
+    top: 50%;
+    left: 50%;
+    width: clamp(3.75rem, 12vmin, 5.75rem);
+    height: clamp(3.75rem, 12vmin, 5.75rem);
+    margin: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--chrome-ground);
+    box-shadow:
+      var(--chrome-edge),
+      0 18px 48px -12px rgb(0 0 0 / 55%);
+    color: var(--chrome-ink);
+    backdrop-filter: blur(20px) saturate(1.5);
+    transform: translate(-50%, -50%);
+    transition:
+      transform var(--ui-slow) var(--ui-ease-out),
+      background-color var(--ui-base) var(--ui-ease-out);
 
-    // Setting the font size resizes the video.js
-    // BigPlayButton due to its style definitions
-    // (see https://github.com/videojs/video.js/blob/b306ce614e70e6d3305348d1b69e1434031d73ef/src/css/components/_big-play.scss)
-    // 30vmin determined by trial & error to not cause
-    // overflow with weird (small) x or y dimensions.
-    // min and max are also arbitrary; max was the old
-    // constant value. feel free to change if necessary,
-    // but check short and narrow screen sizes for overflow
-    // issues.
-    font-size: clamp(1rem, 30vmin, 8rem) !important;
-    border-color: transparent !important;
-    border-radius: var(--theme-rounded-corners) !important;
-    background-color: transparent !important;
-    text-shadow: 2px 3px 4px #0000005f;
-    -webkit-text-stroke: 2px white;
+    // Moved to where a triangle looks centered.
+    .vjs-icon-placeholder.vjs-icon-placeholder::before {
+      width: 42%;
+      height: 42%;
+      translate: 4% 0;
+    }
 
-    :hover {
-      transition: all 0.2s ease-in-out;
-      font-size: 10rem;
-      text-shadow: 2px 5px 4px #00000093;
+    &:active {
+      transform: translate(-50%, -50%) scale(0.95);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--chrome-ink);
+      outline-offset: 4px;
+    }
+  }
+
+  @media (hover: hover) {
+    &:hover .vjs-big-play-button.vjs-big-play-button {
+      background-color: rgb(16 15 13 / 72%);
+      transform: translate(-50%, -50%) scale(1.05);
     }
   }
 
   // Big unmute affordance shown while the stream autoplays muted. It fills the
   // whole player frame so clicking anywhere unmutes, with the muted-speaker
-  // icon (antd MutedFilled, injected as inline SVG in OwncastPlayer) centered
-  // and drawn in the action color like the big play button. It sits below the
-  // control bar (z-index) so the controls stay usable, and is its own class
-  // because video.js force hides .vjs-big-play-button once playback has
-  // started. Visibility is toggled in OwncastPlayer.
+  // icon (injected as inline SVG in StreamPlayer) centered in the same frosted
+  // disc as the play button. It sits below the control bar so the controls
+  // stay usable, and is its own class because video.js force hides
+  // .vjs-big-play-button once playback has started. Visibility is toggled in
+  // StreamPlayer.
   .vjs-big-unmute-button.vjs-control {
     position: absolute;
     inset: 0;
     z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
     height: 100%;
     margin: 0;
     padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     border: none;
     background-color: transparent;
-    color: var(--theme-color-action);
+    color: var(--chrome-ink);
     cursor: pointer;
 
     .vjs-icon-placeholder {
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: grid;
+      place-items: center;
+      width: clamp(3.75rem, 12vmin, 5.75rem);
+      height: clamp(3.75rem, 12vmin, 5.75rem);
+      border-radius: 50%;
+      background-color: var(--chrome-ground);
+      box-shadow:
+        var(--chrome-edge),
+        0 18px 48px -12px rgb(0 0 0 / 55%);
+      backdrop-filter: blur(20px) saturate(1.5);
+      transition: transform var(--ui-slow) var(--ui-ease-out);
     }
 
     .vjs-icon-placeholder svg {
-      width: clamp(2rem, 30vmin, 9rem);
+      width: 42%;
       height: auto;
-
-      // fill is currentColor, so the theme action color set on the button
-      // flows into the glyph.
-      filter: drop-shadow(2px 6px 22px #000000e6) drop-shadow(0 2px 8px #000c);
-      transform-origin: center center;
-      transition:
-        transform 0.2s ease-in-out,
-        filter 0.2s ease-in-out;
     }
 
-    &:hover .vjs-icon-placeholder svg {
-      transform: scale(1.25);
-      filter: drop-shadow(2px 9px 30px #000000f2) drop-shadow(0 3px 12px #000000e6);
+    &:hover .vjs-icon-placeholder {
+      transform: scale(1.05);
     }
 
     &.vjs-hidden {
@@ -100,43 +475,46 @@
 
   .vjs-loading-spinner {
     z-index: 10;
-    display: block;
-    color: var(--theme-color-components-text-on-light);
+    width: 3.25rem;
+    height: 3.25rem;
+    margin: -1.625rem 0 0 -1.625rem;
+    border: 2px solid rgb(255 255 255 / 22%);
+
+    &::before,
+    &::after {
+      margin: -2px;
+      border-width: 2px;
+      border-top-color: var(--chrome-ink);
+    }
+
+    &::after {
+      display: none;
+    }
   }
 
-  .vjs-control-bar {
-    color: var(--theme-color-components-text-on-light);
-    background-color: var(--theme-color-background-main) !important;
-    z-index: 2;
-  }
-
-  .vjs-control {
-    color: var(--theme-color-components-text-on-light);
+  &.vjs-layout-x-small,
+  &.vjs-layout-tiny {
+    .vjs-control-bar {
+      right: 0.5rem;
+      bottom: 0.5rem;
+      left: 0.5rem;
+    }
   }
 }
 
 .vjs-airplay {
   .vjs-icon-placeholder::before {
-    content: url('../airplay.svg');
     width: 50% !important;
     height: 50% !important;
-    top: 15% !important;
-    left: 15% !important;
+    top: 25% !important;
+    left: 25% !important;
+    content: url('../airplay.svg');
   }
 }
 
-.vjs-quality-selector {
-  .vjs-icon-placeholder {
-    font-family: VideoJS, serif;
-    font-weight: 400;
-    font-style: normal;
-
-    &::before {
-      content: '\f114';
-    }
+@keyframes vjs-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.375rem) scale(0.97);
   }
-}
-
-.vjs-seek-to-live-control.vjs-control.vjs-at-live-edge .vjs-icon-placeholder {
-  color: var(--theme-color-components-video-live-indicator) !important;
 }

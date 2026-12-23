@@ -1,13 +1,19 @@
 import { ReactElement, useCallback, useEffect, useState } from 'react';
-import { Alert, Spin } from 'antd';
+import { Alert } from 'antd';
+import { PuzzleIcon } from '@hugeicons/core-free-icons';
 import { useRouter } from 'next/router';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/useTranslation';
 import { AdminLayout } from '../../../components/layouts/AdminLayout';
 import { fetchData, PLUGINS_LIST } from '../../../utils/apis';
 import { Plugin } from '../../../interfaces/plugin';
+import { EmptyState, Panel } from '../../../components/admin/ui/AdminPage';
+import { LinkButton } from '../../../components/admin/ui/LinkButton';
+import { PluginsSkeleton } from '../../../components/admin/plugins/PluginsList';
+import { Icon } from '../../../components/ui/Icon/Icon';
 import { PluginDetail } from '../../../components/admin/plugins/PluginDetail';
 import { Localization } from '../../../types/localization';
-import s from './configure.module.scss';
+
+const { Plugins: P } = Localization.Admin;
 
 // Per-plugin admin view at /admin/plugins/configure/?id=<plugin-id>.
 // The `id` query parameter is the plugin's slug (canonical identifier).
@@ -18,7 +24,7 @@ import s from './configure.module.scss';
 // Why a query-string route and not a dynamic /admin/plugins/[id]/ route:
 // the admin UI is statically exported (next.config.js sets output: 'export'
 // for non-dev), and plugin identifiers are discovered at runtime by the
-// Owncast server. A dynamic Next.js route would either fail the static
+// server. A dynamic Next.js route would either fail the static
 // export or require build-time enumeration we can't provide. A static
 // page with a runtime query param sidesteps both: one HTML file is
 // generated, all plugin-selection logic runs client-side off router.query.
@@ -62,33 +68,21 @@ const PluginConfigurePage = () => {
     if (router.isReady) load();
   }, [router.isReady, load]);
 
-  if (!router.isReady || (loading && !plugin)) {
-    return (
-      <div className={s.loading}>
-        <Spin />
-      </div>
-    );
-  }
+  if (!router.isReady || (loading && !plugin)) return <PluginsSkeleton />;
 
-  if (error) {
-    return (
-      <Alert
-        type="error"
-        showIcon
-        message={t(Localization.Admin.Plugins.errorTitle)}
-        description={error}
-      />
-    );
-  }
+  if (error) return <Alert type="error" showIcon title={t(P.errorTitle)} description={error} />;
 
   if (notFound || !plugin) {
     return (
-      <Alert
-        type="warning"
-        showIcon
-        message={t(Localization.Admin.Plugins.notFoundTitle)}
-        description={t(Localization.Admin.Plugins.notFoundDescription, { name: slug ?? '' })}
-      />
+      <Panel>
+        <EmptyState
+          icon={<Icon icon={PuzzleIcon} size={20} />}
+          title={t(P.notFoundTitle)}
+          action={<LinkButton href="/admin/plugins">{t(P.overview)}</LinkButton>}
+        >
+          {t(P.notFoundDescription, { name: slug ?? '' })}
+        </EmptyState>
+      </Panel>
     );
   }
 

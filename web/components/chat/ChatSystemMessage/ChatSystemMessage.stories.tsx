@@ -4,7 +4,7 @@ import Mock from '../../../stories/assets/mocks/chatmessage-system.png';
 import { ChatMessage } from '../../../interfaces/chat-message.model';
 
 const meta = {
-  title: 'owncast/Chat/Messages/System',
+  title: 'DJL Stream/Chat/Messages/System',
   component: ChatSystemMessage,
   parameters: {
     design: {

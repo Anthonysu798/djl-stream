@@ -1,9 +1,11 @@
 import { ComponentType, FC } from 'react';
 import dynamic from 'next/dynamic';
 import { TabsProps } from 'antd';
+import { useTranslation } from 'next-export-i18n';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { SocialLink } from '../../../interfaces/social-link.model';
 import { PluginTab } from '../../../interfaces/client-config.model';
+import { Localization } from '../../../types/localization';
 import styles from './Content.module.scss';
 import { CustomPageContent } from '../CustomPageContent/CustomPageContent';
 import { PluginTabFrame } from '../PluginTabFrame/PluginTabFrame';
@@ -53,6 +55,7 @@ export const DesktopContent: FC<DesktopContentProps> = ({
   showFollowersTab,
   federatedServers = [],
 }) => {
+  const { t } = useTranslation();
   const aboutTabContent = (
     <div className={styles.bottomPageContentContainer}>
       <CustomPageContent content={extraPageContent} />
@@ -73,14 +76,22 @@ export const DesktopContent: FC<DesktopContentProps> = ({
 
   const items: NonNullable<TabsProps['items']> = [];
   if (extraPageContent) {
-    items.push({ label: 'About', key: '2', children: aboutTabContent });
+    items.push({ label: t(Localization.Frontend.Page.about), key: '2', children: aboutTabContent });
   }
   if (showFollowersTab) {
-    items.push({ label: 'Followers', key: '3', children: followersTabContent });
+    items.push({
+      label: t(Localization.Frontend.Page.followers),
+      key: '3',
+      children: followersTabContent,
+    });
   }
   // Add Featured tab if there are featured streams
   if (federatedServers && federatedServers.length > 0) {
-    items.push({ label: 'Featured Streams', key: '4', children: streamsTabContent });
+    items.push({
+      label: t(Localization.Frontend.Page.featuredStreams),
+      key: '4',
+      children: streamsTabContent,
+    });
   }
   // Plugin-contributed tabs render after the built-ins. Key is the
   // slug+title combination; the host's validator rejects duplicate
@@ -126,7 +137,7 @@ export const DesktopContent: FC<DesktopContentProps> = ({
         />
       </div>
 
-      <div>
+      <div className={styles.tabs}>
         {items.length > 1 ? (
           <Tabs defaultActiveKey="0" items={items} />
         ) : (

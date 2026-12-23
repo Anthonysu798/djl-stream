@@ -23,11 +23,11 @@ test('updates custom emoji after the emoji API response arrives', () => {
 
   rerender(
     <EmojiPicker
-      customEmoji={[{ name: 'owncat', url: '/img/emoji/owncat.png' }]}
+      customEmoji={[{ name: 'spinner', url: '/img/emoji/spinner.png' }]}
       onEmojiSelect={jest.fn()}
     />,
   );
 
-  expect(screen.getByText(/owncat/)).toHaveTextContent('"id":"owncat"');
-  expect(screen.getByText(/owncat/)).toHaveAttribute('data-categories', 'undefined');
+  expect(screen.getByText(/spinner/)).toHaveTextContent('"id":"spinner"');
+  expect(screen.getByText(/spinner/)).toHaveAttribute('data-categories', 'undefined');
 });

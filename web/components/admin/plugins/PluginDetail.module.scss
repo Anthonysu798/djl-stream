@@ -1,39 +1,111 @@
-// PluginDetail's per-plugin view. The iframe sits flush against the
-// admin panel (no chrome of its own), and the metadata header uses a
-// scss-driven class instead of inline style props so we can keep the
-// component focused on data shape.
-
-.container {
-  width: 100%;
-}
-
 .title {
-  margin-bottom: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.75rem;
 }
 
 .version {
-  font-size: 14px;
-  font-weight: normal;
-  margin-left: 8px;
+  display: block;
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }
 
+.hint {
+  max-width: 60ch;
+  margin: 0 0 1.25rem;
+  color: var(--ui-warning);
+}
+
+.error {
+  margin-bottom: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.command {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+
+  code {
+    font-weight: 500;
+  }
+}
+
+.usage {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+}
+
+// Plugins bring their own page, and often assume a light one.
 .iframe {
+  display: block;
   width: 100%;
   height: 70vh;
-  border: none;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
   background: transparent;
 }
 
-// Rendered markdown of a plugin's INSTRUCTIONS.md. Constrain the line
-// length for readability and let headings/lists use their default flow.
 .instructions {
-  max-width: 760px;
+  max-width: 46rem;
+  min-height: 6rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 
   img {
     max-width: 100%;
+    border-radius: var(--ui-radius);
   }
 
   pre {
+    padding: 0.75rem 1rem;
+    border-radius: var(--ui-radius);
+    background: var(--ui-tray);
     overflow-x: auto;
   }
+
+  code {
+    font-family: var(--ui-mono);
+    font-size: 0.875em;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 1rem;
+}
+
+.lead {
+  margin: 0 0 1rem;
+  color: var(--ui-text-2);
 }

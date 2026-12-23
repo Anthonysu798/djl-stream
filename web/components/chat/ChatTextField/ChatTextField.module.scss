@@ -1,100 +1,327 @@
-@use '../../../styles/mixins' as *;
-
 .root {
   position: relative;
-  display: flex;
-  bottom: 0;
   width: 100%;
-  padding: 0.6em;
-  background-color: var(--theme-color-components-chat-background);
+  margin: 0;
+  padding: 0.375rem 0.625rem 0.625rem;
+}
 
-  .inputWrap {
-    position: relative;
-    display: flex;
-    color: var(--theme-color-components-form-field-text);
-    background-color: var(--theme-color-palette-3);
-    border-radius: var(--theme-rounded-corners);
-    bottom: 0;
-    width: 100%;
-    padding: 0.3rem;
-    transition: box-shadow 90ms ease-in-out;
+.field {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.25rem 0.25rem 0.25rem 0.875rem;
+  color: var(--ui-text);
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: 1.375rem;
+  box-shadow: var(--ui-edge-light);
+  transition:
+    background-color var(--ui-base) var(--ui-ease-out),
+    border-color var(--ui-base) var(--ui-ease-out);
 
-    &:focus-within {
-      background-color: var(--theme-color-components-form-field-background);
-      box-shadow: inset 0 0 2px 2px var(--theme-color-palette-3);
-    }
-
-    // Size of custom emoji.
-    img {
-      width: 20px;
-      height: 20px;
-    }
+  &:hover {
+    border-color: var(--ui-line-strong);
   }
 
-  .maxCharacters {
-    border-style: solid;
-    border-width: 2px;
-    border-color: red;
+  &:focus-within {
+    background: color-mix(in oklab, var(--ui-surface), var(--ui-text) 8%);
+    border-color: color-mix(in oklab, var(--ui-text) 34%, transparent);
   }
 
-  div[role='textbox'] {
-    font-size: 13px;
-    font-weight: 400;
-    padding: 0.3rem;
-    background-color: inherit;
-    border-color: var(--theme-color-components-form-field-border);
-    box-shadow: 0;
-    transition: box-shadow 50ms ease-in-out;
-    max-height: 40px; // 2 lines of text
-    min-height: 30px;
-    cursor: text;
-    overflow-x: auto;
+  // Size of custom emoji.
+  img {
+    display: inline-block;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0 0.0625rem;
+    object-fit: contain;
+    vertical-align: -0.25rem;
+  }
+}
 
-    &:focus {
-      outline: 1px solid var(--color-owncast-gray-500) !important;
-    }
+.maxCharacters {
+  &,
+  &:hover,
+  &:focus-within {
+    border-color: var(--ui-error);
+  }
+}
 
-    & > p {
-      margin: 0;
-    }
+.disabled {
+  align-items: center;
+  padding-right: 0.5rem;
+  color: var(--ui-text-3);
+  background: var(--ui-wash);
+  box-shadow: none;
+
+  &:hover {
+    border-color: var(--ui-line);
   }
 
-  // Placeholder styling
-  :empty::before {
-    content: attr(placeholder);
+  .editor {
+    cursor: default;
+
+    &:empty::before {
+      color: var(--ui-text-2);
+    }
+  }
+}
+
+.lock {
+  flex: none;
+}
+
+.editor {
+  flex: 1;
+  min-width: 0;
+  max-height: 7.5rem;
+  margin: 0;
+  padding: 0.4375rem 0;
+  overflow: hidden auto;
+  font-size: var(--chat-message-text-size);
+  line-height: 1.3125rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  cursor: text;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+
+  // The field around it shows the focus.
+  &:focus-visible {
+    outline: none;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  &:empty::before {
     display: block;
-    color: #aaa;
+    overflow: hidden;
+    color: var(--ui-text-3);
+    content: attr(placeholder);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  // Safari on iOS zooms the page into any smaller field.
+  @media (hover: none) {
+    font-size: 1rem;
+  }
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.125rem;
+  margin: 0;
+}
+
+.emojiButton,
+.sendButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  padding: 0;
+  color: var(--ui-text-2);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    transform var(--ui-fast) var(--ui-ease-out),
+    background-color var(--ui-base) var(--ui-ease-out),
+    color var(--ui-base) var(--ui-ease-out),
+    box-shadow var(--ui-base) var(--ui-ease-out);
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  // The drawn button stays small; the finger gets the full height of the field.
+  &::after {
+    position: absolute;
+    inset: -0.3125rem -0.125rem;
+    content: '';
   }
 }
 
 .emojiButton {
-  border: none;
-  background: none;
-  cursor: pointer;
-  padding: 0 0.25rem;
+  &:hover,
+  &[aria-expanded='true'] {
+    color: var(--ui-text);
+    background: var(--ui-wash-strong);
+  }
+}
+
+// Icon swap adapted from transitions.dev (icon-swap).
+.sendIdle,
+.sendReady {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--ui-base) var(--ui-ease-out),
+    transform var(--ui-base) var(--ui-ease-out),
+    filter var(--ui-base) var(--ui-ease-out);
+}
+
+.sendReady {
+  opacity: 0;
+  filter: blur(2px);
+  transform: translateY(0.375rem) scale(0.8);
 }
 
 .sendButton {
-  border: none;
-  background: none;
-  cursor: pointer;
-  padding: 0 1rem;
+  color: var(--ui-text-3);
+
+  &[aria-disabled='true'] {
+    cursor: default;
+
+    &:active {
+      transform: none;
+    }
+  }
+
+  &[data-ready] {
+    color: var(--ui-on-action);
+    background: var(--ui-action);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 35%),
+      0 1px 2px rgb(0 0 0 / 30%);
+
+    &:hover {
+      background: var(--ui-action-hover);
+    }
+
+    .sendIdle {
+      opacity: 0;
+      filter: blur(2px);
+      transform: translate(0.375rem, -0.375rem) scale(0.8);
+    }
+
+    .sendReady {
+      opacity: 1;
+      filter: none;
+      transform: none;
+    }
+  }
 }
 
-// emoji-mart's shadow root sets `:host { width: min-content }` and its preview
-// label is nowrap, so without an explicit width the picker resizes every time you
-// hover a different emoji. Both rules below are needed: an outer-document rule is
-// what overrides `:host`. The popover is anchored `topRight` to the emoji button,
-// so the usable width is the viewport minus the gutter to the right of that
-// button (send button plus the input's padding) — anything wider is clipped off
-// the left edge on phones, since antd only flips `topRight` on overflow, it never
-// shifts it.
-.emojiPickerContainer {
-  width: min(350px, calc(100vw - 5rem));
-  max-height: 70vh;
-  overflow: auto hidden;
+.meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-right: 0.25rem;
+  color: var(--ui-text-3);
 
-  em-emoji-picker {
-    width: 100%;
+  svg {
+    transform: rotate(-90deg);
+  }
+
+  circle {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+  }
+
+  &[data-state='near'] {
+    color: color-mix(in oklab, var(--ui-warning), var(--ui-text) 30%);
+  }
+
+  &[data-state='over'] {
+    color: color-mix(in oklab, var(--ui-error), var(--ui-text) 20%);
+  }
+}
+
+.meterCount {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.meterTrack {
+  opacity: 0.25;
+}
+
+.meterFill {
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--ui-base) var(--ui-ease-out);
+}
+
+.picker,
+.suggestions {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 0.125rem);
+  margin: 0;
+  overflow: hidden;
+  background: var(--ui-overlay);
+  border: 1px solid var(--ui-line);
+  box-shadow: var(--ui-edge-light), var(--ui-shadow-overlay);
+}
+
+.picker {
+  right: 0.625rem;
+  width: min(23rem, calc(100% - 1.25rem));
+  height: min(23.5rem, 58vh);
+  border-radius: calc(var(--ui-radius) + 4px);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(0.5rem) scale(0.97);
+  transform-origin: calc(100% - 3.25rem) 100%;
+  transition:
+    opacity 120ms var(--ui-ease-out),
+    transform 120ms var(--ui-ease-out),
+    visibility 0s 120ms;
+
+  > div {
+    height: 100%;
+    margin: 0;
+  }
+
+  &[data-open] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity var(--ui-base) var(--ui-ease-out),
+      transform var(--ui-slow) var(--ui-ease-out),
+      visibility 0s;
+  }
+}
+
+.suggestions {
+  left: 0.625rem;
+  right: 0.625rem;
+  padding: 0.25rem;
+  border-radius: var(--ui-radius);
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0.375rem 0.5rem;
+  border-radius: calc(var(--ui-radius) - 4px);
+  cursor: pointer;
+
+  &[aria-selected='true'] {
+    background: var(--ui-wash-strong);
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  img {
+    object-fit: contain;
   }
 }

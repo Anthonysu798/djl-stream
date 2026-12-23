@@ -1,15 +1,12 @@
-import { Alert, Input, Space, Spin, Collapse, Typography, Button } from 'antd';
-import dynamic from 'next/dynamic';
+import { Input, Button } from 'antd';
 import React, { FC, useState } from 'react';
+import { useTranslation } from 'next-export-i18n';
 import { isValidUrl } from '../../../utils/validators';
+import { AuthPanel } from '../AuthModal/AuthPanel';
+import panelStyles from '../AuthModal/AuthPanel.module.scss';
+import { Localization } from '../../../types/localization';
 
-const { Link } = Typography;
-
-// Lazy loaded components
-
-const CheckCircleOutlined = dynamic(() => import('@ant-design/icons/CheckCircleOutlined'), {
-  ssr: false,
-});
+const copy = Localization.Frontend.IndieAuthModal;
 
 export type IndieAuthModalProps = {
   authenticated: boolean;
@@ -19,65 +16,39 @@ export type IndieAuthModalProps = {
 
 export const IndieAuthModal: FC<IndieAuthModalProps> = ({
   authenticated,
-  displayName: username,
+  displayName,
   accessToken,
 }) => {
+  const { t } = useTranslation();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [valid, setValid] = useState(false);
   const [host, setHost] = useState('');
 
-  const message = !authenticated ? (
-    <span>
-      Use your own domain to authenticate <span>{username}</span> or login as a previously{' '}
-      authenticated chat user using IndieAuth.
-    </span>
-  ) : (
-    <span>
-      <b>You are already authenticated</b>. However, you can add other domains or log in as a
-      different user.
-    </span>
-  );
+  const errorMessageText = errorMessage?.includes('url does not support indieauth')
+    ? t(copy.unsupportedUrl)
+    : errorMessage;
 
-  let errorMessageText = errorMessage;
-  if (errorMessageText) {
-    if (errorMessageText.includes('url does not support indieauth')) {
-      errorMessageText = 'The provided URL is either invalid or does not support IndieAuth.';
-    }
-  }
-
-  const validate = (url: string) => {
-    if (!isValidUrl(url)) {
-      setValid(false);
-      return;
-    }
-
-    if (!url.includes('.')) {
-      setValid(false);
-      return;
-    }
-
-    setValid(true);
-  };
-
-  const onInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // Don't allow people to type custom ports or protocols.
     const char = (e.nativeEvent as any).data;
     if (char === ':') {
       return;
     }
 
-    setHost(e.target.value);
-    const h = `https://${e.target.value}`;
-    validate(h);
+    // A pasted address brings its protocol along, which the field already shows.
+    const value = e.target.value.replace(/^https?:\/\//i, '');
+    setHost(value);
+    setValid(isValidUrl(`https://${value}`) && value.includes('.'));
   };
 
   const submitButtonPressed = async () => {
-    if (!valid) {
+    if (!valid || loading) {
       return;
     }
 
     setLoading(true);
+    setErrorMessage(null);
 
     try {
       const url = `/api/auth/indieauth?accessToken=${accessToken}`;
@@ -99,15 +70,12 @@ export const IndieAuthModal: FC<IndieAuthModalProps> = ({
         return;
       }
       if (!content.redirect) {
-        setErrorMessage('Auth provider did not return a redirect URL.');
+        setErrorMessage(t(copy.noRedirect));
         setLoading(false);
         return;
       }
 
-      if (content.redirect) {
-        const { redirect } = content;
-        window.location = redirect;
-      }
+      window.location = content.redirect;
     } catch (e) {
       setErrorMessage(e.message);
     }
@@ -116,57 +84,43 @@ export const IndieAuthModal: FC<IndieAuthModalProps> = ({
   };
 
   return (
-    <Spin spinning={loading}>
-      <Space orientation="vertical">
-        {message}
-        {errorMessageText && (
-          <Alert message="Error" description={errorMessageText} type="error" showIcon />
-        )}
-        <div>Your domain</div>
+    <AuthPanel
+      authenticated={authenticated}
+      displayName={displayName}
+      description={t(copy.description)}
+      errorMessage={errorMessageText}
+      learnTitle={t(copy.learnTitle)}
+      learnContent={
+        <>
+          <p>{t(copy.learnDescription)}</p>
+          <p>
+            <a href="https://indieauth.net/#providers" target="_blank" rel="noreferrer">
+              {t(copy.learnLink)}
+            </a>
+          </p>
+        </>
+      }
+    >
+      <label htmlFor="indieauth-domain">
+        <span className={panelStyles.label}>{t(copy.domainLabel)}</span>
         <Input.Search
-          addonBefore="https://"
-          onInput={onInput}
+          id="indieauth-domain"
+          size="large"
+          prefix="https://"
+          onChange={onChange}
           type="url"
           value={host}
           placeholder="yoursite.com"
+          autoCapitalize="none"
           status={!valid && host.length > 0 ? 'error' : undefined}
           onSearch={submitButtonPressed}
           enterButton={
-            <Button type={valid ? 'primary' : 'default'} disabled={!valid || host.length === 0}>
-              <CheckCircleOutlined />
+            <Button type="primary" disabled={!valid} loading={loading}>
+              {t(copy.continueButton)}
             </Button>
           }
         />
-
-        <Collapse
-          ghost
-          items={[
-            {
-              key: 'header',
-              label: 'Learn more about using IndieAuth to authenticate with chat.',
-              children: (
-                <>
-                  <p>
-                    IndieAuth allows for a completely independent and decentralized way of
-                    identifying yourself using your own domain.
-                  </p>
-                  <p>
-                    If you run an Owncast instance, you can use that domain here. Otherwise,{' '}
-                    <Link href="https://indieauth.net/#providers">
-                      learn more about how you can support IndieAuth
-                    </Link>
-                    .
-                  </p>
-                </>
-              ),
-            },
-          ]}
-        />
-        <div>
-          <strong>Note</strong>: This is for authentication purposes only, and no personal
-          information will be accessed or stored.
-        </div>
-      </Space>
-    </Spin>
+      </label>
+    </AuthPanel>
   );
 };

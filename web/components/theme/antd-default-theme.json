@@ -1,50 +1,122 @@
 {
-  "cssVar": { "key": "owncast" },
+  "cssVar": {
+    "key": "djl"
+  },
   "token": {
-    "colorPrimary": "#6544e9",
-    "colorLink": "#6544e9",
-    "colorLinkHover": "#7a5cf3",
-    "colorLinkActive": "#7a5cf3",
-    "borderRadius": 9,
-    "colorBgContainer": "#ffffff",
-    "colorBgLayout": "#e2e8f0",
-    "colorBgElevated": "#ffffff",
-    "colorText": "#12161d",
-    "colorTextSecondary": "#5d5f72",
-    "colorError": "#ff4b39",
-    "colorWarning": "#ffc655",
-    "fontFamily": "var(--theme-text-body-font-family)"
+    "colorPrimary": "#f2f0e9",
+    "colorLink": "#f2f0e9",
+    "colorLinkHover": "#ffffff",
+    "colorLinkActive": "#ffffff",
+    "colorInfo": "#7cbaff",
+    "colorSuccess": "#4cc38a",
+    "colorWarning": "#f2b84b",
+    "colorError": "#ff6b7d",
+    "colorBgBase": "#100f0d",
+    "colorTextBase": "#f2f0e9",
+    "colorBgLayout": "#100f0d",
+    "colorBgContainer": "#181714",
+    "colorBgElevated": "#1f1d19",
+    "colorText": "#f2f0e9",
+    "colorTextSecondary": "#b9b6ab",
+    "colorTextTertiary": "#a19e94",
+    "colorTextLightSolid": "#100f0d",
+    "colorBorder": "#38352e",
+    "colorBorderSecondary": "#2a2822",
+    "borderRadius": 12,
+    "borderRadiusLG": 16,
+    "borderRadiusSM": 8,
+    "controlHeight": 38,
+    "controlHeightLG": 44,
+    "controlHeightSM": 28,
+    "fontSize": 14,
+    "fontFamily": "var(--theme-text-body-font-family)",
+    "fontFamilyCode": "var(--font-djl-mono)",
+    "motionEaseOut": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "motionEaseInOut": "cubic-bezier(0.65, 0, 0.35, 1)",
+    "motionDurationFast": "0.12s",
+    "motionDurationMid": "0.18s",
+    "motionDurationSlow": "0.26s",
+    "colorPrimaryBorder": "#f2f0e9",
+    "colorTextPlaceholder": "#a19e94"
   },
   "components": {
+    "Button": {
+      "borderRadius": 999,
+      "borderRadiusLG": 999,
+      "borderRadiusSM": 999,
+      "fontWeight": 500,
+      "primaryShadow": "none",
+      "defaultShadow": "none",
+      "dangerShadow": "none",
+      "primaryColor": "#100f0d"
+    },
     "Modal": {
-      "headerBg": "#2d3748",
-      "titleColor": "#e2e8f0",
-      "colorIcon": "#e2e8f0",
+      "headerBg": "#181714",
+      "titleColor": "#f2f0e9",
+      "colorIcon": "#b9b6ab",
       "colorIconHover": "#ffffff",
-      "contentBg": "#e2e8f0",
-      "wireframe": true
+      "contentBg": "#181714",
+      "titleFontSize": 17
     },
     "Tabs": {
-      "itemActiveColor": "#6544e9",
-      "itemSelectedColor": "#6544e9",
-      "itemHoverColor": "#7a5cf3",
-      "inkBarColor": "#6544e9",
-      "colorBorderSecondary": "rgba(0, 0, 0, 0.1)"
+      "itemColor": "#a19e94",
+      "itemActiveColor": "#f2f0e9",
+      "itemSelectedColor": "#f2f0e9",
+      "itemHoverColor": "#f2f0e9",
+      "inkBarColor": "#f2f0e9",
+      "colorBorderSecondary": "#2a2822"
     },
     "Menu": {
-      "darkItemBg": "transparent",
-      "darkSubMenuItemBg": "transparent",
-      "darkPopupBg": "#2d3748",
-      "darkItemColor": "#e2e8f0",
-      "darkItemHoverColor": "#da9eff",
-      "darkItemHoverBg": "transparent",
-      "darkItemSelectedColor": "#da9eff",
-      "darkItemSelectedBg": "transparent",
-      "activeBarWidth": 3
+      "itemBg": "transparent",
+      "subMenuItemBg": "transparent",
+      "popupBg": "#1f1d19",
+      "itemColor": "#b9b6ab",
+      "itemHoverColor": "#f2f0e9",
+      "itemHoverBg": "rgba(242, 240, 233, 0.05)",
+      "itemActiveBg": "rgba(242, 240, 233, 0.08)",
+      "itemSelectedColor": "#f2f0e9",
+      "itemSelectedBg": "rgba(242, 240, 233, 0.09)",
+      "itemHeight": 34,
+      "itemBorderRadius": 10,
+      "activeBarWidth": 0,
+      "activeBarBorderWidth": 0
+    },
+    "Table": {
+      "headerBg": "transparent",
+      "headerColor": "#a19e94",
+      "headerSplitColor": "transparent",
+      "rowHoverBg": "rgba(242, 240, 233, 0.03)",
+      "borderColor": "#2a2822"
+    },
+    "Switch": {
+      "handleBg": "#100f0d"
+    },
+    "Tooltip": {
+      "colorBgSpotlight": "#f2f0e9",
+      "colorTextLightSolid": "#100f0d"
     },
     "Dropdown": {
-      "fontSize": 13,
-      "paddingBlock": 5
+      "paddingBlock": 7
+    },
+    "Slider": {
+      "railSize": 4,
+      "railBg": "#33312a",
+      "railHoverBg": "#33312a",
+      "trackBg": "#f2f0e9",
+      "trackHoverBg": "#f2f0e9",
+      "handleColor": "#f2f0e9",
+      "handleActiveColor": "#f2f0e9",
+      "handleActiveOutlineColor": "rgba(128, 126, 118, 0.25)",
+      "handleSize": 14,
+      "handleSizeHover": 16,
+      "handleLineWidth": 2,
+      "handleLineWidthHover": 3,
+      "dotBorderColor": "#33312a",
+      "dotActiveBorderColor": "#f2f0e9",
+      "dotSize": 8
+    },
+    "Checkbox": {
+      "borderRadiusSM": 5
     }
   }
 }

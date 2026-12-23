@@ -1,22 +1,18 @@
-.codeInputContainer {
-  .codeInput {
-    font-size: 1.6rem;
-    font-family: monospace;
-    max-width: 220px;
-    margin: auto;
-    text-align: center;
-    letter-spacing: 6px;
-    border-color: var(--theme-color-palette-9);
-    color: var(--theme-color-palette-9);
-  }
+.codeLabel {
+  display: block;
+  margin-bottom: 0.75rem;
+  overflow-wrap: anywhere;
+}
 
-  .submitButton {
-    max-width: 150px;
-    margin: auto;
-    margin-top: 10px;
-  }
+.help {
+  margin: 0.75rem 0 1.25rem;
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+}
 
+.actions {
   display: flex;
-  justify-content: center;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
 }

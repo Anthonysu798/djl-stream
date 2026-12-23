@@ -1,6 +1,5 @@
-import { Button, Collapse } from 'antd';
-import classNames from 'classnames';
-import { useContext, useState, useEffect } from 'react';
+import { Button } from 'antd';
+import { useContext } from 'react';
 import { useTranslation } from 'next-export-i18n';
 import { UpdateArgs } from '../../../../types/config-section';
 import { ServerStatusContext } from '../../../../utils/server-status-context';
@@ -9,23 +8,20 @@ import { AlertMessageContext } from '../../../../utils/alert-message-context';
 import {
   postConfigUpdateToAPI,
   API_S3_INFO,
-  RESET_TIMEOUT,
   S3_TEXT_FIELDS_INFO,
 } from '../../../../utils/config-constants';
-import {
-  createInputStatus,
-  StatusState,
-  STATUS_ERROR,
-  STATUS_PROCESSING,
-  STATUS_SUCCESS,
-} from '../../../../utils/input-statuses';
+import { STATUS_ERROR, STATUS_PROCESSING, STATUS_SUCCESS } from '../../../../utils/input-statuses';
+import { useDraftFields } from '../../../../utils/useDraft';
+import { useSubmitStatus } from '../../../../utils/useSubmitStatus';
+import { useUnsavedChanges } from '../../../../utils/unsavedChanges';
 import { Localization } from '../../../../types/localization';
 import { TextField } from '../../TextField';
 import { FormStatusIndicator } from '../../FormStatusIndicator';
 import { isValidUrl } from '../../../../utils/validators';
 import { ToggleSwitch } from '../../ToggleSwitch';
-
-const { Panel } = Collapse;
+import { Disclosure } from '../../ui/Disclosure';
+import { FieldFooter } from '../../ui/Field';
+import { Reveal } from '../../ui/Reveal';
 
 // we could probably add more detailed checks here
 // `currentValues` is what's currently in the global store and in the db
@@ -59,10 +55,7 @@ function checkSaveable(formValues: any, currentValues: any) {
 // eslint-disable-next-line react/function-component-definition
 export default function EditStorage() {
   const { t } = useTranslation();
-  const [formDataValues, setFormDataValues] = useState(null);
-  const [submitStatus, setSubmitStatus] = useState<StatusState>(null);
-
-  const [shouldDisplayForm, setShouldDisplayForm] = useState(false);
+  const [submitStatus, setSubmitStatus] = useSubmitStatus();
   const serverStatusData = useContext(ServerStatusContext);
   const { serverConfig, setFieldInConfigState } = serverStatusData || {};
 
@@ -81,31 +74,19 @@ export default function EditStorage() {
     forcePathStyle = false,
   } = s3;
 
-  useEffect(() => {
-    setFormDataValues({
-      accessKey,
-      acl,
-      bucket,
-      enabled,
-      endpoint,
-      region,
-      secret,
-      pathPrefix,
-      forcePathStyle,
-    });
-    setShouldDisplayForm(enabled);
-  }, [s3]);
-
-  if (!formDataValues) {
-    return null;
-  }
-
-  let resetTimer = null;
-  const resetStates = () => {
-    setSubmitStatus(null);
-    resetTimer = null;
-    clearTimeout(resetTimer);
+  const saved = {
+    accessKey,
+    acl,
+    bucket,
+    enabled,
+    endpoint,
+    region,
+    secret,
+    pathPrefix,
+    forcePathStyle,
   };
+  const [formDataValues, setFormDataValues] = useDraftFields<Record<string, any>>(saved);
+  useUnsavedChanges(JSON.stringify(formDataValues) !== JSON.stringify(saved));
 
   // update individual values in state
   const handleFieldChange = ({ fieldName, value }: UpdateArgs) => {
@@ -117,7 +98,7 @@ export default function EditStorage() {
 
   // posts the whole state
   const handleSave = async () => {
-    setSubmitStatus(createInputStatus(STATUS_PROCESSING));
+    setSubmitStatus(STATUS_PROCESSING);
     const postValue = formDataValues;
     if (postValue?.servingEndpoint) {
       postValue.servingEndpoint = postValue?.servingEndpoint?.replace(/\/+$/g, '');
@@ -128,24 +109,17 @@ export default function EditStorage() {
       data: { value: postValue },
       onSuccess: () => {
         setFieldInConfigState({ fieldName: 's3', value: postValue, path: '' });
-        setSubmitStatus(
-          createInputStatus(STATUS_SUCCESS, t(Localization.Admin.StatusMessages.updated)),
-        );
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
-        setAlertMessage(
-          'Changing your storage configuration will take place the next time you start a new stream.',
-        );
+        setSubmitStatus(STATUS_SUCCESS);
+        setAlertMessage(t(Localization.Admin.Storage.nextStream));
       },
       onError: (message: string) => {
-        setSubmitStatus(createInputStatus(STATUS_ERROR, message));
-        resetTimer = setTimeout(resetStates, RESET_TIMEOUT);
+        setSubmitStatus(STATUS_ERROR, message);
       },
     });
   };
 
   // toggle switch.
   const handleSwitchChange = (storageEnabled: boolean) => {
-    setShouldDisplayForm(storageEnabled);
     handleFieldChange({ fieldName: 'enabled', value: storageEnabled });
   };
 
@@ -153,107 +127,73 @@ export default function EditStorage() {
     handleFieldChange({ fieldName: 'forcePathStyle', value: forcePathStyleEnabled });
   };
 
-  const containerClass = classNames({
-    'edit-storage-container': true,
-    'form-module': true,
-    enabled: shouldDisplayForm,
-  });
-
   const isSaveable = checkSaveable(formDataValues, s3);
 
   return (
-    <div className={containerClass}>
-      <div className="enable-switch">
-        <ToggleSwitch
-          apiPath=""
-          fieldName="enabled"
-          label="Use S3 Storage Provider"
-          checked={formDataValues.enabled}
-          onChange={handleSwitchChange}
+    <>
+      <ToggleSwitch
+        fieldName="enabled"
+        label={t(Localization.Admin.Storage.enable)}
+        tip={t(Localization.Admin.Storage.enableTip)}
+        checked={formDataValues.enabled}
+        onChange={handleSwitchChange}
+      />
+      <Reveal open={formDataValues.enabled}>
+        <TextField
+          {...S3_TEXT_FIELDS_INFO.endpoint}
+          value={formDataValues.endpoint}
+          onChange={handleFieldChange}
         />
-        {/* <Switch
-          checked={formDataValues.enabled}
-          defaultChecked={formDataValues.enabled}
-          onChange={handleSwitchChange}
-          checkedChildren="ON"
-          unCheckedChildren="OFF"
-        />{' '}
-        Enabled */}
-      </div>
-
-      <div className="form-fields">
-        <div className="field-container">
+        <TextField
+          {...S3_TEXT_FIELDS_INFO.accessKey}
+          value={formDataValues.accessKey}
+          onChange={handleFieldChange}
+        />
+        <TextField
+          {...S3_TEXT_FIELDS_INFO.secret}
+          value={formDataValues.secret}
+          onChange={handleFieldChange}
+        />
+        <TextField
+          {...S3_TEXT_FIELDS_INFO.bucket}
+          value={formDataValues.bucket}
+          onChange={handleFieldChange}
+        />
+        <TextField
+          {...S3_TEXT_FIELDS_INFO.region}
+          value={formDataValues.region}
+          onChange={handleFieldChange}
+        />
+        <Disclosure title={t(Localization.Admin.Storage.optional)} plain>
           <TextField
-            {...S3_TEXT_FIELDS_INFO.endpoint}
-            value={formDataValues.endpoint}
+            {...S3_TEXT_FIELDS_INFO.acl}
+            value={formDataValues.acl}
             onChange={handleFieldChange}
           />
-        </div>
-        <div className="field-container">
           <TextField
-            {...S3_TEXT_FIELDS_INFO.accessKey}
-            value={formDataValues.accessKey}
+            {...S3_TEXT_FIELDS_INFO.pathPrefix}
+            value={formDataValues.pathPrefix}
             onChange={handleFieldChange}
           />
-        </div>
-        <div className="field-container">
-          <TextField
-            {...S3_TEXT_FIELDS_INFO.secret}
-            value={formDataValues.secret}
-            onChange={handleFieldChange}
+          <ToggleSwitch
+            {...S3_TEXT_FIELDS_INFO.forcePathStyle}
+            fieldName="forcePathStyle"
+            checked={formDataValues.forcePathStyle}
+            onChange={handleForcePathStyleSwitchChange}
           />
-        </div>
-        <div className="field-container">
-          <TextField
-            {...S3_TEXT_FIELDS_INFO.bucket}
-            value={formDataValues.bucket}
-            onChange={handleFieldChange}
-          />
-        </div>
-        <div className="field-container">
-          <TextField
-            {...S3_TEXT_FIELDS_INFO.region}
-            value={formDataValues.region}
-            onChange={handleFieldChange}
-          />
-        </div>
-
-        <Collapse className="advanced-section">
-          <Panel header="Optional Settings" key="1">
-            <div className="field-container">
-              <TextField
-                {...S3_TEXT_FIELDS_INFO.acl}
-                value={formDataValues.acl}
-                onChange={handleFieldChange}
-              />
-            </div>
-
-            <div className="field-container">
-              <TextField
-                {...S3_TEXT_FIELDS_INFO.pathPrefix}
-                value={formDataValues.pathPrefix}
-                onChange={handleFieldChange}
-              />
-            </div>
-
-            <div className="enable-switch">
-              <ToggleSwitch
-                {...S3_TEXT_FIELDS_INFO.forcePathStyle}
-                fieldName="forcePathStyle"
-                checked={formDataValues.forcePathStyle}
-                onChange={handleForcePathStyleSwitchChange}
-              />
-            </div>
-          </Panel>
-        </Collapse>
-      </div>
-
-      <div className="button-container">
-        <Button type="primary" onClick={handleSave} disabled={!isSaveable}>
-          Save
-        </Button>
+        </Disclosure>
+      </Reveal>
+      <FieldFooter open={isSaveable || !!submitStatus}>
         <FormStatusIndicator status={submitStatus} />
-      </div>
-    </div>
+        <Button
+          type="primary"
+          onClick={handleSave}
+          disabled={!isSaveable}
+          loading={submitStatus?.type === STATUS_PROCESSING}
+        >
+          {t(Localization.Admin.Form.save)}
+        </Button>
+      </FieldFooter>
+    </>
   );
 }

@@ -1,0 +1,19 @@
+// Rebinds the --ui-* layer to another ground. Chat and dialogs have their own
+// background and text variables in the public --theme-* contract, so a streamer
+// can put light chat on a dark page. The derived tokens are computed at :root
+// and have to be declared again for the new pair to reach them.
+@mixin on($background, $text) {
+  --ui-surface: #{$background};
+  --ui-text: #{$text};
+  --ui-text-2: color-mix(in oklab, var(--ui-text) 78%, var(--ui-surface));
+  --ui-text-3: color-mix(in oklab, var(--ui-text) 64%, var(--ui-surface));
+  --ui-raised: color-mix(in oklab, var(--ui-surface), var(--ui-text) 6%);
+  --ui-raised-hover: color-mix(in oklab, var(--ui-surface), var(--ui-text) 11%);
+  --ui-overlay: color-mix(in oklab, var(--ui-surface), var(--ui-text) 4%);
+  --ui-line: color-mix(in oklab, var(--ui-text) 10%, transparent);
+  --ui-line-strong: color-mix(in oklab, var(--ui-text) 20%, transparent);
+  --ui-wash: color-mix(in oklab, var(--ui-text) 5%, transparent);
+  --ui-wash-strong: color-mix(in oklab, var(--ui-text) 10%, transparent);
+
+  color: var(--ui-text);
+}

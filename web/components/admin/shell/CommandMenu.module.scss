@@ -1,0 +1,36 @@
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: min(38rem, calc(100vw - 2rem));
+  max-width: none;
+  height: fit-content;
+  max-height: none;
+  margin: min(16vh, 9rem) auto auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-text);
+  overflow: visible;
+
+  &::backdrop {
+    background: rgb(8 7 6 / 58%);
+    animation: fade var(--ui-fast) var(--ui-ease-out);
+  }
+}
+
+:global(:root[data-theme='light']) .dialog::backdrop {
+  background: rgb(38 37 30 / 28%);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (width <= 481px) {
+  .dialog {
+    margin-top: 0.75rem;
+    width: calc(100vw - 1.5rem);
+  }
+}

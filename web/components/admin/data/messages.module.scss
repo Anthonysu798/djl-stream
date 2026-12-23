@@ -1,0 +1,46 @@
+.author {
+  flex: 0 1 11rem;
+  min-width: 9rem;
+}
+
+.message {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.body {
+  min-width: 0;
+  max-height: 12.5rem;
+  overflow: auto;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+  }
+
+  img {
+    max-width: 3rem;
+    max-height: 1.75rem;
+    margin: 0 0.125rem;
+    vertical-align: -0.375em;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.hidden .body {
+  color: var(--ui-text-3);
+}
+
+@media (width <= 481px) {
+  .author {
+    flex: 1 1 100%;
+  }
+}

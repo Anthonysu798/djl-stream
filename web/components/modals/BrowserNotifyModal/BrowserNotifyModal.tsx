@@ -1,9 +1,15 @@
-import { Row, Spin, Typography, Button, Alert, Modal } from 'antd';
-import { FC, useState } from 'react';
-import { PlusSquareOutlined, UploadOutlined } from '@ant-design/icons';
+import { Button, Alert } from 'antd';
+import { FC, ReactNode, useState } from 'react';
+import {
+  Notification03Icon,
+  NotificationOff01Icon,
+  PlusSignSquareIcon,
+  Share03Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import { useAtomValue } from 'jotai';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/useTranslation';
 import { accessTokenAtom, clientConfigStateAtom } from '../../stores/ClientConfigStore';
 import {
   registerWebPushNotifications,
@@ -11,195 +17,176 @@ import {
 } from '../../../services/notifications-service';
 import styles from './BrowserNotifyModal.module.scss';
 import { ComponentError } from '../../ui/ComponentError/ComponentError';
+import { Icon, IconProps } from '../../ui/Icon/Icon';
+import { Modal } from '../../ui/Modal/Modal';
 import { Translation } from '../../ui/Translation/Translation';
 import { Localization } from '../../../types/localization';
 
 import { isMobileSafariHomeScreenApp, isMobileSafariIos } from '../../../utils/helpers';
 import { arePushNotificationSupported } from '../../../utils/browserPushNotifications';
 
-const { Title } = Typography;
+const copy = Localization.Frontend.BrowserNotifyModal;
 
-const NotificationsNotSupported = () => (
-  <div>
-    <Translation
-      translationKey={Localization.Frontend.BrowserNotifyModal.unsupported}
-      defaultText="Browser notifications are not supported in your browser."
-    />
+type NotifyStateProps = {
+  icon: IconProps['icon'];
+  tone?: 'ok' | 'neutral';
+  title: ReactNode;
+  children: ReactNode;
+};
+
+// Every outcome that leaves nothing to press here.
+const NotifyState: FC<NotifyStateProps> = ({ icon, tone = 'neutral', title, children }) => (
+  <div className={styles.state} data-tone={tone}>
+    <span className={styles.stateIcon}>
+      <Icon icon={icon} size={22} />
+    </span>
+    <h3 className={styles.stateTitle}>{title}</h3>
+    <p className={styles.stateText}>{children}</p>
   </div>
 );
 
-const NotificationsNotSupportedLocal = () => (
-  <div>
+const NotificationsNotSupported = ({ local = false }: { local?: boolean }) => (
+  <NotifyState
+    icon={NotificationOff01Icon}
+    title={<Translation translationKey={copy.unsupportedTitle} defaultText="Not available here" />}
+  >
+    {local ? (
+      <Translation
+        translationKey={copy.unsupportedLocal}
+        defaultText="Browser notifications do not work on a local server."
+      />
+    ) : (
+      <Translation
+        translationKey={copy.unsupported}
+        defaultText="This browser does not support notifications."
+      />
+    )}
+  </NotifyState>
+);
+
+const NotificationsEnabled = () => (
+  <NotifyState
+    icon={Tick02Icon}
+    tone="ok"
+    title={
+      <Translation translationKey={copy.enabledTitle} defaultText="Notifications are enabled" />
+    }
+  >
     <Translation
-      translationKey={Localization.Frontend.BrowserNotifyModal.unsupportedLocal}
-      defaultText="Browser notifications are not supported for local servers."
+      translationKey={copy.enabledDescription}
+      defaultText="To stop notifications from {{hostname}}, open the permissions for this site in your browser and turn them off. <a href='https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#notifications'>Learn more</a>"
+      vars={{ hostname: window.location.hostname.toString() }}
     />
-  </div>
+  </NotifyState>
+);
+
+const NotificationsDenied = () => (
+  <NotifyState
+    icon={NotificationOff01Icon}
+    title={
+      <Translation translationKey={copy.deniedTitle} defaultText="Notifications are blocked" />
+    }
+  >
+    <Translation
+      translationKey={copy.deniedDescription}
+      defaultText="To allow notifications from {{hostname}}, open the permissions for this site in your browser and turn them on. Then reload this page. <a href='https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#notifications'>Learn more</a>"
+      vars={{ hostname: window.location.hostname.toString() }}
+    />
+  </NotifyState>
 );
 
 const MobileSafariInstructions = () => (
   <div>
-    <Title level={3}>
+    <h3 className={styles.stateTitle}>
+      <Translation translationKey={copy.iosTitle} defaultText="Get notified on iOS" />
+    </h3>
+    <p className={styles.description}>
       <Translation
-        translationKey={Localization.Frontend.BrowserNotifyModal.iosTitle}
-        defaultText="Get notified on iOS"
+        translationKey={copy.iosDescription}
+        defaultText="iPhone and iPad need the stream on your home screen first."
       />
-    </Title>
-    <Translation
-      translationKey={Localization.Frontend.BrowserNotifyModal.iosDescription}
-      defaultText="It takes a couple extra steps to make sure you get notified when your favorite streams go live."
-    />
-    <ol>
+    </p>
+    <ol className={styles.steps}>
       <li>
-        Tap the{' '}
-        <strong>
-          <Translation
-            translationKey={Localization.Frontend.BrowserNotifyModal.iosShareButton}
-            defaultText="share"
-          />
-        </strong>{' '}
-        button <UploadOutlined /> in Safari.
+        <span>
+          <Translation translationKey={copy.iosStepShare} defaultText="In Safari, tap" />{' '}
+          <strong>
+            <Translation translationKey={copy.iosShareButton} defaultText="Share" />
+          </strong>
+        </span>
+        <Icon icon={Share03Icon} size={20} />
       </li>
       <li>
-        Scroll down and tap{' '}
-        <strong>
-          &ldquo;
-          <Translation
-            translationKey={Localization.Frontend.BrowserNotifyModal.iosAddToHomeScreen}
-            defaultText="Add to Home Screen"
-          />
-          &rdquo;
-        </strong>{' '}
-        <PlusSquareOutlined />.
+        <span>
+          <Translation translationKey={copy.iosStepAdd} defaultText="Scroll down and tap" />{' '}
+          <strong>
+            <Translation
+              translationKey={copy.iosAddToHomeScreen}
+              defaultText="Add to Home Screen"
+            />
+          </strong>
+        </span>
+        <Icon icon={PlusSignSquareIcon} size={20} />
       </li>
       <li>
-        Tap{' '}
-        <strong>
-          &ldquo;
-          <Translation
-            translationKey={Localization.Frontend.BrowserNotifyModal.iosAddButton}
-            defaultText="Add"
-          />
-          &rdquo;
-        </strong>
-        .
+        <span>
+          <Translation translationKey={copy.iosStepConfirm} defaultText="Name it, then tap" />{' '}
+          <strong>
+            <Translation translationKey={copy.iosAddButton} defaultText="Add" />
+          </strong>
+        </span>
       </li>
       <li>
         <Translation
-          translationKey={Localization.Frontend.BrowserNotifyModal.iosNameAndTap}
-          defaultText="Give this link a name and tap the new icon on your home screen"
-        />
-      </li>
-
-      <li>
-        <Translation
-          translationKey={Localization.Frontend.BrowserNotifyModal.iosComeBack}
-          defaultText="Come back to this screen and enable notifications."
+          translationKey={copy.iosNameAndTap}
+          defaultText="Open the new icon on your home screen"
         />
       </li>
       <li>
-        Tap{' '}
-        <strong>
-          &ldquo;
+        <span>
           <Translation
-            translationKey={Localization.Frontend.BrowserNotifyModal.iosAllowPrompt}
-            defaultText="Allow"
-          />
-          &rdquo;
-        </strong>{' '}
-        when prompted.
+            translationKey={copy.iosComeBack}
+            defaultText="Come back to this screen, turn on notifications and choose"
+          />{' '}
+          <strong>
+            <Translation translationKey={copy.iosAllowPrompt} defaultText="Allow" />
+          </strong>
+        </span>
       </li>
     </ol>
   </div>
 );
 
-export type PermissionPopupPreviewProps = {
-  start: () => void;
-};
-
-const PermissionPopupPreview: FC<PermissionPopupPreviewProps> = ({ start }) => (
-  <div id="browser-push-preview-box" className={styles.pushPreview}>
-    <div className={styles.inner}>
-      <div className={styles.title}>
+// A drawing of the prompt the browser is about to show, not a control.
+const PermissionPopupPreview = () => (
+  <div className={styles.stage}>
+    <div id="browser-push-preview-box" className={styles.prompt} aria-hidden="true">
+      <div className={styles.promptTitle}>
         <Translation
-          translationKey={Localization.Frontend.BrowserNotifyModal.permissionWantsTo}
+          translationKey={copy.permissionWantsTo}
           defaultText="{{hostname}} wants to"
           vars={{ hostname: window.location.hostname }}
         />
       </div>
-      <div className={styles.permissionLine}>
-        <svg
-          className={styles.bell}
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M14 12.3333V13H2V12.3333L3.33333 11V7C3.33333 4.93333 4.68667 3.11333 6.66667 2.52667C6.66667 2.46 6.66667 2.4 6.66667 2.33333C6.66667 1.97971 6.80714 1.64057 7.05719 1.39052C7.30724 1.14048 7.64638 1 8 1C8.35362 1 8.69276 1.14048 8.94281 1.39052C9.19286 1.64057 9.33333 1.97971 9.33333 2.33333C9.33333 2.4 9.33333 2.46 9.33333 2.52667C11.3133 3.11333 12.6667 4.93333 12.6667 7V11L14 12.3333ZM9.33333 13.6667C9.33333 14.0203 9.19286 14.3594 8.94281 14.6095C8.69276 14.8595 8.35362 15 8 15C7.64638 15 7.30724 14.8595 7.05719 14.6095C6.80714 14.3594 6.66667 14.0203 6.66667 13.6667"
-            fill="#676670"
-          />
-        </svg>
-        <span className={styles.showNotificationsText}>
-          <Translation
-            translationKey={Localization.Frontend.BrowserNotifyModal.showNotifications}
-            defaultText="Show notifications"
-          />
+      <div className={styles.promptLine}>
+        <Icon icon={Notification03Icon} size={16} />
+        <Translation translationKey={copy.showNotifications} defaultText="Show notifications" />
+      </div>
+      <div className={styles.promptButtons}>
+        <span>
+          <Translation translationKey={copy.blockButton} defaultText="Block" />
+        </span>
+        <span className={styles.promptAllow}>
+          <Translation translationKey={copy.allowButton} defaultText="Allow" />
         </span>
       </div>
-      <div className={styles.buttonRow}>
-        <Button
-          type="primary"
-          onClick={() => {
-            start();
-          }}
-        >
-          <Translation
-            translationKey={Localization.Frontend.BrowserNotifyModal.allowButton}
-            defaultText="Allow"
-          />
-        </Button>
-        <button type="button" className={styles.disabled}>
-          <Translation
-            translationKey={Localization.Frontend.BrowserNotifyModal.blockButton}
-            defaultText="Block"
-          />
-        </button>
-      </div>
     </div>
-  </div>
-);
-
-const NotificationsEnabled = () => (
-  <div>
-    <Title level={2}>
+    <p className={styles.stageHint}>
       <Translation
-        translationKey={Localization.Frontend.BrowserNotifyModal.enabledTitle}
-        defaultText="Notifications are enabled"
+        translationKey={copy.previewHint}
+        defaultText="Your browser asks next. Choose Allow."
       />
-    </Title>
-    <Translation
-      translationKey={Localization.Frontend.BrowserNotifyModal.enabledDescription}
-      defaultText="To disable push notifications from {{hostname}} access your browser permissions for this site and turn off notifications. <a href='https://owncast.online/docs/notifications'>Learn more.</a>"
-      vars={{ hostname: window.location.hostname.toString() }}
-    />
-  </div>
-);
-
-const NotificationsDenied = () => (
-  <div>
-    <Title level={2}>
-      <Translation
-        translationKey={Localization.Frontend.BrowserNotifyModal.deniedTitle}
-        defaultText="Notifications are blocked on your device"
-      />
-    </Title>
-    <Translation
-      translationKey={Localization.Frontend.BrowserNotifyModal.deniedDescription}
-      defaultText="To enable push notifications from {{hostname}} access your browser permissions for this site and turn on notifications. Then reload this page to apply your updated settings on this site. <a href='https://owncast.online/docs/notifications'>Learn more.</a>"
-      vars={{ hostname: window.location.hostname.toString() }}
-    />
+    </p>
   </div>
 );
 
@@ -248,7 +235,7 @@ const NotifyModalContent = () => {
       setError(null);
     } catch (e) {
       setError(
-        t(Localization.Frontend.BrowserNotifyModal.errorMessage, {
+        t(copy.errorMessage, {
           message: e.message,
         }),
       );
@@ -257,7 +244,7 @@ const NotifyModalContent = () => {
   };
 
   if (window.location.hostname === 'localhost') {
-    return <NotificationsNotSupportedLocal />;
+    return <NotificationsNotSupported local />;
   }
 
   if (!browserPushSupported) {
@@ -275,62 +262,55 @@ const NotifyModalContent = () => {
         />
       )}
     >
-      <Spin spinning={browserPushPermissionsPending}>
-        <Row className={styles.description}>
-          <Translation
-            translationKey={Localization.Frontend.BrowserNotifyModal.mainDescription}
-            defaultText="Get notified right in the browser each time this stream goes live."
-          />
-          <Translation
-            translationKey={Localization.Frontend.BrowserNotifyModal.learnMoreAboutNotifications}
-            defaultText="<a href='https://owncast.online/docs/notifications/#browser-notifications'>Learn more</a> about Owncast browser notifications."
-          />
-        </Row>
-        <Row>
-          {error && (
-            <Alert
-              message={
-                <Translation
-                  translationKey={Localization.Frontend.BrowserNotifyModal.errorTitle}
-                  defaultText="Browser Notification Error"
-                />
-              }
-              description={error}
-              type="error"
-              closable
-              className={styles.errorAlert}
-              onClose={() => setError(null)}
+      <p className={styles.description}>
+        <Translation
+          translationKey={copy.mainDescription}
+          defaultText="Get a notification in this browser each time the stream goes live."
+        />{' '}
+        <Translation
+          translationKey={copy.learnMoreAboutNotifications}
+          defaultText="<a href='https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#notifications'>Learn more</a>"
+        />
+      </p>
+      {error && (
+        <Alert
+          title={
+            <Translation
+              translationKey={copy.errorTitle}
+              defaultText="Could not turn on notifications"
             />
-          )}
-        </Row>
-        <PermissionPopupPreview start={() => startBrowserPushRegistration()} />
-      </Spin>
+          }
+          description={error}
+          type="error"
+          showIcon
+          closable={{ onClose: () => setError(null) }}
+          className={styles.errorAlert}
+        />
+      )}
+      <PermissionPopupPreview />
+      <Button
+        type="primary"
+        size="large"
+        block
+        loading={browserPushPermissionsPending}
+        onClick={startBrowserPushRegistration}
+      >
+        <Translation translationKey={copy.enableButton} defaultText="Turn on notifications" />
+      </Button>
     </ErrorBoundary>
   );
 };
 
-/*
-Browser notifications modal (theming comes from the app-wide AntdProvider in
-pages/_app.tsx). Renders its own Modal shell instead of the shared ui/Modal.
-The #modal-container identifier is part of the documented CSS customization
-contract, so it is preserved inside the shell.
-*/
 export type BrowserNotifyModalProps = {
   open: boolean;
   handleClose: () => void;
 };
 
-export const BrowserNotifyModal: FC<BrowserNotifyModalProps> = ({ open, handleClose }) => (
-  <Modal
-    title="Browser Notifications"
-    open={open}
-    onCancel={handleClose}
-    zIndex={999}
-    footer={null}
-    centered
-  >
-    <div id="modal-container">
+export const BrowserNotifyModal: FC<BrowserNotifyModalProps> = ({ open, handleClose }) => {
+  const { t } = useTranslation();
+  return (
+    <Modal title={t(copy.title)} open={open} handleCancel={handleClose} width="440px">
       <NotifyModalContent />
-    </div>
-  </Modal>
-);
+    </Modal>
+  );
+};

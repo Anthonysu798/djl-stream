@@ -2,7 +2,7 @@ import { Meta } from '@storybook/nextjs';
 import { ContentHeader } from './ContentHeader';
 
 const meta = {
-  title: 'owncast/Components/Content Header',
+  title: 'DJL Stream/Components/Content Header',
   component: ContentHeader,
   parameters: {},
 } satisfies Meta<typeof ContentHeader>;
@@ -11,25 +11,25 @@ export default meta;
 
 export const Example = {
   args: {
-    name: 'My Awesome Owncast Stream',
+    name: 'My Awesome DJL Stream Stream',
     summary: 'A calvacade of glorious sights and sounds',
     tags: ['word', 'tag with spaces', 'music'],
-    logo: 'https://watch.owncast.online/logo',
+    logo: '/img/djl-mark-on-dark.png',
     links: [
       {
         platform: 'github',
-        url: 'https://github.com/owncast/owncast',
-        icon: 'https://watch.owncast.online/img/platformlogos/github.svg',
+        url: 'https://github.com/Anthonysu798/djl-stream',
+        icon: '/img/platformlogos/github.svg',
       },
       {
         platform: 'Documentation',
-        url: 'https://owncast.online',
-        icon: 'https://watch.owncast.online/img/platformlogos/link.svg',
+        url: 'https://github.com/Anthonysu798/djl-stream',
+        icon: '/img/platformlogos/link.svg',
       },
       {
         platform: 'mastodon',
-        url: 'https://fosstodon.org/users/owncast',
-        icon: 'https://watch.owncast.online/img/platformlogos/mastodon.svg',
+        url: 'https://mastodon.example.com/users/nightshift',
+        icon: '/img/platformlogos/mastodon.svg',
       },
     ],
   },
@@ -37,7 +37,7 @@ export const Example = {
 
 export const LongContent = {
   args: {
-    name: 'My Awesome Owncast Stream, streaming the best of streams and some lorem ipsum too',
+    name: 'My Awesome DJL Stream Stream, streaming the best of streams and some lorem ipsum too',
     summary:
       'A calvacade of glorious sights and sounds. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
     tags: [
@@ -55,22 +55,22 @@ export const LongContent = {
       'ok some more',
       'this should do it',
     ],
-    logo: 'https://watch.owncast.online/logo',
+    logo: '/img/djl-mark-on-dark.png',
     links: [
       {
         platform: 'github',
-        url: 'https://github.com/owncast/owncast',
-        icon: 'https://watch.owncast.online/img/platformlogos/github.svg',
+        url: 'https://github.com/Anthonysu798/djl-stream',
+        icon: '/img/platformlogos/github.svg',
       },
       {
         platform: 'Documentation',
-        url: 'https://owncast.online',
-        icon: 'https://watch.owncast.online/img/platformlogos/link.svg',
+        url: 'https://github.com/Anthonysu798/djl-stream',
+        icon: '/img/platformlogos/link.svg',
       },
       {
         platform: 'mastodon',
-        url: 'https://fosstodon.org/users/owncast',
-        icon: 'https://watch.owncast.online/img/platformlogos/mastodon.svg',
+        url: 'https://mastodon.example.com/users/nightshift',
+        icon: '/img/platformlogos/mastodon.svg',
       },
     ],
   },

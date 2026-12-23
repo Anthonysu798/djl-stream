@@ -5,7 +5,7 @@ import Users from '../../pages/admin/users';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Users',
+  title: 'DJL Stream/Admin/Pages/Users',
   component: Users,
 } satisfies Meta<typeof Users>;
 

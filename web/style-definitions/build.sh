@@ -4,7 +4,7 @@ mv build/variables.css ../styles/variables.css
 
 # Served plugin stylesheet: the generated :root token block (build/plugin.css)
 # followed by the hand-authored element baseline. One file authors <link>,
-# placed under public/ so the Owncast server serves it at /styles/plugin.css.
+# placed under public/ so the DJL Stream server serves it at /styles/plugin.css.
 cat templates/plugin-elements.css >> build/plugin.css
 mv build/plugin.css ../public/styles/plugin.css
 

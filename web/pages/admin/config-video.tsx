@@ -1,58 +1,37 @@
-import { Col, Collapse, Row, Typography } from 'antd';
 import { ReactElement } from 'react';
-import { CodecSelector as VideoCodecSelector } from '../../components/admin/CodecSelector';
+import { useTranslation } from 'next-export-i18n';
+import { CodecSelector } from '../../components/admin/CodecSelector';
 import { VideoLatency } from '../../components/admin/VideoLatency';
 import { CurrentVariantsTable } from '../../components/admin/CurrentVariantsTable';
 import { AutoplaySelector } from '../../components/admin/AutoplaySelector';
-
+import { PageHeader } from '../../components/admin/ui/AdminPage';
+import { Disclosure } from '../../components/admin/ui/Disclosure';
 import { AdminLayout } from '../../components/layouts/AdminLayout';
+import { Translation } from '../../components/ui/Translation/Translation';
+import { Localization } from '../../types/localization';
 
-const { Panel } = Collapse;
-const { Title } = Typography;
+const { Video: Text } = Localization.Admin;
 
 export default function ConfigVideoSettings() {
+  const { t } = useTranslation();
   return (
-    <div className="config-video-variants">
-      <Title>Video configuration</Title>
-      <p className="description">
-        Before changing your video configuration{' '}
-        <a
-          href="https://owncast.online/docs/video?source=admin"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          visit the video documentation
-        </a>{' '}
-        to learn how it impacts your stream performance. The general rule is to start conservatively
-        by having one middle quality stream output variant and experiment with adding more of varied
-        qualities.
-      </p>
-
-      <Row gutter={[45, 16]}>
-        <Col md={24} lg={12}>
-          <div className="form-module variants-table-module">
-            <CurrentVariantsTable />
-          </div>
-        </Col>
-        <Col md={24} lg={12}>
-          <div className="form-module latency-module">
-            <VideoLatency />
-          </div>
-
-          <div className="form-module autoplay-module">
-            <AutoplaySelector />
-          </div>
-
-          <Collapse className="advanced-settings codec-module">
-            <Panel header="Advanced Settings" key="1">
-              <div className="form-module variants-table-module">
-                <VideoCodecSelector />
-              </div>
-            </Panel>
-          </Collapse>
-        </Col>
-      </Row>
-    </div>
+    <>
+      <PageHeader
+        title={t(Text.title)}
+        description={
+          <Translation
+            translationKey={Text.description}
+            defaultText="The qualities your stream is offered in, and how it plays."
+          />
+        }
+      />
+      <CurrentVariantsTable />
+      <VideoLatency />
+      <AutoplaySelector />
+      <Disclosure title={t(Text.advanced)} description={t(Text.advancedDescription)}>
+        <CodecSelector />
+      </Disclosure>
+    </>
   );
 }
 

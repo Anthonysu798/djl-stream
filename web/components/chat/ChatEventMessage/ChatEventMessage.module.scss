@@ -1,26 +1,7 @@
-.root {
-  display: inline-flex;
-  padding: 10px 8px 10px 16px;
+@use '../author';
 
-  .moderatorBadge,
-  .user {
-    margin-right: 5px;
-    word-break: break-all;
-  }
+.user {
+  font-weight: 500;
 
-  .message {
-    font-weight: 400;
-    color: var(--theme-color-components-chat-text);
-    font-size: var(--chat-message-text-size);
-  }
-}
-
-.icon {
-  padding-right: var(--chat-notification-icon-padding);
-}
-
-@media screen and (width <= 350px) {
-  .root {
-    padding-left: 0;
-  }
+  @include author.color;
 }

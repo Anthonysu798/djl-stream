@@ -1,80 +1,48 @@
-import React from 'react';
-import { Modal, Typography } from 'antd';
-import { useTranslation } from 'next-export-i18n';
-import { Plugin, PluginPermission } from '../../../interfaces/plugin';
+import { Modal } from 'antd';
+import { useTranslation } from '../../../utils/useTranslation';
+import { Plugin } from '../../../interfaces/plugin';
 import { Localization } from '../../../types/localization';
-import { permissionDescriptionKey, permissionNameKey } from './permissionDescriptions';
+import { PluginPermissions } from './PluginPermissions';
 import styles from './InstallConfirmModal.module.scss';
 
-const { Paragraph, Text } = Typography;
-
 export type InstallConfirmModalProps = {
-  // The just-installed plugin, or null when the modal should be
-  // hidden. Open state is derived from this rather than a separate
-  // boolean so the parent only owns one piece of state.
+  // The plugin that was just installed. The dialog is open while there is one.
   plugin: Plugin | null;
+  // Leaves it installed but off.
   onCancel: () => void;
   onEnable: () => void;
 };
 
-// InstallConfirmModal pops after a plugin is downloaded + installed
-// from the registry. Lists the permissions the plugin's manifest
-// declares (in plain language, with descriptions on hover) and asks
-// the admin whether to enable it right now. Cancel leaves the plugin
-// installed but disabled; the admin can flip the switch later from
-// the Installed tab.
+const { Plugins: P } = Localization.Admin;
+
+// Asks whether to turn a freshly installed plugin on, once the admin can see
+// everything it is allowed to do.
 export const InstallConfirmModal = ({ plugin, onCancel, onEnable }: InstallConfirmModalProps) => {
   const { t } = useTranslation();
-  const permissions = plugin?.permissions || [];
-  const name = plugin?.name ?? '';
+  const permissions = plugin?.permissions ?? [];
 
   return (
     <Modal
+      centered
+      width={520}
       open={!!plugin}
-      title={t(Localization.Admin.Plugins.installConfirmTitle, { name })}
+      title={t(P.installConfirmTitle, { name: plugin?.name ?? '' })}
       onCancel={onCancel}
       onOk={onEnable}
-      okText={t(Localization.Admin.Plugins.installConfirmEnable)}
-      cancelText={t(Localization.Admin.Plugins.installConfirmCancel)}
-      okButtonProps={{ type: 'primary' }}
+      okText={t(P.installConfirmEnable)}
+      cancelText={t(P.installConfirmCancel)}
     >
-      {permissions.length === 0 ? (
-        <Paragraph>{t(Localization.Admin.Plugins.installConfirmNoPermissions)}</Paragraph>
-      ) : (
-        <>
-          <Paragraph>{t(Localization.Admin.Plugins.installConfirmPrompt)}</Paragraph>
-          <ul className={styles.permissions}>
-            {permissions.map(p => {
-              const nameKey = permissionNameKey[p];
-              const descKey = permissionDescriptionKey[p];
-              // network.fetch carries an extra dimension to the trust
-              // decision: which hosts the plugin is allowed to reach.
-              // Show the manifest.network.allowedHosts list under this
-              // row's description so the admin sees the host scope
-              // alongside the permission itself before approving.
-              const allowedHosts =
-                p === PluginPermission.NetworkFetch ? (plugin?.allowedHosts ?? []) : [];
-              const descText = descKey ? t(descKey) : null;
-              return (
-                <li key={p} className={styles.permission}>
-                  <span>{nameKey ? t(nameKey) : p}</span>
-                  {descText && <Text type="secondary">{descText}</Text>}
-                  {allowedHosts.length > 0 && (
-                    <Text type="secondary">
-                      {t(Localization.Admin.Plugins.allowedHostsLabel)}{' '}
-                      {allowedHosts.map((host, idx) => (
-                        <React.Fragment key={host}>
-                          {idx > 0 && ', '}
-                          <code>{host}</code>
-                        </React.Fragment>
-                      ))}
-                    </Text>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </>
+      <p className={styles.lead}>
+        {t(permissions.length === 0 ? P.installConfirmNoPermissions : P.installConfirmPrompt)}
+      </p>
+      {permissions.length > 0 && (
+        <div className={styles.permissions}>
+          <PluginPermissions
+            permissions={permissions}
+            pending={plugin?.pendingPermissions}
+            allowedHosts={plugin?.allowedHosts}
+          />
+        </div>
       )}
     </Modal>
   );

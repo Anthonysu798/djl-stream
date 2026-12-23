@@ -5,7 +5,7 @@ import FederationActions from '../../pages/admin/federation/actions';
 // Storybook build, catching page-level breakage on every PR. Renders with
 // default (empty) server config context, no backend.
 const meta = {
-  title: 'owncast/Admin/Pages/Federation Actions',
+  title: 'DJL Stream/Admin/Pages/Federation Actions',
   component: FederationActions,
 } satisfies Meta<typeof FederationActions>;
 

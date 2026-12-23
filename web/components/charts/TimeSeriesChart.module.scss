@@ -1,0 +1,102 @@
+.chart {
+  margin: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 1.75rem;
+  margin: 0 0 0.5rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    margin: 0;
+  }
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: var(--ui-radius-pill);
+  background: transparent;
+  color: var(--ui-text-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition:
+    background-color var(--ui-fast) var(--ui-ease-out),
+    color var(--ui-fast) var(--ui-ease-out);
+
+  &:hover,
+  &[aria-pressed='true'] {
+    background: var(--ui-wash);
+    color: var(--ui-text);
+  }
+}
+
+.key {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 3px;
+}
+
+.tooltip {
+  display: grid;
+  gap: 0.3125rem;
+  min-width: 9rem;
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: color-mix(in oklab, var(--ui-overlay) 88%, transparent);
+  box-shadow: var(--ui-shadow-overlay);
+  font-size: 0.8125rem;
+  backdrop-filter: blur(12px);
+}
+
+.tooltipTime {
+  margin: 0;
+  color: var(--ui-text-3);
+  font-size: 0.75rem;
+}
+
+.tooltipRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.tooltipName {
+  color: var(--ui-text-2);
+}
+
+.tooltipValue {
+  margin-inline-start: auto;
+  padding-inline-start: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--ui-text-3);
+  font-size: 0.875rem;
+}

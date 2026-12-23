@@ -4,6 +4,8 @@
 // order matters!
 import '../styles/variables.css';
 import '../styles/globals.scss';
+import '../styles/arc-tokens.css';
+import '../components/arc/utilities.css';
 // Pre-extracted Ant Design styles (see build-scripts/extract-antd-styles.js).
 import '../styles/antd.css';
 // The override sheet loads after antd.css so its equal-specificity rules win
@@ -50,6 +52,8 @@ function LocaleSync() {
   const router = useRouter();
   const { lang } = useSelectedLanguage();
   useEffect(() => {
+    // Screen readers pick their voice from this.
+    document.documentElement.lang = lang;
     if (shouldCleanUrlAfterFlip(lang)) {
       const rest = { ...router.query };
       delete rest.lang;
@@ -87,7 +91,7 @@ export default function App({ Component, pageProps }: AppPropsWithLayout) {
       {/* The jotai Provider and the Ant Design theme bridge wrap the page layout
           too, not just the page component: layouts attached via getLayout
           (e.g. the admin's AdminLayout/MainLayout) also render antd
-          components and must be inside the provider to receive the Owncast
+          components and must be inside the provider to receive the DJL Stream
           theme tokens. */}
       <Provider>
         <AntdProvider>{layout(<Component {...pageProps} />)}</AntdProvider>

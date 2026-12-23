@@ -1,13 +1,13 @@
-import { intervalToDuration, formatDistanceToNow, formatDuration } from 'date-fns';
+import { differenceInSeconds, formatDistanceToNow } from 'date-fns';
 import { FC, useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
 import classNames from 'classnames';
+import { ViewIcon } from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../../utils/useTranslation';
+import { Localization } from '../../../types/localization';
+import { Icon } from '../Icon/Icon';
+import { LiveBadge } from '../LiveBadge/LiveBadge';
+import { RollingNumber } from '../RollingNumber/RollingNumber';
 import styles from './Statusbar.module.scss';
-
-// Lazy loaded components
-const EyeFilled = dynamic(() => import('@ant-design/icons/EyeFilled'), {
-  ssr: false,
-});
 
 export type StatusbarProps = {
   online: Boolean;
@@ -17,25 +17,18 @@ export type StatusbarProps = {
   className?: string;
 };
 
-function makeDurationString(lastConnectTime: Date): string {
-  const diff = intervalToDuration({ start: lastConnectTime, end: new Date() });
-  if (diff.days >= 1) {
-    return formatDuration({
-      days: diff.days,
-      hours: diff.hours > 0 ? diff.hours : 0,
-    });
-  }
-  if (diff.hours >= 1) {
-    return formatDuration({
-      hours: diff.hours,
-      minutes: diff.minutes > 0 ? diff.minutes : 0,
-    });
-  }
-  return formatDuration({
-    minutes: diff.minutes > 0 ? diff.minutes : 0,
-    seconds: diff.seconds > 0 ? diff.seconds : 0,
-  });
-}
+// A broadcast clock: 4:07, 1:24:07, 3d 04:12:09.
+const makeTimecode = (since: Date): string => {
+  const total = Math.max(0, differenceInSeconds(new Date(), since));
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const pad = (value: number) => `${value}`.padStart(2, '0');
+  const tail = `${pad(minutes)}:${pad(total % 60)}`;
+  if (days) return `${days}d ${pad(hours)}:${tail}`;
+  if (hours) return `${hours}:${tail}`;
+  return `${minutes}:${pad(total % 60)}`;
+};
 
 export const Statusbar: FC<StatusbarProps> = ({
   online,
@@ -44,6 +37,7 @@ export const Statusbar: FC<StatusbarProps> = ({
   viewerCount,
   className,
 }) => {
+  const { t } = useTranslation();
   const [, setNow] = useState(new Date());
 
   // Set a timer to update the status bar.
@@ -54,30 +48,35 @@ export const Statusbar: FC<StatusbarProps> = ({
     };
   }, []);
 
-  let onlineMessage = '';
-  let rightSideMessage: any;
-  if (online && lastConnectTime) {
-    const duration = makeDurationString(new Date(lastConnectTime));
-    onlineMessage = `Live for  ${duration}`;
-    rightSideMessage = viewerCount > 0 && (
-      <>
-        <span className={styles.viewerIcon}>
-          <EyeFilled />
-        </span>
-        <span>{` ${viewerCount}`}</span>
-      </>
-    );
-  } else if (!online) {
-    onlineMessage = 'Offline';
-    if (lastDisconnectTime) {
-      rightSideMessage = `Last live ${formatDistanceToNow(new Date(lastDisconnectTime))} ago.`;
-    }
-  }
-
   return (
     <div className={classNames(styles.statusbar, className)}>
-      <span className={styles.onlineMessage}>{onlineMessage}</span>
-      <span className={styles.viewerCount}>{rightSideMessage}</span>
+      <LiveBadge online={!!online} />
+      {online && lastConnectTime && (
+        <span
+          className={styles.uptime}
+          title={t(Localization.Frontend.Page.liveFor, {
+            duration: formatDistanceToNow(new Date(lastConnectTime)),
+          })}
+        >
+          {makeTimecode(new Date(lastConnectTime))}
+        </span>
+      )}
+      {online && viewerCount > 0 && (
+        <span
+          className={styles.viewers}
+          title={t(Localization.Frontend.Page.watching, { count: viewerCount })}
+        >
+          <Icon icon={ViewIcon} size={16} />
+          <RollingNumber value={viewerCount} />
+        </span>
+      )}
+      {!online && lastDisconnectTime && (
+        <span className={styles.lastLive}>
+          {t(Localization.Frontend.lastLiveAgo, {
+            timeAgo: formatDistanceToNow(new Date(lastDisconnectTime)),
+          })}
+        </span>
+      )}
     </div>
   );
 };

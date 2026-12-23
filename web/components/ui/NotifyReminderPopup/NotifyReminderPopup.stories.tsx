@@ -12,7 +12,7 @@ const Example = args => (
 );
 
 const meta = {
-  title: 'owncast/Components/Notify Reminder',
+  title: 'DJL Stream/Components/Notify Reminder',
   component: NotifyReminderPopup,
   parameters: {
     design: {

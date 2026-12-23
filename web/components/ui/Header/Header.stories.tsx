@@ -3,7 +3,7 @@ import { Provider } from 'jotai';
 import { Header } from './Header';
 
 const meta = {
-  title: 'owncast/Layout/Header',
+  title: 'DJL Stream/Layout/Header',
   component: Header,
   parameters: {
     chromatic: { diffThreshold: 0.75 },

@@ -1,180 +1,255 @@
-import { useTranslation } from 'next-export-i18n';
-import { Card, Col, Row, Typography } from 'antd';
+import { FC, ReactNode, useContext, useState } from 'react';
 import Link from 'next/link';
-import { FC, useContext } from 'react';
-import dynamic from 'next/dynamic';
-import { LogTable } from './LogTable';
-import { OwncastLogo } from '../common/OwncastLogo/OwncastLogo';
-import { NewsFeed } from './NewsFeed';
+import {
+  ArrowRight01Icon,
+  CodeIcon,
+  Megaphone01Icon,
+  Tick02Icon,
+  ViewIcon,
+  ViewOffSlashIcon,
+} from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../utils/useTranslation';
+import { Localization } from '../../types/localization';
 import { ConfigDetails } from '../../types/config-section';
 import { ServerStatusContext } from '../../utils/server-status-context';
-
-const { Paragraph, Text } = Typography;
-
-const { Title } = Typography;
-const { Meta } = Card;
-
-// Lazy loaded components
-
-const BookTwoTone = dynamic(() => import('@ant-design/icons/BookTwoTone'), {
-  ssr: false,
-});
-
-const MessageTwoTone = dynamic(() => import('@ant-design/icons/MessageTwoTone'), {
-  ssr: false,
-});
-
-const PlaySquareTwoTone = dynamic(() => import('@ant-design/icons/PlaySquareTwoTone'), {
-  ssr: false,
-});
-
-const ProfileTwoTone = dynamic(() => import('@ant-design/icons/ProfileTwoTone'), {
-  ssr: false,
-});
-
-function generateStreamURL(serverURL, rtmpServerPort) {
-  return `rtmp://${serverURL.replace(/(^\w+:|^)\/\//, '')}:${rtmpServerPort}/live`;
-}
+import { CopyButton } from '../arc/copy-button/copy-button';
+import { DotField } from '../ui/DotField/DotField';
+import { Icon } from '../ui/Icon/Icon';
+import { LogTable } from './LogTable';
+import { streamUrl } from './shell/streamUrl';
+import { Panel } from './ui/AdminPage';
+import styles from './Offline.module.scss';
 
 export type OfflineProps = {
   logs: any[];
   config: ConfigDetails;
 };
 
-export const Offline: FC<OfflineProps> = ({ logs = [], config }) => {
-  const serverStatusData = useContext(ServerStatusContext);
+const { Offline: O, Home } = Localization.Admin;
+const DEFAULT_KEY = 'abc123';
 
+const Secret: FC<{ value: string }> = ({ value }) => {
   const { t } = useTranslation();
-  const { serverConfig } = serverStatusData || {};
-  const { rtmpServerPort, streamKeyOverridden } = serverConfig;
-  const instanceUrl = global.window?.location.hostname || '';
+  const [shown, setShown] = useState(false);
+  const label = t(shown ? O.hideKey : O.showKey);
+  return (
+    <>
+      <code className={styles.value}>{shown ? value : '•'.repeat(12)}</code>
+      <button
+        type="button"
+        className={styles.reveal}
+        aria-label={label}
+        aria-pressed={shown}
+        title={label}
+        onClick={() => setShown(!shown)}
+      >
+        <Icon icon={shown ? ViewOffSlashIcon : ViewIcon} size={16} />
+      </button>
+      <CopyButton iconOnly variant="plain" value={value} label={t(O.copyKey)} />
+    </>
+  );
+};
 
-  let rtmpURL;
-  if (instanceUrl && rtmpServerPort) {
-    rtmpURL = generateStreamURL(instanceUrl, rtmpServerPort);
-  }
+type CheckProps = { done: boolean; title: string; hint: string; href: string };
 
-  const data = [
+const Check: FC<CheckProps> = ({ done, title, hint, href }) => {
+  const { t } = useTranslation();
+  return (
+    <li>
+      <Link href={href} className={styles.check} data-done={done || undefined}>
+        <span className={styles.box} role="img" aria-label={t(done ? O.done : O.toDo)}>
+          {done && <Icon icon={Tick02Icon} size={14} />}
+        </span>
+        <span className={styles.checkText}>
+          <span className={styles.checkTitle}>{title}</span>
+          {!done && <span className={styles.checkHint}>{hint}</span>}
+        </span>
+        <Icon icon={ArrowRight01Icon} size={16} className={styles.arrow} />
+      </Link>
+    </li>
+  );
+};
+
+type ReachProps = { icon: ReactNode; title: string; children: string; action: ReactNode };
+
+const Reach: FC<ReachProps> = ({ icon, title, children, action }) => (
+  <li className={styles.reach}>
+    <span className={styles.reachIcon}>{icon}</span>
+    <div>
+      <h3>{title}</h3>
+      <p>{children}</p>
+      {action}
+    </div>
+  </li>
+);
+
+export const Offline: FC<OfflineProps> = ({ logs = [], config }) => {
+  const { t } = useTranslation();
+  const { serverConfig } = useContext(ServerStatusContext);
+  const { rtmpServerPort, streamKeyOverridden, streamKeys, instanceDetails } = serverConfig;
+  const url = streamUrl(rtmpServerPort);
+  const key = streamKeys?.[0]?.key;
+
+  // Compared with the defaults a new server starts with, in config/defaults.go.
+  const checks: CheckProps[] = [
     {
-      icon: <BookTwoTone twoToneColor="#6f42c1" />,
-      title: t('Use your broadcasting software'),
-      content: (
-        <div>
-          <a
-            href="https://owncast.online/docs/broadcasting/?source=admin"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t(
-              'Learn how to point your existing software to your new server and start streaming your content.',
-            )}
-          </a>
-          <div className="stream-info-container">
-            <Text strong className="stream-info-label">
-              {t('Streaming URL:')}
-            </Text>
-            {rtmpURL && (
-              <Paragraph className="stream-info-box" copyable>
-                {rtmpURL}
-              </Paragraph>
-            )}
-            <Text strong className="stream-info-label">
-              {t('Streaming Keys:')}
-            </Text>
-            <Text strong className="stream-info-box">
-              {!streamKeyOverridden ? (
-                <Link href="/admin/config/server"> {t('View')} </Link>
-              ) : (
-                <span style={{ paddingLeft: '10px', fontWeight: 'normal' }}>
-                  {t('Overridden via command line.')}
-                </span>
-              )}
-            </Text>
-          </div>
-        </div>
-      ),
+      done:
+        !!instanceDetails?.name &&
+        !['New DJL Stream server', 'New DJL Stream Server'].includes(instanceDetails.name),
+      title: t(O.checkName),
+      hint: t(O.checkNameHint),
+      href: '/admin/config/general',
     },
     {
-      icon: <PlaySquareTwoTone twoToneColor="#f9826c" />,
-      title: t('Embed your video onto other sites'),
-      content: (
-        <div>
-          <a
-            href="https://owncast.online/docs/embed?source=admin"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t('Learn how you can add your Owncast stream to other sites you control.')}
-          </a>
-        </div>
-      ),
+      done: !!instanceDetails?.logo && !/^logo\.svg$/.test(instanceDetails.logo),
+      title: t(O.checkLogo),
+      hint: t(O.checkLogoHint),
+      href: '/admin/config/general',
+    },
+    {
+      done: streamKeyOverridden || (streamKeys ?? []).every(item => item.key !== DEFAULT_KEY),
+      title: t(O.checkKey),
+      hint: t(O.checkKeyHint),
+      href: '/admin/config/server',
+    },
+    {
+      done:
+        !!instanceDetails?.extraPageContent?.trim() &&
+        !/^\s*# Welcome to DJL Stream/.test(instanceDetails.extraPageContent),
+      title: t(O.checkContent),
+      hint: t(O.checkContentHint),
+      href: '/admin/config/general',
     },
   ];
-
-  if (!config?.chatDisabled) {
-    data.push({
-      icon: <MessageTwoTone twoToneColor="#0366d6" />,
-      title: t('Chat is disabled'),
-      content: <span>{t('Chat will continue to be disabled until you begin a live stream.')}</span>,
-    });
-  }
-
-  if (!config?.yp?.enabled) {
-    data.push({
-      icon: <ProfileTwoTone twoToneColor="#D18BFE" />,
-      title: t('Find an audience on the Owncast Directory'),
-      content: (
-        <div>
-          {t('List yourself in the Owncast Directory and show off your stream. Enable it in')}{' '}
-          <Link href="/admin/config/general/">{t('settings.')}</Link>
-        </div>
-      ),
-    });
-  }
-
-  if (!config?.federation?.enabled) {
-    data.push({
-      icon: <img alt="fediverse" width="20px" src="/img/fediverse-color.png" />,
-      title: t('Add your Owncast instance to the Fediverse'),
-      content: (
-        <div>
-          <Link href="/admin/config-federation/">{t('Enable Owncast social features')}</Link>{' '}
-          {t(
-            'to have your instance join the Fediverse, allowing people to follow, share and engage with your live stream.',
-          )}
-        </div>
-      ),
-    });
-  }
+  const doneCount = checks.filter(check => check.done).length;
 
   return (
     <>
-      <Row>
-        <Col span={12} offset={6}>
-          <div className="offline-intro">
-            <span className="logo">
-              <OwncastLogo variant="simple" />
-            </span>
-            <div>
-              <Title level={2}>{t('No stream is active')}</Title>
-              <p>{t('You should start one.')}</p>
+      <section className={styles.hero}>
+        <DotField />
+        <div className={styles.intro}>
+          <span className={styles.listening}>
+            <span className={styles.pulse} aria-hidden="true" />
+            {t(O.listening, { port: rtmpServerPort || 1935 })}
+          </span>
+          <h1>{t(O.title)}</h1>
+          <p>{t(O.intro)}</p>
+        </div>
+
+        <div className={styles.connect}>
+          <dl className={styles.fields}>
+            <div className={styles.fieldRow}>
+              <dt>{t(O.streamUrl)}</dt>
+              <dd className={styles.field}>
+                <code className={styles.value}>{url || t(Home.unknown)}</code>
+                {url && <CopyButton iconOnly variant="plain" value={url} label={t(O.copyUrl)} />}
+              </dd>
             </div>
+            <div className={styles.fieldRow}>
+              <dt>{t(O.streamKey)}</dt>
+              <dd className={styles.field}>
+                {streamKeyOverridden && <span className={styles.plain}>{t(O.keyOverridden)}</span>}
+                {!streamKeyOverridden && key && <Secret value={key} />}
+                {!streamKeyOverridden && !key && <span className={styles.plain}>{t(O.noKey)}</span>}
+              </dd>
+              {!streamKeyOverridden && (
+                <Link href="/admin/config/server" className={styles.quiet}>
+                  {t(O.manageKeys)}
+                </Link>
+              )}
+            </div>
+          </dl>
+
+          <div className={styles.guide}>
+            <h2>{t(O.obsTitle)}</h2>
+            <ol>
+              {[O.obsOpen, O.obsService, O.obsPaste, O.obsStart].map(step => (
+                <li key={step}>{t(step)}</li>
+              ))}
+            </ol>
+            <a
+              className={styles.quiet}
+              href="https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#going-live"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t(O.otherSoftware)}
+            </a>
           </div>
-        </Col>
-      </Row>
-      <Row gutter={[16, 16]} className="offline-content">
-        <Col span={12} xs={24} sm={24} md={24} lg={12} className="list-section">
-          {data.map(item => (
-            <Card key={item.title} size="small" bordered={false}>
-              <Meta avatar={item.icon} title={item.title} description={item.content} />
-            </Card>
-          ))}
-        </Col>
-        <Col span={12} xs={24} sm={24} md={24} lg={12}>
-          <NewsFeed />
-        </Col>
-      </Row>
-      <LogTable logs={logs} initialPageSize={5} />
+        </div>
+      </section>
+
+      <div className={styles.columns}>
+        <Panel
+          title={t(O.checklist)}
+          flush
+          actions={
+            <span className={styles.progress}>
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                <circle cx="10" cy="10" r="8" pathLength="1" />
+                <circle
+                  cx="10"
+                  cy="10"
+                  r="8"
+                  pathLength="1"
+                  strokeDasharray={`${doneCount / checks.length} 1`}
+                />
+              </svg>
+              {t(O.checklistProgress, { done: doneCount, total: checks.length })}
+            </span>
+          }
+        >
+          <ul className={styles.checks}>
+            {checks.map(check => (
+              <Check key={check.title} {...check} />
+            ))}
+          </ul>
+          {!config?.chatDisabled && <p className={styles.chatNote}>{t(O.chatNote)}</p>}
+        </Panel>
+
+        <Panel title={t(O.reach)}>
+          <ul className={styles.reachList}>
+            {!config?.federation?.enabled && (
+              <Reach
+                icon={<Icon icon={Megaphone01Icon} />}
+                title={t(O.federationTitle)}
+                action={<Link href="/admin/config-federation/">{t(O.federationAction)}</Link>}
+              >
+                {t(O.federation)}
+              </Reach>
+            )}
+            <Reach
+              icon={<Icon icon={CodeIcon} />}
+              title={t(O.embedTitle)}
+              action={
+                <a
+                  href="https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#embedding-your-stream"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t(O.embedAction)}
+                </a>
+              }
+            >
+              {t(O.embed)}
+            </Reach>
+          </ul>
+        </Panel>
+      </div>
+
+      {logs?.length > 0 && (
+        <Panel
+          title={t(Home.warnings)}
+          flush
+          actions={
+            <Link href="/admin/logs" className={styles.quiet}>
+              {t(Home.allLogs)}
+            </Link>
+          }
+        >
+          <LogTable logs={logs} initialPageSize={5} compact />
+        </Panel>
+      )}
     </>
   );
 };

@@ -1,48 +1,27 @@
-import { Alert, Button, Card, Col, Divider, Input, Row, Space, Typography, message } from 'antd';
-import Link from 'next/link';
-import dynamic from 'next/dynamic';
 import { useContext, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'next-export-i18n';
 import type { ReactElement } from 'react';
+import { Button } from 'antd';
+import Link from 'next/link';
+import { ArrowRight01Icon, Book02Icon, Wrench01Icon } from '@hugeicons/core-free-icons';
+import { useTranslation } from '../../utils/useTranslation';
 import type { VideoVariant } from '../../types/config-section';
 import { Localization } from '../../types/localization';
 import { ServerStatusContext } from '../../utils/server-status-context';
 import { LOGS_WARN, fetchData, upgradeVersionAvailable } from '../../utils/apis';
+import { CopyButton } from '../../components/arc/copy-button/copy-button';
+import { SafeLink } from '../../components/admin/data/SafeLink';
+import { PageHeader, Panel } from '../../components/admin/ui/AdminPage';
+import { LinkButton } from '../../components/admin/ui/LinkButton';
 import { AdminLayout } from '../../components/layouts/AdminLayout';
+import { Icon } from '../../components/ui/Icon/Icon';
+import styles from '../../components/admin/data/support.module.scss';
 
-const { Title, Text, Paragraph } = Typography;
+const { Help: H } = Localization.Admin;
 
-// Lazy loaded components
+const GUIDE = 'https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md';
+const RELEASES = 'https://github.com/Anthonysu798/djl-stream/releases';
 
-const BugTwoTone = dynamic(() => import('@ant-design/icons/BugTwoTone'), {
-  ssr: false,
-});
-
-const MessageTwoTone = dynamic(() => import('@ant-design/icons/MessageTwoTone'), {
-  ssr: false,
-});
-
-const ToolTwoTone = dynamic(() => import('@ant-design/icons/ToolTwoTone'), {
-  ssr: false,
-});
-
-const CopyOutlined = dynamic(() => import('@ant-design/icons/CopyOutlined'), {
-  ssr: false,
-});
-
-const LinkOutlined = dynamic(() => import('@ant-design/icons/LinkOutlined'), {
-  ssr: false,
-});
-
-const SettingOutlined = dynamic(() => import('@ant-design/icons/SettingOutlined'), {
-  ssr: false,
-});
-
-// The help page ships with the next release, alongside the new owncast.online
-// docs site, so all documentation links use the new site's URL structure.
-const DOCS_ROOT = 'https://owncast.online';
-
-const docsUrl = (path: string): string => `${DOCS_ROOT}${path}?source=admin`;
+const guideUrl = (section: string): string => `${GUIDE}#${section}`;
 
 type LogEntry = {
   time: string;
@@ -53,7 +32,7 @@ type LogEntry = {
 type HelpTask = {
   title: string;
   adminPage?: string;
-  docsPath?: string;
+  guide?: string;
 };
 
 const describeVariant = (variant: VideoVariant): string => {
@@ -112,7 +91,7 @@ export default function Help() {
   // paste into public issues and chat rooms.
   const supportInfo = useMemo(() => {
     const lines = [
-      releaseString || `Owncast v${versionNumber}`,
+      releaseString || `DJL Stream v${versionNumber}`,
       `Stream status: ${online ? 'online' : 'offline'}`,
     ];
     if (online && health?.message) {
@@ -134,259 +113,207 @@ export default function Help() {
     return lines.join('\n');
   }, [releaseString, versionNumber, online, health, videoSettings, videoCodec, recentErrors]);
 
-  const copySupportInfo = async () => {
-    try {
-      await navigator.clipboard.writeText(supportInfo);
-      message.success(t(Localization.Admin.Help.copied));
-    } catch {
-      // Clipboard access can be denied; the text is visible for manual copy.
-    }
-  };
-
-  const searchDocs = (query: string) => {
-    if (!query) {
-      return;
-    }
-    window.open(`${DOCS_ROOT}/search?q=${encodeURIComponent(query)}`, '_blank', 'noopener');
-  };
-
   const helpActions = [
     {
-      icon: <ToolTwoTone style={{ fontSize: '24px' }} />,
-      title: t(Localization.Admin.Help.fixTitle),
-      description: t(Localization.Admin.Help.fixDescription),
-      button: t(Localization.Admin.Help.fixButton),
-      href: docsUrl('/troubleshoot'),
+      icon: Wrench01Icon,
+      title: t(H.fixTitle),
+      description: t(H.fixDescription),
+      button: t(H.fixButton),
+      href: guideUrl('troubleshooting'),
     },
     {
-      icon: <MessageTwoTone style={{ fontSize: '24px' }} />,
-      title: t(Localization.Admin.Help.communityTitle),
-      description: t(Localization.Admin.Help.communityDescription),
-      button: t(Localization.Admin.Help.communityButton),
-      href: docsUrl('/chat'),
-    },
-    {
-      icon: <BugTwoTone style={{ fontSize: '24px' }} />,
-      title: t(Localization.Admin.Help.bugTitle),
-      description: t(Localization.Admin.Help.bugDescription),
-      button: t(Localization.Admin.Help.bugButton),
-      href: 'https://github.com/owncast/owncast/issues/new/choose',
+      icon: Book02Icon,
+      title: t(H.guideTitle),
+      description: t(H.guideDescription),
+      button: t(H.guideButton),
+      href: GUIDE,
     },
   ];
 
   const taskGroups: { title: string; tasks: HelpTask[] }[] = [
     {
-      title: t(Localization.Admin.Help.groupSetup),
+      title: t(H.groupSetup),
       tasks: [
         {
-          title: t(Localization.Admin.Help.taskBroadcasting),
+          title: t(H.taskBroadcasting),
           adminPage: '/admin/config/server',
-          docsPath: '/docs/broadcasting',
+          guide: 'going-live',
         },
         {
-          title: t(Localization.Admin.Help.taskVideoQuality),
+          title: t(H.taskVideoQuality),
           adminPage: '/admin/config-video',
-          docsPath: '/docs/video',
+          guide: 'video',
         },
         {
-          title: t(Localization.Admin.Help.taskStorage),
+          title: t(H.taskStorage),
           adminPage: '/admin/config/server',
-          docsPath: '/docs/storage',
+          guide: 'storage',
         },
         {
-          title: t(Localization.Admin.Help.taskSsl),
-          docsPath: '/docs/sslproxies',
+          title: t(H.taskSsl),
+          guide: 'https',
         },
       ],
     },
     {
-      title: t(Localization.Admin.Help.groupCustomize),
+      title: t(H.groupCustomize),
       tasks: [
         {
-          title: t(Localization.Admin.Help.taskWebsite),
+          title: t(H.taskWebsite),
           adminPage: '/admin/config/general',
-          docsPath: '/docs/configuration/website',
+          guide: 'your-page',
         },
         {
-          title: t(Localization.Admin.Help.taskChat),
+          title: t(H.taskChat),
           adminPage: '/admin/config-chat',
-          docsPath: '/docs/chat/moderation',
+          guide: 'chat',
         },
         {
-          title: t(Localization.Admin.Help.taskNotifications),
+          title: t(H.taskNotifications),
           adminPage: '/admin/config-notify',
-          docsPath: '/docs/configuration/notifications',
+          guide: 'notifications',
         },
       ],
     },
     {
-      title: t(Localization.Admin.Help.groupGrow),
+      title: t(H.groupGrow),
       tasks: [
         {
-          title: t(Localization.Admin.Help.taskFediverse),
+          title: t(H.taskFediverse),
           adminPage: '/admin/config-federation',
-          docsPath: '/docs/social',
+          guide: 'fediverse',
         },
         {
-          title: t(Localization.Admin.Help.taskDirectory),
-          adminPage: '/admin/config/general',
-          docsPath: '/docs/directory',
-        },
-        {
-          title: t(Localization.Admin.Help.taskEmbed),
-          docsPath: '/docs/embed',
+          title: t(H.taskEmbed),
+          guide: 'embedding-your-stream',
         },
       ],
     },
     {
-      title: t(Localization.Admin.Help.groupExtend),
+      title: t(H.groupExtend),
       tasks: [
         {
-          title: t(Localization.Admin.Help.taskPlugins),
+          title: t(H.taskPlugins),
           adminPage: '/admin/plugins',
-          docsPath: '/docs/plugins',
+          guide: 'plugins',
         },
         {
-          title: t(Localization.Admin.Help.taskApis),
-          docsPath: '/docs/extend',
+          title: t(H.taskApis),
+          guide: 'integrations',
         },
       ],
     },
   ];
 
   const moreResources = [
-    { title: t(Localization.Admin.Help.documentation), href: docsUrl('/docs') },
-    { title: t(Localization.Admin.Help.releaseNotes), href: docsUrl('/releases') },
-    {
-      title: t(Localization.Admin.Help.discussions),
-      href: 'https://github.com/owncast/owncast/discussions',
-    },
-    { title: t(Localization.Admin.Help.fediverse), href: 'https://social.owncast.online/@owncast' },
+    { title: t(H.documentation), href: GUIDE },
+    { title: t(H.releaseNotes), href: RELEASES },
   ];
 
   return (
     <div className="help-page">
-      <Title style={{ textAlign: 'center' }}>{t(Localization.Admin.Help.title)}</Title>
-
-      <Row justify="center" style={{ marginBottom: '24px' }}>
-        <Col xs={24} md={16} lg={12}>
-          <Input.Search
-            size="large"
-            placeholder={t(Localization.Admin.Help.searchPlaceholder)}
-            onSearch={searchDocs}
-            enterButton
-            allowClear
-          />
-        </Col>
-      </Row>
+      <PageHeader title={t(H.pageTitle)} description={t(H.pageDescription)} />
 
       {upgradeVersion && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: '16px' }}
-          message={`${t(Localization.Admin.Help.upgradeAvailable)} (v${upgradeVersion})`}
-          action={
-            <Button size="small" href="/admin/upgrade">
-              {t(Localization.Admin.Help.upgradeLink)}
-            </Button>
-          }
-        />
+        <Panel>
+          <div className={styles.notice}>
+            <p>{t(H.upgradeTo, { version: upgradeVersion })}</p>
+            <LinkButton type="primary" size="small" href="/admin/upgrade">
+              {t(H.upgradeLink)}
+            </LinkButton>
+          </div>
+        </Panel>
       )}
 
       {!online && overallPeakViewerCount === 0 && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: '16px' }}
-          message={t(Localization.Admin.Help.gettingStarted)}
-          action={
+        <Panel>
+          <div className={styles.notice}>
+            <p>{t(H.gettingStarted)}</p>
             <Button
+              type="primary"
               size="small"
-              href={docsUrl('/quickstart')}
+              href={guideUrl('quick-start')}
               target="_blank"
               rel="noopener noreferrer"
             >
-              {t(Localization.Admin.Help.gettingStartedLink)}
+              {t(H.gettingStartedLink)}
             </Button>
-          }
-        />
+          </div>
+        </Panel>
       )}
 
-      <Row gutter={[16, 16]}>
+      <div className={styles.answers}>
         {helpActions.map(action => (
-          <Col xs={24} lg={8} key={action.title}>
-            <Card style={{ height: '100%' }}>
-              <Card.Meta
-                avatar={action.icon}
-                title={action.title}
-                description={
-                  <Space direction="vertical">
-                    {action.description}
-                    <Button
-                      type="primary"
-                      href={action.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      icon={<LinkOutlined />}
-                    >
-                      {action.button}
-                    </Button>
-                  </Space>
-                }
-              />
-            </Card>
-          </Col>
-        ))}
-      </Row>
-
-      <Divider />
-      <Title level={2}>{t(Localization.Admin.Help.commonTasks)}</Title>
-      {taskGroups.map(group => (
-        <div key={group.title}>
-          <Title level={4}>{group.title}</Title>
-          <Row gutter={[16, 16]} style={{ marginBottom: '16px' }}>
-            {group.tasks.map(task => (
-              <Col xs={24} lg={12} xl={8} key={task.title}>
-                <Card size="small" style={{ height: '100%' }}>
-                  <Text strong>{task.title}</Text>
-                  <div style={{ marginTop: '8px' }}>
-                    <Space size="large">
-                      {task.adminPage && (
-                        <Link href={task.adminPage}>
-                          <SettingOutlined /> {t(Localization.Admin.Help.openSettings)}
-                        </Link>
-                      )}
-                      {task.docsPath && (
-                        <a href={docsUrl(task.docsPath)} target="_blank" rel="noopener noreferrer">
-                          <LinkOutlined /> {t(Localization.Admin.Help.learnMore)}
-                        </a>
-                      )}
-                    </Space>
-                  </div>
-                </Card>
-              </Col>
-            ))}
-          </Row>
-        </div>
-      ))}
-
-      <Divider />
-      <Title level={2}>{t(Localization.Admin.Help.supportInfo)}</Title>
-      <Paragraph>{t(Localization.Admin.Help.supportInfoDescription)}</Paragraph>
-      <Button type="primary" icon={<CopyOutlined />} onClick={copySupportInfo}>
-        {t(Localization.Admin.Help.copySupportInfo)}
-      </Button>
-
-      <Divider />
-      <Title level={2}>{t(Localization.Admin.Help.moreResources)}</Title>
-      <Space direction="vertical">
-        {moreResources.map(resource => (
-          <a key={resource.title} href={resource.href} target="_blank" rel="noopener noreferrer">
-            <LinkOutlined /> {resource.title}
+          <a
+            key={action.href}
+            href={action.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.answer}
+          >
+            <Icon icon={action.icon} size={22} />
+            <span className={styles.answerTitle}>{action.title}</span>
+            <span className={styles.answerText}>{action.description}</span>
+            <span className={styles.go}>
+              {action.button}
+              <Icon icon={ArrowRight01Icon} size={15} />
+            </span>
           </a>
         ))}
-      </Space>
+      </div>
+
+      <h2 className={styles.heading}>{t(H.commonTasks)}</h2>
+      <div className={styles.groups}>
+        {taskGroups.map(group => (
+          <Panel key={group.title} title={group.title}>
+            <ul className={styles.tasks}>
+              {group.tasks.map(task => (
+                <li key={task.title} className={styles.task}>
+                  <span>{task.title}</span>
+                  <span className={styles.taskLinks}>
+                    {task.adminPage && (
+                      <Link
+                        href={task.adminPage}
+                        aria-label={t(H.linkFor, { link: t(H.openSettings), task: task.title })}
+                      >
+                        {t(H.openSettings)}
+                      </Link>
+                    )}
+                    {task.guide && (
+                      <a
+                        href={guideUrl(task.guide)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={t(H.linkFor, { link: t(H.learnMore), task: task.title })}
+                      >
+                        {t(H.learnMore)}
+                      </a>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        ))}
+      </div>
+
+      <Panel
+        title={t(H.supportInfo)}
+        description={t(H.supportInfoDescription)}
+        actions={<CopyButton value={supportInfo} label={t(H.copySupportInfo)} variant="outline" />}
+      >
+        <pre className={styles.info}>{supportInfo}</pre>
+      </Panel>
+
+      <Panel title={t(H.moreResources)}>
+        <ul className={styles.more}>
+          {moreResources.map(resource => (
+            <li key={resource.href}>
+              <SafeLink href={resource.href}>{resource.title}</SafeLink>
+            </li>
+          ))}
+        </ul>
+      </Panel>
     </div>
   );
 }
