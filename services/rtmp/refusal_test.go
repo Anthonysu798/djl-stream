@@ -30,7 +30,10 @@ func TestStrangersWithWrongStreamKeys(t *testing.T) {
 	for i := range 1000 {
 		s.refuseStreamKey(connFrom{address: fmt.Sprintf("198.51.%d.%d", i/200, i%200)})
 	}
+	// The clock of Windows stands still for a moment at a time.
+	time.Sleep(20 * time.Millisecond)
 	s.refuseStreamKey(connFrom{address: "192.0.2.1"})
+	time.Sleep(20 * time.Millisecond)
 	s.refuseStreamKey(connFrom{address: "198.51.100.7"})
 
 	if video := s.RefusedVideo(); video == nil || video.Address != "192.0.2.1" {

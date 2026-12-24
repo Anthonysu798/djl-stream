@@ -411,6 +411,8 @@ func (p *part) finish(title string) error {
 	}
 	_ = p.flush()
 	if p.writer.IsEmpty() || length < shortestPart {
+		// Windows doesn't delete a file that is open.
+		_ = p.file.Close()
 		return errors.Join(errEmpty, p.failed, os.Remove(p.file.Name()))
 	}
 	return errors.Join(p.failed, p.writer.Finish(title))
