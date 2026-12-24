@@ -151,13 +151,14 @@ func (p *part) addVideo(packet av.Packet) error {
 		later = 0
 	}
 
-	var at int64
+	var at, shown int64
 	if p.broken {
 		later = p.restart(sent, later)
 		at = p.clocks.video.last
+		shown = at
 	} else {
 		later += p.clocks.lift
-		at = p.clocks.placeVideo(sent, p.videoLength)
+		at, shown = p.clocks.placeVideo(sent, p.videoLength)
 	}
 
 	if p.video != nil {
@@ -171,7 +172,7 @@ func (p *part) addVideo(packet av.Packet) error {
 		}
 	}
 	// Moving a frame that came too early must not change when it is shown.
-	shown := p.clocks.video.at(sent) + later
+	shown += later
 	p.lastShown = max(p.lastShown, shown)
 	p.videoAt = at
 	p.video = &mp4.Sample{

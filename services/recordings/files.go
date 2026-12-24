@@ -188,6 +188,8 @@ func (s *Service) find(id string) (string, error) {
 
 // Open opens a recording to read it. The caller closes the file.
 func (s *Service) Open(id string) (*os.File, Recording, error) {
+	// Asked first, because the files that need it are marked before that ends.
+	isStarting := s.isStarting()
 	path, err := s.find(id)
 	if err != nil {
 		return nil, Recording{}, err
@@ -195,6 +197,9 @@ func (s *Service) Open(id string) (*os.File, Recording, error) {
 	recording, err := s.describe(id)
 	if err != nil {
 		return nil, Recording{}, err
+	}
+	if recording.State == StateRepairing || recording.State == StateRecording || (recording.State == StateUnfinished && isStarting) {
+		return nil, Recording{}, ErrBusy
 	}
 	file, err := os.Open(path) //nolint:gosec // G304: find checked the name
 	return file, recording, err
@@ -317,29 +322,47 @@ func (s *Service) nextOrder() (uint64, error) {
 
 // repairAgain finishes the files that a show could not finish.
 func (s *Service) repairAgain(ids []string) {
+	var recordings []Recording
 	for _, id := range ids {
 		recording, err := s.describe(id)
 		if err != nil {
 			log.Debugln("The unfinished recording is gone:", err)
 			continue
 		}
-		if recording.State == StateUnfinished {
-			s.repair(recording)
+		recordings = append(recordings, recording)
+	}
+	s.repair(recordings)
+}
+
+// repair finishes the recordings that were cut off, usually because the server
+// stopped without warning. All of them are busy before it changes the first, so
+// that none is changed while somebody downloads it.
+func (s *Service) repair(recordings []Recording) {
+	var ids []string
+	defer func() {
+		for _, id := range ids {
+			s.partEnded(id)
 		}
+	}()
+	for _, recording := range recordings {
+		if recording.State != StateUnfinished {
+			continue
+		}
+		recording.State = StateRepairing
+		recording.Part = 0
+		if s.setBusy(recording) {
+			ids = append(ids, recording.ID)
+		}
+	}
+	s.setStarting(false)
+	for len(ids) > 0 {
+		s.repairOne(ids[0])
+		s.partEnded(ids[0])
+		ids = ids[1:]
 	}
 }
 
-// repair finishes a recording that was cut off, usually because the server
-// stopped without warning.
-func (s *Service) repair(recording Recording) {
-	id := recording.ID
-	recording.State = StateRepairing
-	recording.Part = 0
-	if !s.setBusy(recording) {
-		return
-	}
-	defer s.partEnded(id)
-
+func (s *Service) repairOne(id string) {
 	path := s.path(id)
 	err := repairFile(path)
 	if errors.Is(err, mp4.ErrNoVideo) {

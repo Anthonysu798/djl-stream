@@ -237,8 +237,12 @@ const smallFile = 64 << 10
 
 // Repair finishes a file that was cut off. All complete fragments stay, which is
 // everything but the last few seconds. It returns ErrNoVideo when the file is
-// certainly ours and there is nothing in it. Files of others are not changed.
+// certainly ours and there is no video in it, or when there is nothing in it at
+// all. Files of others are not changed.
 func Repair(f repairFile, size int64) error {
+	if size == 0 {
+		return ErrNoVideo
+	}
 	w, err := reopen(f)
 	if err != nil {
 		return err

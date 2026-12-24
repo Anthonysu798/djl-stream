@@ -61,6 +61,8 @@ type Service struct {
 
 	stopped bool
 	onAir   bool
+	// starting is true until it is known which files have to be repaired.
+	starting bool
 	// connection is the current one of the broadcaster. Others are ignored.
 	connection *connection
 	// show is the recording of the current stream, or nil.
@@ -120,7 +122,9 @@ func (s *Service) readDisk() (Disk, error) {
 // Start repairs recordings that were cut off when the server last stopped. It
 // doesn't wait for that, nor for the disk.
 func (s *Service) Start() {
+	s.setStarting(true)
 	s.running.Go(func() {
+		defer s.setStarting(false)
 		// A file that can't be repaired must not stop the server.
 		defer func() {
 			if reason := recover(); reason != nil {
@@ -137,11 +141,19 @@ func (s *Service) repairAll() {
 		log.Errorln("unable to read the recordings:", err)
 		return
 	}
-	for i := range recordings {
-		if recordings[i].State == StateUnfinished {
-			s.repair(recordings[i])
-		}
-	}
+	s.repair(recordings)
+}
+
+func (s *Service) setStarting(starting bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.starting = starting
+}
+
+func (s *Service) isStarting() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.starting
 }
 
 // Stop ends the recording and waits until it is written, or until ctx ends. What

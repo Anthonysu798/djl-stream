@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/nareix/joy5/av"
+	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/models"
 )
@@ -206,7 +207,7 @@ func TestClocksOfTheTracksAreApart(t *testing.T) {
 // Clocks that are set anew in the middle: the picture and the sound notice it a
 // little apart.
 func TestClockIsSetAnew(t *testing.T) {
-	for _, step := range []time.Duration{-3 * time.Second, -9 * time.Second, -500 * time.Millisecond, 20 * time.Second, -time.Hour, 9990 * time.Millisecond} {
+	for _, step := range []time.Duration{-3 * time.Second, -9 * time.Second, -500 * time.Millisecond, 20 * time.Second, -time.Hour, 9990 * time.Millisecond, 9970 * time.Millisecond} {
 		for name, soundLater := range map[string]time.Duration{"together": 0, "sound later": 60 * time.Millisecond, "sound first": -60 * time.Millisecond} {
 			t.Run(fmt.Sprintf("%s %s", step, name), func(t *testing.T) {
 				clock := func(from time.Duration) func(time.Duration) time.Duration {
@@ -243,9 +244,212 @@ func TestClockIsSetAnew(t *testing.T) {
 	}
 }
 
+func TestOneTrackPauses(t *testing.T) {
+	const before = 5 * time.Second
+	for _, pause := range []time.Duration{9500 * time.Millisecond, 11 * time.Second, 30 * time.Second, 10 * time.Minute} {
+		for name, silent := range map[string][2]bool{"picture": {true, false}, "sound": {false, true}, "both": {true, true}} {
+			t.Run(fmt.Sprintf("%s %s", name, pause), func(t *testing.T) {
+				ts := newTestService(t)
+				receive := ts.connectWithSound()
+				timeline(func(packet av.Packet) {
+					happened := time.Duration(binary.BigEndian.Uint64(packet.Data)) //nolint:gosec
+					isPause := happened >= before && happened < before+pause
+					if isPause && ((packet.Type == av.H264 && silent[0]) || (packet.Type == av.AAC && silent[1])) {
+						return
+					}
+					receive(packet)
+				}, before+pause+10*time.Second, 0, apart(time.Hour), apart(time.Hour))
+
+				recording, content := ts.onlyRecording()
+				want := before + pause + 10*time.Second
+				if name == "both" && pause > 10*time.Second {
+					want -= pause
+				}
+				if (recording.Duration - want).Abs() > 200*time.Millisecond {
+					t.Errorf("it has %s, want %s", recording.Duration, want)
+				}
+				content.after(before+pause+time.Second).checkSync(t, 30*time.Millisecond)
+			})
+		}
+	}
+}
+
+func TestSoundStartsLate(t *testing.T) {
+	for _, late := range []time.Duration{2 * time.Second, 11 * time.Second, 30 * time.Second, 10 * time.Minute} {
+		ts := newTestService(t)
+		receive := ts.connectWithSound()
+		timeline(func(packet av.Packet) {
+			if packet.Type == av.H264 || binary.BigEndian.Uint64(packet.Data) >= uint64(late) {
+				receive(packet)
+			}
+		}, late+10*time.Second, 0, apart(time.Hour), apart(time.Hour))
+		recording, content := ts.onlyRecording()
+		if (recording.Duration - late - 10*time.Second).Abs() > 200*time.Millisecond {
+			t.Errorf("late by %s: it has %s", late, recording.Duration)
+		}
+		content.checkSync(t, 30*time.Millisecond)
+	}
+}
+
+// A pause of one track in which the clock is set anew as well.
+func TestClockIsSetAnewDuringAPause(t *testing.T) {
+	clock := func(at time.Duration) time.Duration {
+		if at >= 15*time.Second {
+			return time.Hour + at - 5*time.Second
+		}
+		return time.Hour + at
+	}
+	for _, silent := range []int{av.H264, av.AAC} {
+		ts := newTestService(t)
+		receive := ts.connectWithSound()
+		timeline(func(packet av.Packet) {
+			happened := time.Duration(binary.BigEndian.Uint64(packet.Data)) //nolint:gosec
+			if packet.Type != silent || happened < 5*time.Second || happened > 25*time.Second {
+				receive(packet)
+			}
+		}, 40*time.Second, 0, clock, clock)
+		recording, content := ts.onlyRecording()
+		if !isAbout(recording.Duration, 40) {
+			t.Errorf("40 seconds became %s", recording.Duration)
+		}
+		content.after(26*time.Second).checkSync(t, 60*time.Millisecond)
+	}
+}
+
+// Single packets with a wrong time move nothing but themselves.
+func TestSingleWrongTimes(t *testing.T) {
+	for _, wrong := range []time.Duration{-240 * time.Millisecond, -200 * time.Millisecond, -120 * time.Millisecond, 120 * time.Millisecond, 200 * time.Millisecond} {
+		for name, soundClock := range map[string]time.Duration{"one clock": 0, "two clocks": time.Hour} {
+			for _, kind := range []int{av.H264, av.AAC} {
+				t.Run(fmt.Sprintf("%s %s %s", wrong, name, av.PacketTypeString[kind]), func(t *testing.T) {
+					ts := newTestService(t)
+					receive := ts.connectWithSound()
+					n := 0
+					timeline(func(packet av.Packet) {
+						if packet.Type == kind {
+							if n++; n%50 == 0 && binary.BigEndian.Uint64(packet.Data) < uint64(38*time.Second) {
+								packet.Time += wrong
+							}
+						}
+						receive(packet)
+					}, 40*time.Second, 0, apart(2*time.Hour), apart(2*time.Hour+soundClock))
+					recording, content := ts.onlyRecording()
+					if !isAbout(recording.Duration, 40) {
+						t.Errorf("40 seconds became %s", recording.Duration)
+					}
+					if len(content.audio) < 1850 {
+						t.Errorf("only %d of 1875 sounds are left", len(content.audio))
+					}
+					// The wrong ones themselves are off. The last two seconds have none.
+					content.after(39300*time.Millisecond).checkSync(t, 60*time.Millisecond)
+				})
+			}
+		}
+	}
+}
+
+func TestLastingStepBackThatIsShort(t *testing.T) {
+	for _, step := range []time.Duration{-150 * time.Millisecond, -200 * time.Millisecond, -240 * time.Millisecond, -300 * time.Millisecond} {
+		clock := func(at time.Duration) time.Duration {
+			if at >= 5*time.Second {
+				return time.Hour + at + step
+			}
+			return time.Hour + at
+		}
+		ts := newTestService(t)
+		timeline(ts.connectWithSound(), 12*time.Second, 0, clock, clock)
+		recording, content := ts.onlyRecording()
+		if !isAbout(recording.Duration, 12) {
+			t.Errorf("%s: 12 seconds became %s", step, recording.Duration)
+		}
+		content.after(6*time.Second).checkSync(t, 60*time.Millisecond)
+	}
+}
+
+type logHook func(*log.Entry)
+
+func (logHook) Levels() []log.Level { return log.AllLevels }
+
+func (h logHook) Fire(entry *log.Entry) error {
+	h(entry)
+	return nil
+}
+
+func TestAllAreBusyBeforeTheFirstIsRepaired(t *testing.T) {
+	ts := newTestService(t)
+	var ids []string
+	for day := range 3 {
+		id := ts.record(time.Date(2026, 12, day+1, 20, 0, 0, 0, time.Local), 1<<20).ID
+		content, err := os.ReadFile(ts.path(id))
+		if err != nil {
+			t.Fatal(err)
+		}
+		// As it was before its end.
+		copy(content[32:], "\x00\x00\x00\x10free\x00\x00\x00\x00\x00\x00\x00\x00")
+		if err := os.WriteFile(ts.path(id), content, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+
+	after := New(Deps{Settings: ts.settings, Directory: ts.directory})
+	left := len(ids)
+	previous := log.StandardLogger().ReplaceHooks(log.LevelHooks{})
+	defer log.StandardLogger().ReplaceHooks(previous)
+	log.AddHook(logHook(func(entry *log.Entry) {
+		if !strings.Contains(entry.Message, "It is repaired") {
+			return
+		}
+		busy := 0
+		for _, id := range ids {
+			if file, _, err := after.Open(id); errors.Is(err, ErrBusy) {
+				busy++
+			} else if err == nil {
+				file.Close()
+			}
+		}
+		if busy != left {
+			t.Errorf("%d files are busy, %d are still to be repaired", busy, left)
+		}
+		left--
+	}))
+	// Until it is known what has to be repaired, nothing unfinished is given out.
+	after.knownMu.Lock()
+	after.Start()
+	opened := make(chan error)
+	go func() {
+		file, _, err := after.Open(ids[0])
+		if err == nil {
+			file.Close()
+		}
+		opened <- err
+	}()
+	time.Sleep(50 * time.Millisecond)
+	after.knownMu.Unlock()
+	if err := <-opened; err != nil && !errors.Is(err, ErrBusy) {
+		t.Error(err)
+	}
+	after.running.Wait()
+	if left != 0 {
+		t.Errorf("%d files were not repaired", left)
+	}
+	if _, _, err := after.Open(ids[0]); err != nil {
+		t.Error(err)
+	}
+}
+
+// seeds are for random tests. The last ones found mistakes.
+func seeds() []uint64 {
+	var numbers []uint64
+	for seed := range uint64(150) {
+		numbers = append(numbers, seed)
+	}
+	return append(numbers, 758, 953)
+}
+
 // Any number of steps, of any size, in any order.
 func TestClockWithManySteps(t *testing.T) {
-	for seed := range uint64(150) {
+	for _, seed := range seeds() {
 		random := rand.New(rand.NewPCG(seed, 1)) //nolint:gosec
 		var picture, sound []time.Duration
 		var sizes []time.Duration
@@ -282,6 +486,48 @@ func TestClockWithManySteps(t *testing.T) {
 		content.after(56*time.Second).checkSync(t, 60*time.Millisecond)
 		if t.Failed() {
 			t.Fatalf("seed %d, steps %v, sound at %v", seed, sizes, sound)
+		}
+	}
+}
+
+// Steps of the clock, pauses of one track and single wrong times all at once.
+func TestClockWithEverything(t *testing.T) {
+	for _, seed := range seeds() {
+		random := rand.New(rand.NewPCG(seed, 2)) //nolint:gosec
+		between := func(from, to time.Duration) time.Duration { return from + time.Duration(random.Int64N(int64(to-from))) }
+		var steps, sizes []time.Duration
+		for at := between(3*time.Second, 20*time.Second); at < 100*time.Second; at += between(2*time.Second, 30*time.Second) {
+			steps = append(steps, at)
+			sizes = append(sizes, between(-30*time.Second, 30*time.Second))
+		}
+		clock := func(at time.Duration) time.Duration {
+			sent := 5*time.Hour + at
+			for i := range steps {
+				if at >= steps[i] {
+					sent += sizes[i]
+				}
+			}
+			return sent
+		}
+		silent, from := []int{av.H264, av.AAC}[random.IntN(2)], between(3*time.Second, 40*time.Second)
+		until := from + between(time.Second, 50*time.Second)
+
+		ts := newTestService(t)
+		receive := ts.connectWithSound()
+		timeline(func(packet av.Packet) {
+			happened := time.Duration(binary.BigEndian.Uint64(packet.Data)) //nolint:gosec
+			if packet.Type == silent && happened >= from && happened < until {
+				return
+			}
+			if random.IntN(100) == 0 && happened < 100*time.Second {
+				packet.Time += between(-240*time.Millisecond, 240*time.Millisecond)
+			}
+			receive(packet)
+		}, 110*time.Second, 0, clock, clock)
+		_, content := ts.onlyRecording()
+		content.after(104*time.Second).checkSync(t, 150*time.Millisecond)
+		if t.Failed() {
+			t.Fatalf("seed %d: steps at %v of %v, no packets of %s from %s to %s", seed, steps, sizes, av.PacketTypeString[silent], from, until)
 		}
 	}
 }
@@ -425,7 +671,6 @@ func TestFilesOfOthersStay(t *testing.T) {
 	}
 	foreign := map[string][]byte{
 		"2020-01-01_10-00-00": []byte("my notes about the show"),
-		"2020-01-01_11-00-00": {},
 		"2020-01-01_12-00-00": append([]byte("\x00\x00\x00\x20ftypisom\x00\x00\x02\x00isomiso6avc1mp41\x00\x00\x00\x10free"), make([]byte, 500)...),
 		"2020-01-01_13-00-00": append(bytes.Clone(complete[:32]), "\x00\x00\x00\x10free\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08moov"...),
 	}
@@ -434,9 +679,24 @@ func TestFilesOfOthersStay(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// Nothing can be lost with an empty file that has one of our names. Left by
+	// a crash, it would stay in the list for good.
+	if err := os.WriteFile(ts.path("2020-01-01_11-00-00"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	unrelated := filepath.Join(ts.directory, "empty.mp4")
+	if err := os.WriteFile(unrelated, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	after := New(Deps{Settings: ts.settings, Directory: ts.directory})
 	after.Start()
 	after.running.Wait()
+	if _, err := os.Stat(ts.path("2020-01-01_11-00-00")); !errors.Is(err, os.ErrNotExist) {
+		t.Error("the empty file is still there")
+	}
+	if _, err := os.Stat(unrelated); err != nil {
+		t.Error("an empty file with another name is gone")
+	}
 	ts.settings.limit = 1
 	ts.record(time.Now(), 1<<20)
 	for id, content := range foreign {

@@ -207,9 +207,10 @@ func TestRepairWithoutVideo(t *testing.T) {
 		if _, err := f.Write(content[:cut]); err != nil {
 			t.Fatal(err)
 		}
-		// Only the whole start says that it is ours.
+		// Only the whole start says that it is ours. An empty file can go in any
+		// case.
 		want := ErrNotOurs
-		if cut == w.Size() {
+		if cut == w.Size() || cut == 0 {
 			want = ErrNoVideo
 		}
 		if err := Repair(f, cut); !errors.Is(err, want) {
