@@ -15,6 +15,7 @@ import (
 	"github.com/teris-io/shortid"
 
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
 	"github.com/Anthonysu798/djl-stream/services/chat/wordfilter"
 	"github.com/Anthonysu798/djl-stream/utils"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
@@ -76,7 +77,7 @@ func (a *Admin) SetStreamTitle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if value != "" {
-		a.sendSystemChatAction(fmt.Sprintf("Stream title changed to **%s**", value), true)
+		a.sendSystemChatAction(fmt.Sprintf("Stream title changed to **%s**", events.EscapeMarkdown(value)), true)
 		go a.webhooks.SendStreamStatusEvent(models.StreamTitleUpdated)
 	}
 	webutils.WriteSimpleResponse(w, true, "changed")

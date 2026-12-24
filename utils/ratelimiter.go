@@ -16,26 +16,34 @@ type RateLimiter struct {
 	mu     sync.Mutex
 	events map[string][]time.Time
 	limit  int
+	shared int
 	period time.Duration
 	now    func() time.Time
 }
 
-// NewRateLimiter returns a limiter that allows limit events per period.
-func NewRateLimiter(limit int, period time.Duration) *RateLimiter {
+// NewRateLimiter returns a limiter that allows each visitor limit events per
+// period, and all visitors who cannot be told apart shared events together.
+// With shared at 0 those are not limited.
+func NewRateLimiter(limit, shared int, period time.Duration) *RateLimiter {
 	return &RateLimiter{
 		events: make(map[string][]time.Time),
 		limit:  limit,
+		shared: shared,
 		period: period,
 		now:    time.Now,
 	}
 }
 
 // Allow records an event for key and reports whether it is within the limit.
-// An event that is not allowed is not counted. An empty key stands for
-// visitors who cannot be told apart, and is always allowed.
+// An event that is not allowed is not counted. An empty key stands for all
+// visitors who cannot be told apart.
 func (l *RateLimiter) Allow(key string) bool {
+	limit := l.limit
 	if key == "" {
-		return true
+		if l.shared == 0 {
+			return true
+		}
+		limit = l.shared
 	}
 
 	l.mu.Lock()
@@ -46,7 +54,7 @@ func (l *RateLimiter) Allow(key string) bool {
 	for len(recent) > 0 && now.Sub(recent[0]) >= l.period {
 		recent = recent[1:]
 	}
-	if len(recent) >= l.limit {
+	if len(recent) >= limit {
 		l.events[key] = recent
 		return false
 	}
@@ -61,7 +69,7 @@ func (l *RateLimiter) Allow(key string) bool {
 // makeRoom forgets the visitors whose events have all passed or, when there
 // are none, the one that has been quiet for longest.
 func (l *RateLimiter) makeRoom(now time.Time) {
-	quietest := ""
+	var quietest string
 	var quietSince time.Time
 	for key, events := range l.events {
 		last := events[len(events)-1]
@@ -69,7 +77,7 @@ func (l *RateLimiter) makeRoom(now time.Time) {
 			delete(l.events, key)
 			continue
 		}
-		if quietest == "" || last.Before(quietSince) {
+		if quietSince.IsZero() || last.Before(quietSince) {
 			quietest, quietSince = key, last
 		}
 	}
@@ -78,19 +86,23 @@ func (l *RateLimiter) makeRoom(now time.Time) {
 	}
 }
 
-// RateLimitKey identifies the visitor behind a request for a RateLimiter. An
-// IPv6 visitor holds a whole /64, so that is what counts.
+// RateLimitKey identifies the visitor behind a request for a RateLimiter. One
+// customer can hold a whole IPv6 /48, so that is what counts.
 //
-// It is empty for a loopback or private address. Either the visitor is on the
-// owner's network, or a proxy does not say who it is calling for and every
-// visitor would share one limit.
+// It is empty when the connection comes from a loopback or private address and
+// nothing says who it is for. Then the visitor is on the owner's network, or
+// all visitors arrive through something that hides them. Anything in the header
+// gives a key with a limit, as a visitor can write the header too.
 func RateLimitKey(r *http.Request) string {
 	ip := net.ParseIP(GetIPAddressFromRequest(r))
-	if ip == nil || ip.IsLoopback() || ip.IsPrivate() {
+	if ip == nil {
+		return ""
+	}
+	if (ip.IsLoopback() || ip.IsPrivate()) && len(r.Header.Values(forwardedForHeader)) == 0 {
 		return ""
 	}
 	if ip.To4() == nil {
-		return ip.Mask(net.CIDRMask(64, 128)).String()
+		return ip.Mask(net.CIDRMask(48, 128)).String()
 	}
 	return ip.String()
 }

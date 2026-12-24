@@ -201,6 +201,10 @@
 			"timestamp": "Horodatage",
 			"warning": "Avertissement"
 		},
+		"Offline": {
+			"checkPassword": "Remplacez le mot de passe administrateur par défaut",
+			"checkPasswordHint": "Toute personne qui connaît le mot de passe par défaut peut se connecter ici et tout modifier."
+		},
 		"PlaybackClients": {
 			"description": "Chaque client qui lit actuellement votre vidéo, avec la plus récente santé de lecture mesurée pour elle. Les clients qui rapportent leur propre lecture fournissent plus de détails que ceux que le serveur ne peut observer. La qualité est le débit affiché dans votre playlist de streams, qui inclut l'audio, donc elle est proche mais pas exactement sur le débit vidéo que vous avez configuré.",
 			"errors": "Erreurs",

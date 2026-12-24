@@ -51,6 +51,8 @@ describe('WebsocketService', () => {
     FakeWebSocket.instances = [];
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});
+    // Without the part that spreads viewers out.
+    jest.spyOn(Math, 'random').mockReturnValue(0);
   });
 
   afterEach(() => {
@@ -68,14 +70,40 @@ describe('WebsocketService', () => {
     expect(url.searchParams.get('accessToken')).toBe('test-token');
   });
 
-  it('notifies socketConnected and resets the backoff on open', () => {
+  it('notifies socketConnected on open', () => {
+    const service = connect();
+    lastSocket().onopen();
+    expect(service.socketConnected).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts over after a connection that lasted, not after one that dropped at once', () => {
+    jest.useFakeTimers();
     const service = connect();
     service.backOff = 3000;
 
     lastSocket().onopen();
+    lastSocket().onclose();
+    jest.advanceTimersByTime(2999);
+    expect(FakeWebSocket.instances).toHaveLength(1);
+    jest.advanceTimersByTime(1);
+    expect(FakeWebSocket.instances).toHaveLength(2);
 
-    expect(service.socketConnected).toHaveBeenCalledTimes(1);
-    expect(service.backOff).toBe(0);
+    lastSocket().onopen();
+    jest.advanceTimersByTime(10_000);
+    lastSocket().onclose();
+    jest.advanceTimersByTime(0);
+    expect(FakeWebSocket.instances).toHaveLength(3);
+  });
+
+  it('does not bring every viewer back at the same moment', () => {
+    jest.useFakeTimers();
+    jest.spyOn(Math, 'random').mockReturnValue(0.5);
+    connect();
+    lastSocket().onclose();
+    jest.advanceTimersByTime(499);
+    expect(FakeWebSocket.instances).toHaveLength(1);
+    jest.advanceTimersByTime(1);
+    expect(FakeWebSocket.instances).toHaveLength(2);
   });
 
   it('parses an incoming message and hands it to handleMessage', () => {

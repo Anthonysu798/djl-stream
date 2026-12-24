@@ -201,6 +201,10 @@
 			"timestamp": "Tijdstip",
 			"warning": "Waarschuwing"
 		},
+		"Offline": {
+			"checkPassword": "Vervang het standaard beheerderswachtwoord",
+			"checkPasswordHint": "Iedereen die het standaardwachtwoord kent, kan hier inloggen en alles wijzigen."
+		},
 		"PlaybackClients": {
 			"description": "Alle clients die nu je video afspelen, met hun laatst gemeten afspeelkwaliteit. Clients die zelf afspeelgegevens melden geven meer informatie dan clients die alleen door de server worden gevolgd. Kwaliteit is de bitrate in de streamafspeellijst. Deze bevat ook audio en ligt daarom dicht bij, maar niet precies op, de ingestelde videobitrate.",
 			"errors": "Foutmeldingen",

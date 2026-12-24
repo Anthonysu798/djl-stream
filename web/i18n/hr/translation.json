@@ -180,6 +180,10 @@
 			"timestamp": "Vremenska oznaka",
 			"warning": "Upozorenje"
 		},
+		"Offline": {
+			"checkPassword": "Zamijenite zadanu administratorsku lozinku",
+			"checkPasswordHint": "Svatko tko zna zadanu lozinku može se ovdje prijaviti i sve promijeniti."
+		},
 		"PlaybackClients": {
 			"description": "",
 			"errors": "",

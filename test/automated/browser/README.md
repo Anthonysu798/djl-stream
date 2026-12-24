@@ -79,7 +79,8 @@ starts `ocTestStream.sh` and polls `/api/status` until the server reports
 - **Embeds**: `/embed/video`, `/embed/chat/readwrite`, `/embed/chat/readonly`.
 - **Chat**: visibility toggling, the mobile chat modal, name changes and
   message sends round-tripped over the real websocket (main page, mobile
-  modal, and the readwrite embed).
+  modal, and the readwrite embed). `online/08` cuts the websocket and checks
+  that missed messages appear and hidden ones go once it is back.
 - **Fediverse viewer UI** (`offline/07`): the offline banner account string,
   followers collection, and the follow modal end to end. The modal test
   submits `someone@remote.invalid` to `/api/remotefollow`, which fails
@@ -139,7 +140,8 @@ actor keeps Cypress retries meaningful.
   `fetch()` for setup, it races the test.
 - `setup()` from `cypress/support/setup.js` fails any test whose page logged
   a `console.error`, and includes the logged text in the failure. Call it at
-  the top of every spec.
+  the top of every spec. A spec that provokes an error on purpose passes a part
+  of its text in `ignoredErrors`.
 - `testIsolation` is off (`cypress.config.js`): most specs visit a page once
   per `describe` and assert across multiple `it()` blocks. Keep new specs
   compatible with that pattern, and remember state carries between tests.

@@ -180,6 +180,10 @@
 			"timestamp": "Denbora-zigilua",
 			"warning": "Abisua"
 		},
+		"Offline": {
+			"checkPassword": "Aldatu administratzailearen pasahitz lehenetsia",
+			"checkPasswordHint": "Pasahitz lehenetsia dakien edonork hemen saioa hasi eta dena alda dezake."
+		},
 		"PlaybackClients": {
 			"description": "",
 			"errors": "",

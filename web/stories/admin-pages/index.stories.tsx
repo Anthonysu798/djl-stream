@@ -23,6 +23,22 @@ export const Offline: Story = {
   ),
 };
 
+export const OfflineDefaultPassword: Story = {
+  render: () => (
+    <AdminFixture adminPasswordIsDefault>
+      <AdminHome />
+    </AdminFixture>
+  ),
+};
+
+export const OfflinePasswordChanged: Story = {
+  render: () => (
+    <AdminFixture adminPasswordIsDefault={false}>
+      <AdminHome />
+    </AdminFixture>
+  ),
+};
+
 export const Live: Story = {
   render: () => (
     <AdminFixture online>

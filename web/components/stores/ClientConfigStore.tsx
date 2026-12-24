@@ -1,5 +1,5 @@
-import { FC, useContext, useEffect } from 'react';
-import { atom, useAtom, useSetAtom } from 'jotai';
+import { FC, useContext, useEffect, useRef } from 'react';
+import { atom, useAtom, useAtomValue, useSetAtom, useStore } from 'jotai';
 import { useMachine } from '@xstate/react';
 import { makeEmptyClientConfig, ClientConfig } from '../../interfaces/client-config.model';
 import { ClientConfigServiceContext } from '../../services/client-config-service';
@@ -27,6 +27,7 @@ import {
 import { handleConnectedClientInfoMessage } from './eventhandlers/connected-client-info-handler';
 import { ServerStatusServiceContext } from '../../services/status-service';
 import { handleNameChangeEvent } from './eventhandlers/handleNameChangeEvent';
+import { findHiddenMessages, mergeChatHistory } from './chatHistory';
 import { DisplayableError } from '../../types/displayable-error';
 
 const SERVER_STATUS_POLL_DURATION = 5000;
@@ -64,6 +65,12 @@ const getInitialStatus = (): { status: ServerStatus; success: boolean } => {
   }
   return { status: makeEmptyServerStatus(), success: false };
 };
+
+// How many messages the chat keeps, which is twenty times what a reload brings
+// back. The oldest leave a hundred at a time.
+export const MESSAGE_LIMIT = 1000;
+export const MESSAGE_LIMIT_SLACK = 100;
+const DROP_DELAY = 400;
 
 const ACCESS_TOKEN_KEY = 'accessToken';
 
@@ -119,9 +126,21 @@ export const isVideoPlayingAtom = atom<boolean>(false);
 
 export const fatalErrorStateAtom = atom<DisplayableError>(null as DisplayableError);
 
+// How long to wait before asking for the chat history again after a failure.
+const HISTORY_RETRY_DELAYS = [2000, 10_000];
+
 export const clockSkewAtom = atom<Number>(0.0);
 
-const removedMessageIdsAtom = atom<string[]>([]);
+// Whether somebody has scrolled up in the chat. No message leaves meanwhile, so
+// that nothing moves under them.
+export const isReadingBackAtom = atom<boolean>(false);
+
+const hasTooManyMessagesAtom = atom(
+  get =>
+    !get(isReadingBackAtom) && get(chatMessagesAtom).length > MESSAGE_LIMIT + MESSAGE_LIMIT_SLACK,
+);
+
+const removedMessageIdsAtom = atom<ReadonlySet<string>>(new Set<string>());
 
 export const isChatAvailableSelector = atom(get => {
   const state: AppStateOptions = get(appStateAtom);
@@ -158,8 +177,8 @@ export const isOnlineSelector = atom(get => {
 
 export const visibleChatMessagesSelector = atom<ChatMessage[]>(get => {
   const messages: ChatMessage[] = get(chatMessagesAtom);
-  const removedIds: string[] = get(removedMessageIdsAtom);
-  return messages.filter(message => !removedIds.includes(message.id));
+  const removedIds = get(removedMessageIdsAtom);
+  return removedIds.size ? messages.filter(message => !removedIds.has(message.id)) : messages;
 });
 
 export const ClientConfigStore: FC = () => {
@@ -167,7 +186,8 @@ export const ClientConfigStore: FC = () => {
   const ChatService = useContext(ChatServiceContext);
   const ServerStatusService = useContext(ServerStatusServiceContext);
 
-  const [appState, appStateSend, appStateService] = useMachine(appStateModel);
+  const store = useStore();
+  const [, appStateSend, appStateService] = useMachine(appStateModel);
   const [currentUser, setCurrentUser] = useAtom(currentUserAtom);
   const setChatAuthenticated = useSetAtom(chatAuthenticatedAtom);
   const [clientConfig, setClientConfig] = useAtom(clientConfigStateAtom);
@@ -175,6 +195,7 @@ export const ClientConfigStore: FC = () => {
   const setClockSkew = useSetAtom(clockSkewAtom);
   const setChatMessages = useSetAtom(chatMessagesAtom);
   const [chatTimeoutEnd, setChatTimeoutEnd] = useAtom(chatTimeoutEndAtom);
+  const hasTooManyMessages = useAtomValue(hasTooManyMessagesAtom);
   const [accessToken, setAccessToken] = useAtom(accessTokenAtom);
   const setAppState = useSetAtom(appStateAtom);
   const setGlobalFatalErrorMessage = useSetAtom(fatalErrorStateAtom);
@@ -183,6 +204,16 @@ export const ClientConfigStore: FC = () => {
   const [hasLoadedConfig, setHasLoadedConfig] = useAtom(isClientConfigLoadedAtom);
 
   let ws: WebsocketService;
+
+  // What has to be asked for again once the server answers.
+  const failedRequests = useRef(new Map<'config' | 'registration', () => void>());
+  // The latest request for the chat history, while it is under way. Messages
+  // that the socket brings meanwhile are newer than the answer.
+  const historyRequest = useRef<{ changedIds: Set<string> }>(null);
+  const hasMissedMessages = useRef(false);
+  const historyRetry = useRef<{ failures: number; timer?: ReturnType<typeof setTimeout> }>({
+    failures: 0,
+  });
 
   const setGlobalFatalError = (title: string, message: string) => {
     setGlobalFatalErrorMessage({
@@ -196,7 +227,8 @@ export const ClientConfigStore: FC = () => {
   };
 
   const handleStatusChange = (status: ServerStatus) => {
-    if (appState.matches('loading')) {
+    const appState = appStateService.getSnapshot();
+    if (appState.matches('loading') || appState.matches('serverFailure')) {
       const events = [AppStateEvent.Loaded];
       if (status.online) {
         events.push(AppStateEvent.Online);
@@ -221,9 +253,16 @@ export const ClientConfigStore: FC = () => {
       setGlobalFatalErrorMessage(null);
       setHasLoadedConfig(true);
     } catch (error) {
+      failedRequests.current.set('config', updateClientConfig);
       setGlobalFatalError('Unable to reach the server', serverConnectivityError);
       console.error(`ClientConfigService -> getConfig() ERROR: \n`, error);
     }
+  };
+
+  const retryFailedRequests = () => {
+    const retries = [...failedRequests.current.values()];
+    failedRequests.current.clear();
+    retries.forEach(retry => retry());
   };
 
   const updateServerStatus = async () => {
@@ -238,6 +277,7 @@ export const ClientConfigStore: FC = () => {
       setClockSkew(clockSkew);
 
       setGlobalFatalErrorMessage(null);
+      retryFailedRequests();
     } catch (error) {
       sendEvent([AppStateEvent.Fail]);
       setGlobalFatalError('Unable to reach the server', serverConnectivityError);
@@ -270,6 +310,7 @@ export const ClientConfigStore: FC = () => {
       setLocalStorage(ACCESS_TOKEN_KEY, newAccessToken);
       await updateClientConfig();
     } catch (e) {
+      failedRequests.current.set('registration', () => handleUserRegistration(optionalDisplayName));
       sendEvent([AppStateEvent.Fail]);
       console.error(`ChatService -> registerUser() ERROR: \n${e}`);
     }
@@ -284,16 +325,60 @@ export const ClientConfigStore: FC = () => {
     handleUserRegistration();
   };
 
-  const handleMessageVisibilityChange = (message: MessageVisibilityEvent) => {
-    const { ids, visible } = message;
-    if (visible) {
-      setHiddenMessageIds(currentState => currentState.filter(id => !ids.includes(id)));
-    } else {
-      setHiddenMessageIds(currentState => [...currentState, ...ids]);
+  const setMessageVisibility = (ids: string[], visible: boolean) => {
+    if (!ids.length) return;
+    setHiddenMessageIds(currentState => {
+      const hiddenIds = new Set(currentState);
+      ids.forEach(id => (visible ? hiddenIds.delete(id) : hiddenIds.add(id)));
+      return hiddenIds;
+    });
+  };
+
+  // Loads the history into the chat. It also shows what happened to the
+  // messages that are already there while the connection was gone.
+  const getChatHistory = async () => {
+    const request = { changedIds: new Set<string>() };
+    historyRequest.current = request;
+    hasMissedMessages.current = false;
+    clearTimeout(historyRetry.current.timer);
+    try {
+      const history = await ChatService.getChatHistory(store.get(accessTokenAtom));
+      // A later connection has asked again.
+      if (historyRequest.current !== request) return;
+      // The server answers null when it could not read the history.
+      if (!Array.isArray(history)) throw new Error('no history');
+      historyRequest.current = null;
+      historyRetry.current.failures = 0;
+
+      const isUnchanged = (id: string) => !request.changedIds.has(id);
+      const visibleIds = new Set(history.map(({ id }) => id));
+      const hidden = findHiddenMessages(
+        store.get(visibleChatMessagesSelector),
+        history,
+        Date.now() + Number(store.get(clockSkewAtom)),
+      );
+      const shownAgain = [...store.get(removedMessageIdsAtom)].filter(id => visibleIds.has(id));
+      setMessageVisibility(hidden.filter(isUnchanged), false);
+      setMessageVisibility(shownAgain.filter(isUnchanged), true);
+      setChatMessages(currentState => mergeChatHistory(currentState, history));
+    } catch (error) {
+      // Tries again shortly, and at the next connection. Not everyone at once,
+      // since a server that just came back has many viewers asking.
+      if (historyRequest.current === request) {
+        historyRequest.current = null;
+        hasMissedMessages.current = true;
+        const delay = HISTORY_RETRY_DELAYS[historyRetry.current.failures];
+        historyRetry.current.failures += 1;
+        if (delay) {
+          historyRetry.current.timer = setTimeout(getChatHistory, delay * (1 + Math.random()));
+        }
+      }
+      console.error(`ChatService -> getChatHistory() ERROR: \n${error}`);
     }
   };
 
   const handleMessage = (message: SocketEvent) => {
+    historyRequest.current?.changedIds.add(message.id);
     switch (message.type) {
       case MessageType.ERROR_NEEDS_REGISTRATION:
         resetAndReAuth();
@@ -305,6 +390,8 @@ export const ClientConfigStore: FC = () => {
           setCurrentUser,
           setChatTimeoutEnd,
         );
+        // The server sends this first, once the connection receives messages.
+        if (hasMissedMessages.current) getChatHistory();
         if (message as ChatEvent) {
           const m = new ChatEvent(message);
           if (!hasBeenModeratorNotified && m.user?.isModerator) {
@@ -341,26 +428,18 @@ export const ClientConfigStore: FC = () => {
       case MessageType.FEDIVERSE_ENGAGEMENT_REPOST:
         setChatMessages(currentState => [...currentState, message as unknown as ChatMessage]);
         break;
-      case MessageType.VISIBILITY_UPDATE:
-        handleMessageVisibilityChange(message as MessageVisibilityEvent);
+      case MessageType.VISIBILITY_UPDATE: {
+        const { ids, visible } = message as MessageVisibilityEvent;
+        ids.forEach(id => historyRequest.current?.changedIds.add(id));
+        setMessageVisibility(ids, visible);
         break;
+      }
       case MessageType.ERROR_USER_DISABLED:
         console.log('User has been disabled');
         sendEvent([AppStateEvent.ChatUserDisabled]);
         break;
       default:
         console.error('Unknown socket message type: ', message.type);
-    }
-  };
-
-  const getChatHistory = async () => {
-    try {
-      const messages = await ChatService.getChatHistory(accessToken);
-      if (messages) {
-        setChatMessages(currentState => [...currentState, ...messages]);
-      }
-    } catch (error) {
-      console.error(`ChatService -> getChatHistory() ERROR: \n${error}`);
     }
   };
 
@@ -380,6 +459,9 @@ export const ClientConfigStore: FC = () => {
 
       ws = new WebsocketService(accessToken, '/ws', host);
       ws.handleMessage = handleMessage;
+      ws.socketDisconnected = () => {
+        hasMissedMessages.current = true;
+      };
       setWebsocketService(ws);
     } catch (error) {
       console.error(`ChatService -> startChat() ERROR: \n${error}`);
@@ -456,11 +538,24 @@ export const ClientConfigStore: FC = () => {
     return () => clearTimeout(timer);
   }, [chatTimeoutEnd]);
 
+  useEffect(() => () => clearTimeout(historyRetry.current.timer), []);
+
   useEffect(() => {
     if (accessToken) {
       getChatHistory();
     }
   }, [accessToken]);
+
+  // A moment after the arrival that made it too many, so that the list does not
+  // have to scroll to a new row and drop old ones in one step.
+  useEffect(() => {
+    if (!hasTooManyMessages) return undefined;
+    const timer = setTimeout(
+      () => setChatMessages(currentState => currentState.slice(-MESSAGE_LIMIT)),
+      DROP_DELAY,
+    );
+    return () => clearTimeout(timer);
+  }, [hasTooManyMessages]);
 
   useEffect(() => {
     const applySnapshot = state => {

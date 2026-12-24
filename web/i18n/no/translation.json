@@ -180,6 +180,10 @@
 			"timestamp": "Tidsstempel",
 			"warning": "Advarsel"
 		},
+		"Offline": {
+			"checkPassword": "Bytt ut standardpassordet for administrator",
+			"checkPasswordHint": "Alle som kjenner standardpassordet, kan logge inn her og endre alt."
+		},
 		"PlaybackClients": {
 			"description": "Hver klient som spiller din video for øyeblikket, med den nyeste avspillings-helsen målt fra før. Klienter som rapporterer sin egen avspilling gir mer detaljer enn de serveren bare kan observere. Kvalitet er bitrate annonsert i strømspillelisten din, som inkluderer lyd, så den sitter i nærheten av men ikke nøyaktig på video, bitrate du har konfigurert.",
 			"errors": "Feil",

@@ -180,6 +180,10 @@
 			"timestamp": "Thời gian",
 			"warning": "Cảnh báo"
 		},
+		"Offline": {
+			"checkPassword": "Thay mật khẩu quản trị mặc định",
+			"checkPasswordHint": "Bất kỳ ai biết mật khẩu mặc định đều có thể đăng nhập tại đây và thay đổi mọi thứ."
+		},
 		"PlaybackClients": {
 			"description": "",
 			"errors": "",

@@ -68,7 +68,7 @@
 		"EditFavicon": {
 			"label": "Favicon",
 			"resetButton": "Reset",
-			"resetConfirmCancel": "Nu",
+			"resetConfirmCancel": "Cancelar",
 			"resetConfirmOk": "Sí",
 			"resetConfirmTitle": "¿Restablecer a favicon por defecto?",
 			"tip": "Subir un favicon personalizado (formato PNG o ICO, máximo 200KB). Este icono aparece en las pestañas y marcadores del navegador."
@@ -81,7 +81,7 @@
 			"added": "Añadido",
 			"approvalResent": "Aprobación resiente.",
 			"approveButton": "Aprobar",
-			"confirmNo": "Nu",
+			"confirmNo": "No",
 			"confirmYes": "Sí",
 			"directoryListingsDescription": "Estas instancias siguen a tu servidor para que puedan listar tu transmisión. Cada una recibe tu estado en vivo. Elimine una para dejar de enviarla y descarte su servidor de su listado.",
 			"directoryListingsEmpty": "Aún no hay instancias con tu transmisión.",
@@ -200,6 +200,10 @@
 			"message": "Mensaje",
 			"timestamp": "Timestamp",
 			"warning": "Advertencia"
+		},
+		"Offline": {
+			"checkPassword": "Cambia la contraseña de administrador predeterminada",
+			"checkPasswordHint": "Cualquiera que conozca la contraseña predeterminada puede iniciar sesión aquí y cambiarlo todo."
 		},
 		"PlaybackClients": {
 			"description": "Cada cliente está reproduciendo su vídeo, con la reproducción más reciente medida para él. Los clientes que reportan su propia reproducción proporcionan más detalles de los que el servidor sólo puede observar. La calidad es la tasa de bits anunciada en su lista de reproducción de streams, que incluye audio, por lo que está cerca pero no exactamente en el bitrate de vídeo que ha configurado.",

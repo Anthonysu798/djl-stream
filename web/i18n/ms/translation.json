@@ -180,6 +180,10 @@
 			"timestamp": "Tanda Waktu",
 			"warning": "Amaran"
 		},
+		"Offline": {
+			"checkPassword": "Gantikan kata laluan pentadbir lalai",
+			"checkPasswordHint": "Sesiapa yang mengetahui kata laluan lalai boleh log masuk di sini dan mengubah semuanya."
+		},
 		"PlaybackClients": {
 			"description": "",
 			"errors": "",

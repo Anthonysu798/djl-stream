@@ -19,13 +19,7 @@ export interface ChatStaticService {
 
 class ChatService {
   public static async getChatHistory(accessToken: string): Promise<ChatMessage[]> {
-    try {
-      const response = await getUnauthedData(`${ENDPOINT}?accessToken=${accessToken}`);
-      return response;
-    } catch (e) {
-      console.error(e);
-      return [];
-    }
+    return getUnauthedData(`${ENDPOINT}?accessToken=${accessToken}`);
   }
 
   public static async registerUser(username: string): Promise<UserRegistrationResponse> {

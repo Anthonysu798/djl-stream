@@ -1371,6 +1371,8 @@ export const Localization = {
       checkNameHint: 'Admin.Offline.checkNameHint',
       checkLogo: 'Admin.Offline.checkLogo',
       checkLogoHint: 'Admin.Offline.checkLogoHint',
+      checkPassword: 'Admin.Offline.checkPassword',
+      checkPasswordHint: 'Admin.Offline.checkPasswordHint',
       checkKey: 'Admin.Offline.checkKey',
       checkKeyHint: 'Admin.Offline.checkKeyHint',
       checkContent: 'Admin.Offline.checkContent',

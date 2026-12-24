@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"code.superseriousbusiness.org/activity/streams"
 	"code.superseriousbusiness.org/activity/streams/vocab"
@@ -49,6 +50,10 @@ func (r *Resolver) Resolve(c context.Context, data []byte, callbacks ...interfac
 // ResolveIRI will resolve an IRI and call the correct callback for the resolved type.
 // Uses a retryable HTTP client for resilience against transient failures.
 func (r *Resolver) ResolveIRI(c context.Context, iri string, callbacks ...interface{}) error {
+	return r.resolveIRI(c, utils.GetRetryableHTTPClient(), iri, callbacks...)
+}
+
+func (r *Resolver) resolveIRI(c context.Context, client *http.Client, iri string, callbacks ...interface{}) error {
 	log.Debugln("Resolving", iri)
 
 	// Guard against SSRF: never resolve an IRI that points at an internal or
@@ -75,7 +80,6 @@ func (r *Resolver) ResolveIRI(c context.Context, iri string, callbacks ...interf
 		return err
 	}
 
-	client := utils.GetRetryableHTTPClient()
 	response, err := client.Do(req)
 	if err != nil {
 		return err
@@ -83,7 +87,7 @@ func (r *Resolver) ResolveIRI(c context.Context, iri string, callbacks ...interf
 
 	defer response.Body.Close()
 
-	if response.StatusCode >= 400 {
+	if response.StatusCode >= 300 {
 		return errors.New("request failed with status: " + response.Status)
 	}
 
@@ -140,70 +144,99 @@ func (r *Resolver) GetResolvedActorFromActorProperty(actor vocab.ActivityStreams
 	return *apa, nil
 }
 
-// GetResolvedPublicKeyFromIRI will resolve a publicKey IRI string to a vocab.W3IDSecurityV1PublicKey.
+// GetResolvedPublicKeyFromIRI fetches the public key with an IRI, from a
+// document of its own or from that of the actor it belongs to.
 func (r *Resolver) GetResolvedPublicKeyFromIRI(publicKeyIRI string) (vocab.W3IDSecurityV1PublicKey, error) {
-	var err error
-	var pubkey vocab.W3IDSecurityV1PublicKey
-	resolved := false
+	return r.fetchPublicKey(publicKeyIRI, publicKeyIRI)
+}
 
-	personCallback := func(c context.Context, person vocab.ActivityStreamsPerson) error {
-		if pkProp := person.GetW3IDSecurityV1PublicKey(); pkProp != nil {
-			for iter := pkProp.Begin(); iter != pkProp.End(); iter = iter.Next() {
-				if iter.IsW3IDSecurityV1PublicKey() {
-					pubkey = iter.Get()
-					resolved = true
-					return nil
-				}
-			}
-		}
-		return errors.New("error deriving publickey from activitystreamsperson")
-	}
-
-	serviceCallback := func(c context.Context, service vocab.ActivityStreamsService) error {
-		if pkProp := service.GetW3IDSecurityV1PublicKey(); pkProp != nil {
-			for iter := pkProp.Begin(); iter != pkProp.End(); iter = iter.Next() {
-				if iter.IsW3IDSecurityV1PublicKey() {
-					pubkey = iter.Get()
-					resolved = true
-					return nil
-				}
-			}
-		}
-		return errors.New("error deriving publickey from activitystreamsservice")
-	}
-
-	applicationCallback := func(c context.Context, app vocab.ActivityStreamsApplication) error {
-		if pkProp := app.GetW3IDSecurityV1PublicKey(); pkProp != nil {
-			for iter := pkProp.Begin(); iter != pkProp.End(); iter = iter.Next() {
-				if iter.IsW3IDSecurityV1PublicKey() {
-					pubkey = iter.Get()
-					resolved = true
-					return nil
-				}
-			}
-		}
-		return errors.New("error deriving publickey from activitystreamsapp")
-	}
-
-	pubkeyCallback := func(c context.Context, pk vocab.W3IDSecurityV1PublicKey) error {
-		pubkey = pk
-		resolved = true
+// ConfirmKeyOwner checks that a key belongs to the owner it names. Anyone who
+// can put a file on a server can publish a key there that names another user
+// of the server, so the owner has to list the key as well.
+func (r *Resolver) ConfirmKeyOwner(key vocab.W3IDSecurityV1PublicKey, publicKeyIRI, owner *url.URL) error {
+	document := *publicKeyIRI
+	document.Fragment, document.RawFragment = "", ""
+	if sameIRI(&document, owner) {
+		// The key came from the document of the owner.
 		return nil
 	}
 
-	if e := r.ResolveIRI(context.Background(), publicKeyIRI, personCallback, serviceCallback, applicationCallback, pubkeyCallback); e != nil {
-		err = e
-	}
-
+	listed, err := r.fetchPublicKey(owner.String(), publicKeyIRI.String())
 	if err != nil {
-		err = errors.Wrap(err, "error resolving publickey from iri, actor may not be valid: "+publicKeyIRI)
+		return errors.Wrap(err, "the owner of the key does not list it")
+	}
+	listedPEM, err := apmodels.GetPublicKeyPem(listed)
+	if err != nil {
+		return err
+	}
+	keyPEM, err := apmodels.GetPublicKeyPem(key)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(listedPEM) != strings.TrimSpace(keyPEM) {
+		return errors.New("the owner lists another key with the same id")
+	}
+	return nil
+}
+
+// fetchPublicKey fetches a document, which can be an actor or a key, and
+// returns the key in it that has the given IRI. It stays on one host, because
+// a key speaks for the users of the host it was asked for.
+func (r *Resolver) fetchPublicKey(documentIRI, publicKeyIRI string) (vocab.W3IDSecurityV1PublicKey, error) {
+	wanted, err := url.Parse(publicKeyIRI)
+	if err != nil {
+		return nil, errors.Wrap(err, "unable to parse the IRI of a public key")
 	}
 
-	if !resolved {
-		err = errors.New("error resolving publickey from iri, actor may not be valid: " + publicKeyIRI)
+	var found vocab.W3IDSecurityV1PublicKey
+	check := func(key vocab.W3IDSecurityV1PublicKey) {
+		if id := key.GetJSONLDId(); found == nil && id != nil && id.IsIRI() && sameIRI(id.Get(), wanted) {
+			found = key
+		}
+	}
+	checkAll := func(keys vocab.W3IDSecurityV1PublicKeyProperty) {
+		if keys == nil {
+			return
+		}
+		for iter := keys.Begin(); iter != keys.End(); iter = iter.Next() {
+			if iter.IsW3IDSecurityV1PublicKey() {
+				check(iter.Get())
+			}
+		}
 	}
 
-	return pubkey, err
+	err = r.resolveIRI(context.Background(), utils.GetSameHostHTTPClient(), documentIRI,
+		func(_ context.Context, person vocab.ActivityStreamsPerson) error {
+			checkAll(person.GetW3IDSecurityV1PublicKey())
+			return nil
+		},
+		func(_ context.Context, service vocab.ActivityStreamsService) error {
+			checkAll(service.GetW3IDSecurityV1PublicKey())
+			return nil
+		},
+		func(_ context.Context, app vocab.ActivityStreamsApplication) error {
+			checkAll(app.GetW3IDSecurityV1PublicKey())
+			return nil
+		},
+		func(_ context.Context, key vocab.W3IDSecurityV1PublicKey) error {
+			check(key)
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, errors.Wrap(err, "error resolving public key "+publicKeyIRI)
+	}
+	if found == nil {
+		return nil, errors.Errorf("%s does not have a public key with the id %s", documentIRI, publicKeyIRI)
+	}
+	return found, nil
+}
+
+// sameIRI compares two IRIs. The case of the scheme and the host does not
+// matter, everything else does.
+func sameIRI(a, b *url.URL) bool {
+	return strings.EqualFold(a.Scheme, b.Scheme) && strings.EqualFold(a.Host, b.Host) &&
+		a.EscapedPath() == b.EscapedPath() && a.RawQuery == b.RawQuery && a.Fragment == b.Fragment
 }
 
 // GetResolvedActorFromIRI will resolve an IRI string to a fully populated actor.

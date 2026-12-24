@@ -180,6 +180,10 @@
 			"timestamp": "Am a chaitheamh",
 			"warning": "Rabhadh"
 		},
+		"Offline": {
+			"checkPassword": "Athraigh pasfhocal réamhshocraithe an riarthóra",
+			"checkPasswordHint": "Is féidir le duine ar bith a bhfuil an pasfhocal réamhshocraithe ar eolas aige síniú isteach anseo agus gach rud a athrú."
+		},
 		"PlaybackClients": {
 			"description": "",
 			"errors": "",
