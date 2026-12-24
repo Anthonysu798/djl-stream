@@ -234,6 +234,7 @@ paths:
       description: >-
         Takes the password, or the key of the guest link. The right one sets a cookie that lets this browser in for 30 days.
         Players and other clients can send the password with HTTP Basic authentication on each request instead, with any name but "admin".
+        The answer to that sets the same cookie.
       operationId: SignInToStream
       tags: ['Internal']
       security: []
@@ -274,6 +275,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BaseAPIResponse'
+        '403':
+          description: The request comes from a page of another website
+        '415':
+          description: The request is not application/json
         '429':
           $ref: '#/components/responses/429'
         default:

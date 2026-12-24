@@ -6,7 +6,6 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
-	"encoding/hex"
 	"errors"
 	"net/http"
 	"sync"
@@ -26,10 +25,9 @@ const (
 	// embedCookieName is the session inside a page of another website.
 	embedCookieName = "djl_stream_viewer_embed"
 
-	// The two ways in, as a session records them. A guest's also names the link,
-	// so that it ends with the link.
-	passwordSession    = "password"
-	guestSessionPrefix = "guest:"
+	// PasswordSession is the session of someone who knew the password. For a
+	// guest's, see models.PrivateStream.
+	PasswordSession = "password"
 
 	adminUser = "admin"
 )
@@ -40,7 +38,7 @@ func (a *Access) SignIn(r *http.Request, password string) (string, error) {
 	if err := a.service.checkPassword(r, password, a.settings.PasswordHash); err != nil {
 		return "", err
 	}
-	return passwordSession, nil
+	return PasswordSession, nil
 }
 
 // SignInAsGuest returns the session for a visitor who came with the key of the
@@ -49,12 +47,7 @@ func (a *Access) SignInAsGuest(key string) (string, error) {
 	if a.settings.GuestKey == "" || subtle.ConstantTimeCompare([]byte(key), []byte(a.settings.GuestKey)) != 1 {
 		return "", ErrGuestLinkEnded
 	}
-	return a.guestSession(), nil
-}
-
-func (a *Access) guestSession() string {
-	sum := sha256.Sum256([]byte(a.settings.GuestKey))
-	return guestSessionPrefix + hex.EncodeToString(sum[:8])
+	return a.settings.GuestSession(), nil
 }
 
 // Remember sets the cookie that lets this browser in from now on.
@@ -88,46 +81,68 @@ func (a *Access) Remember(w http.ResponseWriter, r *http.Request, session string
 // Admits reports whether r may watch: it comes from a browser that signed in, or
 // from the admin, or brings the password along the way players do.
 func (a *Access) Admits(r *http.Request) bool {
-	return !a.Private() || a.hasSession(r) || a.service.hasAdminSession(r) || a.hasBasicAuth(r)
+	admitted, _ := a.Admit(r)
+	return admitted
 }
 
-func (a *Access) hasSession(r *http.Request) bool {
+// Admit is Admits, and also reports whether r brought the password without a
+// session. Remember one then, for PasswordSession. Most players keep cookies, and
+// with one they no longer depend on what others at their address do.
+func (a *Access) Admit(r *http.Request) (admitted, isNew bool) {
+	if !a.Private() || a.SessionOf(r) != "" || a.service.hasAdminSession(r) {
+		return true, false
+	}
+	return a.hasBasicAuth(r)
+}
+
+// SessionOf returns the session that r's browser signed in with, or nothing. The
+// one from the password goes before a guest's.
+func (a *Access) SessionOf(r *http.Request) string {
 	// Without a key anyone could sign a session.
 	if len(a.settings.SessionKey) == 0 {
-		return false
+		return ""
 	}
 	now := time.Now().Unix()
+	guest := a.settings.GuestSession()
+	found := ""
 	for _, name := range []string{sessionCookieName, embedCookieName} {
-		cookie, err := r.Cookie(name)
-		if err != nil {
-			continue
-		}
-		session, ok := plugins.VerifySession(a.settings.SessionKey, cookie.Value, now)
-		if ok && (session == passwordSession || (a.settings.GuestKey != "" && session == a.guestSession())) {
-			return true
+		// There can be several. A sibling domain can set one for this domain too.
+		for _, cookie := range r.CookiesNamed(name) {
+			session, ok := plugins.VerifySession(a.settings.SessionKey, cookie.Value, now)
+			if ok && session == PasswordSession {
+				return session
+			}
+			if ok && guest != "" && session == guest {
+				found = session
+			}
 		}
 	}
-	return false
+	return found
 }
 
 // hasBasicAuth reports whether r brings the password with HTTP Basic Auth, which
 // VLC and most other players can do. They ask for a name as well, and any will
-// do. With "admin", the admin password gets in too.
-func (a *Access) hasBasicAuth(r *http.Request) bool {
+// do. With "admin", the admin password gets in too, but starts no session: that
+// would outlast a change of the admin password.
+func (a *Access) hasBasicAuth(r *http.Request) (admitted, isViewer bool) {
 	user, password, ok := r.BasicAuth()
 	if !ok {
-		return false
+		return false, false
 	}
 	hashes := []string{a.settings.PasswordHash}
 	if user == adminUser {
 		hashes = append(hashes, a.service.configRepository.GetAdminPassword())
 	}
-	return a.service.checkPassword(r, password, hashes...) == nil
+	if a.service.checkPassword(r, password, hashes...) != nil {
+		return false, false
+	}
+	isViewer, _ = a.service.proven.compare(a.settings.PasswordHash, password)
+	return true, isViewer
 }
 
 // checkPassword compares password with hashes, one of which it has to match.
 func (s *Service) checkPassword(r *http.Request, password string, hashes ...string) error {
-	err := s.compare(r.Context(), utils.RateLimitKey(r), password, hashes)
+	err := s.compare(r.Context(), utils.RateLimitKeys(r), password, hashes)
 	if !errors.Is(err, ErrWrongPassword) {
 		return err
 	}
@@ -140,7 +155,15 @@ func (s *Service) checkPassword(r *http.Request, password string, hashes ...stri
 	return err
 }
 
-func (s *Service) compare(ctx context.Context, address, password string, hashes []string) error {
+// compare gives a password an answer, within the limits. Comparing with a hash
+// is slow, so it is only done for a hash whose password is not proven yet, and
+// only a few at once. Players that send a proven password never wait for that.
+func (s *Service) compare(ctx context.Context, visitor []string, password string, hashes []string) error {
+	known := s.compareProven(visitor, password, hashes)
+	if known.decided {
+		return known.err
+	}
+
 	select {
 	case s.checks <- struct{}{}:
 		defer func() { <-s.checks }()
@@ -148,32 +171,101 @@ func (s *Service) compare(ctx context.Context, address, password string, hashes 
 		return ctx.Err()
 	}
 
-	// Before anything else: an answer to a right password is an answer to a guess.
-	if s.guesses.Exhausted(address) {
-		return ErrTooManyGuesses
+	if !known.counted {
+		// Others were first. Their guesses count now, and one may have been right.
+		if known = s.compareProven(visitor, password, hashes); known.decided {
+			return known.err
+		}
 	}
-	for _, hash := range hashes {
-		if s.proven.has(hash, password) || matches(hash, password) {
-			s.proven.add(hash, password)
+	for _, hash := range known.unproven {
+		if proven, ok := matchingForm(hash, password); ok {
+			s.proven.add(hash, proven)
+			if known.counted {
+				s.forgive(visitor)
+			}
 			return nil
 		}
 	}
-	if password != "" {
-		s.guesses.Allow(address)
+	if !known.counted {
+		s.count(visitor)
 	}
 	return ErrWrongPassword
 }
 
-// matches also accepts a password with a space that a phone has added.
-func matches(hash, password string) bool {
-	if hash == "" || password == "" {
-		return false
+// comparison is what can be said about a password without the slow way.
+type comparison struct {
+	err     error
+	decided bool
+	// unproven are the hashes that still have to be compared the slow way.
+	unproven []string
+	// counted is set when the password was already counted as a guess.
+	counted bool
+}
+
+// compareProven compares password with the hashes whose password is proven. One
+// request at a time gets an answer here, and a wrong password counts before the
+// next: otherwise any number of guesses sent at the same moment would find out
+// whether they are right.
+func (s *Service) compareProven(visitor []string, password string, hashes []string) comparison {
+	s.answering.Lock()
+	defer s.answering.Unlock()
+
+	// Before anything else: an answer to a right password is an answer to a guess.
+	for _, key := range visitor {
+		if s.guesses.Exhausted(key) {
+			return comparison{decided: true, err: ErrTooManyGuesses}
+		}
 	}
+	if password == "" {
+		return comparison{decided: true, err: ErrWrongPassword}
+	}
+
+	var unproven []string
+	isWrongForOne := false
+	for _, hash := range hashes {
+		switch matches, isProven := s.proven.compare(hash, password); {
+		case hash == "":
+		case matches:
+			return comparison{decided: true}
+		case isProven:
+			isWrongForOne = true
+		default:
+			unproven = append(unproven, hash)
+		}
+	}
+	if len(unproven) == 0 {
+		s.count(visitor)
+		return comparison{decided: true, err: ErrWrongPassword}
+	}
+	if isWrongForOne {
+		s.count(visitor)
+	}
+	return comparison{unproven: unproven, counted: isWrongForOne}
+}
+
+func (s *Service) count(visitor []string) {
+	for _, key := range visitor {
+		s.guesses.Allow(key)
+	}
+}
+
+func (s *Service) forgive(visitor []string) {
+	for _, key := range visitor {
+		s.guesses.Forgive(key)
+	}
+}
+
+// matchingForm returns password in the form that matches hash: as it is, or
+// without a space that a phone has added.
+func matchingForm(hash, password string) (string, bool) {
 	if utils.CompareHash(hash, password) == nil {
-		return true
+		return password, true
 	}
 	cleaned := cleanPassword(password)
-	return cleaned != password && utils.CompareHash(hash, cleaned) == nil
+	if cleaned == "" || cleaned == password || utils.CompareHash(hash, cleaned) != nil {
+		return "", false
+	}
+	return cleaned, true
 }
 
 // maxProven is the viewers' password and the admin's, before and after a change.
@@ -200,10 +292,14 @@ func (p *provenPasswords) fingerprint(hash, password string) []byte {
 	return mac.Sum(nil)
 }
 
-func (p *provenPasswords) has(hash, password string) bool {
+// compare reports whether password is the proven one for hash, and whether there
+// is a proven one at all.
+func (p *provenPasswords) compare(hash, password string) (matches, isProven bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return hmac.Equal(p.known[hash], p.fingerprint(hash, password))
+	proven, isProven := p.known[hash]
+	return isProven && (hmac.Equal(proven, p.fingerprint(hash, password)) ||
+		hmac.Equal(proven, p.fingerprint(hash, cleanPassword(password)))), isProven
 }
 
 func (p *provenPasswords) add(hash, password string) {

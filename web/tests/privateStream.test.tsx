@@ -3,6 +3,8 @@ import path from 'path';
 import { ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PrivateStream } from '../components/admin/config/general/PrivateStream';
+import { IndieAuthModal } from '../components/modals/IndieAuthModal/IndieAuthModal';
+import { FollowForm } from '../components/modals/FollowModal/FollowForm';
 import { PrivateScreen, PrivateScreenProps } from '../components/private/PrivateScreen';
 import { Localization } from '../types/localization';
 import {
@@ -11,6 +13,7 @@ import {
   signInToStream,
   takeGuestKey,
 } from '../utils/privateStream';
+import { adminDestination } from '../utils/adminSession';
 import { ServerStatusContext } from '../utils/server-status-context';
 
 jest.mock('next-export-i18n', () => ({
@@ -37,17 +40,75 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
+// Where a browser ends up that is sent to the destination.
+const arrival = (next: string | null) => new URL(privateDestination(next), window.location.href);
+
 test.each([
   [null, '/'],
   ['', '/'],
   ['/embed/video/?autoplay=on', '/embed/video/?autoplay=on'],
-  ['https://evil.example/', '/'],
-  ['//evil.example/', '/'],
-  ['/\\evil.example/', '/'],
-  ['javascript:alert(1)', '/'],
   ['/private/?next=/private/', '/'],
 ])('after the password, %s leads to %s', (next, destination) => {
-  expect(privateDestination(next)).toBe(destination);
+  const { origin, pathname, search } = arrival(next);
+  expect([origin, pathname + search]).toEqual([window.location.origin, destination]);
+});
+
+test.each([
+  'https://evil.test/',
+  '//evil.test/x',
+  '///evil.test/x',
+  '/.//evil.test/x',
+  '/..//evil.test/x',
+  './/evil.test/x',
+  '/a/..//evil.test/x',
+  '/%2e//evil.test/x',
+  '/%2E%2e//evil.test/x',
+  '/a/%2e%2e//evil.test/x',
+  '/\\evil.test/x',
+  '\\\\evil.test/x',
+  '/.\\/evil.test/x',
+  '/.\\\\evil.test/x',
+  '/\t/evil.test/x',
+  '/\n/evil.test/x',
+  '/.\r\n//evil.test/x',
+  '\t//evil.test/x',
+  ' //evil.test/x',
+  'http:evil.test/x',
+  'http:/.//evil.test/x',
+  'https:evil.test/x',
+  'javascript:alert(1)',
+  'java\nscript:alert(1)',
+  'data:text/html,x',
+  'blob:https://evil.test/x',
+  'http://user:password@evil.test/',
+])('no address leaves this site: %j', next => {
+  expect(arrival(next).origin).toBe(window.location.origin);
+});
+
+// The rest of the app goes through these with addresses it was given.
+test.each([
+  '/.//evil.test/admin/',
+  '/%2e//admin/',
+  '/admin/..//evil.test/',
+  '/admin/\t//evil.test',
+])('nor after signing in to the admin: %j', next => {
+  expect(new URL(adminDestination(next), window.location.href).origin).toBe(window.location.origin);
+});
+
+test.each([
+  ['https://social.example/authorize?uri=x', true],
+  ['javascript:alert(document.domain)', false],
+  ['data:text/html,x', false],
+  ['//evil.test/', false],
+])('an address from another server, %s, is opened: %s', async (redirectUrl, isOpened) => {
+  mockFetch.mockResolvedValue(answer(200, { redirectUrl }));
+  const open = jest.spyOn(window, 'open').mockReturnValue(null);
+  render(<FollowForm />);
+  fireEvent.change(document.querySelector('input'), { target: { value: 'me@social.example' } });
+  await act(async () => fireEvent.submit(document.querySelector('form')));
+  expect(mockFetch).toHaveBeenCalled();
+  expect(open.mock.calls).toEqual(isOpened ? [[redirectUrl, '_blank', 'noopener']] : []);
+  open.mockRestore();
 });
 
 test('the key of a guest link leaves the address and the history state', () => {
@@ -200,4 +261,13 @@ test.each(languages)('the texts are complete in %s', language => {
     const text = key.split('.').reduce((part, name) => part?.[name], catalog);
     expect([key, typeof text === 'string' && text.trim() !== '']).toEqual([key, true]);
   });
+});
+
+test('a website that names a script as its sign-in page is refused', async () => {
+  mockFetch.mockResolvedValue(answer(200, { redirect: 'javascript:alert(document.domain)' }));
+  render(<IndieAuthModal authenticated={false} displayName="Ada" accessToken="token" />);
+  fireEvent.change(document.querySelector('input'), { target: { value: 'evil.test' } });
+  await act(async () => fireEvent.click(document.querySelector('.ant-input-search-btn')));
+  expect(mockFetch).toHaveBeenCalled();
+  expect(document.body.textContent).toContain(Localization.Frontend.IndieAuthModal.noRedirect);
 });

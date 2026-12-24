@@ -2,11 +2,14 @@ package privatestream
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -14,6 +17,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/plugins"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 const (
@@ -142,11 +146,11 @@ func TestForgedSessions(t *testing.T) {
 	for name, token := range map[string]string{
 		"empty":           "",
 		"garbage":         "a.b",
-		"another key":     plugins.SignSession([]byte("another key"), passwordSession, in),
-		"no key":          plugins.SignSession(nil, passwordSession, in),
-		"expired":         plugins.SignSession(a.settings.SessionKey, passwordSession, time.Now().Add(-time.Minute).Unix()),
+		"another key":     plugins.SignSession([]byte("another key"), PasswordSession, in),
+		"no key":          plugins.SignSession(nil, PasswordSession, in),
+		"expired":         plugins.SignSession(a.settings.SessionKey, PasswordSession, time.Now().Add(-time.Minute).Unix()),
 		"another purpose": plugins.SignSession(a.settings.SessionKey, "someone", in),
-		"no guest link":   plugins.SignSession(a.settings.SessionKey, a.guestSession(), in),
+		"no guest link":   plugins.SignSession(a.settings.SessionKey, models.PrivateStream{GuestKey: "x"}.GuestSession(), in),
 	} {
 		for _, cookie := range []string{sessionCookieName, embedCookieName, plugins.SessionCookieName} {
 			if a.Admits(request(&http.Cookie{Name: cookie, Value: token})) {
@@ -276,7 +280,7 @@ func TestCookies(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			cookies := cookiesOf(a, passwordSession, tc.r, tc.embedded)
+			cookies := cookiesOf(a, PasswordSession, tc.r, tc.embedded)
 			if len(cookies) != len(tc.want) {
 				t.Fatalf("got %d cookies, want %d", len(cookies), len(tc.want))
 			}
@@ -379,11 +383,124 @@ func TestUnreadableSettingsKeepEverybodyOut(t *testing.T) {
 	if !a.Private() || a.Admits(request()) {
 		t.Fatal("a stream with unreadable settings is public")
 	}
-	r := request(&http.Cookie{Name: sessionCookieName, Value: plugins.SignSession(nil, passwordSession, time.Now().Add(time.Hour).Unix())})
+	r := request(&http.Cookie{Name: sessionCookieName, Value: plugins.SignSession(nil, PasswordSession, time.Now().Add(time.Hour).Unix())})
 	if a.Admits(r) {
 		t.Fatal("a session signed with an empty key gets in")
 	}
 	if _, err := a.SignIn(request(), ""); err == nil {
 		t.Fatal("an empty password gets in")
+	}
+}
+
+// A sibling domain can set a cookie of the same name for this one, and a browser
+// may send it first.
+func TestAnotherCookieOfTheSameNameHidesNothing(t *testing.T) {
+	a := newPrivate(t).Access()
+	real := signIn(t, a, testPassword)[0]
+	for _, name := range []string{sessionCookieName, embedCookieName} {
+		planted := &http.Cookie{Name: name, Value: "planted"}
+		session := &http.Cookie{Name: name, Value: real.Value}
+		if !a.Admits(request(planted, planted, session)) {
+			t.Errorf("a planted %s signs its browser out", name)
+		}
+		if a.Admits(request(planted, planted)) {
+			t.Errorf("a planted %s lets its browser in", name)
+		}
+	}
+}
+
+// Docker Desktop and rootless containers make every visitor come from a private
+// address. Without a proxy, each of them can write any other in the header.
+func TestMadeUpAddressesDoNotBringMoreGuesses(t *testing.T) {
+	for _, peer := range []string{"172.17.0.1:4000", "127.0.0.1:4000", "[fd00::1]:4000"} {
+		t.Run(peer, func(t *testing.T) {
+			a := newPrivate(t).Access()
+			signIn(t, a, testPassword)
+			answered := 0
+			for i := range 2 * wrongPasswordsShared {
+				r := request()
+				r.RemoteAddr = peer
+				r.Header.Set("X-Forwarded-For", fmt.Sprintf("198.51.%d.%d", i/250, i%250+1))
+				if _, err := a.SignIn(r, "guess "+strconv.Itoa(i)); errors.Is(err, ErrWrongPassword) {
+					answered++
+				}
+			}
+			if answered != wrongPasswordsShared {
+				t.Errorf("%d guesses were answered, want %d", answered, wrongPasswordsShared)
+			}
+		})
+	}
+}
+
+// A player sends the password with every segment, while somebody guesses with
+// all the processing power there is for that.
+func TestProvenPasswordDoesNotWaitBehindGuesses(t *testing.T) {
+	s := newPrivate(t)
+	a := s.Access()
+	player := request()
+	player.SetBasicAuth("viewer", testPassword)
+	if !a.Admits(player) {
+		t.Fatal("the player does not get in")
+	}
+
+	for range checksAtOnce {
+		s.checks <- struct{}{}
+	}
+	admitted := make(chan bool, 1)
+	go func() { admitted <- a.Admits(player) }()
+	select {
+	case ok := <-admitted:
+		if !ok {
+			t.Error("the player was turned away")
+		}
+	case <-time.After(2 * time.Second):
+		t.Error("the player waits")
+	}
+}
+
+// The short way for a proven password must not answer guesses before they count.
+func TestGuessesSentAtOnceAreCounted(t *testing.T) {
+	for _, user := range []string{"viewer", adminUser} {
+		t.Run(user, func(t *testing.T) {
+			s := newPrivate(t)
+			a := s.Access()
+			signIn(t, a, testPassword)
+
+			var answered atomic.Int32
+			var guesses sync.WaitGroup
+			for i := range 4 * wrongPasswordsPerAddress {
+				guesses.Go(func() {
+					r := request()
+					r.SetBasicAuth(user, "guess "+strconv.Itoa(i))
+					hashes := []string{a.settings.PasswordHash}
+					if user == adminUser {
+						hashes = append(hashes, s.configRepository.GetAdminPassword())
+					}
+					if errors.Is(s.checkPassword(r, "guess "+strconv.Itoa(i), hashes...), ErrWrongPassword) {
+						answered.Add(1)
+					}
+				})
+			}
+			guesses.Wait()
+			if got := answered.Load(); got > wrongPasswordsPerAddress {
+				t.Errorf("%d guesses were answered, want at most %d", got, wrongPasswordsPerAddress)
+			}
+		})
+	}
+}
+
+// The admin password is not known yet when the other one is.
+func TestRightPasswordsNeverCount(t *testing.T) {
+	a := newPrivate(t).Access()
+	signIn(t, a, testPassword)
+	for range wrongPasswordsPerAddress + 5 {
+		r := request()
+		r.SetBasicAuth(adminUser, testAdminPassword)
+		if !a.Admits(r) {
+			t.Fatal("the admin was turned away")
+		}
+	}
+	if a.service.guesses.Exhausted(utils.RateLimitKey(request())) {
+		t.Error("right passwords used up the limit")
 	}
 }

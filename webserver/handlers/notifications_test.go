@@ -14,9 +14,11 @@ import (
 type notificationRepositoryStub struct {
 	addedChannel     string
 	addedDestination string
+	addedSession     string
 }
 
-func (r *notificationRepositoryStub) AddNotification(channel, destination string) error {
+func (r *notificationRepositoryStub) AddNotification(channel, destination, session string) error {
+	r.addedSession = session
 	r.addedChannel = channel
 	r.addedDestination = destination
 	return nil
@@ -60,7 +62,8 @@ func TestRegisterForLiveNotificationsValidatesBrowserEndpoint(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			repo := &notificationRepositoryStub{}
-			h := &Handlers{notificationsRepository: repo}
+			h := newPrivateHandlers(t)
+			h.notificationsRepository = repo
 			body := `{"channel":"` + notificationsrepo.BrowserPushNotification + `","destination":` + strconv.Quote(test.destination) + `}`
 			req := httptest.NewRequest(http.MethodPost, "/api/notifications/register", strings.NewReader(body))
 			rec := httptest.NewRecorder()

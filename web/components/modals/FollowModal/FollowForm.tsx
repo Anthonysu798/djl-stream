@@ -2,7 +2,7 @@ import { FC, useId, useState } from 'react';
 import { Input, Button, Alert } from 'antd';
 import { useTranslation } from 'next-export-i18n';
 import styles from './FollowModal.module.scss';
-import { isValidFediverseAccount } from '../../../utils/validators';
+import { isValidFediverseAccount, isValidUrl } from '../../../utils/validators';
 import { Translation } from '../../ui/Translation/Translation';
 import { Localization } from '../../../types/localization';
 
@@ -39,8 +39,15 @@ export const FollowForm: FC<FollowFormProps> = ({ handleClose }: FollowFormProps
       });
       const result = await rawResponse.json();
 
+      // The other server chose this address, which can be anything, and its page
+      // has no business with this one.
+      if (result.redirectUrl && !isValidUrl(result.redirectUrl)) {
+        setErrorMessage(t(copy.unableToFollow) || 'Unable to follow.');
+        setLoading(false);
+        return;
+      }
       if (result.redirectUrl) {
-        window.open(result.redirectUrl, '_blank');
+        window.open(result.redirectUrl, '_blank', 'noopener');
         handleClose?.();
       }
       if (!result.success) {

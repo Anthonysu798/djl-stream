@@ -2,6 +2,7 @@ package pluginhost
 
 import (
 	"bufio"
+	"context"
 	"io"
 	"io/fs"
 	"net"
@@ -313,4 +314,45 @@ func TestPrivateStreamWithLoginPlugin(t *testing.T) {
 	if ask(gate, http.MethodGet, privateSignInPage, page); !next.served {
 		t.Error("the login plugin closes the password page")
 	}
+}
+
+// A player that keeps cookies plays on while others at its address guess.
+func TestPlayerWithPasswordGetsASession(t *testing.T) {
+	private := newPrivateStream(t, true)
+	next := &nextRecorder{}
+	gate := ViewerGate(nil, private)(next.handler())
+	credentials := func(user, password string) http.Header {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.SetBasicAuth(user, password)
+		return http.Header{"User-Agent": {playerAgent}, "Authorization": r.Header["Authorization"]}
+	}
+
+	cookies := ask(gate, http.MethodGet, "/hls/stream.m3u8", credentials("viewer", privatePassword)).Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("got %d cookies, want the session", len(cookies))
+	}
+	for range 400 {
+		_, _ = private.Access().SignIn(httptest.NewRequest(http.MethodPost, privateSignInAPI, nil).WithContext(expired(t)), "a guess")
+	}
+	next.served = false
+	response := ask(gate, http.MethodGet, "/hls/0/a.ts", credentials("viewer", privatePassword), cookies...)
+	if !next.served {
+		t.Fatal("guesses of others stop the player")
+	}
+	if len(response.Cookies()) != 0 {
+		t.Error("every answer sets the cookie again")
+	}
+	if next.served = false; ask(gate, http.MethodGet, "/hls/0/a.ts", credentials("viewer", privatePassword)) != nil && next.served {
+		t.Error("the guesses did not reach the limit, so this shows nothing")
+	}
+	if len(ask(gate, http.MethodGet, "/hls/0/a.ts", credentials("viewer", "wrong")).Cookies()) != 0 {
+		t.Error("a wrong password gets a session")
+	}
+}
+
+// expired returns a context that does not wait for the answer to a wrong password.
+func expired(t *testing.T) context.Context {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	return ctx
 }

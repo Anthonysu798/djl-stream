@@ -2,6 +2,7 @@ package utils
 
 import (
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -113,5 +114,54 @@ func TestRateLimitKey(t *testing.T) {
 		if got := RateLimitKey(request); got != test.want {
 			t.Errorf("key of %s for %q = %q, want %q", test.peer, test.forwarded, got, test.want)
 		}
+	}
+}
+
+func TestRateLimiterForgive(t *testing.T) {
+	limiter := NewRateLimiter(2, 2, time.Minute)
+	for range 5 {
+		if !limiter.Allow("a") {
+			t.Fatal("an event that was taken back still counts")
+		}
+		limiter.Forgive("a")
+	}
+	limiter.Forgive("never seen")
+	limiter.Allow("a")
+	limiter.Allow("a")
+	limiter.Forgive("a")
+	if limiter.Exhausted("a") || !limiter.Allow("a") || limiter.Allow("a") {
+		t.Error("taking back one event changed the others")
+	}
+}
+
+func TestRateLimitKeys(t *testing.T) {
+	const visitor = "198.51.100.7"
+	alone, together := []string{visitor}, []string{visitor, ""}
+	tests := []struct {
+		name, proxies, peer, forwarded string
+		want                           []string
+	}{
+		{"no proxy", "", visitor, "", alone},
+		{"address made up by a public visitor", "", visitor, "203.0.113.1", alone},
+		{"private peer that may be anyone", "", "172.17.0.1", visitor, together},
+		{"loopback peer that may be anyone", "", "127.0.0.1", visitor, together},
+		{"only another proxy named", "cloudflare", "172.17.0.1", visitor, together},
+		{"private proxy named", "172.17.0.1", "172.17.0.1", visitor, alone},
+		{"loopback proxy named", "127.0.0.1", "127.0.0.1", visitor, alone},
+		{"no proxy, said so", "none", "172.17.0.1", visitor, alone},
+		{"the owner's network", "", "192.168.1.5", "", []string{""}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := httptest.NewRequest("GET", "/", nil)
+			r.RemoteAddr = tc.peer + ":4000"
+			if tc.forwarded != "" {
+				r.Header.Set("X-Forwarded-For", tc.forwarded)
+			}
+			got := rateLimitKeys(r, parseTrustedProxies(tc.proxies))
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

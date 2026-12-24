@@ -53,6 +53,9 @@ export function takeGuestKey(): string {
 
 // Where to go with the password. Anything but another page of this server leads
 // home, so a prepared link cannot send someone to another site from here.
+//
+// The answer is a whole address. A path alone may start with two slashes, as
+// that of "/.//example.org" does, and a browser takes what follows for a site.
 export function privateDestination(next: string | null): string {
   if (!next) return '/';
   let url: URL;
@@ -62,7 +65,7 @@ export function privateDestination(next: string | null): string {
     return '/';
   }
   const stays = url.origin === window.location.origin && !url.pathname.startsWith('/private');
-  return stays ? url.pathname + url.search : '/';
+  return stays ? url.origin + url.pathname + url.search : '/';
 }
 
 let isLeaving = false;

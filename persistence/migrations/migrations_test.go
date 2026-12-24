@@ -80,12 +80,16 @@ func TestRun_FreshDatabase(t *testing.T) {
 		t.Error("fresh install should not have legacy config table")
 	}
 
-	if v := gooseVersion(t, db); v != 8 {
-		t.Errorf("goose version = %d, want 8", v)
+	if v := gooseVersion(t, db); v != 10 {
+		t.Errorf("goose version = %d, want 10", v)
 	}
 
 	if !columnExists(t, db, "federated_servers", "priority") {
 		t.Error("federated_servers table is missing priority column")
+	}
+
+	if !columnExists(t, db, "notifications", "session") {
+		t.Error("notifications table is missing session column")
 	}
 
 	// Calling Run a second time should be a no-op (idempotent).
@@ -109,8 +113,8 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// Goose should record the latest migration.
-	if v := gooseVersion(t, db); v != 8 {
-		t.Errorf("goose version = %d, want 8", v)
+	if v := gooseVersion(t, db); v != 10 {
+		t.Errorf("goose version = %d, want 10", v)
 	}
 
 	// Config version should still be 9, the legacy bridge was not invoked.
@@ -160,8 +164,8 @@ func TestRun_LegacyDatabasePreV9(t *testing.T) {
 	}
 
 	// Goose should have recorded the latest migration.
-	if v := gooseVersion(t, db); v != 8 {
-		t.Errorf("goose version = %d, want 8", v)
+	if v := gooseVersion(t, db); v != 10 {
+		t.Errorf("goose version = %d, want 10", v)
 	}
 }
 

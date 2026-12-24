@@ -74,9 +74,11 @@ type Service struct {
 	current  atomic.Pointer[Access]
 
 	guesses *utils.RateLimiter
-	checks  chan struct{}
-	delay   time.Duration
-	proven  *provenPasswords
+	// answering is held while a password gets the quick answer.
+	answering sync.Mutex
+	checks    chan struct{}
+	delay     time.Duration
+	proven    *provenPasswords
 }
 
 // Deps lists the dependencies of the service.

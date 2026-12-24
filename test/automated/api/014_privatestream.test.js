@@ -271,6 +271,35 @@ describe('with the password', () => {
 		}
 	});
 
+	test('another website cannot use up the guesses', async () => {
+		const body = { password: PASSWORD };
+		for (const headers of [
+			{ Origin: 'https://evil.test', 'Sec-Fetch-Site': 'cross-site' },
+			{ Origin: 'http://evil.test' },
+			{ Origin: 'null' },
+		]) {
+			expect((await signIn(body, headers)).status).toBe(403);
+		}
+		for (const type of ['text/plain', 'application/x-www-form-urlencoded']) {
+			const res = await request
+				.post('/api/access')
+				.set('Content-Type', type)
+				.send(JSON.stringify(body));
+			expect(res.status).toBe(415);
+		}
+		const page = {
+			Origin: 'http://127.0.0.1:8080',
+			'Sec-Fetch-Site': 'same-origin',
+		};
+		expect((await signIn(body, page)).status).toBe(200);
+	});
+
+	test('a cookie that another site planted does not hide the real one', async () => {
+		const [cookie] = await signedIn();
+		const Cookie = `djl_stream_viewer=planted; ${cookie}`;
+		await request.get('/api/status').set({ Cookie }).expect(200);
+	});
+
 	test('the cookie fits the connection', async () => {
 		const attributes = async (body, headers) =>
 			(await signIn({ password: PASSWORD, ...body }, headers)).headers[
@@ -303,10 +332,15 @@ describe('with the password', () => {
 			.set(player)
 			.expect(401);
 		expect(refused.headers['www-authenticate']).toContain('Basic');
-		await request
+		const played = await request
 			.get('/hls/stream.m3u8')
 			.set(player)
 			.auth('anyone', PASSWORD)
+			.expect(200);
+		// From here on it does not depend on what others at its address do.
+		await request
+			.get('/hls/stream.m3u8')
+			.set('Cookie', cookiesOf(played).join('; '))
 			.expect(200);
 		await request
 			.get('/hls/stream.m3u8')

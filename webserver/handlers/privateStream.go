@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"mime"
 	"net/http"
+	"net/url"
+	"strings"
 
 	log "github.com/sirupsen/logrus"
 
@@ -87,6 +90,16 @@ func (h *Handlers) GetAccess(w http.ResponseWriter, r *http.Request) {
 func (h *Handlers) SignInToStream(w http.ResponseWriter, r *http.Request) {
 	middleware.DisableCache(w)
 
+	if !h.isFromThisSite(r) {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+	// Another website can make a browser send this type only after asking.
+	if mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mediaType != "application/json" {
+		http.Error(w, "The request has to be application/json", http.StatusUnsupportedMediaType)
+		return
+	}
+
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, signInMaxBodyBytes))
 	var request generated.SignInToStreamJSONRequestBody
 	if err != nil || json.Unmarshal(body, &request) != nil {
@@ -113,6 +126,32 @@ func (h *Handlers) SignInToStream(w http.ResponseWriter, r *http.Request) {
 
 	access.Remember(w, r, session, valueOf(request.Embedded))
 	webutils.WriteSimpleResponse(w, true, "Signed in.")
+}
+
+// isFromThisSite reports whether a request comes from a page of this server, or
+// from a client that is no browser. Another website could otherwise use up the
+// guesses of everyone at the address of whoever visits it. An embed is a page of
+// this server, whatever website it is on.
+func (h *Handlers) isFromThisSite(r *http.Request) bool {
+	// Browsers send this over https and to localhost, and no page can change it.
+	if site := r.Header.Get("Sec-Fetch-Site"); site != "" {
+		return site == "same-origin" || site == "none"
+	}
+
+	header := r.Header.Get("Origin")
+	if header == "" {
+		return true
+	}
+	origin, err := url.Parse(header)
+	if err != nil || origin.Host == "" {
+		return false
+	}
+	if strings.EqualFold(origin.Host, r.Host) {
+		return true
+	}
+	// A proxy may have replaced the host with one of its own.
+	server, err := url.Parse(h.configRepository.GetServerURL())
+	return err == nil && strings.EqualFold(origin.Host, server.Host)
 }
 
 func rejectSignIn(w http.ResponseWriter, reason error) {

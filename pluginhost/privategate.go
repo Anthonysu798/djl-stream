@@ -90,9 +90,13 @@ func privateGate(private *privatestream.Service, next http.Handler) http.Handler
 		}
 
 		access := private.Access()
-		if !access.Admits(r) {
+		admitted, isNew := access.Admit(r)
+		if !admitted {
 			rejectVisitor(w, r)
 			return
+		}
+		if isNew {
+			access.Remember(w, r, privatestream.PasswordSession, false)
 		}
 
 		// Chat and the event streams of plugins stay connected for hours. They end

@@ -114,16 +114,17 @@ func (q *Queries) AddFollower(ctx context.Context, arg AddFollowerParams) error 
 }
 
 const addNotification = `-- name: AddNotification :exec
-INSERT INTO notifications (channel, destination) VALUES(?, ?)
+INSERT INTO notifications (channel, destination, session) VALUES(?, ?, ?)
 `
 
 type AddNotificationParams struct {
 	Channel     string
 	Destination string
+	Session     string
 }
 
 func (q *Queries) AddNotification(ctx context.Context, arg AddNotificationParams) error {
-	_, err := q.db.ExecContext(ctx, addNotification, arg.Channel, arg.Destination)
+	_, err := q.db.ExecContext(ctx, addNotification, arg.Channel, arg.Destination, arg.Session)
 	return err
 }
 
@@ -1813,6 +1814,20 @@ type RemoveNotificationDestinationForChannelParams struct {
 
 func (q *Queries) RemoveNotificationDestinationForChannel(ctx context.Context, arg RemoveNotificationDestinationForChannelParams) error {
 	_, err := q.db.ExecContext(ctx, removeNotificationDestinationForChannel, arg.Channel, arg.Destination)
+	return err
+}
+
+const removeNotificationsOfFormerGuests = `-- name: RemoveNotificationsOfFormerGuests :exec
+DELETE FROM notifications WHERE session LIKE ?1 AND session <> ?2
+`
+
+type RemoveNotificationsOfFormerGuestsParams struct {
+	Guests        string
+	CurrentGuests string
+}
+
+func (q *Queries) RemoveNotificationsOfFormerGuests(ctx context.Context, arg RemoveNotificationsOfFormerGuestsParams) error {
+	_, err := q.db.ExecContext(ctx, removeNotificationsOfFormerGuests, arg.Guests, arg.CurrentGuests)
 	return err
 }
 

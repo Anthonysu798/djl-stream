@@ -60,6 +60,18 @@ func (l *RateLimiter) Allow(key string) bool {
 	return true
 }
 
+// Forgive takes back the latest event of key, one that turned out not to count.
+func (l *RateLimiter) Forgive(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	switch events := l.events[key]; {
+	case len(events) > 1:
+		l.events[key] = events[:len(events)-1]
+	default:
+		delete(l.events, key)
+	}
+}
+
 // Exhausted reports whether key has reached its limit, without recording an
 // event. It is for events that only count once their outcome is known.
 func (l *RateLimiter) Exhausted(key string) bool {
@@ -128,4 +140,28 @@ func RateLimitKey(r *http.Request) string {
 		return ip.Mask(net.CIDRMask(48, 128)).String()
 	}
 	return ip.String()
+}
+
+// RateLimitKeys returns every key that a request counts for: that of its
+// visitor, and the empty one when the address may be made up. That is so when it
+// was forwarded by a loopback or private address the owner has not named as a
+// proxy. It may be one, but Docker Desktop and rootless containers make visitors
+// themselves appear there, and they can write a new address into each request.
+//
+// Only for limits where guessing without end is worse than strangers using up
+// the limit of all.
+func RateLimitKeys(r *http.Request) []string {
+	return rateLimitKeys(r, configuredProxies())
+}
+
+func rateLimitKeys(r *http.Request, proxies trustedProxies) []string {
+	key := RateLimitKey(r)
+	peer := parseAddress(r.RemoteAddr)
+	if key == "" || peer == nil || proxies.none || proxies.ranges.contain(peer) {
+		return []string{key}
+	}
+	if peer.IsLoopback() || peer.IsPrivate() {
+		return []string{key, ""}
+	}
+	return []string{key}
 }
