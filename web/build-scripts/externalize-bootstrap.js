@@ -13,11 +13,12 @@ const path = require('path');
 const glob = require('glob');
 
 const CHUNKS = '_next/static/chunks';
-const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script>/g;
+// As loose as a browser is about case and about what follows the closing name.
+const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
 const BOOTSTRAP = /^\s*\(globalThis\["TURBOPACK"\]/;
 
 const isBlocked = attributes =>
-  !/\ssrc=/.test(attributes) &&
+  !/\ssrc\s*=/i.test(attributes) &&
   !/\snonce="{{\.Nonce}}"/.test(attributes) &&
   !/\stype="application\/(ld\+)?json"/.test(attributes);
 

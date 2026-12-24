@@ -19,6 +19,10 @@ test('leaves what the policy allows', () => {
   expect(externalize(page, save)).toBe(page);
 });
 
-test('refuses any other script in the page', () => {
-  expect(() => externalize('<script>start()</script>', save)).toThrow('policy blocks');
+test.each([
+  '<script>start()</script>',
+  '<SCRIPT>start()</SCRIPT >',
+  '<script\n>start()</script\n x>',
+])('refuses any other script in the page: %j', page => {
+  expect(() => externalize(page, save)).toThrow('policy blocks');
 });
