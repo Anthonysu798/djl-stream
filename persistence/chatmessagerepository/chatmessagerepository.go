@@ -459,6 +459,7 @@ func (r *SqlChatMessageRepository) SetMessageVisibilityForMessageIDs(messageIDs 
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback() //nolint:errcheck
 
 	// nolint:gosec
 	stmt, err := tx.Prepare("UPDATE messages SET hidden_at=? WHERE id IN (?" + strings.Repeat(",?", len(messageIDs)-1) + ")")

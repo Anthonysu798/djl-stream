@@ -44,6 +44,8 @@ func (s *Service) GetStatus() models.Status {
 // GetCurrentBroadcast returns the in-flight broadcast settings, or nil
 // if no stream is currently live.
 func (s *Service) GetCurrentBroadcast() *models.CurrentBroadcast {
+	s.broadcastMu.RLock()
+	defer s.broadcastMu.RUnlock()
 	return s.currentBroadcast
 }
 
@@ -51,11 +53,15 @@ func (s *Service) GetCurrentBroadcast() *models.CurrentBroadcast {
 // StreamEvents; the local engine calls it from the RTMP metadata callback, a
 // remote engine from its signaling channel.
 func (s *Service) BroadcasterSet(broadcaster models.Broadcaster) {
+	s.broadcastMu.Lock()
+	defer s.broadcastMu.Unlock()
 	s.broadcaster = &broadcaster
 }
 
 // GetBroadcaster returns the active inbound broadcaster, or nil between
 // streams.
 func (s *Service) GetBroadcaster() *models.Broadcaster {
+	s.broadcastMu.RLock()
+	defer s.broadcastMu.RUnlock()
 	return s.broadcaster
 }

@@ -89,19 +89,22 @@ func (ds *Datastore) Save(e models.ConfigEntry) error {
 	if err != nil {
 		return err
 	}
-	var stmt *sql.Stmt
-	stmt, err = tx.Prepare("INSERT INTO datastore (key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
-	if err != nil {
-		return err
-	}
-	_, err = stmt.Exec(e.Key, dataGob.Bytes())
+	// The pool holds one connection, so a transaction left open here would
+	// block every later use of the database.
+	defer tx.Rollback() //nolint:errcheck
+
+	stmt, err := tx.Prepare("INSERT INTO datastore (key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value")
 	if err != nil {
 		return err
 	}
 	defer stmt.Close()
 
+	if _, err = stmt.Exec(e.Key, dataGob.Bytes()); err != nil {
+		return err
+	}
+
 	if err = tx.Commit(); err != nil {
-		log.Fatalln(err)
+		return err
 	}
 
 	ds.SetCachedValue(e.Key, dataGob.Bytes())

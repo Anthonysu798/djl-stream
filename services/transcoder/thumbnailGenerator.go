@@ -18,7 +18,7 @@ import (
 // into thumbnail.jpg + preview.gif while a stream is online. One
 // instance per active stream, owned by the stream service.
 type ThumbnailGenerator struct {
-	timer            *time.Ticker
+	stop             func()
 	cfg              *config.Config
 	configRepository models.EngineConfig
 }
@@ -30,8 +30,8 @@ func NewThumbnailGenerator(cfg *config.Config, configRepository models.EngineCon
 
 // Stop will stop the periodic generating of a thumbnail from video.
 func (g *ThumbnailGenerator) Stop() {
-	if g.timer != nil {
-		g.timer.Stop()
+	if g.stop != nil {
+		g.stop()
 	}
 }
 
@@ -39,20 +39,15 @@ func (g *ThumbnailGenerator) Stop() {
 func (g *ThumbnailGenerator) Start(chunkPath string, variantIndex int, isVideoPassthrough bool) {
 	// Every 20 seconds create a thumbnail from the most
 	// recent video segment.
-	g.timer = time.NewTicker(20 * time.Second)
-
-	go func() {
-		for range g.timer.C {
-			if err := g.fireThumbnailGenerator(chunkPath, variantIndex); err != nil {
-				logMsg := "Unable to generate thumbnail: " + err.Error()
-				if isVideoPassthrough {
-					logMsg += ". Video Passthrough is enabled. You should disable it to fix this, and other, streaming errors. https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#troubleshooting"
-				}
-				log.Errorln("Unable to generate thumbnail:", logMsg)
+	g.stop = utils.RunEvery(20*time.Second, func() {
+		if err := g.fireThumbnailGenerator(chunkPath, variantIndex); err != nil {
+			logMsg := "Unable to generate thumbnail: " + err.Error()
+			if isVideoPassthrough {
+				logMsg += ". Video Passthrough is enabled. You should disable it to fix this, and other, streaming errors. https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#troubleshooting"
 			}
+			log.Errorln("Unable to generate thumbnail:", logMsg)
 		}
-		log.Debug("thumbnail generator has stopped")
-	}()
+	})
 }
 
 func (g *ThumbnailGenerator) fireThumbnailGenerator(segmentPath string, variantIndex int) error {
@@ -93,7 +88,10 @@ func (g *ThumbnailGenerator) fireThumbnailGenerator(segmentPath string, variantI
 		return nil
 	}
 	mostRecentFile := path.Join(framePath, names[0])
-	ffmpegPath := utils.ValidatedFfmpegPath(g.configRepository.GetFfMpegPath())
+	ffmpegPath, err := utils.ValidatedFfmpegPath(g.configRepository.GetFfMpegPath())
+	if err != nil {
+		return err
+	}
 	outputFileTemp := path.Join(g.cfg.TempDir, "tempthumbnail.jpg")
 
 	thumbnailCmdFlags := []string{
@@ -115,13 +113,12 @@ func (g *ThumbnailGenerator) fireThumbnailGenerator(segmentPath string, variantI
 		log.Errorln(err)
 	}
 
-	g.makeAnimatedGifPreview(mostRecentFile, previewGifFile)
+	g.makeAnimatedGifPreview(ffmpegPath, mostRecentFile, previewGifFile)
 
 	return nil
 }
 
-func (g *ThumbnailGenerator) makeAnimatedGifPreview(sourceFile string, outputFile string) {
-	ffmpegPath := utils.ValidatedFfmpegPath(g.configRepository.GetFfMpegPath())
+func (g *ThumbnailGenerator) makeAnimatedGifPreview(ffmpegPath string, sourceFile string, outputFile string) {
 	outputFileTemp := path.Join(g.cfg.TempDir, "temppreview.gif")
 
 	// Filter is pulled from https://engineering.giphy.com/how-to-make-gifs-with-ffmpeg/

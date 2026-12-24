@@ -10,6 +10,7 @@ package rtmp
 import (
 	"io"
 	"net"
+	"sync"
 
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
@@ -19,23 +20,26 @@ import (
 // connection (RTMP allows one broadcaster at a time). Construct with
 // New() and start with Start(...).
 type Service struct {
-	// hasInboundConnection is set true while an authenticated RTMP source
-	// is connected. Used both as a single-broadcaster guard and as the
-	// loop condition for the packet pump.
-	hasInboundConnection bool
+	// mu guards listener, stopped, rtmpConnection and pipe.
+	mu sync.Mutex
+
+	// listener accepts inbound connections. Set by Start, closed by Stop.
+	listener net.Listener
+	stopped  bool
+
+	// rtmpConnection is the live net.Conn of the broadcaster, nil while there
+	// is none. Holding it is what makes a broadcaster the only one, and lets
+	// Disconnect() force-close it.
+	rtmpConnection net.Conn
 
 	// pipe is the write end of the FLV bytestream handed to the stream
 	// service via setStreamAsConnected. Closed on disconnect.
 	pipe *io.PipeWriter
 
-	// rtmpConnection is the live net.Conn of the broadcaster. Held so
-	// Disconnect() can force-close it and so the read deadline can be
-	// reset between packets.
-	rtmpConnection net.Conn
-
 	// setStreamAsConnected is invoked once at authenticated-connect time
-	// with the read end of the FLV pipe. Set by Start.
-	setStreamAsConnected func(*io.PipeReader)
+	// with the read end of the FLV pipe. An error refuses the broadcast. Set
+	// by Start.
+	setStreamAsConnected func(*io.PipeReader) error
 
 	// setBroadcaster is invoked when the inbound onMetaData arrives with
 	// the parsed broadcaster details. Set by Start.

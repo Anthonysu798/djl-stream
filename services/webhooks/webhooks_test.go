@@ -69,7 +69,7 @@ func TestMain(m *testing.M) {
 	})
 	testSvc.Start()
 
-	defer close(testSvc.queue)
+	defer testSvc.Stop(context.Background())
 
 	m.Run()
 }
@@ -120,8 +120,9 @@ func TestMalformedWebhookURLReturnsError(t *testing.T) {
 	t.Cleanup(func() { _ = repo.DeleteWebhook(hook) })
 
 	err = testSvc.sendWebhook(Job{
-		payload: WebhookEvent{Type: models.MessageSent, EventData: struct{}{}},
-		webhook: models.Webhook{ID: hook, URL: "http://example.com/\x01"},
+		eventType: models.MessageSent,
+		body:      []byte("{}"),
+		webhook:   models.Webhook{ID: hook, URL: "http://example.com/\x01"},
 	})
 	if err == nil {
 		t.Fatal("expected malformed webhook URL to return an error")

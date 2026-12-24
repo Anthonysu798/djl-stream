@@ -5,7 +5,9 @@ import (
 	"flag"
 	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
+	"syscall"
 	"time"
 
 	log "github.com/sirupsen/logrus"
@@ -62,6 +64,14 @@ var (
 	webServerIPOverride            = flag.String("webserverip", "", "Force web server to listen on this IP address")
 	rtmpPortOverride               = flag.Int("rtmpport", 0, "Set listen port for the RTMP server")
 	followerValidationIntervalSecs = flag.Int("followervalidationinterval", 0, "Set follower validation interval in seconds")
+)
+
+// The limits of a shutdown add up to less than the 10 seconds that Docker
+// waits before it kills a container.
+const (
+	shutdownLimit     = 9 * time.Second
+	endBroadcastLimit = 4 * time.Second
+	webhooksLimit     = 2 * time.Second
 )
 
 // nolint:cyclop
@@ -132,6 +142,9 @@ func main() {
 	if err != nil {
 		log.Fatalln("failed to open database", err)
 	}
+	defer dataStore.DB.Close()
+
+	shutdownCtx := notifyShutdown()
 
 	// Composition root.
 	//
@@ -158,7 +171,8 @@ func main() {
 	//   9. HTTP handler set — admin, fediverse, indieauth, moderation,
 	//      then the top-level *Handlers that wires everything for the
 	//      router.
-	//   10. router.Start — blocks; serves until shutdown.
+	//   10. router.Start — blocks; serves until shutdown. Then the
+	//      broadcast and the services are stopped in order.
 	//
 	// New deps land here, not as package-level globals. Construction
 	// cycles get the SetGetStatus pattern, not a fresh shim.
@@ -283,7 +297,6 @@ func main() {
 	if err := streamSvc.Start(ctx); err != nil {
 		log.Fatalln("failed to start the stream service", err)
 	}
-	defer streamSvc.Stop(ctx)
 
 	// Background sweep that marks federated peer servers offline when
 	// they stop sending stream-status pings, keeping the
@@ -425,9 +438,34 @@ func main() {
 	})
 
 	// Stage 10: serve. Blocks until shutdown.
-	if err := router.Start(cfg, *enableVerboseLogging, h, mw, apSvc.Controllers(), pluginContentHandler, pluginAdminHandler, viewerAuthGate); err != nil {
+	if err := router.Start(shutdownCtx, cfg, *enableVerboseLogging, h, mw, apSvc.Controllers(), pluginContentHandler, pluginAdminHandler, viewerAuthGate); err != nil {
 		log.Fatalln("failed to start/run the router", err)
 	}
+
+	// Requests have ended. End the broadcast, then deliver the webhooks it
+	// caused. The deferred calls above stop the rest.
+	streamCtx, cancelStream := context.WithTimeout(ctx, endBroadcastLimit)
+	defer cancelStream()
+	streamSvc.Stop(streamCtx)
+
+	webhooksCtx, cancelWebhooks := context.WithTimeout(ctx, webhooksLimit)
+	defer cancelWebhooks()
+	webhooksSvc.Stop(webhooksCtx)
+}
+
+// notifyShutdown returns a context that ends when the process is asked to stop.
+// From then on a second signal, or running out of time, ends the process at once.
+func notifyShutdown() context.Context {
+	ctx, stopNotify := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	context.AfterFunc(ctx, func() {
+		stopNotify()
+		log.Infoln("Shutting down.")
+		time.AfterFunc(shutdownLimit, func() {
+			log.Errorln("Shutting down took too long. Ending now.")
+			os.Exit(1)
+		})
+	})
+	return ctx
 }
 
 func handleCommandLineFlags(cfg *config.Config, configRepository configrepository.ConfigRepository) {

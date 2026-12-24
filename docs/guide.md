@@ -141,7 +141,7 @@ The catalog and the plugin format come from the wider ecosystem of compatible se
 ## Integrations
 
 - **External actions** add buttons to your page that open a link or a page inside a window.
-- **Webhooks** send a request to your address when something happens, such as a chat message or the start of a stream. The `djl-stream-signature` header lets you check that a request came from your server.
+- **Webhooks** send a request to your address when something happens, such as a chat message or the start of a stream. The `djl-stream-signature` header lets you check that a request came from your server. Answer with a status from 200 to 299: anything else, or no answer within 30 seconds, is logged as a failure. If your address stops answering, up to 1000 requests wait and further ones are dropped, which is also logged.
 - **Access tokens** let other software use the API under `/api/integrations`, for example to send chat messages. A token has only the permissions you choose.
 
 [openapi.yaml](../openapi.yaml) describes the API.
@@ -154,15 +154,17 @@ Everything about your server is in the `data` directory. Stop the server and cop
 ./djl-stream -restoreDatabase data/backup/djl-stream-db.bak
 ```
 
+Run it as the user that runs the server. The backup is checked first, and if it is damaged or incomplete your database stays as it was. Otherwise the database you had is kept beside the restored one, with `before-restore` and the time in its name. Delete it once everything looks right.
+
 To upgrade, stop the server, replace the `djl-stream` program and start it again. The database is updated on its own.
 
 The database is `data/djl-stream.db`. A server that was set up before the project had this name keeps using the database file it already has.
 
 ## Troubleshooting
 
-**The server doesn't start.** Read the output, or `data/logs/djl-stream.log`. Usually another program is using port 8080 or 1935, or ffmpeg isn't installed.
+**The server doesn't start.** Read the output, or `data/logs/djl-stream.log`. Usually another program is using port 8080 or 1935.
 
-**The broadcast software can't connect.** Check the address (`rtmp://`, port 1935, ending in `/live`), the stream key, and that port 1935 is open in the firewall.
+**The broadcast software can't connect.** Check the address (`rtmp://`, port 1935, ending in `/live`), the stream key, and that port 1935 is open in the firewall. The server also refuses a broadcast when ffmpeg is missing or the [storage](#storage) settings are incomplete. **Logs** in the admin says which. Install ffmpeg, or set its path under **Configure, Server**, and start the broadcast again. The server doesn't need a restart.
 
 **The video buffers.** If every viewer is affected, the server is short on processing power or bandwidth: lower the hardware use, remove an output, or use [storage](#storage). If only some are, offer a lower quality.
 

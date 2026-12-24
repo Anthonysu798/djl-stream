@@ -252,11 +252,12 @@ func IsValidURL(urlToTest string) bool {
 	return true
 }
 
-// ValidatedFfmpegPath will take a proposed path to ffmpeg and return a validated path.
-func ValidatedFfmpegPath(ffmpegPath string) string {
+// ValidatedFfmpegPath will take a proposed path to ffmpeg and return a validated path,
+// or an error when there is no usable copy of ffmpeg.
+func ValidatedFfmpegPath(ffmpegPath string) (string, error) {
 	if ffmpegPath != "" {
 		if err := VerifyFFMpegPath(ffmpegPath); err == nil {
-			return ffmpegPath
+			return ffmpegPath, nil
 		}
 		log.Warnln(ffmpegPath, "is an invalid path to ffmpeg will try to use a copy in your path, if possible")
 	}
@@ -268,16 +269,16 @@ func ValidatedFfmpegPath(ffmpegPath string) string {
 		// Fall back to looking for ffmpeg in the system path.
 		ffmpegPath, err = exec.LookPath("ffmpeg")
 		if err != nil || VerifyFFMpegPath(ffmpegPath) != nil {
-			log.Fatalln("Unable to locate ffmpeg. Either install it globally on your system or put the ffmpeg binary in the same directory as DJL Stream. The binary must be named ffmpeg.")
+			return "", errors.New("unable to locate ffmpeg. Either install it globally on your system or put the ffmpeg binary in the same directory as DJL Stream. The binary must be named ffmpeg. You can also set the path to it in the admin")
 		}
 	}
 
 	// Resolve to an absolute path.
 	absPath, err := filepath.Abs(ffmpegPath)
 	if err != nil {
-		return ffmpegPath
+		return ffmpegPath, nil
 	}
-	return absPath
+	return absPath, nil
 }
 
 // VerifyFFMpegPath verifies that the path exists, is a file, and is executable.
@@ -308,22 +309,23 @@ func VerifyFFMpegPath(path string) error {
 	return nil
 }
 
-// CleanupDirectory removes all contents within the directory, or creates it if it does not exist. Throws fatal error on failure.
-func CleanupDirectory(path string) {
+// CleanupDirectory removes all contents within the directory, or creates it if it does not exist.
+func CleanupDirectory(path string) error {
 	log.Traceln("Cleaning", path)
 	if err := os.MkdirAll(path, 0o750); err != nil {
-		log.Fatalf("Unable to create '%s'. Please check the ownership and permissions: %s\n", path, err)
+		return fmt.Errorf("unable to create '%s'. Please check the ownership and permissions: %w", path, err)
 	}
 	entries, err := os.ReadDir(path)
 	if err != nil {
-		log.Fatalf("Unable to read contents of '%s'. Please check the ownership and permissions: %s\n", path, err)
+		return fmt.Errorf("unable to read contents of '%s'. Please check the ownership and permissions: %w", path, err)
 	}
 	for _, entry := range entries {
 		entryPath := filepath.Join(path, entry.Name())
 		if err := os.RemoveAll(entryPath); err != nil {
-			log.Fatalf("Unable to remove file or directory contained in '%s'. Please check the ownership and permissions: %s\n", path, err)
+			return fmt.Errorf("unable to remove file or directory contained in '%s'. Please check the ownership and permissions: %w", path, err)
 		}
 	}
+	return nil
 }
 
 // FindInSlice will return if a string is in a slice, and the index of that string.

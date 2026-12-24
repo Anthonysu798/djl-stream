@@ -19,7 +19,7 @@ func TestBackupDatabaseAtKeepsCurrentAndHistory(t *testing.T) {
 	}
 	db.SetMaxOpenConns(1)
 	defer db.Close()
-	if _, err := db.Exec("CREATE TABLE values_table (value TEXT); INSERT INTO values_table VALUES ('old');"); err != nil {
+	if _, err := db.Exec("CREATE TABLE datastore (key TEXT); CREATE TABLE messages (id TEXT); CREATE TABLE values_table (value TEXT); INSERT INTO values_table VALUES ('old');"); err != nil {
 		t.Fatal(err)
 	}
 

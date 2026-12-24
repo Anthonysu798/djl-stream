@@ -2,9 +2,11 @@ package transcoder
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"net"
+	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -47,9 +49,12 @@ type Transcoder struct {
 
 	stdin *io.PipeReader
 
-	// commandExec holds the live ffmpeg child process while the
-	// transcoder is running. Set in Start, killed in Stop.
-	commandExec *exec.Cmd
+	// process holds the live ffmpeg child process while the transcoder is
+	// running. Set in Start, killed in Stop. stopped keeps a Start that comes
+	// after Stop from launching it. processMu guards both.
+	processMu sync.Mutex
+	process   *os.Process
+	stopped   bool
 
 	// logMu guards lastLogMessage. Held briefly while
 	// handleTranscoderMessage decides whether to emit a deduped log line
@@ -138,39 +143,84 @@ func (v *VideoSize) getString() string {
 // Stop will stop the transcoder and kill all processing.
 func (t *Transcoder) Stop() {
 	log.Traceln("Transcoder STOP requested.")
-	err := t.commandExec.Process.Kill()
-	if err != nil {
+
+	t.processMu.Lock()
+	defer t.processMu.Unlock()
+	t.stopped = true
+	if t.process == nil {
+		return
+	}
+	if err := t.process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
 		log.Errorln(err)
 	}
 }
 
+func (t *Transcoder) isStopped() bool {
+	t.processMu.Lock()
+	defer t.processMu.Unlock()
+	return t.stopped
+}
+
+func (t *Transcoder) startProcess(command *exec.Cmd) error {
+	t.processMu.Lock()
+	defer t.processMu.Unlock()
+	if t.stopped {
+		return errors.New("the transcoder was stopped before it started")
+	}
+	if err := command.Start(); err != nil {
+		return err
+	}
+	t.process = command.Process
+	return nil
+}
+
 // Start will execute the transcoding process with the settings previously set.
+// It returns when the process has ended, or right away if it can't be started;
+// TranscoderCompleted is told in both cases.
 func (t *Transcoder) Start(shouldLog bool) {
 	flags := t.getFlags()
 	if shouldLog {
 		log.Infof("Processing video using codec %s with %d output qualities configured.", t.codec.DisplayName(), len(t.variants))
 	}
-	t.createVariantDirectories()
+
+	err := t.run(flags)
+	if t.TranscoderCompleted != nil {
+		t.TranscoderCompleted(err)
+	}
+
+	if err == nil || t.isStopped() {
+		return
+	}
+	if exitErr := (*exec.ExitError)(nil); !errors.As(err, &exitErr) {
+		log.Errorln("unable to process video:", err)
+		return
+	}
+	log.Errorln("transcoding error. look at", logging.GetTranscoderLogFilePath(t.cfg.LogDirectory), "to help debug. your copy of ffmpeg may not support your selected codec of", t.codec.Name(), "https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#video")
+}
+
+func (t *Transcoder) run(flags *execInfo) error {
+	if err := t.createVariantDirectories(); err != nil {
+		return err
+	}
 	command := flags.String()
 
 	if t.cfg.EnableDebugFeatures {
 		log.Println(command)
 	}
 
-	t.commandExec = exec.Command(flags.binPath, flags.command...) // nolint: gosec
+	commandExec := exec.Command(flags.binPath, flags.command...) // nolint: gosec
 
 	if t.stdin != nil {
-		t.commandExec.Stdin = t.stdin
+		commandExec.Stdin = t.stdin
 	}
 
-	stdout, err := t.commandExec.StderrPipe()
+	stdout, err := commandExec.StderrPipe()
 	if err != nil {
-		log.Fatalln(err)
+		return err
 	}
 
-	if err := t.commandExec.Start(); err != nil {
-		log.Errorln("Transcoder error. See", logging.GetTranscoderLogFilePath(t.cfg.LogDirectory), "for full output to debug.")
-		log.Panicln(err, command)
+	if err := t.startProcess(commandExec); err != nil {
+		return fmt.Errorf("ffmpeg did not start: %w", err)
 	}
 
 	transcoderLog := logging.GetTranscoderLogWriter(t.cfg.LogDirectory)
@@ -187,14 +237,7 @@ func (t *Transcoder) Start(shouldLog bool) {
 		}
 	}()
 
-	err = t.commandExec.Wait()
-	if t.TranscoderCompleted != nil {
-		t.TranscoderCompleted(err)
-	}
-
-	if err != nil {
-		log.Errorln("transcoding error. look at", logging.GetTranscoderLogFilePath(t.cfg.LogDirectory), "to help debug. your copy of ffmpeg may not support your selected codec of", t.codec.Name(), "https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#video")
-	}
+	return commandExec.Wait()
 }
 
 // SetLatencyLevel will set the latency level for the instance of the transcoder.
@@ -329,9 +372,13 @@ func getVariantFromConfigQuality(quality models.StreamOutputVariant, index int) 
 	return variant
 }
 
-// NewTranscoder will return a new Transcoder, populated by the config.
-func NewTranscoder(cfg *config.Config, configRepository models.EngineConfig) *Transcoder {
-	ffmpegPath := utils.ValidatedFfmpegPath(configRepository.GetFfMpegPath())
+// NewTranscoder will return a new Transcoder, populated by the config. It
+// fails when there is no usable copy of ffmpeg.
+func NewTranscoder(cfg *config.Config, configRepository models.EngineConfig) (*Transcoder, error) {
+	ffmpegPath, err := utils.ValidatedFfmpegPath(configRepository.GetFfMpegPath())
+	if err != nil {
+		return nil, err
+	}
 
 	transcoder := new(Transcoder)
 	transcoder.cfg = cfg
@@ -353,7 +400,7 @@ func NewTranscoder(cfg *config.Config, configRepository models.EngineConfig) *Tr
 		transcoder.AddVariant(variant)
 	}
 
-	return transcoder
+	return transcoder, nil
 }
 
 // Uses `map` https://www.ffmpeg.org/ffmpeg-all.html#Stream-specifiers-1 https://www.ffmpeg.org/ffmpeg-all.html#Advanced-options

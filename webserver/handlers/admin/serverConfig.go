@@ -15,7 +15,15 @@ import (
 // GetServerConfig gets the config details of the server.
 func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 	configRepository := a.configRepository
-	ffmpeg := utils.ValidatedFfmpegPath(configRepository.GetFfMpegPath())
+	supportedCodecs := []string{}
+	ffmpeg, err := utils.ValidatedFfmpegPath(configRepository.GetFfMpegPath())
+	if err != nil {
+		// Show the configured path so it can be corrected. Startup and going
+		// live log the problem.
+		ffmpeg = configRepository.GetFfMpegPath()
+	} else {
+		supportedCodecs = transcoder.GetCodecs(ffmpeg)
+	}
 	usernameBlocklist := configRepository.GetForbiddenUsernameList()
 	usernameSuggestions := configRepository.GetSuggestedUsernamesList()
 
@@ -80,7 +88,7 @@ func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 		S3:                 configRepository.GetS3Config(),
 		ExternalActions:    configRepository.GetExternalActions(),
 		StyleContributors:  a.styleContributorsOrEmpty(),
-		SupportedCodecs:    transcoder.GetCodecs(ffmpeg),
+		SupportedCodecs:    supportedCodecs,
 		VideoCodec:         configRepository.GetVideoCodec(),
 		ForbiddenUsernames: usernameBlocklist,
 		SuggestedUsernames: usernameSuggestions,

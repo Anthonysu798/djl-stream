@@ -42,12 +42,23 @@ type Service struct {
 	// storage is the active HLS storage provider (local filesystem or S3).
 	storage models.StorageProvider
 
-	// transcoder holds the active ffmpeg child while a stream is online.
-	// Replaced when a stream comes up, nil'd when it goes down.
-	transcoder *transcoder.Transcoder
+	// connectMu lets one inbound broadcast at a time go live. It guards
+	// localBroadcast and stopping.
+	connectMu sync.Mutex
+
+	// localBroadcast is the latest broadcast of the in-process engine. It can
+	// have ended.
+	localBroadcast *localBroadcast
+
+	// stopping refuses new broadcasts once Stop was called.
+	stopping bool
 
 	// yp talks to the DJL Stream directory.
 	yp *yp.YP
+
+	// broadcastMu guards broadcaster and currentBroadcast, which the status
+	// APIs read while a stream comes and goes.
+	broadcastMu sync.RWMutex
 
 	// broadcaster carries the metadata of the currently-connected RTMP
 	// source. Nil between streams.
@@ -58,10 +69,10 @@ type Service struct {
 	currentBroadcast *models.CurrentBroadcast
 
 	// offlineCleanupTimer fires once N minutes after a stream goes
-	// offline to wipe HLS content. onlineCleanupTicker fires every N
-	// minutes while a stream is up to prune old segments.
+	// offline to wipe HLS content. stopOnlineCleanup ends the pruning of old
+	// segments that runs every minute while a stream is up.
 	offlineCleanupTimer *time.Timer
-	onlineCleanupTicker *time.Ticker
+	stopOnlineCleanup   func()
 
 	// onlineTimerCancelFunc cancels the delayed live-notification
 	// dispatcher when a stream ends before the notification fires.
@@ -77,11 +88,6 @@ type Service struct {
 	// into handler.
 	handler    transcoder.HLSHandler
 	fileWriter *transcoder.FileWriterReceiverService
-
-	// thumbnailGen owns the periodic thumbnail+preview snapshotter that
-	// runs while a stream is online. Lazily started on stream-connect,
-	// stopped on stream-disconnect.
-	thumbnailGen *transcoder.ThumbnailGenerator
 
 	// geoIPClient performs the asynchronous viewer-geolocation lookup.
 	geoIPClient *geoip.Client
@@ -133,6 +139,14 @@ type Deps struct {
 	Datastore        *datastore.Datastore
 	ConfigRepository configrepository.ConfigRepository
 	Config           *config.Config
+}
+
+// localBroadcast is one broadcast that the in-process engine transcodes.
+type localBroadcast struct {
+	transcoder *transcoder.Transcoder
+
+	// ended is closed when the broadcast has been taken offline.
+	ended chan struct{}
 }
 
 // New constructs an idle stream Service. Call Start(ctx) to bring up the

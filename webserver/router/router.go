@@ -1,6 +1,8 @@
 package router
 
 import (
+	"context"
+	"errors"
 	"net"
 	"net/http"
 	"strconv"
@@ -18,7 +20,13 @@ import (
 	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 )
 
-const pluginUploadReadTimeout = 5 * time.Minute
+const (
+	pluginUploadReadTimeout = 5 * time.Minute
+
+	// openRequestsLimit is how long a stopping server waits for the requests
+	// that are still open. Event streams never end by themselves.
+	openRequestsLimit = 2 * time.Second
+)
 
 func withPluginUploadReadTimeout(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -30,7 +38,8 @@ func withPluginUploadReadTimeout(next http.Handler) http.Handler {
 	})
 }
 
-// Start starts the router for the http, ws, and rtmp.
+// Start starts the router for the http, ws, and rtmp. It blocks until ctx ends
+// and the server has stopped.
 //
 // cfg supplies the bound port + IP for the public web server. h carries
 // dependency-injected handler methods. Free-function handlers (the
@@ -39,7 +48,7 @@ func withPluginUploadReadTimeout(next http.Handler) http.Handler {
 // mw carries the methodified HTTP middleware (admin basic-auth, federation
 // content-type gating). apc carries the methodified ActivityPub HTTP
 // handler set.
-func Start(cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, mw *middleware.Middleware, apc *apcontrollers.Controllers, pluginContent http.Handler, pluginAdmin http.Handler, viewerAuthGate func(http.Handler) http.Handler) error {
+func Start(ctx context.Context, cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, mw *middleware.Middleware, apc *apcontrollers.Controllers, pluginContent http.Handler, pluginAdmin http.Handler, viewerAuthGate func(http.Handler) http.Handler) error {
 	// @behlers New Router
 	r := chi.NewRouter()
 
@@ -159,7 +168,27 @@ func Start(cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, 
 	}
 	log.Infoln("Configure this server by visiting /admin.")
 
-	return server.ListenAndServe()
+	return serve(ctx, server)
+}
+
+// serve runs the server until ctx ends, and returns nil once it has stopped.
+func serve(ctx context.Context, server *http.Server) error {
+	stopped := make(chan struct{})
+	context.AfterFunc(ctx, func() {
+		defer close(stopped)
+
+		limitCtx, cancel := context.WithTimeout(context.Background(), openRequestsLimit)
+		defer cancel()
+		if err := server.Shutdown(limitCtx); err != nil {
+			_ = server.Close()
+		}
+	})
+
+	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	<-stopped
+	return nil
 }
 
 func newHTTPCompressionAdapter() (func(http.Handler) http.Handler, error) {

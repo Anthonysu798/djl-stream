@@ -2,7 +2,8 @@ package webhooks
 
 import (
 	"bytes"
-	"encoding/json"
+	"context"
+	"fmt"
 	"net/http"
 	"runtime"
 	"sync"
@@ -17,11 +18,22 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 )
 
-// Job bundles a single webhook destination + payload for a worker.
+const (
+	// maxQueuedDeliveries bounds the memory a webhook that never answers can
+	// take up. Deliveries beyond it are dropped.
+	maxQueuedDeliveries = 1000
+
+	// dropReportInterval is the least time between two log lines about
+	// dropped deliveries.
+	dropReportInterval = time.Minute
+)
+
+// Job bundles a single webhook destination + encoded event for a worker.
 type Job struct {
-	wg      *sync.WaitGroup
-	payload WebhookEvent
-	webhook models.Webhook
+	wg        *sync.WaitGroup
+	eventType models.EventType
+	body      []byte
+	webhook   models.Webhook
 }
 
 // Service owns the webhook dispatcher: a bounded worker pool that
@@ -32,6 +44,18 @@ type Job struct {
 type Service struct {
 	workerPoolSize int
 	queue          chan Job
+	workers        sync.WaitGroup
+
+	// sendCtx is canceled when Stop runs out of time, to end the requests
+	// that are still open.
+	sendCtx     context.Context
+	cancelSends context.CancelFunc
+
+	// mu guards the fields below, and closing the queue.
+	mu             sync.Mutex
+	stopped        bool
+	dropped        int
+	lastDropReport time.Time
 
 	// getStatus returns the current stream status for inclusion in
 	// outbound event payloads. Supplied by main.go (the stream service).
@@ -68,8 +92,12 @@ type Deps struct {
 // New constructs an idle webhook Service. Call Start to launch the
 // worker pool.
 func New(deps Deps) *Service {
+	sendCtx, cancelSends := context.WithCancel(context.Background()) //nolint:gosec // Stop cancels it.
 	return &Service{
 		workerPoolSize:    runtime.GOMAXPROCS(0),
+		queue:             make(chan Job, maxQueuedDeliveries),
+		sendCtx:           sendCtx,
+		cancelSends:       cancelSends,
 		getStatus:         deps.GetStatus,
 		followers:         deps.Followers,
 		configRepository:  deps.ConfigRepository,
@@ -89,27 +117,94 @@ func (s *Service) SetGetStatus(fn func() models.Status) {
 
 // Start launches the worker goroutines that drain the queue.
 func (s *Service) Start() {
-	s.queue = make(chan Job)
 	for i := 1; i <= s.workerPoolSize; i++ {
-		go s.worker(i)
+		s.workers.Go(func() { s.worker(i) })
 	}
 }
 
-func (s *Service) addToQueue(webhook models.Webhook, payload WebhookEvent, wg *sync.WaitGroup) {
-	log.Tracef("Queued Event %s for Webhook %s", payload.Type, webhook.URL)
-	s.queue <- Job{wg, payload, webhook}
+// Stop refuses new events and waits for the queued ones to be delivered. When
+// ctx ends first, the remaining deliveries are dropped.
+func (s *Service) Stop(ctx context.Context) {
+	s.mu.Lock()
+	if !s.stopped {
+		s.stopped = true
+		close(s.queue)
+	}
+	s.mu.Unlock()
+
+	defer context.AfterFunc(ctx, s.cancelSends)()
+	s.workers.Wait()
+	s.reportDropped(0)
+}
+
+// addToQueue hands a delivery to the workers. It never blocks: chat calls it
+// while handling a message, so a full queue drops the delivery instead.
+func (s *Service) addToQueue(job Job) {
+	if !s.tryQueue(job) {
+		s.drop(job)
+		return
+	}
+	log.Tracef("Queued Event %s for Webhook %s", job.eventType, job.webhook.URL)
+}
+
+func (s *Service) tryQueue(job Job) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.stopped {
+		return false
+	}
+	select {
+	case s.queue <- job:
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *Service) drop(job Job) {
+	s.mu.Lock()
+	s.dropped++
+	s.mu.Unlock()
+
+	s.reportDropped(dropReportInterval)
+	if job.wg != nil {
+		job.wg.Done()
+	}
+}
+
+// reportDropped logs how many deliveries were dropped since the last report,
+// unless that report is more recent than minInterval.
+func (s *Service) reportDropped(minInterval time.Duration) {
+	s.mu.Lock()
+	dropped := s.dropped
+	if dropped == 0 || time.Since(s.lastDropReport) < minInterval {
+		s.mu.Unlock()
+		return
+	}
+	s.dropped = 0
+	s.lastDropReport = time.Now()
+	s.mu.Unlock()
+
+	log.Errorf("Dropped %d webhook deliveries because earlier ones are still waiting for an answer. Check that every webhook address responds.", dropped)
 }
 
 func (s *Service) worker(workerID int) {
 	log.Debugf("Started Webhook worker %d", workerID)
 
 	for job := range s.queue {
-		log.Debugf("Event %s sent to Webhook %s using worker %d", job.payload.Type, job.webhook.URL, workerID)
+		if s.sendCtx.Err() != nil {
+			s.drop(job)
+			continue
+		}
+
+		log.Debugf("Event %s sent to Webhook %s using worker %d", job.eventType, job.webhook.URL, workerID)
 
 		if err := s.sendWebhook(job); err != nil {
-			log.Errorf("Event: %s failed to send to webhook: %s Error: %s", job.payload.Type, job.webhook.URL, err)
+			log.Errorf("Event: %s failed to send to webhook: %s Error: %s", job.eventType, job.webhook.URL, err)
 		}
-		log.Tracef("Done with Event %s to Webhook %s using worker %d", job.payload.Type, job.webhook.URL, workerID)
+		log.Tracef("Done with Event %s to Webhook %s using worker %d", job.eventType, job.webhook.URL, workerID)
+		s.reportDropped(dropReportInterval)
 		if job.wg != nil {
 			job.wg.Done()
 		}
@@ -117,16 +212,11 @@ func (s *Service) worker(workerID int) {
 }
 
 func (s *Service) sendWebhook(job Job) error {
-	jsonText, err := json.Marshal(job.payload)
+	req, err := http.NewRequestWithContext(s.sendCtx, http.MethodPost, job.webhook.URL, bytes.NewReader(job.body))
 	if err != nil {
 		return err
 	}
-
-	req, err := http.NewRequest("POST", job.webhook.URL, bytes.NewReader(jsonText))
-	if err != nil {
-		return err
-	}
-	signature, err := s.generateSignature(jsonText, job)
+	signature, err := s.generateSignature(job.body, job)
 	if err != nil {
 		return err
 	}
@@ -142,6 +232,10 @@ func (s *Service) sendWebhook(job Job) error {
 	}
 
 	defer resp.Body.Close()
+
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return fmt.Errorf("the address answered with status %s", resp.Status)
+	}
 
 	if err := s.webhookRepository.SetWebhookAsUsed(job.webhook); err != nil {
 		log.Warnln(err)
