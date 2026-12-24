@@ -34,6 +34,21 @@
 			"pluginStylingActive": "Opmaak van plug-in is actief",
 			"pluginStylingDescription": "Deze plug-ins voegen hun eigen opmaak toe aan je site, samen met de kleuren die je hier instelt: {{plugins}}. Jouw instellingen hebben voorrang als ze elkaar overlappen. Ziet de pagina er anders uit dan verwacht? Kies hieronder Standaardinstellingen herstellen om de opmaak van de plug-in te gebruiken, of schakel de plug-in uit op de pagina Plug-ins."
 		},
+		"Authorize": {
+			"address": "Serveradres",
+			"allow": "Toestaan",
+			"backToAdmin": "Naar het beheer",
+			"cancel": "Annuleren",
+			"failed": "Je antwoord kon niet worden verzonden",
+			"invalidLead": "De website stuurde een onvolledig of tegenstrijdig verzoek. Ga terug naar de site en probeer het opnieuw.",
+			"invalidTitle": "Dit verzoek is niet bruikbaar",
+			"lead": "Deze website wil weten wie je bent. Als je dit toestaat, kan de site dit zien:",
+			"limits": "De site krijgt geen toegang tot je beheer, je chat of je stream.",
+			"name": "Naam en logo",
+			"noAddress": "Stel eerst je serveradres in. Andere websites herkennen je daaraan.",
+			"openSettings": "Instellingen openen",
+			"title": "Bij {{site}} aanmelden als deze server?"
+		},
 		"Autoplay": {
 			"description": "Kies of de stream automatisch begint af te spelen wanneer een kijker je pagina opent.",
 			"optionAlwaysDescription": "De stream begint altijd automatisch zodra iemand de pagina opent. Waar de browser het toestaat, wordt geluid afgespeeld. Anders start de stream zonder geluid.",
@@ -165,6 +180,11 @@
 			"title": "Hoe kunnen we je helpen?",
 			"upgradeAvailable": "Er is een nieuwe versie van DJL Stream beschikbaar.",
 			"upgradeLink": "Naar de upgradepagina"
+		},
+		"Home": {
+			"previewAlt": "Laatste beeld uit je stream",
+			"previewNote": "Een beeld uit de stream, elke 20 seconden ververst",
+			"previewPending": "Het eerste beeld verschijnt kort nadat je live gaat"
 		},
 		"LogTable": {
 			"error": "Fout",
@@ -364,6 +384,32 @@
 			"updateConfirmTitle": "{{name}} bijwerken naar v{{version}}?",
 			"uploadButton": "Plug-in uploaden",
 			"uploadSuccess": "{{name}} geïnstalleerd"
+		},
+		"Shell": {
+			"useDarkTheme": "Donker thema gebruiken",
+			"useLightTheme": "Licht thema gebruiken",
+			"viewPage": "Livepagina bekijken"
+		},
+		"SignIn": {
+			"capsLock": "Caps Lock staat aan",
+			"copyCommand": "Opdracht kopiëren",
+			"empty": "Voer het beheerderswachtwoord in",
+			"endedLead": "Je sessie is verlopen. Deze pagina blijft zoals je hem achterliet.",
+			"endedTitle": "Meld je opnieuw aan",
+			"forgot": "Wachtwoord vergeten?",
+			"forgotHelp": "Stop DJL Stream op de server en start het één keer met deze opdracht. Die stelt een nieuw wachtwoord in en laat al het andere staan.",
+			"lastLive": "Laatst live {{time}}",
+			"lead": "Gebruik het beheerderswachtwoord van deze server",
+			"notLiveYet": "Nog niet live geweest",
+			"password": "Wachtwoord",
+			"signIn": "Aanmelden",
+			"signOut": "Afmelden",
+			"signOutFailed": "Afmelden is niet gelukt",
+			"signingIn": "Bezig met aanmelden",
+			"studio": "Wat de server nu laat zien",
+			"title": "Aanmelden bij het beheer",
+			"unreachable": "De server is niet bereikbaar. Controleer of DJL Stream draait",
+			"wrongPassword": "Dat is niet het beheerderswachtwoord"
 		},
 		"StatusMessages": {
 			"autoplayUpdated": "Instelling voor automatisch afspelen bijgewerkt.",

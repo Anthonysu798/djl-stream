@@ -112,6 +112,7 @@ export const SignInForm: FC<SignInFormProps> = ({
           htmlType="submit"
           size="large"
           block
+          autoInsertSpace={false}
           loading={busy}
           className={styles.submit}
         >
@@ -121,7 +122,7 @@ export const SignInForm: FC<SignInFormProps> = ({
       <Disclosure plain title={t(SignIn.forgot)}>
         <p className={styles.help}>{t(SignIn.forgotHelp)}</p>
         <div className={styles.command}>
-          <code>{RESET_COMMAND}</code>
+          <code dir="ltr">{RESET_COMMAND}</code>
           <CopyButton
             iconOnly
             variant="plain"

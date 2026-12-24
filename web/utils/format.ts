@@ -7,6 +7,28 @@ export function formatDateOnly(date: string | Date) {
   return format(new Date(date), 'MMM d, yyyy');
 }
 
+// The way a language is written. Arabic is the only one here that runs right to
+// left.
+export const textDirection = (lang: string) => (lang === 'ar' ? 'rtl' : 'ltr');
+
+const TIME_UNITS: [unit: Intl.RelativeTimeFormatUnit, seconds: number][] = [
+  ['year', 31536000],
+  ['month', 2592000],
+  ['week', 604800],
+  ['day', 86400],
+  ['hour', 3600],
+  ['minute', 60],
+];
+
+// How long ago something was, in the reader's language: "2 hours ago".
+export function formatTimeAgo(date: string | Date, lang: string, now = Date.now()): string {
+  const seconds = Math.max(60, (now - new Date(date).getTime()) / 1000);
+  const [unit, size] = TIME_UNITS.find(([, length]) => seconds >= length);
+  // Our Chinese texts are in traditional characters.
+  const locale = lang === 'zh' ? 'zh-TW' : lang;
+  return new Intl.RelativeTimeFormat(locale).format(-Math.floor(seconds / size), unit);
+}
+
 export function formatIPAddress(ipAddress: string): string {
   const ipAddressComponents = ipAddress.split(':');
 

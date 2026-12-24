@@ -16,7 +16,7 @@ export const BrandMark: FC<BrandMarkProps> = ({ size = 34, withName = false, cla
   const height = Math.round(size * ASPECT_RATIO);
 
   return (
-    <span className={cn(styles.root, className)} role="img" aria-label="DJL Stream">
+    <span className={cn(styles.root, className)} role="img" aria-label="DJL Stream" dir="ltr">
       {/* Both versions are in the markup and CSS shows one, so switching the
           admin theme never waits on an image request. */}
       <img

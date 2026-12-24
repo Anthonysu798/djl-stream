@@ -34,6 +34,21 @@
 			"pluginStylingActive": "Styl wtyczki jest aktywny",
 			"pluginStylingDescription": "Te wtyczki stosują własne style do Twojej witryny, w połączeniu z kolorami, które tutaj ustawiłeś: {{plugins}}. Twoje ustawienia są nakładane na górze, więc wygrywają tam, gdzie się nakładają. Jeśli strona nie wygląda tak, jak się spodziewasz, użyj Resetuj do ustawień domyślnych poniżej, aby umożliwić pokazywanie stylu wtyczki, lub wyłącz wtyczkę ze strony wtyczek."
 		},
+		"Authorize": {
+			"address": "Adres serwera",
+			"allow": "Zezwól",
+			"backToAdmin": "Przejdź do panelu administratora",
+			"cancel": "Anuluj",
+			"failed": "Nie udało się wysłać odpowiedzi",
+			"invalidLead": "Witryna wysłała niepełne lub niezgodne żądanie. Wróć do niej i spróbuj ponownie.",
+			"invalidTitle": "Tego żądania nie można użyć",
+			"lead": "Ta witryna chce wiedzieć, kim jesteś. Jeśli na to pozwolisz, zobaczy:",
+			"limits": "Nie uzyska dostępu do panelu administratora, czatu ani strumienia.",
+			"name": "Nazwa i logo",
+			"noAddress": "Najpierw ustaw adres serwera. Inne witryny rozpoznają cię po nim.",
+			"openSettings": "Otwórz ustawienia",
+			"title": "Zalogować się w {{site}} jako ten serwer?"
+		},
 		"Autoplay": {
 			"description": "Wybierz, czy strumień zaczyna grać samodzielnie, gdy przeglądarka otworzy stronę.",
 			"optionAlwaysDescription": "Strumień zawsze rozpoczyna się w chwili otwarcia strony. Odtwarza się z dźwiękiem gdzie pozwala na to przeglądarka i rozpoczyna wyciszenie wszędzie indziej.",
@@ -165,6 +180,11 @@
 			"title": "Jak możemy ci pomóc?",
 			"upgradeAvailable": "Dostępna jest nowa wersja DJL Stream.",
 			"upgradeLink": "Odwiedź stronę aktualizacji"
+		},
+		"Home": {
+			"previewAlt": "Najnowszy kadr z twojego strumienia",
+			"previewNote": "Kadr ze strumienia, odświeżany co 20 sekund",
+			"previewPending": "Pierwszy kadr pojawi się wkrótce po rozpoczęciu transmisji"
 		},
 		"LogTable": {
 			"error": "Błąd",
@@ -364,6 +384,32 @@
 			"updateConfirmTitle": "Zaktualizować {{name}} do v{{version}}?",
 			"uploadButton": "Wgraj wtyczkę",
 			"uploadSuccess": "Zainstalowano {{name}}"
+		},
+		"Shell": {
+			"useDarkTheme": "Przełącz na ciemny motyw",
+			"useLightTheme": "Przełącz na jasny motyw",
+			"viewPage": "Zobacz stronę na żywo"
+		},
+		"SignIn": {
+			"capsLock": "Caps Lock jest włączony",
+			"copyCommand": "Kopiuj polecenie",
+			"empty": "Wpisz hasło administratora",
+			"endedLead": "Twoja sesja wygasła. Ta strona pozostanie w takim stanie, w jakim ją zostawiono.",
+			"endedTitle": "Zaloguj się ponownie",
+			"forgot": "Nie pamiętasz hasła?",
+			"forgotHelp": "Zatrzymaj DJL Stream na serwerze, a potem uruchom go raz tym poleceniem. Ustawi ono nowe hasło i zachowa całą resztę.",
+			"lastLive": "Ostatnio na żywo {{time}}",
+			"lead": "Użyj hasła administratora tego serwera",
+			"notLiveYet": "Jeszcze nie było transmisji",
+			"password": "Hasło",
+			"signIn": "Zaloguj się",
+			"signOut": "Wyloguj się",
+			"signOutFailed": "Nie udało się wylogować",
+			"signingIn": "Logowanie",
+			"studio": "Co teraz pokazuje serwer",
+			"title": "Zaloguj się do panelu administratora",
+			"unreachable": "Nie można połączyć się z serwerem. Sprawdź, czy DJL Stream działa",
+			"wrongPassword": "To nie jest hasło administratora"
 		},
 		"StatusMessages": {
 			"autoplayUpdated": "Ustawienia automatycznego odtwarzania zaktualizowane.",

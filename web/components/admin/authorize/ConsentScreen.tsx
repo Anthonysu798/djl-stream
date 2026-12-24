@@ -1,5 +1,7 @@
 import { FC, ReactNode, useState } from 'react';
 import { Button } from 'antd';
+import { useSelectedLanguage } from 'next-export-i18n';
+import { textDirection } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';
 import type { AuthorizeRequest } from '../../../utils/authorizeRequest';
 import { Localization } from '../../../types/localization';
@@ -21,13 +23,16 @@ export type ConsentScreenProps = {
 
 const { Authorize } = Localization.Admin;
 
-const Frame: FC<{ children: ReactNode }> = ({ children }) => (
-  <div className={styles.screen}>
-    <DotField />
-    <BrandMark size={36} withName className={styles.brand} />
-    <main className={styles.panel}>{children}</main>
-  </div>
-);
+const Frame: FC<{ children: ReactNode }> = ({ children }) => {
+  const { lang } = useSelectedLanguage();
+  return (
+    <div className={styles.screen} dir={textDirection(lang)}>
+      <DotField />
+      <BrandMark size={36} withName className={styles.brand} />
+      <main className={styles.panel}>{children}</main>
+    </div>
+  );
+};
 
 export const ConsentScreen: FC<ConsentScreenProps> = ({
   request,
@@ -97,6 +102,7 @@ export const ConsentScreen: FC<ConsentScreenProps> = ({
       <div className={styles.actions}>
         <Button
           size="large"
+          autoInsertSpace={false}
           disabled={sending === 'allow'}
           loading={sending === 'cancel'}
           onClick={() => answer(false)}
@@ -106,6 +112,7 @@ export const ConsentScreen: FC<ConsentScreenProps> = ({
         <Button
           type="primary"
           size="large"
+          autoInsertSpace={false}
           disabled={!serverUrl || sending === 'cancel'}
           loading={sending === 'allow'}
           onClick={() => answer(true)}

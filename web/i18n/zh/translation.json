@@ -34,6 +34,21 @@
 			"pluginStylingActive": "插件樣式已啟用",
 			"pluginStylingDescription": "這些插件正在為您的網站應用自定義樣式，並與您在這裡設置的顏色結合：{{plugins}}。您的設置將優先應用，因此在重疊的地方它們將占優。如果頁面看起來與您預期的不相符，請使用下面的「重置為默認值」以顯示插件樣式，或在插件頁面禁用該插件。"
 		},
+		"Authorize": {
+			"address": "伺服器位址",
+			"allow": "允許",
+			"backToAdmin": "前往管理後台",
+			"cancel": "取消",
+			"failed": "無法傳送您的回覆",
+			"invalidLead": "該網站傳送的要求不完整或不相符。請返回該網站再試一次。",
+			"invalidTitle": "無法使用此要求",
+			"lead": "此網站想知道您是誰。如果您允許，它可以看到：",
+			"limits": "它無法存取您的管理後台、聊天室或串流。",
+			"name": "名稱與標誌",
+			"noAddress": "請先設定您的伺服器位址。其他網站會依此辨識您。",
+			"openSettings": "開啟設定",
+			"title": "要以此伺服器的身分登入 {{site}} 嗎？"
+		},
 		"Autoplay": {
 			"description": "選擇是否當觀眾打開你的頁面時，流媒體自動開始播放。",
 			"optionAlwaysDescription": "當有人打開頁面時，流媒體總是自動開始播放。它在瀏覽器允許的地方有聲音，並在其餘地方靜音開始播放。",
@@ -165,6 +180,11 @@
 			"title": "我們該怎樣幫助你？",
 			"upgradeAvailable": "新的 DJL Stream 版本可用。",
 			"upgradeLink": "訪問升級頁面"
+		},
+		"Home": {
+			"previewAlt": "您串流的最新畫面",
+			"previewNote": "串流畫面，每 20 秒更新一次",
+			"previewPending": "開始直播後不久就會顯示第一個畫面"
 		},
 		"LogTable": {
 			"error": "錯誤",
@@ -364,6 +384,32 @@
 			"updateConfirmTitle": "更新 {{name}} 到 v{{version}}？",
 			"uploadButton": "上傳插件",
 			"uploadSuccess": "已安裝 {{name}}"
+		},
+		"Shell": {
+			"useDarkTheme": "切換到深色主題",
+			"useLightTheme": "切換到淺色主題",
+			"viewPage": "查看直播頁面"
+		},
+		"SignIn": {
+			"capsLock": "大寫鎖定已開啟",
+			"copyCommand": "複製指令",
+			"empty": "請輸入管理員密碼",
+			"endedLead": "您的工作階段已結束。此頁面會保持您離開時的樣子。",
+			"endedTitle": "請重新登入",
+			"forgot": "忘記密碼？",
+			"forgotHelp": "請在伺服器上停止 DJL Stream，然後用這個指令啟動一次。它會設定新密碼，並保留其他所有內容。",
+			"lastLive": "上次直播：{{time}}",
+			"lead": "請使用此伺服器的管理員密碼",
+			"notLiveYet": "尚未直播過",
+			"password": "密碼",
+			"signIn": "登入",
+			"signOut": "登出",
+			"signOutFailed": "無法登出",
+			"signingIn": "登入中",
+			"studio": "伺服器目前顯示的內容",
+			"title": "登入管理後台",
+			"unreachable": "無法連線到伺服器。請確認 DJL Stream 正在執行",
+			"wrongPassword": "這不是管理員密碼"
 		},
 		"StatusMessages": {
 			"autoplayUpdated": "自動播放設置已更新。",

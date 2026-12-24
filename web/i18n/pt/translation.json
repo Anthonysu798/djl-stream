@@ -34,6 +34,21 @@
 			"pluginStylingActive": "O estilo de plugins está ativo",
 			"pluginStylingDescription": "Estes plugins estão aplicando seus próprios estilos para o seu site, combinados com as cores que você definiu aqui: {{plugins}}. As suas configurações estão aplicadas no topo, por isso elas ganham onde se sobrepõem. Se a página não olhar como você espera, use Reset para os padrões abaixo para deixar o estilo do plugin exibir, ou desative o plugin na página de Plugins."
 		},
+		"Authorize": {
+			"address": "Endereço do servidor",
+			"allow": "Permitir",
+			"backToAdmin": "Ir para a administração",
+			"cancel": "Cancelar",
+			"failed": "Não foi possível enviar sua resposta",
+			"invalidLead": "O site enviou uma solicitação incompleta ou incompatível. Volte a ele e tente novamente.",
+			"invalidTitle": "Esta solicitação não pode ser usada",
+			"lead": "Este site quer saber quem você é. Se você permitir, ele poderá ver:",
+			"limits": "Ele não terá acesso à sua administração, ao seu chat nem à sua transmissão.",
+			"name": "Nome e logotipo",
+			"noAddress": "Defina primeiro o endereço do seu servidor. Outros sites reconhecem você por ele.",
+			"openSettings": "Abrir configurações",
+			"title": "Entrar em {{site}} como este servidor?"
+		},
 		"Autoplay": {
 			"description": "Escolha se a transmissão começa a ser reproduzida por conta própria quando um visualizador abre a sua página.",
 			"optionAlwaysDescription": "O fluxo sempre começa por sua conta no momento em que alguém abre a página. Ele toca com som onde o navegador o permite, e começa a calar em qualquer outro lugar.",
@@ -165,6 +180,11 @@
 			"title": "Como podemos te ajudar?",
 			"upgradeAvailable": "Uma nova versão do DJL Stream está disponível.",
 			"upgradeLink": "Visite a página de atualização"
+		},
+		"Home": {
+			"previewAlt": "Última imagem da sua transmissão",
+			"previewNote": "Uma imagem da transmissão, atualizada a cada 20 segundos",
+			"previewPending": "A primeira imagem aparece logo depois que você entra ao vivo"
 		},
 		"LogTable": {
 			"error": "ERRO",
@@ -364,6 +384,32 @@
 			"updateConfirmTitle": "Atualizar {{name}} para v{{version}}?",
 			"uploadButton": "Carregar plugin",
 			"uploadSuccess": "{{name}} Instalado"
+		},
+		"Shell": {
+			"useDarkTheme": "Mudar para o tema escuro",
+			"useLightTheme": "Mudar para o tema claro",
+			"viewPage": "Ver a página ao vivo"
+		},
+		"SignIn": {
+			"capsLock": "O Caps Lock está ativado",
+			"copyCommand": "Copiar comando",
+			"empty": "Digite a senha de administrador",
+			"endedLead": "Sua sessão terminou. Esta página continua como você a deixou.",
+			"endedTitle": "Entre novamente",
+			"forgot": "Esqueceu a senha?",
+			"forgotHelp": "Pare o DJL Stream no servidor e inicie-o uma vez com este comando. Ele define uma nova senha e mantém todo o resto.",
+			"lastLive": "Ao vivo pela última vez {{time}}",
+			"lead": "Use a senha de administrador deste servidor",
+			"notLiveYet": "Ainda não ficou ao vivo",
+			"password": "Senha",
+			"signIn": "Entrar",
+			"signOut": "Sair",
+			"signOutFailed": "Não foi possível sair",
+			"signingIn": "Entrando",
+			"studio": "O que o servidor está mostrando",
+			"title": "Entrar na administração",
+			"unreachable": "Não foi possível acessar o servidor. Verifique se o DJL Stream está em execução",
+			"wrongPassword": "Essa não é a senha de administrador"
 		},
 		"StatusMessages": {
 			"autoplayUpdated": "Configuração de reprodução automática atualizada.",

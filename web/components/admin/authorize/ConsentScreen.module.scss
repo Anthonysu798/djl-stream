@@ -118,6 +118,11 @@
   margin: 1.5rem 0 0;
 }
 
+// Tightening pulls joined letters apart.
+.screen[dir='rtl'] h1 {
+  letter-spacing: 0;
+}
+
 @media (width <= 480px) {
   .panel {
     padding: 1.25rem;

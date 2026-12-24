@@ -34,6 +34,21 @@
 			"pluginStylingActive": "Plugin-Styling ist aktiv",
 			"pluginStylingDescription": "Diese Plugins wenden ihre eigenen Stile auf Ihre Website an, kombiniert mit den Farben, die Sie hier festgelegt haben: {{plugins}}. Ihre Einstellungen werden oben angewendet, so dass sie gewinnen, wo sie sich überlappen. Wenn die Seite nicht so aussieht wie Sie es erwarten, verwenden Sie Zurücksetzen auf Standards, um das Styling des Plugins durch die Seite zeigen zu lassen, oder deaktivieren Sie das Plugin von der Plugin-Seite."
 		},
+		"Authorize": {
+			"address": "Serveradresse",
+			"allow": "Zulassen",
+			"backToAdmin": "Zum Adminbereich",
+			"cancel": "Abbrechen",
+			"failed": "Deine Antwort konnte nicht gesendet werden",
+			"invalidLead": "Die Website hat eine unvollständige oder widersprüchliche Anfrage gesendet. Geh dorthin zurück und versuche es erneut.",
+			"invalidTitle": "Diese Anfrage ist nicht verwendbar",
+			"lead": "Diese Website möchte wissen, wer du bist. Wenn du zustimmst, sieht sie:",
+			"limits": "Sie erhält keinen Zugriff auf deinen Adminbereich, deinen Chat oder deinen Stream.",
+			"name": "Name und Logo",
+			"noAddress": "Lege zuerst deine Serveradresse fest. Andere Websites erkennen dich daran.",
+			"openSettings": "Einstellungen öffnen",
+			"title": "Bei {{site}} als dieser Server anmelden?"
+		},
 		"Autoplay": {
 			"description": "Legen Sie fest, ob der Stream selbst beginnt, wenn ein Betrachter Ihre Seite öffnet.",
 			"optionAlwaysDescription": "Der Stream beginnt immer auf eigene Faust, wenn jemand die Seite öffnet. Es spielt mit Klang, wo der Browser es zulässt, und startet überall anders.",
@@ -165,6 +180,11 @@
 			"title": "Wie können wir Ihnen helfen?",
 			"upgradeAvailable": "Eine neue Version von DJL Stream ist verfügbar.",
 			"upgradeLink": "Besuche die Upgrade-Seite"
+		},
+		"Home": {
+			"previewAlt": "Letztes Standbild aus deinem Stream",
+			"previewNote": "Ein Standbild aus dem Stream, alle 20 Sekunden aktualisiert",
+			"previewPending": "Das erste Standbild erscheint kurz nach dem Start deines Streams"
 		},
 		"LogTable": {
 			"error": "Fehler",
@@ -364,6 +384,32 @@
 			"updateConfirmTitle": "Update {{name}} nach v{{version}}?",
 			"uploadButton": "Plugin hochladen",
 			"uploadSuccess": "Installierter {{name}}"
+		},
+		"Shell": {
+			"useDarkTheme": "Zum dunklen Design wechseln",
+			"useLightTheme": "Zum hellen Design wechseln",
+			"viewPage": "Live-Seite ansehen"
+		},
+		"SignIn": {
+			"capsLock": "Die Feststelltaste ist aktiv",
+			"copyCommand": "Befehl kopieren",
+			"empty": "Gib das Admin-Passwort ein",
+			"endedLead": "Deine Sitzung ist abgelaufen. Diese Seite bleibt, wie du sie verlassen hast.",
+			"endedTitle": "Erneut anmelden",
+			"forgot": "Passwort vergessen?",
+			"forgotHelp": "Beende DJL Stream auf dem Server und starte es einmal mit diesem Befehl. Er setzt ein neues Passwort, alles andere bleibt erhalten.",
+			"lastLive": "Zuletzt live {{time}}",
+			"lead": "Nutze das Admin-Passwort dieses Servers",
+			"notLiveYet": "Noch nie live",
+			"password": "Passwort",
+			"signIn": "Anmelden",
+			"signOut": "Abmelden",
+			"signOutFailed": "Abmelden nicht möglich",
+			"signingIn": "Anmeldung läuft",
+			"studio": "Was der Server gerade zeigt",
+			"title": "Beim Adminbereich anmelden",
+			"unreachable": "Der Server ist nicht erreichbar. Prüfe, ob DJL Stream läuft",
+			"wrongPassword": "Das ist nicht das Admin-Passwort"
 		},
 		"StatusMessages": {
 			"autoplayUpdated": "Autoplay Einstellung aktualisiert.",

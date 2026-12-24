@@ -13,7 +13,8 @@
   flex-direction: column;
   min-width: 0;
   margin: 0;
-  padding: 1.25rem 2.25rem 0.75rem 1.25rem;
+  padding-block: 1.25rem 0.75rem;
+  padding-inline: 1.25rem 2.25rem;
 }
 
 .form {
@@ -60,6 +61,11 @@
   &:hover {
     color: var(--ui-text);
   }
+}
+
+// Tightening pulls joined letters apart.
+.screen[dir='rtl'] h1 {
+  letter-spacing: 0;
 }
 
 @media (width <= 900px) {

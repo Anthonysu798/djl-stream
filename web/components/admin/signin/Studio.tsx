@@ -1,5 +1,6 @@
 import { FC } from 'react';
-import { formatDistanceToNow } from 'date-fns';
+import { useSelectedLanguage } from 'next-export-i18n';
+import { formatTimeAgo } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';
 import { Localization } from '../../../types/localization';
 import { DotField } from '../../ui/DotField/DotField';
@@ -30,6 +31,7 @@ const { SignIn } = Localization.Admin;
 // The lamp is after Aceternity UI's, for the idea only: none of its code is here.
 export const Studio: FC<StudioProps> = ({ name, stream, mood = 'idle' }) => {
   const { t } = useTranslation();
+  const { lang } = useSelectedLanguage();
   const online = !!stream?.online;
   const lastLive = stream?.lastDisconnectTime;
 
@@ -37,9 +39,7 @@ export const Studio: FC<StudioProps> = ({ name, stream, mood = 'idle' }) => {
     if (!stream) return '';
     if (online) return stream.streamTitle || '';
     if (!lastLive) return t(SignIn.notLiveYet);
-    return t(SignIn.lastLive, {
-      time: formatDistanceToNow(new Date(lastLive), { addSuffix: true }),
-    });
+    return t(SignIn.lastLive, { time: formatTimeAgo(lastLive, lang) });
   };
 
   return (
