@@ -244,16 +244,24 @@ func TestGuestLink(t *testing.T) {
 		t.Fatal("the key of the link works as the password")
 	}
 
-	for name, void := range map[string]func() error{"another link": s.MakeGuestLink, "no link": s.RemoveGuestLink} {
+	// In this order: once there is no link, another one has no guests to end.
+	for _, void := range []struct {
+		name string
+		do   func() error
+	}{{"another link", s.MakeGuestLink}, {"no link", s.RemoveGuestLink}} {
+		name := void.name
 		connected := s.Access().Context()
-		if err := void(); err != nil {
+		if err := void.do(); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := s.Access().SignInAsGuest(key); !errors.Is(err, ErrGuestLinkEnded) {
 			t.Errorf("%s: the link still works: %v", name, err)
 		}
-		if s.Access().Admits(request(guest...)) || connected.Err() == nil {
+		if s.Access().Admits(request(guest...)) {
 			t.Errorf("%s: a guest is still in", name)
+		}
+		if connected.Err() == nil {
+			t.Errorf("%s: a guest is still connected", name)
 		}
 		if !s.Access().Admits(request(family...)) {
 			t.Errorf("%s: signed out people who know the password", name)
