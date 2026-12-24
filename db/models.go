@@ -124,6 +124,7 @@ type Notification struct {
 	Channel     string
 	Destination string
 	CreatedAt   sql.NullTime
+	Session     string
 }
 
 type User struct {

@@ -133,10 +133,10 @@ func (s *adminSessionStore) gcLocked(now time.Time) {
 	}
 }
 
-// hasValidAdminSessionCookie reports whether r carries an admin session
+// HasAdminSession reports whether r carries an admin session
 // cookie that is currently active. Used as an alternative auth path in
 // IsAdminRequest for clients that cannot inject the Authorization header.
-func (m *Middleware) hasValidAdminSessionCookie(r *http.Request) bool {
+func (m *Middleware) HasAdminSession(r *http.Request) bool {
 	token := adminSessionToken(r)
 	return token != "" && m.adminSessions.valid(token, m.configRepository.GetAdminPassword())
 }
@@ -150,14 +150,14 @@ func (m *Middleware) hasValidAdminSessionCookie(r *http.Request) bool {
 // A mint failure is swallowed: the request itself is authenticated and still
 // succeeds, and the next one tries again.
 func (m *Middleware) ensureAdminSessionCookie(w http.ResponseWriter, r *http.Request, password string) {
-	if m.hasValidAdminSessionCookie(r) {
+	if m.HasAdminSession(r) {
 		token := adminSessionToken(r)
 		if left, extended := m.adminSessions.extend(token); extended {
 			setAdminSessionCookie(w, r, token, left)
 		}
 		return
 	}
-	if isBrowser(r) {
+	if IsBrowser(r) {
 		_ = m.startAdminSession(w, r, password)
 	}
 }

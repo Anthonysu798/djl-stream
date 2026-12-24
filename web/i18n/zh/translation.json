@@ -395,6 +395,30 @@
 			"uploadButton": "上傳插件",
 			"uploadSuccess": "已安裝 {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "複製網址",
+			"copyLink": "複製連結",
+			"createLink": "建立連結",
+			"description": "只有知道密碼的人才能觀看、聊天及查看您的頁面。",
+			"enable": "將直播設為私人",
+			"enableTip": "目前觀看中的所有人都必須輸入密碼。不會向聯邦宇宙或目錄傳送任何內容。",
+			"guestLink": "訪客連結",
+			"guestLinkTip": "無需密碼即可開啟直播。任何收到連結的人都能觀看，請謹慎分享。",
+			"linkEnds": "目前的連結將失效，所有使用過它的人都會被登出。",
+			"otherAddressWarning": "影片或聊天室使用「伺服器」進階設定中的另一個網址。觀眾的登入在該處無效，因此直播為私人時可能無法運作。",
+			"password": "密碼",
+			"passwordSetTip": "已設定密碼，且無法再次顯示。設定新密碼會將所有人登出。",
+			"passwordShort": "請使用至少 8 個字元",
+			"passwordTip": "至少 8 個字元。請告訴您邀請的人。",
+			"players": "VLC 與其他播放器",
+			"playersTip": "開啟此網址，並在詢問時輸入密碼。名稱可任意填寫。",
+			"removeLink": "移除",
+			"replaceLink": "更換",
+			"showLive": "顯示您是否正在直播",
+			"showLiveTip": "在密碼頁面上，向任何開啟該頁面的人顯示。",
+			"storageWarning": "您的影片未受保護。影片來自您的儲存空間供應商，任何知道網址的人都能不用密碼觀看。",
+			"title": "私人直播"
+		},
 		"Shell": {
 			"useDarkTheme": "切換到深色主題",
 			"useLightTheme": "切換到淺色主題",
@@ -657,6 +681,21 @@
 			"introduction": "",
 			"linkAria": "",
 			"watchLive": ""
+		},
+		"Private": {
+			"capsLock": "大寫鎖定已開啟",
+			"checking": "檢查中",
+			"empty": "請輸入密碼",
+			"lead": "此直播不公開。請輸入密碼觀看。",
+			"linkEnded": "此連結已失效。請索取新的連結，或輸入密碼。",
+			"notRemembered": "密碼正確，但您的瀏覽器無法在此處記住。",
+			"openInTab": "在新分頁中開啟直播",
+			"password": "密碼",
+			"title": "私人直播",
+			"tooMany": "您的網路輸入錯誤密碼的次數過多。請等待十分鐘後再試。",
+			"unreachable": "無法連線到伺服器。請檢查網路連線後再試一次。",
+			"watch": "觀看",
+			"wrong": "密碼不正確，請再試一次。"
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "加載串流時出錯",

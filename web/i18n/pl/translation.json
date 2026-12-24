@@ -395,6 +395,30 @@
 			"uploadButton": "Wgraj wtyczkę",
 			"uploadSuccess": "Zainstalowano {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Kopiuj adres",
+			"copyLink": "Kopiuj link",
+			"createLink": "Utwórz link",
+			"description": "Tylko osoby z hasłem mogą oglądać, czatować i widzieć twoją stronę.",
+			"enable": "Ustaw transmisję jako prywatną",
+			"enableTip": "Każdy, kto teraz ogląda, będzie musiał wpisać hasło. Nic nie jest wysyłane do fediwersum ani do katalogu.",
+			"guestLink": "Link dla gości",
+			"guestLinkTip": "Otwiera transmisję bez hasła. Każdy, kto dostanie link, może oglądać, więc udostępniaj go ostrożnie.",
+			"linkEnds": "Obecny link przestanie działać, a wszyscy, którzy go użyli, zostaną wylogowani.",
+			"otherAddressWarning": "Wideo lub czat używa innego adresu, ustawionego w sekcji Serwer, Zaawansowane. Logowanie widzów tam nie obowiązuje, więc może to nie działać, dopóki transmisja jest prywatna.",
+			"password": "Hasło",
+			"passwordSetTip": "Hasło jest ustawione i nie można go ponownie wyświetlić. Nowe hasło wyloguje wszystkich.",
+			"passwordShort": "Użyj co najmniej 8 znaków",
+			"passwordTip": "Co najmniej 8 znaków. Przekaż je osobom, które zapraszasz.",
+			"players": "VLC i inne odtwarzacze",
+			"playersTip": "Otwórz ten adres i wpisz hasło, gdy pojawi się prośba. Nazwa może być dowolna.",
+			"removeLink": "Usuń",
+			"replaceLink": "Zastąp",
+			"showLive": "Pokazuj, czy nadajesz na żywo",
+			"showLiveTip": "Na stronie z hasłem, każdemu, kto ją otworzy.",
+			"storageWarning": "Twoje wideo nie jest chronione. Pochodzi od dostawcy pamięci, gdzie każdy, kto zna adres, może oglądać bez hasła.",
+			"title": "Prywatna transmisja"
+		},
 		"Shell": {
 			"useDarkTheme": "Przełącz na ciemny motyw",
 			"useLightTheme": "Przełącz na jasny motyw",
@@ -657,6 +681,21 @@
 			"introduction": "Podczas gdy {{name}} jest offline, odwiedź ten zalecany strumień.",
 			"linkAria": "Oglądaj {{name}} na żywo w {{host}}",
 			"watchLive": "Oglądaj na żywo"
+		},
+		"Private": {
+			"capsLock": "Caps Lock jest włączony",
+			"checking": "Sprawdzanie",
+			"empty": "Wpisz hasło",
+			"lead": "Ta transmisja jest prywatna. Wpisz hasło, aby oglądać.",
+			"linkEnded": "Ten link już nie działa. Poproś o nowy albo wpisz hasło.",
+			"notRemembered": "Hasło jest poprawne, ale przeglądarka nie zapamiętuje go w tym miejscu.",
+			"openInTab": "Otwórz transmisję w nowej karcie",
+			"password": "Hasło",
+			"title": "Prywatna transmisja",
+			"tooMany": "Zbyt wiele błędnych haseł z twojej sieci. Poczekaj dziesięć minut i spróbuj ponownie.",
+			"unreachable": "Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.",
+			"watch": "Oglądaj",
+			"wrong": "To nie jest właściwe hasło. Spróbuj ponownie."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Błąd ładowania strumieni",

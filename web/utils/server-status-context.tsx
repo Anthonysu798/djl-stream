@@ -91,6 +91,7 @@ const initialServerConfigState: ConfigDetails = {
   chatEstablishedUserMode: false,
   hideViewerCount: false,
   disableSearchIndexing: false,
+  privateStream: { enabled: false, hasPassword: false, showLiveState: false, guestKey: '' },
 };
 
 const initialServerStatusState = {

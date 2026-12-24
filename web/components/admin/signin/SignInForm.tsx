@@ -1,11 +1,11 @@
-import { FC, FormEvent, useId, useRef, useState } from 'react';
-import { Button, Input, InputRef } from 'antd';
+import { FC, FormEvent, useRef, useState } from 'react';
+import { Button, InputRef } from 'antd';
 import { useTranslation } from '../../../utils/useTranslation';
 import { signIn, SignInResult } from '../../../utils/adminSession';
 import { Localization } from '../../../types/localization';
 import { CopyButton } from '../../arc/copy-button/copy-button';
+import { PasswordField } from '../../ui/PasswordField/PasswordField';
 import { Disclosure } from '../ui/Disclosure';
-import { Reveal } from '../ui/Reveal';
 import styles from './SignInForm.module.scss';
 
 export type SignInMood = 'idle' | 'ready' | 'checking' | 'wrong' | 'done';
@@ -27,12 +27,10 @@ export const SignInForm: FC<SignInFormProps> = ({
   submit = signIn,
 }) => {
   const { t } = useTranslation();
-  const id = useId();
   const input = useRef<InputRef>(null);
   const [password, setPassword] = useState('');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
-  const [capsLock, setCapsLock] = useState(false);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -72,41 +70,20 @@ export const SignInForm: FC<SignInFormProps> = ({
           tabIndex={-1}
           aria-hidden="true"
         />
-        <label className={styles.label} htmlFor={`${id}-password`}>
-          {t(SignIn.password)}
-        </label>
-        <Input.Password
+        <PasswordField
           ref={input}
-          id={`${id}-password`}
-          name="password"
-          size="large"
-          autoComplete="current-password"
-          enterKeyHint="go"
+          label={t(SignIn.password)}
+          value={password}
+          problem={problem}
+          capsLockHint={t(SignIn.capsLock)}
           // The page has one job, and this is it.
           autoFocus
-          value={password}
-          status={problem ? 'error' : undefined}
-          aria-invalid={!!problem}
-          aria-describedby={`${id}-problem ${id}-caps`}
-          onChange={event => {
-            setPassword(event.target.value);
+          onChange={value => {
+            setPassword(value);
             setProblem('');
-            onMood(event.target.value ? 'ready' : 'idle');
+            onMood(value ? 'ready' : 'idle');
           }}
-          onKeyDown={event => setCapsLock(event.getModifierState('CapsLock'))}
-          onKeyUp={event => setCapsLock(event.getModifierState('CapsLock'))}
-          onBlur={() => setCapsLock(false)}
         />
-        <Reveal open={!!problem}>
-          <p className={styles.problem} id={`${id}-problem`} role="alert">
-            {problem}
-          </p>
-        </Reveal>
-        <Reveal open={capsLock && !problem}>
-          <p className={styles.hint} id={`${id}-caps`}>
-            {t(SignIn.capsLock)}
-          </p>
-        </Reveal>
         <Button
           type="primary"
           htmlType="submit"

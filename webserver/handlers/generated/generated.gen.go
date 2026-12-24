@@ -14,6 +14,12 @@ import (
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetAccess Find out whether watching takes a password
+	// (GET /access)
+	GetAccess(w http.ResponseWriter, r *http.Request)
+	// SignInToStream Sign in to a private stream
+	// (POST /access)
+	SignInToStream(w http.ResponseWriter, r *http.Request)
 	// GetExternalAPIUsers Get all access tokens
 	// (GET /admin/accesstokens)
 	GetExternalAPIUsers(w http.ResponseWriter, r *http.Request)
@@ -311,6 +317,21 @@ type ServerInterface interface {
 	// SetExtraPageContent Change the extra page content in memory
 	// (POST /admin/config/pagecontent)
 	SetExtraPageContent(w http.ResponseWriter, r *http.Request)
+
+	// (OPTIONS /admin/config/privatestream)
+	SetPrivateStreamOptions(w http.ResponseWriter, r *http.Request)
+	// SetPrivateStream Make the stream private or public
+	// (POST /admin/config/privatestream)
+	SetPrivateStream(w http.ResponseWriter, r *http.Request)
+	// RemoveGuestLink Remove the guest link
+	// (DELETE /admin/config/privatestream/guestlink)
+	RemoveGuestLink(w http.ResponseWriter, r *http.Request)
+
+	// (OPTIONS /admin/config/privatestream/guestlink)
+	GuestLinkOptions(w http.ResponseWriter, r *http.Request)
+	// MakeGuestLink Make a guest link
+	// (POST /admin/config/privatestream/guestlink)
+	MakeGuestLink(w http.ResponseWriter, r *http.Request)
 
 	// (OPTIONS /admin/config/rtmpserverbindaddress)
 	SetRTMPServerBindAddressOptions(w http.ResponseWriter, r *http.Request)
@@ -808,6 +829,18 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 
 type Unimplemented struct{}
+
+// GetAccess Find out whether watching takes a password
+// (GET /access)
+func (_ Unimplemented) GetAccess(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignInToStream Sign in to a private stream
+// (POST /access)
+func (_ Unimplemented) SignInToStream(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // GetExternalAPIUsers Get all access tokens
 // (GET /admin/accesstokens)
@@ -1351,6 +1384,34 @@ func (_ Unimplemented) SetExtraPageContentOptions(w http.ResponseWriter, r *http
 // SetExtraPageContent Change the extra page content in memory
 // (POST /admin/config/pagecontent)
 func (_ Unimplemented) SetExtraPageContent(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/config/privatestream)
+func (_ Unimplemented) SetPrivateStreamOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetPrivateStream Make the stream private or public
+// (POST /admin/config/privatestream)
+func (_ Unimplemented) SetPrivateStream(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveGuestLink Remove the guest link
+// (DELETE /admin/config/privatestream/guestlink)
+func (_ Unimplemented) RemoveGuestLink(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/config/privatestream/guestlink)
+func (_ Unimplemented) GuestLinkOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// MakeGuestLink Make a guest link
+// (POST /admin/config/privatestream/guestlink)
+func (_ Unimplemented) MakeGuestLink(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2276,6 +2337,34 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetAccess operation middleware
+func (siw *ServerInterfaceWrapper) GetAccess(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAccess(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignInToStream operation middleware
+func (siw *ServerInterfaceWrapper) SignInToStream(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignInToStream(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // GetExternalAPIUsers operation middleware
 func (siw *ServerInterfaceWrapper) GetExternalAPIUsers(w http.ResponseWriter, r *http.Request) {
@@ -3654,6 +3743,76 @@ func (siw *ServerInterfaceWrapper) SetExtraPageContent(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetExtraPageContent(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetPrivateStreamOptions operation middleware
+func (siw *ServerInterfaceWrapper) SetPrivateStreamOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetPrivateStreamOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetPrivateStream operation middleware
+func (siw *ServerInterfaceWrapper) SetPrivateStream(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetPrivateStream(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveGuestLink operation middleware
+func (siw *ServerInterfaceWrapper) RemoveGuestLink(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveGuestLink(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GuestLinkOptions operation middleware
+func (siw *ServerInterfaceWrapper) GuestLinkOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GuestLinkOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MakeGuestLink operation middleware
+func (siw *ServerInterfaceWrapper) MakeGuestLink(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MakeGuestLink(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6657,6 +6816,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/yp", wrapper.GetYPResponse)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/access", wrapper.GetAccess)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/access", wrapper.SignInToStream)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/socialplatforms", wrapper.GetAllSocialPlatforms)
 	})
 	r.Group(func(r chi.Router) {
@@ -7150,6 +7315,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/admin/config/hideviewercount", wrapper.SetHideViewerCount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/config/privatestream", wrapper.SetPrivateStreamOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/config/privatestream", wrapper.SetPrivateStream)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/admin/config/privatestream/guestlink", wrapper.RemoveGuestLink)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/config/privatestream/guestlink", wrapper.GuestLinkOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/config/privatestream/guestlink", wrapper.MakeGuestLink)
 	})
 	r.Group(func(r chi.Router) {
 		r.Options(options.BaseURL+"/admin/config/disablesearchindexing", wrapper.SetDisableSearchIndexingOptions)

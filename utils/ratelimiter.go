@@ -38,22 +38,16 @@ func NewRateLimiter(limit, shared int, period time.Duration) *RateLimiter {
 // An event that is not allowed is not counted. An empty key stands for all
 // visitors who cannot be told apart.
 func (l *RateLimiter) Allow(key string) bool {
-	limit := l.limit
-	if key == "" {
-		if l.shared == 0 {
-			return true
-		}
-		limit = l.shared
+	limit, limited := l.limitFor(key)
+	if !limited {
+		return true
 	}
 
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	now := l.now()
-	recent := l.events[key]
-	for len(recent) > 0 && now.Sub(recent[0]) >= l.period {
-		recent = recent[1:]
-	}
+	recent := l.recentLocked(key, now)
 	if len(recent) >= limit {
 		l.events[key] = recent
 		return false
@@ -64,6 +58,47 @@ func (l *RateLimiter) Allow(key string) bool {
 	}
 	l.events[key] = append(recent, now)
 	return true
+}
+
+// Forgive takes back the latest event of key, one that turned out not to count.
+func (l *RateLimiter) Forgive(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	switch events := l.events[key]; {
+	case len(events) > 1:
+		l.events[key] = events[:len(events)-1]
+	default:
+		delete(l.events, key)
+	}
+}
+
+// Exhausted reports whether key has reached its limit, without recording an
+// event. It is for events that only count once their outcome is known.
+func (l *RateLimiter) Exhausted(key string) bool {
+	limit, limited := l.limitFor(key)
+	if !limited {
+		return false
+	}
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return len(l.recentLocked(key, l.now())) >= limit
+}
+
+func (l *RateLimiter) limitFor(key string) (limit int, limited bool) {
+	if key == "" {
+		return l.shared, l.shared > 0
+	}
+	return l.limit, true
+}
+
+// recentLocked returns the events of key that still count. mu is held.
+func (l *RateLimiter) recentLocked(key string, now time.Time) []time.Time {
+	recent := l.events[key]
+	for len(recent) > 0 && now.Sub(recent[0]) >= l.period {
+		recent = recent[1:]
+	}
+	return recent
 }
 
 // makeRoom forgets the visitors whose events have all passed or, when there
@@ -105,4 +140,28 @@ func RateLimitKey(r *http.Request) string {
 		return ip.Mask(net.CIDRMask(48, 128)).String()
 	}
 	return ip.String()
+}
+
+// RateLimitKeys returns every key that a request counts for: that of its
+// visitor, and the empty one when the address may be made up. That is so when it
+// was forwarded by a loopback or private address the owner has not named as a
+// proxy. It may be one, but Docker Desktop and rootless containers make visitors
+// themselves appear there, and they can write a new address into each request.
+//
+// Only for limits where guessing without end is worse than strangers using up
+// the limit of all.
+func RateLimitKeys(r *http.Request) []string {
+	return rateLimitKeys(r, configuredProxies())
+}
+
+func rateLimitKeys(r *http.Request, proxies trustedProxies) []string {
+	key := RateLimitKey(r)
+	peer := parseAddress(r.RemoteAddr)
+	if key == "" || peer == nil || proxies.none || proxies.ranges.contain(peer) {
+		return []string{key}
+	}
+	if peer.IsLoopback() || peer.IsPrivate() {
+		return []string{key, ""}
+	}
+	return []string{key}
 }

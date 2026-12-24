@@ -191,10 +191,16 @@ SELECT count(*) FROM ip_bans WHERE ip_address = ?;
 SELECT * FROM ip_bans;
 
 -- name: AddNotification :exec
-INSERT INTO notifications (channel, destination) VALUES(?, ?);
+INSERT INTO notifications (channel, destination, session) VALUES(?, ?, ?);
 
 -- name: GetNotificationDestinationsForChannel :many
 SELECT destination FROM notifications WHERE channel = ?;
+
+-- name: GetRecentNotificationDestinationsForChannel :many
+SELECT destination FROM notifications WHERE channel = ? AND created_at >= ?;
+
+-- name: RemoveNotificationsOfFormerGuests :exec
+DELETE FROM notifications WHERE session LIKE sqlc.arg(guests) AND session <> sqlc.arg(current_guests);
 
 -- name: RemoveNotificationDestinationForChannel :exec
 DELETE FROM notifications WHERE channel = ? AND destination = ?;

@@ -832,8 +832,16 @@ func (r *SqlConfigRepository) SetFederationEnabled(enabled bool) error {
 	return r.datastore.SetBool(federationEnabledKey, enabled)
 }
 
-// GetFederationEnabled will return if federation is enabled.
+// GetFederationEnabled returns whether this server takes part in the fediverse.
+// It does not while the stream is private: whatever is sent there, such as a
+// post about going live with a picture of the stream, is for everyone to see.
 func (r *SqlConfigRepository) GetFederationEnabled() bool {
+	return r.GetFederationSetting() && !r.IsStreamPrivate()
+}
+
+// GetFederationSetting returns what the owner chose for federation, which a
+// private stream only pauses.
+func (r *SqlConfigRepository) GetFederationSetting() bool {
 	enabled, err := r.datastore.GetBool(federationEnabledKey)
 	if err == nil {
 		return enabled

@@ -1,11 +1,15 @@
 package pluginhost
 
-// Viewer-authentication gate middleware. When an admin has enabled a plugin
-// holding the auth.gate permission, this blanket middleware (mounted ahead of
-// every route) requires a valid signed session cookie before any request is
-// served — the whole web server is gated, not just the page. A few things stay
-// reachable so a visitor can actually log in (the gate plugin's own routes) or
-// so other credentials still work (admin, external-API tokens).
+// Viewer-authentication gate middleware. When an admin has made the stream
+// private or enabled a plugin holding the auth.gate permission, this blanket
+// middleware (mounted ahead of every route) requires a valid signed session
+// cookie before any request is served — the whole web server is gated, not just
+// the page. A few things stay reachable so a visitor can actually log in (the
+// password page, the gate plugin's own routes) or so other credentials still
+// work (admin, external-API tokens).
+//
+// What is particular to a private stream is in privategate.go. The rules on what
+// stays reachable are here for both, because each of them is a way in.
 //
 // The per-request check is pure crypto (verify the cookie signature + expiry),
 // no plugin call and no database lookup, so it is cheap enough for the
@@ -51,6 +55,11 @@ const authUnavailableHTML = `<!doctype html><html><head><meta charset="utf-8">` 
 // Some rules are conditional on the operator's access policy, so every rule
 // receives the active gate's settings. A rule that ignores them is
 // unconditional.
+//
+// A login plugin and a private stream each have their own list, made of the same
+// rules. A private stream has the shorter one: the federation, the directory,
+// the stream status and players that cannot sign in are what its owner wants to
+// be hidden from.
 type gateExemption struct {
 	name  string
 	allow func(r *http.Request, gateSlug string, settings AuthGateSettings) bool
@@ -60,7 +69,9 @@ var gateExemptions = []gateExemption{
 	{"admin", exemptAdminRoutes},
 	{"static-assets", exemptStaticAssets},
 	{"logo", exemptLogoRoutes},
+	{"private-stream-sign-in", exemptPrivateStreamSignIn},
 	{"active-gate-plugin", exemptActiveGatePluginRoutes},
+	{"plugin-icons", exemptPluginIcons},
 	{"external-api", exemptExternalAPIRoutes},
 	{"federation", exemptFederationRoutes},
 	{"directory-api", exemptDirectoryAPI},
@@ -127,6 +138,13 @@ func exemptActiveGatePluginRoutes(r *http.Request, gateSlug string, _ AuthGateSe
 	}
 	base := "/plugins/" + gateSlug
 	return r.URL.Path == base || strings.HasPrefix(r.URL.Path, base+"/")
+}
+
+// exemptPluginIcons keeps the icons of plugins reachable. The admin shows them,
+// and its session is not one that this gate knows.
+func exemptPluginIcons(r *http.Request, _ string, _ AuthGateSettings) bool {
+	name, isIcon := strings.CutSuffix(strings.TrimPrefix(r.URL.Path, "/api/plugins/"), "/icon")
+	return isIcon && strings.HasPrefix(r.URL.Path, "/api/plugins/") && name != "" && !strings.Contains(name, "/")
 }
 
 // exemptExternalAPIRoutes: the external-API (third-party token) routes under
@@ -197,11 +215,15 @@ func exemptStreamStatus(r *http.Request, _ string, settings AuthGateSettings) bo
 // gateExemptionFor returns the name of the first exemption that applies, or ""
 // if the request is subject to the gate.
 func gateExemptionFor(r *http.Request, gateSlug string, settings AuthGateSettings) string {
+	return firstExemption(gateExemptions, r, gateSlug, settings)
+}
+
+func firstExemption(exemptions []gateExemption, r *http.Request, gateSlug string, settings AuthGateSettings) string {
 	if hasDots(r) {
 		return ""
 	}
 	routed := asRouted(r)
-	for _, e := range gateExemptions {
+	for _, e := range exemptions {
 		if e.allow(r, gateSlug, settings) && e.allow(routed, gateSlug, settings) {
 			return e.name
 		}
@@ -272,17 +294,6 @@ func decideGate(r *http.Request, gateSlug string, gateLoaded bool, secretConfigu
 	// server's own request URI, so it can't be an open redirect).
 	loginURL := "/plugins/" + gateSlug + "/?return_to=" + url.QueryEscape(r.URL.RequestURI())
 	return gateLogin, loginURL
-}
-
-// AuthGateMiddleware returns the blanket viewer-auth gate as chi middleware.
-// It is a no-op while no auth.gate plugin is enabled.
-func (h *Host) AuthGateMiddleware() func(http.Handler) http.Handler {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			slug, loaded := h.manager.ActiveAuthGate()
-			h.serveGated(w, r, next, slug, loaded)
-		})
-	}
 }
 
 // serveGated applies the gate to one request against an already-resolved gate

@@ -70,6 +70,14 @@ func (s *ServerInterfaceImpl) GetYPResponse(w http.ResponseWriter, r *http.Reque
 	s.h.yp.GetYPResponse(w, r)
 }
 
+func (s *ServerInterfaceImpl) GetAccess(w http.ResponseWriter, r *http.Request) {
+	s.h.GetAccess(w, r)
+}
+
+func (s *ServerInterfaceImpl) SignInToStream(w http.ResponseWriter, r *http.Request) {
+	s.h.SignInToStream(w, r)
+}
+
 func (*ServerInterfaceImpl) GetAllSocialPlatforms(w http.ResponseWriter, r *http.Request) {
 	GetAllSocialPlatforms(w, r)
 }

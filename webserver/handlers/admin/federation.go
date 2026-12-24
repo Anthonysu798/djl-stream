@@ -12,7 +12,7 @@ func (a *Admin) SendFederatedMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !a.configRepository.GetFederationEnabled() {
+	if !a.configRepository.GetFederationSetting() {
 		webutils.WriteSimpleResponse(w, false, "Federation is disabled")
 		return
 	}

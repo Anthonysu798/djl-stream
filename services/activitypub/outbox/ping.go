@@ -106,3 +106,10 @@ func (s *Service) SendStreamGoingOffline() error {
 
 	return s.sendStreamStatusToFollowers(streams.NewActivityStreamsLeave(), false, "stream-offline Leave activity")
 }
+
+// SendStreamWentPrivate tells directories the same as SendStreamGoingOffline,
+// for a live stream that has just become private. It is the last thing they hear,
+// so it does not ask whether federation is still in use.
+func (s *Service) SendStreamWentPrivate() error {
+	return s.sendStreamStatusToFollowers(streams.NewActivityStreamsLeave(), false, "stream-private Leave activity")
+}

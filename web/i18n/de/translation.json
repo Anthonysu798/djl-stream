@@ -395,6 +395,30 @@
 			"uploadButton": "Plugin hochladen",
 			"uploadSuccess": "Installierter {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Adresse kopieren",
+			"copyLink": "Link kopieren",
+			"createLink": "Link erstellen",
+			"description": "Nur wer das Passwort hat, kann zusehen, chatten und deine Seite sehen.",
+			"enable": "Stream privat machen",
+			"enableTip": "Alle, die gerade zusehen, müssen das Passwort eingeben. Ans Fediverse oder an ein Verzeichnis wird nichts gesendet.",
+			"guestLink": "Gästelink",
+			"guestLinkTip": "Öffnet den Stream ohne Passwort. Wer den Link bekommt, kann zusehen. Teile ihn daher mit Bedacht.",
+			"linkEnds": "Der jetzige Link funktioniert dann nicht mehr, und alle, die ihn benutzt haben, werden abgemeldet.",
+			"otherAddressWarning": "Video oder Chat nutzt eine andere Adresse, eingestellt unter Server, Erweitert. Die Anmeldung der Zuschauer gilt dort nicht, daher funktioniert es womöglich nicht, solange der Stream privat ist.",
+			"password": "Passwort",
+			"passwordSetTip": "Ein Passwort ist gesetzt und kann nicht mehr angezeigt werden. Ein neues meldet alle ab.",
+			"passwordShort": "Verwende mindestens 8 Zeichen",
+			"passwordTip": "Mindestens 8 Zeichen. Gib es den Leuten, die du einlädst.",
+			"players": "VLC und andere Player",
+			"playersTip": "Öffne diese Adresse und gib das Passwort ein, wenn du gefragt wirst. Der Name ist egal.",
+			"removeLink": "Entfernen",
+			"replaceLink": "Ersetzen",
+			"showLive": "Zeigen, ob du live bist",
+			"showLiveTip": "Auf der Passwortseite, für alle, die sie öffnen.",
+			"storageWarning": "Dein Video ist nicht geschützt. Es kommt von deinem Speicheranbieter, wo jeder, der die Adresse kennt, ohne Passwort zusehen kann.",
+			"title": "Privater Stream"
+		},
 		"Shell": {
 			"useDarkTheme": "Zum dunklen Design wechseln",
 			"useLightTheme": "Zum hellen Design wechseln",
@@ -657,6 +681,21 @@
 			"introduction": "Während {{name}} offline ist, besuche diesen empfohlenen Stream.",
 			"linkAria": "{{name}} live bei {{host}} ansehen",
 			"watchLive": "Live ansehen"
+		},
+		"Private": {
+			"capsLock": "Die Feststelltaste ist aktiv",
+			"checking": "Wird geprüft",
+			"empty": "Gib das Passwort ein",
+			"lead": "Dieser Stream ist privat. Gib das Passwort ein, um zuzusehen.",
+			"linkEnded": "Dieser Link funktioniert nicht mehr. Bitte um einen neuen oder gib das Passwort ein.",
+			"notRemembered": "Das Passwort stimmt, aber dein Browser merkt es sich hier nicht.",
+			"openInTab": "Stream in einem neuen Tab öffnen",
+			"password": "Passwort",
+			"title": "Privater Stream",
+			"tooMany": "Zu viele falsche Passwörter aus deinem Netzwerk. Warte zehn Minuten und versuch es dann noch einmal.",
+			"unreachable": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuch es noch einmal.",
+			"watch": "Ansehen",
+			"wrong": "Das ist nicht das Passwort. Versuch es noch einmal."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Fehler beim Laden der Streams",

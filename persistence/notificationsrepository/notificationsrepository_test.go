@@ -3,8 +3,11 @@ package notificationsrepository
 import (
 	"fmt"
 	"os"
+	"slices"
 	"testing"
+	"time"
 
+	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
@@ -35,7 +38,7 @@ func TestAddNotification(t *testing.T) {
 	destination := "test-destination-add-unique-123"
 
 	// Test adding a notification
-	err := testRepo.AddNotification(channel, destination)
+	err := testRepo.AddNotification(channel, destination, "")
 	if err != nil {
 		t.Errorf("Failed to add notification: %v", err)
 	}
@@ -61,7 +64,7 @@ func TestAddMultipleNotifications(t *testing.T) {
 
 	// Add multiple notifications
 	for _, dest := range destinations {
-		err := testRepo.AddNotification(channel, dest)
+		err := testRepo.AddNotification(channel, dest, "")
 		if err != nil {
 			t.Errorf("Failed to add notification for destination %s: %v", dest, err)
 		}
@@ -98,12 +101,12 @@ func TestRemoveNotificationForChannel(t *testing.T) {
 	destination2 := "remove-dest-2"
 
 	// Add two notifications
-	err := testRepo.AddNotification(channel, destination1)
+	err := testRepo.AddNotification(channel, destination1, "")
 	if err != nil {
 		t.Errorf("Failed to add notification: %v", err)
 	}
 
-	err = testRepo.AddNotification(channel, destination2)
+	err = testRepo.AddNotification(channel, destination2, "")
 	if err != nil {
 		t.Errorf("Failed to add notification: %v", err)
 	}
@@ -191,12 +194,12 @@ func TestAddDuplicateNotification(t *testing.T) {
 	destination := "duplicate-dest"
 
 	// Add the same notification twice
-	err := testRepo.AddNotification(channel, destination)
+	err := testRepo.AddNotification(channel, destination, "")
 	if err != nil {
 		t.Errorf("Failed to add notification first time: %v", err)
 	}
 
-	err = testRepo.AddNotification(channel, destination)
+	err = testRepo.AddNotification(channel, destination, "")
 	if err != nil {
 		t.Errorf("Failed to add duplicate notification: %v", err)
 	}
@@ -221,12 +224,12 @@ func TestChannelIsolation(t *testing.T) {
 	destination2 := "dest-for-channel-2"
 
 	// Add notifications to different channels
-	err := testRepo.AddNotification(channel1, destination1)
+	err := testRepo.AddNotification(channel1, destination1, "")
 	if err != nil {
 		t.Errorf("Failed to add notification to channel1: %v", err)
 	}
 
-	err = testRepo.AddNotification(channel2, destination2)
+	err = testRepo.AddNotification(channel2, destination2, "")
 	if err != nil {
 		t.Errorf("Failed to add notification to channel2: %v", err)
 	}
@@ -274,7 +277,7 @@ func BenchmarkAddNotification(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		channel := fmt.Sprintf("BENCH_CHANNEL_%d", i)
 		destination := fmt.Sprintf("bench_destination_%d", i)
-		err := testRepo.AddNotification(channel, destination)
+		err := testRepo.AddNotification(channel, destination, "")
 		if err != nil {
 			b.Fatalf("Failed to add notification: %v", err)
 		}
@@ -286,7 +289,7 @@ func BenchmarkGetNotificationDestinationsForChannel(b *testing.B) {
 	channel := "BENCH_GET_CHANNEL"
 	for i := 0; i < 100; i++ {
 		destination := fmt.Sprintf("bench_get_destination_%d", i)
-		testRepo.AddNotification(channel, destination)
+		testRepo.AddNotification(channel, destination, "")
 	}
 
 	b.ResetTimer()
@@ -305,7 +308,7 @@ func BenchmarkRemoveNotificationForChannel(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		destination := fmt.Sprintf("bench_remove_destination_%d", i)
 		destinations[i] = destination
-		testRepo.AddNotification(channel, destination)
+		testRepo.AddNotification(channel, destination, "")
 	}
 
 	b.ResetTimer()
@@ -313,6 +316,78 @@ func BenchmarkRemoveNotificationForChannel(b *testing.B) {
 		err := testRepo.RemoveNotificationForChannel(channel, destinations[i])
 		if err != nil {
 			b.Fatalf("Failed to remove notification: %v", err)
+		}
+	}
+}
+
+// Browsers that subscribed before the stream became private may belong to people
+// who don't have the password.
+func TestPrivateStreamNotifiesOnlyRecentDestinations(t *testing.T) {
+	const channel = "TEST_CHANNEL_PRIVATE"
+	configRepository := configrepository.New(testDatastore)
+	t.Cleanup(func() { _ = configRepository.SetPrivateStream(models.PrivateStream{}) })
+
+	for _, destination := range []string{"stranger", "family"} {
+		if err := testRepo.AddNotification(channel, destination, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := testDatastore.DB.Exec("UPDATE notifications SET created_at = datetime('now', '-1 day') WHERE destination = 'stranger'"); err != nil {
+		t.Fatal(err)
+	}
+
+	for private, want := range map[bool]int{true: 1, false: 2} {
+		// In another time zone, as the database keeps UTC.
+		since := time.Now().Add(-time.Hour).In(time.FixedZone("far away", 14*60*60))
+		if err := configRepository.SetPrivateStream(models.PrivateStream{Enabled: private, SessionsSince: since}); err != nil {
+			t.Fatal(err)
+		}
+		destinations, err := testRepo.GetNotificationDestinationsForChannel(channel)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(destinations) != want || !slices.Contains(destinations, "family") {
+			t.Errorf("private %v: notifies %v", private, destinations)
+		}
+	}
+}
+
+// Whoever subscribed as a guest is out with the link.
+func TestReplacedGuestLinkEndsNotifications(t *testing.T) {
+	const channel = "TEST_CHANNEL_GUESTS"
+	configRepository := configrepository.New(testDatastore)
+	t.Cleanup(func() { _ = configRepository.SetPrivateStream(models.PrivateStream{}) })
+
+	old := models.PrivateStream{Enabled: true, GuestKey: "old"}
+	current := models.PrivateStream{Enabled: true, GuestKey: "new"}
+	for destination, session := range map[string]string{
+		"family": "password", "admin": "", "old guest": old.GuestSession(), "guest": current.GuestSession(),
+	} {
+		if err := testRepo.AddNotification(channel, destination, session); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, step := range []struct {
+		name     string
+		settings models.PrivateStream
+		want     []string
+	}{
+		{"with the new link", current, []string{"admin", "family", "guest"}},
+		{"without a link", models.PrivateStream{Enabled: true}, []string{"admin", "family"}},
+		// They are gone for good, not only while the stream is private.
+		{"public again", models.PrivateStream{}, []string{"admin", "family"}},
+	} {
+		if err := configRepository.SetPrivateStream(step.settings); err != nil {
+			t.Fatal(err)
+		}
+		got, err := testRepo.GetNotificationDestinationsForChannel(channel)
+		if err != nil {
+			t.Fatal(err)
+		}
+		slices.Sort(got)
+		if !slices.Equal(got, step.want) {
+			t.Errorf("%s: notifies %v, want %v", step.name, got, step.want)
 		}
 	}
 }

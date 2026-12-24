@@ -395,6 +395,30 @@
 			"uploadButton": "Plug-in uploaden",
 			"uploadSuccess": "{{name}} geïnstalleerd"
 		},
+		"PrivateStream": {
+			"copyAddress": "Adres kopiëren",
+			"copyLink": "Link kopiëren",
+			"createLink": "Link maken",
+			"description": "Alleen mensen met het wachtwoord kunnen kijken, chatten en je pagina zien.",
+			"enable": "Stream privé maken",
+			"enableTip": "Iedereen die nu kijkt moet het wachtwoord invoeren. Er gaat niets naar de fediverse of een gids.",
+			"guestLink": "Gastlink",
+			"guestLinkTip": "Opent de stream zonder wachtwoord. Wie de link krijgt kan kijken, dus deel hem met zorg.",
+			"linkEnds": "De huidige link werkt dan niet meer en iedereen die hem gebruikte wordt afgemeld.",
+			"otherAddressWarning": "Video of chat gebruikt een ander adres, ingesteld bij Server, Geavanceerd. De aanmelding van kijkers geldt daar niet, dus het werkt misschien niet zolang de stream privé is.",
+			"password": "Wachtwoord",
+			"passwordSetTip": "Er is een wachtwoord ingesteld dat niet meer te tonen is. Een nieuw wachtwoord meldt iedereen af.",
+			"passwordShort": "Gebruik minstens 8 tekens",
+			"passwordTip": "Minstens 8 tekens. Geef het aan de mensen die je uitnodigt.",
+			"players": "VLC en andere spelers",
+			"playersTip": "Open dit adres en voer het wachtwoord in als erom gevraagd wordt. De naam maakt niet uit.",
+			"removeLink": "Verwijderen",
+			"replaceLink": "Vervangen",
+			"showLive": "Laten zien of je live bent",
+			"showLiveTip": "Op de wachtwoordpagina, aan iedereen die haar opent.",
+			"storageWarning": "Je video is niet beschermd. Hij komt van je opslagprovider, waar iedereen die het adres kent zonder wachtwoord kan kijken.",
+			"title": "Privéstream"
+		},
 		"Shell": {
 			"useDarkTheme": "Donker thema gebruiken",
 			"useLightTheme": "Licht thema gebruiken",
@@ -657,6 +681,21 @@
 			"introduction": "Terwijl {{name}} offline is, bezoek deze aanbevolen stroom.",
 			"linkAria": "Bekijk {{name}} live in {{host}}",
 			"watchLive": "Bekijk live"
+		},
+		"Private": {
+			"capsLock": "Caps Lock staat aan",
+			"checking": "Controleren",
+			"empty": "Voer het wachtwoord in",
+			"lead": "Deze stream is privé. Voer het wachtwoord in om te kijken.",
+			"linkEnded": "Deze link werkt niet meer. Vraag een nieuwe of voer het wachtwoord in.",
+			"notRemembered": "Het wachtwoord klopt, maar je browser onthoudt het hier niet.",
+			"openInTab": "Open de stream in een nieuw tabblad",
+			"password": "Wachtwoord",
+			"title": "Privéstream",
+			"tooMany": "Te veel verkeerde wachtwoorden vanaf je netwerk. Wacht tien minuten en probeer het dan opnieuw.",
+			"unreachable": "De server is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.",
+			"watch": "Kijken",
+			"wrong": "Dat is niet het wachtwoord. Probeer het opnieuw."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Fout bij het laden van streams",

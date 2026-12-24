@@ -35,6 +35,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Status'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
   /emoji:
     get:
       summary: Get list of custom emojis supported in the chat
@@ -47,6 +49,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Emojis'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
         '500':
           $ref: '#/components/responses/500'
   /chat:
@@ -102,6 +106,8 @@ paths:
                 $ref: '#/components/schemas/AnonymousUser'
         '400':
           $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
         '413':
           $ref: '#/components/responses/413'
         '429':
@@ -218,6 +224,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WebConfig'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
         '500':
           $ref: '#/components/responses/500'
   /yp:
@@ -232,8 +240,78 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/YPDetails'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
         '404':
           $ref: '#/components/responses/404'
+  /access:
+    get:
+      summary: Find out whether watching takes a password
+      description: Answers everyone, also while the stream is private. It holds what the password page shows.
+      operationId: GetAccess
+      tags: ['Internal']
+      security: []
+      responses:
+        '200':
+          description: Whether this client may watch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Access'
+    post:
+      summary: Sign in to a private stream
+      description: >-
+        Takes the password, or the key of the guest link. The right one sets a cookie that lets this browser in for 30 days.
+        Players and other clients can send the password with HTTP Basic authentication on each request instead, with any name but "admin".
+        The answer to that sets the same cookie.
+      operationId: SignInToStream
+      tags: ['Internal']
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  format: password
+                guestKey:
+                  type: string
+                  format: password
+                  description: The part of the guest link after the "#".
+                embedded:
+                  type: boolean
+                  description: Whether the page is shown inside another website. Over https, its visitors get a cookie that works there.
+      responses:
+        '200':
+          description: Signed in, or the stream is not private
+          headers:
+            'Set-Cookie':
+              description: The session cookie
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          description: The password is wrong, or the guest link was replaced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '403':
+          description: The request comes from a page of another website
+        '415':
+          description: The request is not application/json
+        '429':
+          $ref: '#/components/responses/429'
+        default:
+          $ref: '#/components/responses/Default'
   /socialplatforms:
     get:
       summary: Get all social platforms
@@ -248,6 +326,8 @@ paths:
                 type: object
                 additionalProperties:
                   $ref: '#/components/schemas/SocialHandle'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
         '500':
           $ref: '#/components/responses/500'
   /video/variants:
@@ -264,6 +344,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/VideoVariant'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
   /ping:
     get:
       summary: Tell the backend you're an active viewer
@@ -272,6 +354,8 @@ paths:
       responses:
         '200':
           description: Added as an active viewer
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
   /remotefollow:
     post:
       summary: Request remote follow
@@ -297,6 +381,8 @@ paths:
                     type: string
         '400':
           $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
   /followers:
     get:
       summary: Gets the list of followers
@@ -314,6 +400,8 @@ paths:
                 $ref: '#/components/schemas/PaginatedFollowers'
         '400':
           $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
   /metrics/cmcd:
     post:
       summary: CMCD collector accepting event and response mode playback reports
@@ -331,6 +419,8 @@ paths:
           description: Report accepted
         '400':
           $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
     get:
       summary: CMCD collector accepting a report as a query parameter
       operationId: ReportCmcdQuery
@@ -346,6 +436,8 @@ paths:
           description: Report accepted
         '400':
           $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
     options:
       operationId: ReportCmcdOptions
       x-internal: true
@@ -371,6 +463,8 @@ paths:
           description: Metrics successfully recorded
         '400':
           $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
   /notifications/register:
     post:
       summary: Register for notifications
@@ -2852,6 +2946,93 @@ paths:
       responses:
         '204':
           $ref: '#/components/responses/204'
+  /admin/config/privatestream:
+    post:
+      summary: Make the stream private or public
+      description: >-
+        Changes the properties that are present and leaves the others as they are.
+        A new password, or making the stream private, signs everybody out, ends their connections and voids the guest link.
+      operationId: SetPrivateStream
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - value
+              properties:
+                value:
+                  $ref: '#/components/schemas/PrivateStreamChange'
+      responses:
+        '200':
+          description: The settings as they are now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivateStreamUpdate'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: SetPrivateStreamOptions
+      x-internal: true
+      tags: ['Objects', 'Internal', 'Admin']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
+  /admin/config/privatestream/guestlink:
+    post:
+      summary: Make a guest link
+      description: The link lets people in without the password. A new one voids the one before and signs out everyone who used it.
+      operationId: MakeGuestLink
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: The settings as they are now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivateStreamUpdate'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    delete:
+      summary: Remove the guest link
+      description: Signs out everyone who used it.
+      operationId: RemoveGuestLink
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: The settings as they are now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivateStreamUpdate'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: GuestLinkOptions
+      x-internal: true
+      tags: ['Objects', 'Internal', 'Admin']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
   /admin/config/disablesearchindexing:
     post:
       summary: Update search indexing
@@ -3132,6 +3313,8 @@ paths:
                       $ref: '#/components/schemas/PublicFederatedServer'
         '400':
           $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
         default:
           $ref: '#/components/responses/Default'
   /admin/federation/servers:
@@ -4283,6 +4466,8 @@ paths:
           description: Redirected to home page
         '400':
           $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
   /auth/provider/indieauth:
     get:
       summary: Passes a sign-in request from another website on to the consent page
@@ -4298,6 +4483,8 @@ paths:
           description: Redirected to the consent page in the admin
         '400':
           $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
     post:
       summary: Handles IndieAuth from form submission
       operationId: HandleIndieAuthEndpointPost
@@ -4315,6 +4502,8 @@ paths:
                   - $ref: '#/components/schemas/IndieAuthServerProfileResponse'
         '400':
           $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
   /auth/fediverse:
     post:
       summary: Register a Fediverse OTP request
@@ -4367,6 +4556,8 @@ paths:
                 $ref: '#/components/schemas/BaseAPIResponse'
         '400':
           $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401PrivateStream'
 
 components:
   schemas:
@@ -4378,12 +4569,32 @@ components:
           type: string
     BaseAPIResponse:
       type: object
-      description: Simple API response
+      description: >-
+        Simple API response. Some failures have an errorCode for programs to act on.
       properties:
         message:
           type: string
+        errorCode:
+          type: string
         success:
           type: boolean
+    Access:
+      type: object
+      required:
+        - private
+        - signedIn
+      properties:
+        private:
+          type: boolean
+        signedIn:
+          type: boolean
+          description: Whether this client may watch. Always true while the stream is public.
+        name:
+          type: string
+          description: The name of the server, while the stream is private.
+        online:
+          type: boolean
+          description: Whether the stream is live, if the owner shows that to visitors without the password.
     Status:
       type: object
       description: Response for status
@@ -5450,6 +5661,42 @@ components:
           type: boolean
         hideViewerCount:
           type: boolean
+        privateStream:
+          $ref: '#/components/schemas/AdminPrivateStream'
+    AdminPrivateStream:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        hasPassword:
+          type: boolean
+          description: Whether a password is set. The password itself is only kept as a hash.
+        showLiveState:
+          type: boolean
+          description: Whether visitors without the password are told if the stream is live.
+        guestKey:
+          type: string
+          description: The secret in the guest link, which is /private/#<guestKey>. Empty when there is no link.
+    PrivateStreamChange:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        password:
+          type: string
+          format: password
+          description: 8 to 200 characters. Needed the first time the stream is made private.
+        showLiveState:
+          type: boolean
+    PrivateStreamUpdate:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        privateStream:
+          $ref: '#/components/schemas/AdminPrivateStream'
     AdminWebConfig:
       type: object
       properties:
@@ -5689,6 +5936,17 @@ components:
       description: Not found
     '413':
       description: The request body is too large
+    '401PrivateStream':
+      description: The stream is private and this client has not signed in. The errorCode is "private_stream".
+      headers:
+        'WWW-Authenticate':
+          description: Sent to clients that are not browsers. They can send the password with HTTP Basic authentication.
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BaseAPIResponse'
     '429':
       description: Too many requests from this address
       content:

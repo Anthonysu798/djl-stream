@@ -69,7 +69,8 @@ export const IndieAuthModal: FC<IndieAuthModalProps> = ({
         setLoading(false);
         return;
       }
-      if (!content.redirect) {
+      // The page at the visitor's address names it, so it can be anything.
+      if (!isValidUrl(content.redirect)) {
         setErrorMessage(t(copy.noRedirect));
         setLoading(false);
         return;

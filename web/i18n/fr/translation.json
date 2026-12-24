@@ -395,6 +395,30 @@
 			"uploadButton": "Téléverser le plugin",
 			"uploadSuccess": "{{name}} installé"
 		},
+		"PrivateStream": {
+			"copyAddress": "Copier l'adresse",
+			"copyLink": "Copier le lien",
+			"createLink": "Créer un lien",
+			"description": "Seules les personnes qui ont le mot de passe peuvent regarder, discuter et voir votre page.",
+			"enable": "Rendre le stream privé",
+			"enableTip": "Toutes les personnes qui regardent en ce moment devront saisir le mot de passe. Rien n'est envoyé au fédivers ni à un annuaire.",
+			"guestLink": "Lien d'invité",
+			"guestLinkTip": "Ouvre le stream sans le mot de passe. Toute personne qui reçoit le lien peut regarder : partagez-le avec soin.",
+			"linkEnds": "Le lien actuel cessera de fonctionner et toutes les personnes qui l'ont utilisé seront déconnectées.",
+			"otherAddressWarning": "La vidéo ou le chat utilise une autre adresse, définie dans Serveur, Avancé. La connexion des spectateurs n'y est pas valable : cela peut ne pas fonctionner tant que le stream est privé.",
+			"password": "Mot de passe",
+			"passwordSetTip": "Un mot de passe est défini et ne peut plus être affiché. Un nouveau déconnecte tout le monde.",
+			"passwordShort": "Utilisez au moins 8 caractères",
+			"passwordTip": "Au moins 8 caractères. Donnez-le aux personnes que vous invitez.",
+			"players": "VLC et autres lecteurs",
+			"playersTip": "Ouvrez cette adresse et saisissez le mot de passe quand il est demandé. Le nom n'a pas d'importance.",
+			"removeLink": "Supprimer",
+			"replaceLink": "Remplacer",
+			"showLive": "Montrer si vous êtes en direct",
+			"showLiveTip": "Sur la page du mot de passe, à toute personne qui l'ouvre.",
+			"storageWarning": "Votre vidéo n'est pas protégée. Elle vient de votre fournisseur de stockage, où toute personne qui connaît son adresse peut la regarder sans mot de passe.",
+			"title": "Stream privé"
+		},
 		"Shell": {
 			"useDarkTheme": "Passer au thème sombre",
 			"useLightTheme": "Passer au thème clair",
@@ -657,6 +681,21 @@
 			"introduction": "Tant que {{name}} est hors ligne, visitez ce flux recommandé.",
 			"linkAria": "Regarder {{name}} en direct à {{host}}",
 			"watchLive": "Regarder en direct"
+		},
+		"Private": {
+			"capsLock": "Verr. Maj est activé",
+			"checking": "Vérification",
+			"empty": "Saisissez le mot de passe",
+			"lead": "Ce stream est privé. Saisissez le mot de passe pour le regarder.",
+			"linkEnded": "Ce lien ne fonctionne plus. Demandez-en un nouveau ou saisissez le mot de passe.",
+			"notRemembered": "Le mot de passe est correct, mais votre navigateur ne le retient pas ici.",
+			"openInTab": "Ouvrir le stream dans un nouvel onglet",
+			"password": "Mot de passe",
+			"title": "Stream privé",
+			"tooMany": "Trop de mots de passe erronés depuis votre réseau. Attendez dix minutes, puis réessayez.",
+			"unreachable": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+			"watch": "Regarder",
+			"wrong": "Ce n'est pas le mot de passe. Réessayez."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Erreur lors du chargement des streams",

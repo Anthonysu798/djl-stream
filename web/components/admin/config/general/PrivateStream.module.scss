@@ -1,0 +1,12 @@
+.link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+// As tall and round as the buttons next to it.
+:root .link .copy {
+  min-height: 2.375rem;
+  border-radius: var(--ui-radius-pill);
+}

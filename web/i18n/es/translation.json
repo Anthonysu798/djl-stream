@@ -395,6 +395,30 @@
 			"uploadButton": "Subir plugin",
 			"uploadSuccess": "Instalado {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Copiar dirección",
+			"copyLink": "Copiar enlace",
+			"createLink": "Crear enlace",
+			"description": "Solo quienes tienen la contraseña pueden ver, chatear y abrir tu página.",
+			"enable": "Hacer privada la transmisión",
+			"enableTip": "Todos los que están viendo ahora tendrán que escribir la contraseña. No se envía nada al fediverso ni a un directorio.",
+			"guestLink": "Enlace para invitados",
+			"guestLinkTip": "Abre la transmisión sin la contraseña. Quien reciba el enlace puede verla, así que compártelo con cuidado.",
+			"linkEnds": "El enlace actual dejará de funcionar y se cerrará la sesión de todos los que lo usaron.",
+			"otherAddressWarning": "El vídeo o el chat usa otra dirección, definida en Servidor, Avanzado. La sesión de los espectadores no vale allí, así que puede no funcionar mientras la transmisión sea privada.",
+			"password": "Contraseña",
+			"passwordSetTip": "Hay una contraseña y no se puede volver a mostrar. Una nueva cierra la sesión de todos.",
+			"passwordShort": "Usa al menos 8 caracteres",
+			"passwordTip": "Al menos 8 caracteres. Dásela a las personas que invites.",
+			"players": "VLC y otros reproductores",
+			"playersTip": "Abre esta dirección y escribe la contraseña cuando se pida. Sirve cualquier nombre.",
+			"removeLink": "Quitar",
+			"replaceLink": "Reemplazar",
+			"showLive": "Mostrar si estás en directo",
+			"showLiveTip": "En la página de la contraseña, a cualquiera que la abra.",
+			"storageWarning": "Tu vídeo no está protegido. Viene de tu proveedor de almacenamiento, donde cualquiera que conozca su dirección puede verlo sin la contraseña.",
+			"title": "Transmisión privada"
+		},
 		"Shell": {
 			"useDarkTheme": "Cambiar al tema oscuro",
 			"useLightTheme": "Cambiar al tema claro",
@@ -657,6 +681,21 @@
 			"introduction": "Mientras que {{name}} está desconectado, visita esta secuencia recomendada.",
 			"linkAria": "",
 			"watchLive": "Ver en vivo"
+		},
+		"Private": {
+			"capsLock": "El bloqueo de mayúsculas está activado",
+			"checking": "Comprobando",
+			"empty": "Escribe la contraseña",
+			"lead": "Esta transmisión es privada. Escribe la contraseña para verla.",
+			"linkEnded": "Este enlace ya no funciona. Pide uno nuevo o escribe la contraseña.",
+			"notRemembered": "La contraseña es correcta, pero tu navegador no la recuerda aquí.",
+			"openInTab": "Abrir la transmisión en una pestaña nueva",
+			"password": "Contraseña",
+			"title": "Transmisión privada",
+			"tooMany": "Demasiadas contraseñas incorrectas desde tu red. Espera diez minutos e inténtalo de nuevo.",
+			"unreachable": "No se puede conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+			"watch": "Ver",
+			"wrong": "Esa no es la contraseña. Inténtalo de nuevo."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Error al cargar flujos",

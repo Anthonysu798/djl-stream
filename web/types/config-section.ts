@@ -152,6 +152,15 @@ export interface StreamKey {
   comment: string;
 }
 
+export interface PrivateStreamSettings {
+  enabled: boolean;
+  // The password itself is only kept as a hash.
+  hasPassword: boolean;
+  showLiveState: boolean;
+  // Empty when there is no guest link.
+  guestKey: string;
+}
+
 export interface ConfigDetails {
   externalActions: ExternalAction[];
   styleContributors: PluginStyleInfo[];
@@ -186,4 +195,5 @@ export interface ConfigDetails {
   chatEstablishedUserMode: boolean;
   hideViewerCount: boolean;
   disableSearchIndexing: boolean;
+  privateStream: PrivateStreamSettings;
 }

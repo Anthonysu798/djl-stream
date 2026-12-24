@@ -66,7 +66,7 @@ func (c *Checker) Start() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if !c.config.GetFederationEnabled() {
+	if !c.config.GetFederationSetting() {
 		return
 	}
 

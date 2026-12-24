@@ -8,7 +8,16 @@ import (
 	"testing"
 
 	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/services/privatestream"
 )
+
+func newServerConfigAdmin() *Admin {
+	return &Admin{
+		configRepository: testAdmin.configRepository,
+		privateStream:    privatestream.New(privatestream.Deps{ConfigRepository: testAdmin.configRepository}),
+		cfg:              config.NewDefault(),
+	}
+}
 
 // The admin is where a wrong path to ffmpeg is corrected, so it has to load
 // without a usable ffmpeg.
@@ -22,7 +31,7 @@ func TestGetServerConfigWithoutFfmpeg(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = testAdmin.configRepository.SetFfmpegPath("") })
 
-	handler := &Admin{configRepository: testAdmin.configRepository, cfg: config.NewDefault()}
+	handler := newServerConfigAdmin()
 	recorder := httptest.NewRecorder()
 	handler.GetServerConfig(recorder, httptest.NewRequest(http.MethodGet, "/api/admin/serverconfig", nil))
 
@@ -48,7 +57,7 @@ func TestGetServerConfigTellsDefaults(t *testing.T) {
 		_ = repository.SetAdminPassword("abc123")
 		_ = repository.SetLogoUniquenessString("")
 	})
-	handler := &Admin{configRepository: repository, cfg: config.NewDefault()}
+	handler := newServerConfigAdmin()
 	defaults := func() (password, logo bool) {
 		recorder := httptest.NewRecorder()
 		handler.GetServerConfig(recorder, httptest.NewRequest(http.MethodGet, "/api/admin/serverconfig", nil))

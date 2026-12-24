@@ -123,7 +123,7 @@ func (m *Middleware) KeepSessionOnPasswordChange(handler http.HandlerFunc) http.
 // signed in already.
 func (m *Middleware) AdminSignInPage(page http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if m.hasValidAdminSessionCookie(r) {
+		if m.HasAdminSession(r) {
 			DisableCache(w)
 			// adminDestination only returns pages of this server.
 			http.Redirect(w, r, adminDestination(r.URL.Query().Get("next")), http.StatusFound) //nolint:gosec // G710: see above
@@ -164,7 +164,7 @@ func rejectAdminRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !isBrowser(r) {
+	if !IsBrowser(r) {
 		w.Header().Set("WWW-Authenticate", `Basic realm="`+adminAuthRealm+`"`)
 	}
 	http.Error(w, "Unauthorized", http.StatusUnauthorized)
@@ -176,8 +176,8 @@ func isAdminPageVisit(r *http.Request) bool {
 		strings.Contains(r.Header.Get("Accept"), "text/html")
 }
 
-// isBrowser recognizes requests made by a web browser. Sec-Fetch-Mode is only
+// IsBrowser recognizes requests made by a web browser. Sec-Fetch-Mode is only
 // sent over HTTPS or to localhost, so the user agent covers plain HTTP.
-func isBrowser(r *http.Request) bool {
+func IsBrowser(r *http.Request) bool {
 	return r.Header.Get("Sec-Fetch-Mode") != "" || strings.HasPrefix(r.UserAgent(), "Mozilla/")
 }

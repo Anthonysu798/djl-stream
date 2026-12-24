@@ -374,6 +374,30 @@
 			"uploadButton": "Ladda upp plugin",
 			"uploadSuccess": "Installerad {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Kopiera adress",
+			"copyLink": "Kopiera länk",
+			"createLink": "Skapa länk",
+			"description": "Bara de som har lösenordet kan titta, chatta och se din sida.",
+			"enable": "Gör sändningen privat",
+			"enableTip": "Alla som tittar nu måste ange lösenordet. Inget skickas till fediversum eller en katalog.",
+			"guestLink": "Gästlänk",
+			"guestLinkTip": "Öppnar sändningen utan lösenord. Alla som får länken kan titta, så dela den med omsorg.",
+			"linkEnds": "Den nuvarande länken slutar fungera och alla som använt den loggas ut.",
+			"otherAddressWarning": "Video eller chatt använder en annan adress, inställd under Server, Avancerat. Tittarnas inloggning gäller inte där, så det kanske inte fungerar medan sändningen är privat.",
+			"password": "Lösenord",
+			"passwordSetTip": "Ett lösenord är inställt och kan inte visas igen. Ett nytt loggar ut alla.",
+			"passwordShort": "Använd minst 8 tecken",
+			"passwordTip": "Minst 8 tecken. Ge det till dem du bjuder in.",
+			"players": "VLC och andra spelare",
+			"playersTip": "Öppna adressen och ange lösenordet när du tillfrågas. Vilket namn som helst fungerar.",
+			"removeLink": "Ta bort",
+			"replaceLink": "Ersätt",
+			"showLive": "Visa om du sänder live",
+			"showLiveTip": "På lösenordssidan, för alla som öppnar den.",
+			"storageWarning": "Din video är inte skyddad. Den kommer från din lagringsleverantör, där alla som känner till adressen kan titta utan lösenord.",
+			"title": "Privat sändning"
+		},
 		"StatusMessages": {
 			"autoplayUpdated": "Autoplay-inställningen uppdaterad.",
 			"convertingEmoji": "Konverterar emoji...",
@@ -576,6 +600,21 @@
 			"introduction": "Medan {{name}} är offline, besök denna rekommenderade ström.",
 			"linkAria": "Se {{name}} live på {{host}}",
 			"watchLive": "Titta på live"
+		},
+		"Private": {
+			"capsLock": "Caps Lock är på",
+			"checking": "Kontrollerar",
+			"empty": "Ange lösenordet",
+			"lead": "Den här sändningen är privat. Ange lösenordet för att titta.",
+			"linkEnded": "Länken fungerar inte längre. Be om en ny eller ange lösenordet.",
+			"notRemembered": "Lösenordet stämmer, men din webbläsare kommer inte ihåg det här.",
+			"openInTab": "Öppna sändningen i en ny flik",
+			"password": "Lösenord",
+			"title": "Privat sändning",
+			"tooMany": "För många felaktiga lösenord från ditt nätverk. Vänta tio minuter och försök sedan igen.",
+			"unreachable": "Det går inte att nå servern. Kontrollera anslutningen och försök igen.",
+			"watch": "Titta",
+			"wrong": "Det är inte rätt lösenord. Försök igen."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Fel vid laddning av strömmar",

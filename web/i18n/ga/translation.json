@@ -374,6 +374,30 @@
 			"uploadButton": "Uaslódáil breiseán",
 			"uploadSuccess": "Shuiteáil {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Cóipeáil an seoladh",
+			"copyLink": "Cóipeáil an nasc",
+			"createLink": "Cruthaigh nasc",
+			"description": "Ní féidir ach le daoine a bhfuil an pasfhocal acu féachaint, comhrá a dhéanamh agus do leathanach a fheiceáil.",
+			"enable": "Déan an sruth príobháideach",
+			"enableTip": "Beidh ar gach duine atá ag féachaint anois an pasfhocal a chur isteach. Ní sheoltar aon rud chuig an bhfediverse ná chuig eolaire.",
+			"guestLink": "Nasc aoi",
+			"guestLinkTip": "Osclaíonn sé an sruth gan an pasfhocal. Is féidir le haon duine a fhaigheann an nasc féachaint, mar sin roinn go cúramach é.",
+			"linkEnds": "Stopfaidh an nasc reatha ag obair agus logálfar amach gach duine a d'úsáid é.",
+			"otherAddressWarning": "Úsáideann an físeán nó an comhrá seoladh eile, socraithe faoi Freastalaí, Casta. Níl síniú isteach na lucht féachana bailí ansin, mar sin b'fhéidir nach n-oibreoidh sé fad atá an sruth príobháideach.",
+			"password": "Pasfhocal",
+			"passwordSetTip": "Tá pasfhocal socraithe agus ní féidir é a thaispeáint arís. Logálann ceann nua gach duine amach.",
+			"passwordShort": "Úsáid 8 gcarachtar ar a laghad",
+			"passwordTip": "8 gcarachtar ar a laghad. Tabhair do na daoine a dtugann tú cuireadh dóibh é.",
+			"players": "VLC agus seinnteoirí eile",
+			"playersTip": "Oscail an seoladh seo agus cuir isteach an pasfhocal nuair a iarrtar é. Déanfaidh ainm ar bith cúis.",
+			"removeLink": "Bain",
+			"replaceLink": "Ionadaigh",
+			"showLive": "Taispeáin an bhfuil tú beo",
+			"showLiveTip": "Ar leathanach an phasfhocail, d'aon duine a osclaíonn é.",
+			"storageWarning": "Níl d'fhíseán cosanta. Tagann sé ó do sholáthraí stórála, áit ar féidir le haon duine a bhfuil an seoladh ar eolas acu féachaint gan an pasfhocal.",
+			"title": "Sruth príobháideach"
+		},
 		"StatusMessages": {
 			"autoplayUpdated": "Nuashonraithe socruithe autoplay.",
 			"convertingEmoji": "Ag comhoiriúnadh emoji...",
@@ -576,6 +600,21 @@
 			"introduction": "",
 			"linkAria": "",
 			"watchLive": ""
+		},
+		"Private": {
+			"capsLock": "Tá Caps Lock ar siúl",
+			"checking": "Á sheiceáil",
+			"empty": "Cuir isteach an pasfhocal",
+			"lead": "Tá an sruth seo príobháideach. Cuir isteach an pasfhocal le féachaint.",
+			"linkEnded": "Ní oibríonn an nasc seo a thuilleadh. Iarr ceann nua nó cuir isteach an pasfhocal.",
+			"notRemembered": "Tá an pasfhocal ceart, ach ní chuimhníonn do bhrabhsálaí air anseo.",
+			"openInTab": "Oscail an sruth i gcluaisín nua",
+			"password": "Pasfhocal",
+			"title": "Sruth príobháideach",
+			"tooMany": "An iomarca pasfhocal mícheart ó do líonra. Fan deich nóiméad agus bain triail eile as.",
+			"unreachable": "Ní féidir teagmháil a dhéanamh leis an bhfreastalaí. Seiceáil do cheangal agus bain triail eile as.",
+			"watch": "Féach",
+			"wrong": "Ní hé sin an pasfhocal. Bain triail eile as."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Earráid ag luchtú sruthanna",

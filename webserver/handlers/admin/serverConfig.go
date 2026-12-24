@@ -8,6 +8,7 @@ import (
 
 	"github.com/Anthonysu798/djl-stream/auth/credentials"
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/privatestream"
 	"github.com/Anthonysu798/djl-stream/services/transcoder"
 	"github.com/Anthonysu798/djl-stream/utils"
 	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
@@ -82,6 +83,7 @@ func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 		// uploaded PNG both have logo.png.
 		LogoIsDefault:         configRepository.GetLogoUniquenessString() == "",
 		DisableSearchIndexing: configRepository.GetDisableSearchIndexing(),
+		PrivateStream:         a.privateStream.Settings(),
 		VideoSettings: videoSettings{
 			VideoQualityVariants: videoQualityVariants,
 			LatencyLevel:         configRepository.GetStreamLatencyLevel().Level,
@@ -100,7 +102,7 @@ func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 		BlockedWords:       configRepository.GetChatBlockedWords(),
 		SuggestedUsernames: usernameSuggestions,
 		Federation: federationConfigResponse{
-			Enabled:          configRepository.GetFederationEnabled(),
+			Enabled:          configRepository.GetFederationSetting(),
 			IsPrivate:        configRepository.GetFederationIsPrivate(),
 			Username:         configRepository.GetFederationUsername(),
 			GoLiveMessage:    configRepository.GetFederationGoLiveMessage(),
@@ -157,6 +159,7 @@ type serverConfigAdminResponse struct {
 	BlockedWords              []string                    `json:"blockedWords"`
 	SuggestedUsernames        []string                    `json:"suggestedUsernames"`
 	StreamKeys                []models.StreamKey          `json:"streamKeys"`
+	PrivateStream             privatestream.Settings      `json:"privateStream"`
 	VideoSettings             videoSettings               `json:"videoSettings"`
 	RTMPServerPort            int                         `json:"rtmpServerPort"`
 	RTMPServerAddress         string                      `json:"rtmpServerAddress"`

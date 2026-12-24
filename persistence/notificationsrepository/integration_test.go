@@ -102,7 +102,7 @@ func TestNotificationWorkflowIntegration(t *testing.T) {
 	destination := "integration-test-endpoint"
 
 	// Add a notification
-	err := integrationRepo.AddNotification(channel, destination)
+	err := integrationRepo.AddNotification(channel, destination, "")
 	if err != nil {
 		t.Errorf("Failed to add notification: %v", err)
 	}
@@ -150,7 +150,7 @@ func TestDatabaseTransactionIntegrity(t *testing.T) {
 
 	// Add multiple notifications
 	for _, dest := range destinations {
-		err := integrationRepo.AddNotification(channel, dest)
+		err := integrationRepo.AddNotification(channel, dest, "")
 		if err != nil {
 			t.Errorf("Failed to add notification %s: %v", dest, err)
 		}
@@ -187,14 +187,14 @@ func TestDatabaseTransactionIntegrity(t *testing.T) {
 
 func TestErrorHandling(t *testing.T) {
 	// Test with empty channel
-	err := integrationRepo.AddNotification("", "test-destination")
+	err := integrationRepo.AddNotification("", "test-destination", "")
 	if err != nil {
 		// Empty channel might be allowed - this documents the behavior
 		t.Logf("Empty channel behavior: %v", err)
 	}
 
 	// Test with empty destination
-	err = integrationRepo.AddNotification("TEST_CHANNEL", "")
+	err = integrationRepo.AddNotification("TEST_CHANNEL", "", "")
 	if err != nil {
 		// Empty destination might be allowed - this documents the behavior
 		t.Logf("Empty destination behavior: %v", err)

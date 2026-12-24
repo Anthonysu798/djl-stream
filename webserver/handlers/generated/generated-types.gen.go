@@ -224,6 +224,19 @@ func (e GetUsersParamsSort) Valid() bool {
 	}
 }
 
+// Access defines model for Access.
+type Access struct {
+	// Name The name of the server, while the stream is private.
+	Name *string `json:"name,omitempty"`
+
+	// Online Whether the stream is live, if the owner shows that to visitors without the password.
+	Online  *bool `json:"online,omitempty"`
+	Private bool  `json:"private"`
+
+	// SignedIn Whether this client may watch. Always true while the stream is public.
+	SignedIn bool `json:"signedIn"`
+}
+
 // ActionMessage defines model for ActionMessage.
 type ActionMessage struct {
 	Body      *string `json:"body,omitempty"`
@@ -279,6 +292,20 @@ type AdminNotificationsConfig struct {
 	Discord *DiscordNotificationConfiguration `json:"discord,omitempty"`
 }
 
+// AdminPrivateStream defines model for AdminPrivateStream.
+type AdminPrivateStream struct {
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// GuestKey The secret in the guest link, which is /private/#<guestKey>. Empty when there is no link.
+	GuestKey *string `json:"guestKey,omitempty"`
+
+	// HasPassword Whether a password is set. The password itself is only kept as a hash.
+	HasPassword *bool `json:"hasPassword,omitempty"`
+
+	// ShowLiveState Whether visitors without the password are told if the stream is live.
+	ShowLiveState *bool `json:"showLiveState,omitempty"`
+}
+
 // AdminServerConfig defines model for AdminServerConfig.
 type AdminServerConfig struct {
 	AdminPassword *string `json:"adminPassword,omitempty"`
@@ -300,6 +327,7 @@ type AdminServerConfig struct {
 	// LogoIsDefault Whether no logo has been uploaded yet.
 	LogoIsDefault        *bool                     `json:"logoIsDefault,omitempty"`
 	Notifications        *AdminNotificationsConfig `json:"notifications,omitempty"`
+	PrivateStream        *AdminPrivateStream       `json:"privateStream,omitempty"`
 	RtmpServerAddress    *string                   `json:"rtmpServerAddress,omitempty"`
 	RtmpServerPort       *int                      `json:"rtmpServerPort,omitempty"`
 	S3                   *S3Info                   `json:"s3,omitempty"`
@@ -392,10 +420,11 @@ type AuthenticationConfig struct {
 // AutoplayMode Viewer autoplay behavior.
 type AutoplayMode string
 
-// BaseAPIResponse Simple API response
+// BaseAPIResponse Simple API response. Some failures have an errorCode for programs to act on.
 type BaseAPIResponse struct {
-	Message *string `json:"message,omitempty"`
-	Success *bool   `json:"success,omitempty"`
+	ErrorCode *string `json:"errorCode,omitempty"`
+	Message   *string `json:"message,omitempty"`
+	Success   *bool   `json:"success,omitempty"`
 }
 
 // Broadcaster defines model for Broadcaster.
@@ -851,6 +880,22 @@ type PlaybackMetrics struct {
 	QualityVariantChanges float64 `json:"qualityVariantChanges"`
 }
 
+// PrivateStreamChange defines model for PrivateStreamChange.
+type PrivateStreamChange struct {
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// Password 8 to 200 characters. Needed the first time the stream is made private.
+	Password      *string `json:"password,omitempty"`
+	ShowLiveState *bool   `json:"showLiveState,omitempty"`
+}
+
+// PrivateStreamUpdate defines model for PrivateStreamUpdate.
+type PrivateStreamUpdate struct {
+	Message       *string             `json:"message,omitempty"`
+	PrivateStream *AdminPrivateStream `json:"privateStream,omitempty"`
+	Success       *bool               `json:"success,omitempty"`
+}
+
 // PublicFederatedServer A public featured DJL Stream server, ordered by canonical priority.
 type PublicFederatedServer struct {
 	DisplayName       *string   `json:"displayName,omitempty"`
@@ -1124,10 +1169,13 @@ type Limit = int
 // Offset The number of items to skip before starting to collect the result set
 type Offset = int
 
-// N400 Simple API response
+// N400 Simple API response. Some failures have an errorCode for programs to act on.
 type N400 = BaseAPIResponse
 
-// N429 Simple API response
+// N401PrivateStream Simple API response. Some failures have an errorCode for programs to act on.
+type N401PrivateStream = BaseAPIResponse
+
+// N429 Simple API response. Some failures have an errorCode for programs to act on.
 type N429 = BaseAPIResponse
 
 // N500 Structure for an error response
@@ -1136,8 +1184,18 @@ type N500 = Error
 // N501 Structure for an error response
 type N501 = Error
 
-// Default Simple API response
+// Default Simple API response. Some failures have an errorCode for programs to act on.
 type Default = BaseAPIResponse
+
+// SignInToStreamJSONBody defines parameters for SignInToStream.
+type SignInToStreamJSONBody struct {
+	// Embedded Whether the page is shown inside another website. Over https, its visitors get a cookie that works there.
+	Embedded *bool `json:"embedded,omitempty"`
+
+	// GuestKey The part of the guest link after the "#".
+	GuestKey *string `json:"guestKey,omitempty"`
+	Password *string `json:"password,omitempty"`
+}
 
 // CreateExternalAPIUserJSONBody defines parameters for CreateExternalAPIUser.
 type CreateExternalAPIUserJSONBody struct {
@@ -1195,6 +1253,11 @@ type SetBrowserNotificationConfigurationJSONBody struct {
 // SetDiscordNotificationConfigurationJSONBody defines parameters for SetDiscordNotificationConfiguration.
 type SetDiscordNotificationConfigurationJSONBody struct {
 	Value *DiscordNotificationConfiguration `json:"value,omitempty"`
+}
+
+// SetPrivateStreamJSONBody defines parameters for SetPrivateStream.
+type SetPrivateStreamJSONBody struct {
+	Value PrivateStreamChange `json:"value"`
 }
 
 // SetS3ConfigurationJSONBody defines parameters for SetS3Configuration.
@@ -1455,6 +1518,9 @@ type RemoteFollowJSONBody struct {
 	Account *string `json:"account,omitempty"`
 }
 
+// SignInToStreamJSONRequestBody defines body for SignInToStream for application/json ContentType.
+type SignInToStreamJSONRequestBody SignInToStreamJSONBody
+
 // CreateExternalAPIUserJSONRequestBody defines body for CreateExternalAPIUser for application/json ContentType.
 type CreateExternalAPIUserJSONRequestBody CreateExternalAPIUserJSONBody
 
@@ -1583,6 +1649,9 @@ type SetCustomOfflineMessageJSONRequestBody = AdminConfigValue
 
 // SetExtraPageContentJSONRequestBody defines body for SetExtraPageContent for application/json ContentType.
 type SetExtraPageContentJSONRequestBody = AdminConfigValue
+
+// SetPrivateStreamJSONRequestBody defines body for SetPrivateStream for application/json ContentType.
+type SetPrivateStreamJSONRequestBody SetPrivateStreamJSONBody
 
 // SetRTMPServerBindAddressJSONRequestBody defines body for SetRTMPServerBindAddress for application/json ContentType.
 type SetRTMPServerBindAddressJSONRequestBody = AdminConfigValue

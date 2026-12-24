@@ -25,6 +25,7 @@ import { EditFavicon } from '../../EditFavicon';
 import { Panel } from '../../ui/AdminPage';
 import { Field } from '../../ui/Field';
 import { CodeSetting } from '../../ui/CodeSetting';
+import { PrivateStream } from './PrivateStream';
 import { STATUS_ERROR, STATUS_PROCESSING, STATUS_SUCCESS } from '../../../../utils/input-statuses';
 import { useDraftFields } from '../../../../utils/useDraft';
 import { useSubmitStatus } from '../../../../utils/useSubmitStatus';
@@ -144,6 +145,8 @@ export default function EditInstanceDetails() {
         <EditLogo />
         <EditFavicon />
       </Panel>
+
+      <PrivateStream />
 
       <Panel title={t(Localization.Admin.EditInstanceDetails.visibilityTitle)}>
         <ToggleSwitch

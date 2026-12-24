@@ -19,6 +19,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
 	"github.com/Anthonysu798/djl-stream/services/cache"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/privatestream"
 	"github.com/Anthonysu798/djl-stream/services/stream"
 	"github.com/Anthonysu798/djl-stream/utils"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/admin"
@@ -54,6 +55,7 @@ type Handlers struct {
 	userRepository          userrepository.UserRepository
 	notificationsRepository notificationsrepository.NotificationsRepository
 	apBuilder               *apmodels.Builder
+	privateStream           *privatestream.Service
 	cfg                     *config.Config
 
 	// pluginActions, when non-nil, returns the current set of action
@@ -122,6 +124,7 @@ type Deps struct {
 	UserRepository          userrepository.UserRepository
 	NotificationsRepository notificationsrepository.NotificationsRepository
 	APBuilder               *apmodels.Builder
+	PrivateStream           *privatestream.Service
 	Config                  *config.Config
 	// PluginActions is an optional getter that returns action buttons
 	// contributed by loaded plugins. Wired by main.go to the plugin host's
@@ -182,6 +185,7 @@ func NewHandlers(deps Deps) *Handlers {
 		userRepository:          deps.UserRepository,
 		notificationsRepository: deps.NotificationsRepository,
 		apBuilder:               deps.APBuilder,
+		privateStream:           deps.PrivateStream,
 		cfg:                     deps.Config,
 		pluginActions:           deps.PluginActions,
 		pluginCSSContent:        deps.PluginCSSContent,

@@ -2,6 +2,7 @@ package notificationsrepository
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/db"
@@ -16,7 +17,8 @@ import (
 )
 
 type NotificationsRepository interface {
-	AddNotification(channel, destination string) error
+	// session is how a visitor to a private stream had signed in.
+	AddNotification(channel, destination, session string) error
 	RemoveNotificationForChannel(channel, destination string) error
 	GetNotificationDestinationsForChannel(channel string) ([]string, error)
 	Setup()
@@ -70,10 +72,11 @@ func New(datastore *datastore.Datastore, configRepository configrepository.Confi
 }
 
 // AddNotification saves a new user notification destination.
-func (n *SqlNotificationsRepository) AddNotification(channel, destination string) error {
+func (n *SqlNotificationsRepository) AddNotification(channel, destination, session string) error {
 	return n.datastore.GetQueries().AddNotification(context.Background(), db.AddNotificationParams{
 		Channel:     channel,
 		Destination: destination,
+		Session:     session,
 	})
 }
 
@@ -88,9 +91,33 @@ func (n *SqlNotificationsRepository) RemoveNotificationForChannel(channel, desti
 }
 
 // GetNotificationDestinationsForChannel will return a collection of
-// destinations to notify for a given channel.
+// destinations to notify for a given channel. On a private stream these are only
+// the ones added since everybody last had to enter the password: the others may
+// belong to people who don't have it. Guests whose link was replaced or removed
+// are dropped for good.
 func (n *SqlNotificationsRepository) GetNotificationDestinationsForChannel(channel string) ([]string, error) {
-	result, err := n.datastore.GetQueries().GetNotificationDestinationsForChannel(context.Background(), channel)
+	private, err := n.configRepository.GetPrivateStream()
+	if err != nil {
+		return nil, errors.Wrap(err, "unable to tell who may be notified")
+	}
+	// Here, and not when the link is replaced, so that nobody slips through who
+	// subscribes at that moment.
+	if err := n.datastore.GetQueries().RemoveNotificationsOfFormerGuests(context.Background(), db.RemoveNotificationsOfFormerGuestsParams{
+		Guests:        models.GuestSessionPrefix + "%",
+		CurrentGuests: private.GuestSession(),
+	}); err != nil {
+		return nil, errors.Wrap(err, "unable to remove the notifications of former guests")
+	}
+
+	var result []string
+	if private.Enabled {
+		result, err = n.datastore.GetQueries().GetRecentNotificationDestinationsForChannel(context.Background(), db.GetRecentNotificationDestinationsForChannelParams{
+			Channel:   channel,
+			CreatedAt: sql.NullTime{Time: private.SessionsSince.UTC(), Valid: true},
+		})
+	} else {
+		result, err = n.datastore.GetQueries().GetNotificationDestinationsForChannel(context.Background(), channel)
+	}
 	if err != nil {
 		return nil, errors.Wrap(err, "unable to query notification destinations for channel "+channel)
 	}

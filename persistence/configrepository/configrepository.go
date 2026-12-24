@@ -94,6 +94,7 @@ type ConfigRepository interface {
 	SetServerInitTime(t time.Time) error
 	SetFederationEnabled(enabled bool) error
 	GetFederationEnabled() bool
+	GetFederationSetting() bool
 	SetFederationUsername(username string) error
 	GetFederationUsername() string
 	SetFederationGoLiveMessage(message string) error
@@ -142,6 +143,9 @@ type ConfigRepository interface {
 	SetPrivateKey(key string) error
 	GetFaviconPath() string
 	SetFaviconPath(favicon string) error
+	GetPrivateStream() (models.PrivateStream, error)
+	SetPrivateStream(settings models.PrivateStream) error
+	IsStreamPrivate() bool
 }
 
 // temporaryGlobalInstance is set once during application startup so

@@ -45,6 +45,8 @@ type AdminFixtureProps = {
   reconnectSecondsLeft?: number;
   warnings?: ServerWarning[];
   adminPasswordIsDefault?: boolean;
+  // Replaces parts of the server's configuration.
+  config?: object;
   children: ReactNode;
 };
 
@@ -58,6 +60,7 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
   reconnectSecondsLeft = 12,
   warnings = [],
   adminPasswordIsDefault,
+  config,
   children,
 }) => (
   <ToastStackProvider>
@@ -83,6 +86,7 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
               streamTitle: live.streamTitle,
             },
             federation: { ...defaults.serverConfig.federation, enabled: federation },
+            ...config,
           },
         } as unknown as ServerState;
         return (

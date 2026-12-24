@@ -395,6 +395,30 @@
 			"uploadButton": "Carregar plugin",
 			"uploadSuccess": "{{name}} Instalado"
 		},
+		"PrivateStream": {
+			"copyAddress": "Copiar endereço",
+			"copyLink": "Copiar link",
+			"createLink": "Criar link",
+			"description": "Só quem tem a senha pode assistir, conversar e ver sua página.",
+			"enable": "Tornar a transmissão privada",
+			"enableTip": "Quem está assistindo agora precisará digitar a senha. Nada é enviado ao fediverso nem a um diretório.",
+			"guestLink": "Link de convidado",
+			"guestLinkTip": "Abre a transmissão sem a senha. Quem receber o link pode assistir, então compartilhe com cuidado.",
+			"linkEnds": "O link atual deixará de funcionar e todos que o usaram serão desconectados.",
+			"otherAddressWarning": "O vídeo ou o chat usa outro endereço, definido em Servidor, Avançado. O acesso dos espectadores não vale lá, então pode não funcionar enquanto a transmissão for privada.",
+			"password": "Senha",
+			"passwordSetTip": "Há uma senha definida e ela não pode ser mostrada de novo. Uma nova desconecta todo mundo.",
+			"passwordShort": "Use pelo menos 8 caracteres",
+			"passwordTip": "Pelo menos 8 caracteres. Passe-a às pessoas que você convidar.",
+			"players": "VLC e outros reprodutores",
+			"playersTip": "Abra este endereço e digite a senha quando for pedida. Qualquer nome serve.",
+			"removeLink": "Remover",
+			"replaceLink": "Substituir",
+			"showLive": "Mostrar se você está ao vivo",
+			"showLiveTip": "Na página da senha, para qualquer pessoa que a abra.",
+			"storageWarning": "Seu vídeo não está protegido. Ele vem do seu provedor de armazenamento, onde quem souber o endereço pode assistir sem a senha.",
+			"title": "Transmissão privada"
+		},
 		"Shell": {
 			"useDarkTheme": "Mudar para o tema escuro",
 			"useLightTheme": "Mudar para o tema claro",
@@ -657,6 +681,21 @@
 			"introduction": "Enquanto {{name}} estiver offline, visite este fluxo recomendado.",
 			"linkAria": "Assistir {{name}} ao vivo em {{host}}",
 			"watchLive": "Assistir ao vivo"
+		},
+		"Private": {
+			"capsLock": "O Caps Lock está ativado",
+			"checking": "Verificando",
+			"empty": "Digite a senha",
+			"lead": "Esta transmissão é privada. Digite a senha para assistir.",
+			"linkEnded": "Este link não funciona mais. Peça um novo ou digite a senha.",
+			"notRemembered": "A senha está certa, mas seu navegador não a guarda aqui.",
+			"openInTab": "Abrir a transmissão em uma nova aba",
+			"password": "Senha",
+			"title": "Transmissão privada",
+			"tooMany": "Muitas senhas erradas a partir da sua rede. Espere dez minutos e tente novamente.",
+			"unreachable": "Não foi possível acessar o servidor. Verifique sua conexão e tente novamente.",
+			"watch": "Assistir",
+			"wrong": "Essa não é a senha. Tente novamente."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Erro ao carregar transmissões",

@@ -14,6 +14,7 @@ import (
 	apcrypto "github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
 	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/privatestream"
 	"github.com/Anthonysu798/djl-stream/services/stream"
 	"github.com/Anthonysu798/djl-stream/services/webhooks"
 )
@@ -40,6 +41,7 @@ type Admin struct {
 	userRepository        userrepository.UserRepository
 	apBuilder             *apmodels.Builder
 	apSigner              *apcrypto.Signer
+	privateStream         *privatestream.Service
 	cfg                   *config.Config
 
 	// pluginStyleContributors, when non-nil, returns the per-plugin
@@ -68,6 +70,7 @@ type Deps struct {
 	UserRepository        userrepository.UserRepository
 	APBuilder             *apmodels.Builder
 	APSigner              *apcrypto.Signer
+	PrivateStream         *privatestream.Service
 	Config                *config.Config
 	// PluginStyleContributors is an optional getter that returns the
 	// per-plugin page-styling report. Wired by main.go to the plugin
@@ -92,6 +95,7 @@ func New(deps Deps) *Admin {
 		userRepository:          deps.UserRepository,
 		apBuilder:               deps.APBuilder,
 		apSigner:                deps.APSigner,
+		privateStream:           deps.PrivateStream,
 		cfg:                     deps.Config,
 		pluginStyleContributors: deps.PluginStyleContributors,
 	}

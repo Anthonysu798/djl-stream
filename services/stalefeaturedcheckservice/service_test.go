@@ -18,7 +18,7 @@ type fakeConfigRepo struct {
 	federationEnabled bool
 }
 
-func (f *fakeConfigRepo) GetFederationEnabled() bool { return f.federationEnabled }
+func (f *fakeConfigRepo) GetFederationSetting() bool { return f.federationEnabled }
 
 type fakeServersRepo struct {
 	federatedserversrepository.FederatedServersRepository

@@ -59,7 +59,7 @@ func (m *Middleware) authenticateAdmin(r *http.Request) (string, bool) {
 			return password, true
 		}
 	}
-	return m.configRepository.GetAdminPassword(), m.hasValidAdminSessionCookie(r)
+	return m.configRepository.GetAdminPassword(), m.HasAdminSession(r)
 }
 
 func (m *Middleware) checkAdminPassword(attempt string) (string, bool) {

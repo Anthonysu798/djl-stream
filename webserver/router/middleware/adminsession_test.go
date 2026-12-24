@@ -117,20 +117,20 @@ func TestHasValidAdminSessionCookie(t *testing.T) {
 
 	// Missing cookie → false.
 	req := httptest.NewRequest(http.MethodGet, "/anything", nil)
-	if m.hasValidAdminSessionCookie(req) {
+	if m.HasAdminSession(req) {
 		t.Error("no cookie should not validate")
 	}
 
 	// Unknown token → false.
 	req.AddCookie(&http.Cookie{Name: adminSessionCookieName, Value: "bogus"})
-	if m.hasValidAdminSessionCookie(req) {
+	if m.HasAdminSession(req) {
 		t.Error("unknown cookie value should not validate")
 	}
 
 	// Valid minted token → true.
 	req = httptest.NewRequest(http.MethodGet, "/anything", nil)
 	req.AddCookie(&http.Cookie{Name: adminSessionCookieName, Value: token})
-	if !m.hasValidAdminSessionCookie(req) {
+	if !m.HasAdminSession(req) {
 		t.Error("minted cookie should validate")
 	}
 }

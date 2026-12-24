@@ -50,7 +50,7 @@ func (h *Handlers) RegisterForLiveNotifications(u models.User, w http.ResponseWr
 		return
 	}
 
-	if err := h.notificationsRepository.AddNotification(req.Channel, req.Destination); err != nil {
+	if err := h.notificationsRepository.AddNotification(req.Channel, req.Destination, h.privateStream.Access().SessionOf(r)); err != nil {
 		log.Errorln(err)
 		webutils.WriteSimpleResponse(w, false, "unable to save notification")
 		return
