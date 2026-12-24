@@ -52,6 +52,19 @@ test('signing in starts a session and signing out ends it', async () => {
 	await request.get('/api/admin/status').set('Cookie', cookie).expect(401);
 });
 
+test('no admin page can be shown inside another website', async () => {
+	for (const path of [
+		'/admin/',
+		'/admin/login/',
+		'/admin/authorize/',
+		'/admin/authorize/index.html',
+		'/admin/%61uthorize/',
+	]) {
+		const r = await request.get(path).auth('admin', 'abc123');
+		expect([path, r.headers['x-frame-options']]).toEqual([path, 'DENY']);
+	}
+});
+
 const paths = [
 	'/admin/config/general/',
 	'/admin/config/server/',

@@ -71,10 +71,11 @@ func Start(cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, 
 	r.HandleFunc("/hls/*", h.HandleHLSRequest)
 
 	// The admin web app. Its sign-in page is the one part open to everyone.
-	r.HandleFunc("/admin/login", mw.AdminSignInPage(h.IndexHandler))
-	r.HandleFunc("/admin/login/", mw.AdminSignInPage(h.IndexHandler))
-	r.HandleFunc("/admin/authorize/", mw.RequireAdminAuth(middleware.DenyFraming(h.IndexHandler)))
-	r.HandleFunc("/admin/*", mw.RequireAdminAuth(h.IndexHandler))
+	// Covering all of it leaves no spelling of an address that can be framed.
+	adminApp := middleware.DenyFraming(h.IndexHandler)
+	r.HandleFunc("/admin/login", mw.AdminSignInPage(adminApp))
+	r.HandleFunc("/admin/login/", mw.AdminSignInPage(adminApp))
+	r.HandleFunc("/admin/*", mw.RequireAdminAuth(adminApp))
 
 	// Single ActivityPub Actor
 	r.HandleFunc("/federation/user/*", mw.RequireActivityPubOrRedirect(apc.ActorHandler))
