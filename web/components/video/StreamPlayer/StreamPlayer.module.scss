@@ -16,6 +16,15 @@
     grid-row: 1;
   }
 
+  // Above the poster as a whole. The play button cannot reach over it on its
+  // own: size containment, which the player needs for its menu, is a stacking
+  // context in Safari 18 and other browsers of its time. The player is see-through
+  // until it plays.
+  .player {
+    position: relative;
+    z-index: 1;
+  }
+
   .poster {
     pointer-events: none;
   }

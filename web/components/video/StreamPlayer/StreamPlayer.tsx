@@ -213,8 +213,14 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
       }
 
       const ccbc = new ConcreteButtonClass();
-      const concreteButtonInstance = player.controlBar.addChild(ccbc);
+      // Before the fullscreen button, which people look for at the end.
+      const concreteButtonInstance = player.controlBar.addChild(
+        ccbc,
+        {},
+        player.controlBar.children().length - 1,
+      );
       concreteButtonInstance.addClass('vjs-airplay');
+      concreteButtonInstance.controlText('AirPlay');
     }
   };
 
