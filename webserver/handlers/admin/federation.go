@@ -47,7 +47,18 @@ func (a *Admin) SetFederationEnabled(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := a.configRepository.SetFederationEnabled(configValue.Value.(bool)); err != nil {
+	isEnabled, ok := configValue.Value.(bool)
+	if !ok {
+		webutils.WriteSimpleResponse(w, false, "could not read whether to enable federation")
+		return
+	}
+	// Every address in the fediverse begins with it.
+	if isEnabled && a.configRepository.GetServerURL() == "" {
+		webutils.WriteSimpleResponse(w, false, "set the server url before enabling federation")
+		return
+	}
+
+	if err := a.configRepository.SetFederationEnabled(isEnabled); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}

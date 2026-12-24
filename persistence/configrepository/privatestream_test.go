@@ -32,6 +32,12 @@ func TestPrivateStreamPausesFederation(t *testing.T) {
 	if err := repo.SetFederationEnabled(true); err != nil {
 		t.Fatal(err)
 	}
+	if repo.GetFederationEnabled() {
+		t.Error("federation is on without an address")
+	}
+	if err := repo.SetServerURL("https://live.example.com"); err != nil {
+		t.Fatal(err)
+	}
 	for _, private := range []bool{true, false} {
 		if err := repo.SetPrivateStream(models.PrivateStream{Enabled: private}); err != nil {
 			t.Fatal(err)

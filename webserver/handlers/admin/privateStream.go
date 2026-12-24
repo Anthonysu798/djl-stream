@@ -41,7 +41,7 @@ func (a *Admin) SetPrivateStream(w http.ResponseWriter, r *http.Request) {
 // longer live there. From now on they hear nothing until the stream is public.
 func (a *Admin) leaveFeaturedStreams() {
 	// They heard of the stream when it connected, which is before it is online.
-	if !a.configRepository.GetFederationSetting() || a.stream.GetBroadcaster() == nil {
+	if !a.configRepository.GetFederationSetting() || a.configRepository.GetServerURL() == "" || a.stream.GetBroadcaster() == nil {
 		return
 	}
 	if err := a.activitypub.SendStreamWentPrivate(); err != nil {
