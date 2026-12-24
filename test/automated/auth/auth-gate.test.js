@@ -2,6 +2,7 @@
 // instance (started by run.sh) with the SDK's `basic-auth` example installed.
 // It enables the gate, proves endpoints are blocked until you authenticate,
 // then proves the issued session cookie unlocks them.
+const http = require('node:http');
 var request = require('supertest');
 request = request('http://127.0.0.1:8080');
 
@@ -45,7 +46,37 @@ describe('before authenticating', () => {
 		expect(res.headers.location).toContain(LOGIN_PREFIX);
 	});
 
-	test('the gate plugin\'s own login screen stays reachable (bootstrap)', async () => {
+	// Sent as written: the usual clients tidy up an address before asking for it.
+	const getAsWritten = (path) =>
+		new Promise((resolve, reject) => {
+			http
+				.get({ host: '127.0.0.1', port: 8080, path }, (res) => {
+					let body = '';
+					res.on('data', (chunk) => (body += chunk));
+					res.on('end', () => resolve({ status: res.statusCode, body }));
+				})
+				.on('error', reject);
+		});
+
+	test.each([
+		'/index.html',
+		'/%69ndex.html',
+		'/%68ls/index.html',
+		'/%61dmin/index.html',
+		'/%61dmin/%2e%2e/index.html',
+		'/x/%2e%2e/index.html',
+		'/hls/%2e%2e/index.html',
+		`/%70lugins/${SLUG}/index.html`,
+		'/%61pi/integrations/index.html',
+		'/%66ederation/index.html',
+		'/sw.js/%2e%2e/index.html',
+	])('no spelling of an address shows the page: %s', async (path) => {
+		const { status, body } = await getAsWritten(path);
+		expect(status).not.toBe(200);
+		expect(body).not.toContain('configHydration');
+	});
+
+	test("the gate plugin's own login screen stays reachable (bootstrap)", async () => {
 		await request.get(LOGIN_PREFIX).redirects(0).expect(200);
 	});
 
@@ -91,7 +122,11 @@ describe('authenticating', () => {
 	});
 
 	test('the session cookie unlocks the home page', async () => {
-		await request.get('/').set('Cookie', sessionCookie).redirects(0).expect(200);
+		await request
+			.get('/')
+			.set('Cookie', sessionCookie)
+			.redirects(0)
+			.expect(200);
 	});
 
 	test('a tampered cookie is rejected and redirected to login', async () => {
@@ -100,7 +135,9 @@ describe('authenticating', () => {
 		// that one does not always change what it decodes to.
 		const at = value.indexOf('.') + 1;
 		const flipped =
-			value.slice(0, at) + (value[at] === 'A' ? 'B' : 'A') + value.slice(at + 1);
+			value.slice(0, at) +
+			(value[at] === 'A' ? 'B' : 'A') +
+			value.slice(at + 1);
 		const res = await request
 			.get('/api/config')
 			.set('Cookie', `${SESSION_COOKIE}=${flipped}`)
@@ -144,7 +181,11 @@ describe('revocation via onAuthCheck', () => {
 			.auth(...ADMIN)
 			.redirects(0)
 			.expect(200);
-		const res = await request.get('/').set('Cookie', cookie).redirects(0).expect(302);
+		const res = await request
+			.get('/')
+			.set('Cookie', cookie)
+			.redirects(0)
+			.expect(302);
 		expect(res.headers.location).toContain(LOGIN_PREFIX);
 	});
 
@@ -162,7 +203,11 @@ describe('admin config form (auto-generated from the manifest config block)', ()
 	const CONFIG_URL = `/api/admin/plugins/${SLUG}/config`;
 
 	test('the plugin list exposes the config schema', async () => {
-		const res = await request.get('/api/admin/plugins').auth(...ADMIN).redirects(0).expect(200);
+		const res = await request
+			.get('/api/admin/plugins')
+			.auth(...ADMIN)
+			.redirects(0)
+			.expect(200);
 		const entry = res.body.find((p) => p.slug === SLUG);
 		expect(entry).toBeTruthy();
 		expect(entry.config).toBeTruthy();
@@ -171,7 +216,11 @@ describe('admin config form (auto-generated from the manifest config block)', ()
 	});
 
 	test('GET returns current effective values (defaults until overridden)', async () => {
-		const res = await request.get(CONFIG_URL).auth(...ADMIN).redirects(0).expect(200);
+		const res = await request
+			.get(CONFIG_URL)
+			.auth(...ADMIN)
+			.redirects(0)
+			.expect(200);
 		expect(res.body.password).toBe('letmein');
 	});
 
@@ -193,7 +242,11 @@ describe('admin config form (auto-generated from the manifest config block)', ()
 			.expect(200);
 
 		// GET now returns the override.
-		const after = await request.get(CONFIG_URL).auth(...ADMIN).redirects(0).expect(200);
+		const after = await request
+			.get(CONFIG_URL)
+			.auth(...ADMIN)
+			.redirects(0)
+			.expect(200);
 		expect(after.body.password).toBe('config-test-pass');
 
 		// The plugin reads it via owncast.config.get: the NEW password logs in,
@@ -218,14 +271,21 @@ describe('admin config form (auto-generated from the manifest config block)', ()
 			.send({ password: 'letmein' })
 			.redirects(0)
 			.expect(200);
-		const res = await request.get(CONFIG_URL).auth(...ADMIN).redirects(0).expect(200);
+		const res = await request
+			.get(CONFIG_URL)
+			.auth(...ADMIN)
+			.redirects(0)
+			.expect(200);
 		expect(res.body.password).toBe('letmein');
 	});
 });
 
 describe('after the gate is disabled', () => {
 	test('viewer endpoints are reachable again without a session', async () => {
-		await request.post(`/api/admin/plugins/${SLUG}/disable`).auth(...ADMIN).expect(200);
+		await request
+			.post(`/api/admin/plugins/${SLUG}/disable`)
+			.auth(...ADMIN)
+			.expect(200);
 		await sleep(1000);
 		await request.get('/api/config').redirects(0).expect(200);
 	});

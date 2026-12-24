@@ -20,7 +20,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"path"
 	"strings"
 	"time"
 
@@ -198,22 +197,42 @@ func exemptStreamStatus(r *http.Request, _ string, settings AuthGateSettings) bo
 // gateExemptionFor returns the name of the first exemption that applies, or ""
 // if the request is subject to the gate.
 func gateExemptionFor(r *http.Request, gateSlug string, settings AuthGateSettings) string {
-	if !hasCleanPath(r) {
+	if hasDots(r) {
 		return ""
 	}
+	routed := asRouted(r)
 	for _, e := range gateExemptions {
-		if e.allow(r, gateSlug, settings) {
+		if e.allow(r, gateSlug, settings) && e.allow(routed, gateSlug, settings) {
 			return e.name
 		}
 	}
 	return ""
 }
 
-// hasCleanPath reports whether r's path means what it says. The rules look at
-// how a path starts, and "/admin/%2e%2e/index.html" starts like the admin but
-// is the page. Nothing that is exempt needs such a path.
-func hasCleanPath(r *http.Request) bool {
-	return strings.TrimSuffix(r.URL.Path, "/") == strings.TrimSuffix(path.Clean("/"+r.URL.Path), "/")
+// asRouted returns r with the path the router matches, which is the one that
+// was written. To it "/%68ls/index.html" is not a video but the page, so a rule
+// has to hold for both spellings.
+func asRouted(r *http.Request) *http.Request {
+	if r.URL.RawPath == "" {
+		return r
+	}
+	address := *r.URL
+	address.Path = r.URL.RawPath
+	routed := *r
+	routed.URL = &address
+	return &routed
+}
+
+// hasDots reports whether r's path has a "." or ".." step in it. The rules look
+// at how a path starts, and "/admin/%2e%2e/index.html" starts like the admin
+// but is the page. Nothing that is exempt needs such a path.
+func hasDots(r *http.Request) bool {
+	for _, step := range strings.Split(r.URL.Path, "/") {
+		if step == "." || step == ".." {
+			return true
+		}
+	}
+	return false
 }
 
 // decideGate is the pure gate decision. secretConfigured reports whether a

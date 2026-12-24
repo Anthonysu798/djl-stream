@@ -107,9 +107,16 @@ func TestGateExemptions(t *testing.T) {
 		{"page behind an HLS path is gated", req("/hls/%2e%2e/index.html", ""), "g", ""},
 		{"admin path behind another path is gated", req("/x/%2e%2e/admin/index.html", ""), "g", ""},
 		{"asset behind another path is gated", req("/index.html/%2e%2e/sw.js", ""), "g", ""},
-		{"doubled slash is gated", req("/admin//config", ""), "g", ""},
+		{"page behind a dot is gated", req("/%2e/admin/index.html", ""), "g", ""},
 		{"admin home is exempt", req("/admin/", ""), "g", "admin"},
-		{"encoded admin path is still the admin", req("/%61dmin/config/", ""), "g", "admin"},
+		// The router matches these as written, which is not the exempt route.
+		{"encoded admin path is gated", req("/%61dmin/config/", ""), "g", ""},
+		{"page spelled as a video is gated", req("/%68ls/index.html", ""), "g", ""},
+		{"page spelled as the gate plugin is gated", req("/%70lugins/g/index.html", ""), "g", ""},
+		{"page spelled as the external API is gated", req("/%61pi/integrations/index.html", ""), "g", ""},
+		{"page spelled as federation is gated", req("/%66ederation/index.html", ""), "g", ""},
+		{"encoded id in an admin path stays exempt", req("/api/admin/servers/https%3A%2F%2Fa.example%2Fb", ""), "g", "admin"},
+		{"space in a plugin path stays exempt", req("/plugins/g/a%20b", ""), "g", "active-gate-plugin"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
