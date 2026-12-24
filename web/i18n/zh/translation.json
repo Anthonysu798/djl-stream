@@ -494,7 +494,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "正在等待推流软件",
-			"reconnecting": "连接已断开。如果软件在 {{count}} 秒内恢复，直播会继续。观众会看到正在重新连接。"
+			"reconnecting": "连接已断开。如果软件在 {{count}} 秒内恢复，直播会继续。观众会看到正在重新连接。",
+			"reconnectingBack": "推流软件已恢复。观众会在几秒内重新看到画面。"
 		},
 		"Video": {
 			"reconnectTitle": "连接断开",

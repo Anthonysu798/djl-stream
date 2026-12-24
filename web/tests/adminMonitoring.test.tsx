@@ -1,6 +1,16 @@
+import { act, render, screen } from '@testing-library/react';
 import { readVerdict } from '../components/admin/overview/health';
+import { AdminFixture } from '../components/admin/shell/AdminFixture';
+import { StreamHealthOverview } from '../components/admin/StreamHealthOverview';
 import { gaugeTone } from '../components/admin/overview/Gauge';
 import { activeNavKey, buildNavigation } from '../components/admin/shell/navigation';
+
+jest.mock('next/router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('next-export-i18n', () => {
+  const translate = (key: string, vars?: Record<string, string | number>) =>
+    `${key} ${vars?.count ?? ''}`.trim();
+  return { useTranslation: () => ({ t: translate }) };
+});
 
 const t = (key: string) => key;
 
@@ -61,6 +71,40 @@ describe('health verdict while reconnecting', () => {
     const verdict = readVerdict(health, true, t, 5, 20);
     expect(verdict.tone).toBe('warning');
     expect(verdict.title).toBe('Admin.Health.reconnectingTitle');
+  });
+
+  it('says how much time is left, and when the software is back', () => {
+    const say = (key: string, vars?: Record<string, string | number>) =>
+      `${key} ${vars?.count ?? ''}`.trim();
+    expect(readVerdict(null, true, say, 5, 7).reason).toBe('Admin.Health.reconnecting 7');
+    expect(readVerdict(null, true, say, 5, 0).reason).toBe('Admin.Health.reconnectingBack');
+  });
+
+  it('counts down between two answers of the server', () => {
+    jest.useFakeTimers();
+    const { rerender } = render(
+      <AdminFixture online reconnecting reconnectSecondsLeft={12}>
+        <StreamHealthOverview />
+      </AdminFixture>,
+    );
+    expect(screen.getByText('Admin.Health.reconnecting 12')).toBeTruthy();
+    act(() => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(screen.getByText('Admin.Health.reconnecting 9')).toBeTruthy();
+    // It never says that the software is back only because time went by.
+    act(() => {
+      jest.advanceTimersByTime(60000);
+    });
+    expect(screen.getByText('Admin.Health.reconnecting 1')).toBeTruthy();
+
+    rerender(
+      <AdminFixture online reconnecting reconnectSecondsLeft={0}>
+        <StreamHealthOverview />
+      </AdminFixture>,
+    );
+    expect(screen.getByText('Admin.Health.reconnectingBack')).toBeTruthy();
+    jest.useRealTimers();
   });
 });
 

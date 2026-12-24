@@ -55,8 +55,10 @@ func (s *Service) alertf(resource, format string, args ...any) {
 
 // GetWarnings returns the problems that exist right now, the most pressing ones
 // first. While a stream is live those are the ones that viewers notice, and
-// otherwise the ones that keep a broadcast from going live.
-func (s *Service) GetWarnings() []models.ServerWarning {
+// otherwise the ones that keep a broadcast from going live. A wrong stream key
+// always comes last, because any stranger can cause it. address is where the
+// person who asks is.
+func (s *Service) GetWarnings(address string) []models.ServerWarning {
 	warnings := []models.ServerWarning{}
 	online := s.stream.GetStatus().Online
 	if online {
@@ -74,7 +76,7 @@ func (s *Service) GetWarnings() []models.ServerWarning {
 	if online {
 		warnings = append(warnings, s.stream.GetWarnings()...)
 	}
-	return warnings
+	return append(warnings, s.stream.GetStreamKeyWarning(address)...)
 }
 
 // liveWarnings returns the problems that only matter to a stream that is live.

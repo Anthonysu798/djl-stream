@@ -74,7 +74,7 @@ If the connection to your software is lost, the stream waits 20 seconds for it t
 
 The software has to reconnect by itself, which OBS does unless you turned that off, and use the same stream key. Broadcasting with another key starts a new stream. Changes to the video settings also wait for the next stream.
 
-Change the time under **Configure, Video**, from 0 to 60 seconds. With 0 the stream ends as soon as the connection drops.
+Change the time under **Configure, Video**, from 0 to 60 seconds. With 0 the stream ends as soon as the connection drops. A connection that is lost again within ten seconds doesn't start the time again, so one that keeps coming and going ends the stream. A change also applies while the stream is waiting.
 
 ## Video
 
@@ -233,6 +233,8 @@ The database is `data/djl-stream.db`. A server that was set up before the projec
 ## Troubleshooting
 
 The admin shows what is wrong right now at the top of every page, with what to do about it, and lists everything on **Stream health**: a broadcast that was refused, little space on the disk that holds the `data` directory, a busy processor or full memory while you are live, and many viewers with playback errors. Each one goes away when it is resolved. A refused broadcast is shown until one goes live, or for ten minutes.
+
+A wrong stream key is only mentioned on **Stream health** and, while you are off air, on the home page. Programs that scan the internet try keys at every open port 1935, so an address you don't know is nothing to worry about.
 
 **The server doesn't start.** Read the output, or `data/logs/djl-stream.log`. Usually another program is using port 8080 or 1935.
 

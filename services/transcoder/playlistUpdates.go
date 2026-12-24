@@ -20,6 +20,10 @@ type playlistUpdates struct {
 	// when this one is the first of the broadcast.
 	earlier map[string]playlist
 
+	// over has the identifier of a transcoder whose broadcast has ended. What it
+	// still uploads would undo the end of the playlist.
+	over string
+
 	// size is the number of segments in a full playlist. first is the number
 	// of new ones that players get to see at once in the beginning.
 	size, first int
@@ -32,7 +36,9 @@ type playlistUpdates struct {
 // StartBroadcast prepares for a transcoder whose segments carry identifier.
 // onVideo is called when its first video can be played.
 func (s *FileWriterReceiverService) StartBroadcast(identifier string, onVideo func()) {
-	s.setUpdates(playlistUpdates{identifier: identifier, onVideo: onVideo})
+	s.updatesMu.Lock()
+	defer s.updatesMu.Unlock()
+	s.updates = playlistUpdates{identifier: identifier, over: s.updates.over, onVideo: onVideo}
 }
 
 // ContinueBroadcast is StartBroadcast for a transcoder that carries on what an
@@ -59,6 +65,14 @@ func (s *FileWriterReceiverService) ContinueBroadcast(identifier string, size, f
 	return nil
 }
 
+// EndBroadcast lets go of the current transcoder before the end of its broadcast
+// is written. The offline clip starts playlists of its own.
+func (s *FileWriterReceiverService) EndBroadcast() {
+	s.updatesMu.Lock()
+	defer s.updatesMu.Unlock()
+	s.updates = playlistUpdates{over: s.updates.identifier}
+}
+
 func (s *FileWriterReceiverService) setUpdates(updates playlistUpdates) {
 	s.updatesMu.Lock()
 	defer s.updatesMu.Unlock()
@@ -78,14 +92,18 @@ func (s *FileWriterReceiverService) takeOnVideo(identifier string) func() {
 }
 
 func (u playlistUpdates) isCurrent(content string) bool {
-	return u.identifier != "" && strings.Contains(content, "stream-"+u.identifier+"-")
+	return listsSegmentsOf(u.identifier, content)
+}
+
+func listsSegmentsOf(identifier, content string) bool {
+	return identifier != "" && strings.Contains(content, "stream-"+identifier+"-")
 }
 
 // apply returns what players get to see of an update to a variant playlist. It
 // returns false when they see nothing of it.
 func (u playlistUpdates) apply(relativePath, content string) (string, bool) {
 	if u.earlier == nil {
-		return content, true
+		return content, !listsSegmentsOf(u.over, content)
 	}
 	if !u.isCurrent(content) {
 		// A late one of the transcoder before.

@@ -36,14 +36,22 @@ export const readVerdict = (
   online: boolean,
   t: Translate,
   viewers = 0,
-  // The longest the stream waits for a lost connection. Zero while it doesn't.
-  secondsToReconnect = 0,
+  // How long the stream still waits for a lost connection. Zero once there is one
+  // again and only the picture is missing, undefined when nothing was lost.
+  secondsLeft?: number,
 ): Verdict => {
-  if (secondsToReconnect > 0) {
+  if (secondsLeft === 0) {
+    return {
+      tone: 'warning',
+      title: t(Localization.Admin.Shell.reconnecting),
+      reason: t(H.reconnectingBack),
+    };
+  }
+  if (secondsLeft) {
     return {
       tone: 'warning',
       title: t(H.reconnectingTitle),
-      reason: t(H.reconnecting, { count: secondsToReconnect }),
+      reason: t(H.reconnecting, { count: secondsLeft }),
     };
   }
   if (!online) return { tone: 'quiet', title: t(H.offAirTitle), reason: t(H.offAir) };

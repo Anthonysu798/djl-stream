@@ -8,57 +8,142 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-// RefusalReason says why a broadcast was turned away.
-type RefusalReason string
-
 const (
-	// RefusedStreamKey means that the stream key is not one of this server's.
-	RefusedStreamKey RefusalReason = "streamKey"
-	// RefusedVideo means that nothing came in that can be shown as video.
-	RefusedVideo RefusalReason = "video"
+	// refusalMemory is how long a refused broadcast is worth mentioning when
+	// nobody tries again.
+	refusalMemory = 10 * time.Minute
+
+	// maxRefusedAddresses limits what is kept about connections with a wrong
+	// stream key. Anybody can make them, and scanners do.
+	maxRefusedAddresses = 20
+
+	// streamKeyLogInterval is the least time between two lines in the log about
+	// wrong stream keys.
+	streamKeyLogInterval = time.Minute
 )
 
-// refusedError is the error of a broadcast that is turned away because of what
-// the broadcasting software sent.
-type refusedError struct {
-	reason  RefusalReason
-	message string
-}
-
-func (e *refusedError) Error() string { return e.message }
+var errNoVideo = errors.New("no H.264 video is coming in")
 
 // Refusal is a broadcast that was turned away.
 type Refusal struct {
-	Reason  RefusalReason
 	Address string
 	Time    time.Time
 }
 
-// LastRefusal returns the last broadcast that was turned away, or nil when one
-// went live since.
-func (s *Service) LastRefusal() *Refusal {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.refusal
+// refusals keeps the two kinds apart. A broadcast without video comes from
+// somebody who has a stream key. A wrong stream key can come from anybody, so it
+// must not take the place of anything else.
+type refusals struct {
+	video *Refusal
+
+	// streamKeys has the time of the last wrong stream key by address.
+	streamKeys map[string]time.Time
+
+	// logged is when a wrong stream key was last written to the log, and
+	// unlogged how many have come in since.
+	logged   time.Time
+	unlogged int
 }
 
-func (s *Service) setRefusal(refusal *Refusal) {
+// RefusedVideo returns the last broadcast that was turned away because there was
+// no video in it that can be shown. It is nil when that is long ago or a
+// broadcast went live since.
+func (s *Service) RefusedVideo() *Refusal {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.refusal = refusal
+	if s.refusals.video == nil || time.Since(s.refusals.video.Time) >= refusalMemory {
+		return nil
+	}
+	return s.refusals.video
 }
 
-// refuse logs that a broadcast is turned away and remembers why.
+// RefusedStreamKey is RefusedVideo for a wrong stream key. An attempt from the
+// given address goes before later ones, because it is likely to be the one of
+// the person who asks.
+func (s *Service) RefusedStreamKey(address string) *Refusal {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	var last *Refusal
+	for from, at := range s.refusals.streamKeys {
+		if time.Since(at) >= refusalMemory {
+			delete(s.refusals.streamKeys, from)
+			continue
+		}
+		if from == address {
+			return &Refusal{Address: from, Time: at}
+		}
+		if last == nil || at.After(last.Time) {
+			last = &Refusal{Address: from, Time: at}
+		}
+	}
+	return last
+}
+
+func (s *Service) forgetRefusals() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.refusals.video = nil
+	s.refusals.streamKeys = nil
+}
+
+// refuse logs that a broadcast is turned away and remembers what the streamer
+// can do something about.
 func (s *Service) refuse(conn net.Conn, err error) {
 	log.Errorf("Refused the broadcast from %s: %s", conn.RemoteAddr(), err)
-
-	var refused *refusedError
-	if !errors.As(err, &refused) {
+	if !errors.Is(err, errNoVideo) {
 		return
 	}
-	address, _, splitErr := net.SplitHostPort(conn.RemoteAddr().String())
-	if splitErr != nil {
-		address = conn.RemoteAddr().String()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.refusals.video = &Refusal{Address: hostOf(conn), Time: time.Now()}
+}
+
+// refuseStreamKey is refuse for a wrong stream key. It is not an error of this
+// server, and strangers can't fill the log with it.
+func (s *Service) refuseStreamKey(conn net.Conn) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now()
+
+	r := &s.refusals
+	if r.streamKeys == nil {
+		r.streamKeys = make(map[string]time.Time)
 	}
-	s.setRefusal(&Refusal{Reason: refused.reason, Address: address, Time: time.Now()})
+	r.streamKeys[hostOf(conn)] = now
+	if len(r.streamKeys) > maxRefusedAddresses {
+		delete(r.streamKeys, oldest(r.streamKeys))
+	}
+
+	if now.Sub(r.logged) < streamKeyLogInterval {
+		r.unlogged++
+		return
+	}
+	message := "Refused the broadcast from %s: invalid streaming key."
+	if r.unlogged > 0 {
+		log.Infof(message+" There were %d more since the last message about this.", conn.RemoteAddr(), r.unlogged)
+	} else {
+		log.Infof(message, conn.RemoteAddr())
+	}
+	r.logged = now
+	r.unlogged = 0
+}
+
+func oldest(times map[string]time.Time) string {
+	var name string
+	var first time.Time
+	for n, t := range times {
+		if name == "" || t.Before(first) {
+			name, first = n, t
+		}
+	}
+	return name
+}
+
+func hostOf(conn net.Conn) string {
+	address := conn.RemoteAddr().String()
+	if host, _, err := net.SplitHostPort(address); err == nil {
+		return host
+	}
+	return address
 }

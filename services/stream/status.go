@@ -62,6 +62,10 @@ func (s *Service) BroadcasterSet(broadcaster models.Broadcaster) {
 	}
 	s.broadcastMu.Lock()
 	defer s.broadcastMu.Unlock()
+	if s.isOffline() {
+		// Too late: the stream has ended in the meantime.
+		return
+	}
 	s.broadcaster = &broadcaster
 }
 
@@ -71,6 +75,12 @@ func (s *Service) GetBroadcaster() *models.Broadcaster {
 	s.broadcastMu.RLock()
 	defer s.broadcastMu.RUnlock()
 	return s.broadcaster
+}
+
+func (s *Service) isOffline() bool {
+	s.statsMu.RLock()
+	defer s.statsMu.RUnlock()
+	return s.stats != nil && !s.stats.StreamConnected
 }
 
 // liveSince returns when the current stream went live, or nil between streams.

@@ -1343,6 +1343,7 @@ export const Localization = {
       measuring: 'Admin.Health.measuring',
       reconnectingTitle: 'Admin.Health.reconnectingTitle',
       reconnecting: 'Admin.Health.reconnecting',
+      reconnectingBack: 'Admin.Health.reconnectingBack',
     },
     Home: {
       title: 'Admin.Home.title',

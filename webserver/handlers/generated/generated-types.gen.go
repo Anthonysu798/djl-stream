@@ -299,6 +299,9 @@ type AdminStatus struct {
 	Online                 *bool                 `json:"online,omitempty"`
 	OverallPeakViewerCount *int                  `json:"overallPeakViewerCount,omitempty"`
 
+	// ReconnectSecondsLeft Seconds until the stream ends unless the broadcaster returns. 0 while `reconnecting` is true means that there is a connection again and the video follows.
+	ReconnectSecondsLeft *int `json:"reconnectSecondsLeft,omitempty"`
+
 	// Reconnecting The broadcaster lost the connection, and the stream waits for it to return.
 	Reconnecting           *bool   `json:"reconnecting,omitempty"`
 	SessionPeakViewerCount *int    `json:"sessionPeakViewerCount,omitempty"`
@@ -852,7 +855,7 @@ type ServerWarning struct {
 	// - `playbackTrouble`: many players report errors. `percent` is the share without any. Only while live.
 	// - `ffmpegMissing`: there is no usable copy of ffmpeg, so every broadcast is refused.
 	// - `storageSettings`: the storage settings are incomplete, so every broadcast is refused.
-	// - `refusedStreamKey`: a broadcast with a wrong stream key was refused in the last ten minutes. Has `address` and `time`.
+	// - `refusedStreamKey`: a broadcast with a wrong stream key was refused in the last ten minutes. Always the last one, because any stranger can cause it. Has `address` and `time`.
 	// - `refusedVideo`: a broadcast without H.264 video was refused in the last ten minutes. Has `address` and `time`.
 	// - `streamHeld`: the stream was ended on the server, and the broadcasting software is still sending.
 	Code      string  `json:"code"`

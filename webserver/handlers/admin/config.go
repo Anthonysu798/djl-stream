@@ -670,6 +670,7 @@ func (a *Admin) SetReconnectWait(w http.ResponseWriter, r *http.Request) {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
+	a.stream.ReconnectWaitChanged()
 
 	webutils.WriteSimpleResponse(w, true, "time to wait for the broadcaster updated")
 }

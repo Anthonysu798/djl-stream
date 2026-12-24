@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AdminFixture } from '../components/admin/shell/AdminFixture';
 import { describeWarning } from '../components/admin/warnings/describeWarning';
 import {
+  RefusedKeyNote,
   ServerWarningBanner,
   ServerWarningList,
 } from '../components/admin/warnings/ServerWarnings';
@@ -42,11 +43,35 @@ describe('server warnings', () => {
         <ServerWarningBanner />
       </AdminFixture>,
     );
-    expect(screen.getByText('Admin.Warnings.refusedStreamKey')).toBeTruthy();
-    expect(screen.queryByText('Admin.Warnings.lowDiskSpace')).toBeNull();
+    expect(screen.getByText('Admin.Warnings.lowDiskSpace')).toBeTruthy();
+    expect(screen.queryByText('Admin.Warnings.streamHeld')).toBeNull();
     expect(screen.getByText('Admin.Warnings.more').closest('a').getAttribute('href')).toContain(
       '/admin/stream-health',
     );
+  });
+
+  it('keeps a wrong stream key out of the banner, which any stranger can cause', () => {
+    const { container } = render(
+      <AdminFixture warnings={[warnings[0]]}>
+        <ServerWarningBanner />
+      </AdminFixture>,
+    );
+    expect(container.textContent).toBe('');
+  });
+
+  it('mentions it quietly in the list and as a note', () => {
+    render(
+      <AdminFixture warnings={[warnings[0]]}>
+        <ServerWarningList />
+        <RefusedKeyNote />
+      </AdminFixture>,
+    );
+    const titles = screen.getAllByText('Admin.Warnings.refusedStreamKey');
+    expect(titles).toHaveLength(2);
+    titles.forEach(title =>
+      expect(title.closest('[data-tone]').getAttribute('data-tone')).toBe('quiet'),
+    );
+    expect(screen.queryByText('Admin.Warnings.title')).toBeNull();
   });
 
   it('is gone when there is nothing to say', () => {

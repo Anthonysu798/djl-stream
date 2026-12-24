@@ -494,7 +494,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "配信ソフトを待っています",
-			"reconnecting": "接続が切れました。{{count}}秒以内に配信ソフトが戻れば配信は続きます。視聴者には再接続中と表示されます。"
+			"reconnecting": "接続が切れました。{{count}}秒以内に配信ソフトが戻れば配信は続きます。視聴者には再接続中と表示されます。",
+			"reconnectingBack": "配信ソフトが戻りました。数秒で視聴者に映像が再び表示されます。"
 		},
 		"Video": {
 			"reconnectTitle": "接続が切れたとき",

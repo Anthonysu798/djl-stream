@@ -288,3 +288,138 @@ func TestReturnAtTheLastMoment(t *testing.T) {
 		ts.waitUntilEnded(t)
 	}
 }
+
+// A connection that comes and goes does not keep the stream up, whether it
+// brings nothing or the second of video that ffmpeg still writes at its end.
+func TestWaitIsLimitedInTotal(t *testing.T) {
+	for name, hasVideo := range map[string]bool{"without a picture": false, "with a glimpse": true} {
+		t.Run(name, func(t *testing.T) {
+			ts := newReconnectTest(t, 1)
+			ts.lose(t, "key")
+
+			lost := time.Now()
+			for ts.count(models.StreamStopped) == 0 {
+				if time.Since(lost) > 5*time.Second {
+					t.Fatal("the stream is still up")
+				}
+				c := ts.goLive(t, "key")
+				if hasVideo {
+					ts.videoArrived(ts.getLocalBroadcast())
+				}
+				c.end(rtmp.ConnectionLost)
+				waitFor(t, ts.getLocalBroadcast().finished, "the transcoder to finish")
+				time.Sleep(50 * time.Millisecond)
+			}
+			ts.stopWaiting(ts.getLocalBroadcast())
+		})
+	}
+}
+
+func TestResumedStreamCanWaitInFullAgain(t *testing.T) {
+	ts := newReconnectTest(t, 2)
+	ts.lose(t, "key")
+	time.Sleep(1200 * time.Millisecond)
+
+	c := ts.goLive(t, "key")
+	broadcast := ts.getLocalBroadcast()
+	ts.videoArrived(broadcast)
+	broadcast.started = time.Now().Add(-steadyAfter)
+	c.end(rtmp.ConnectionLost)
+	waitFor(t, broadcast.finished, "the transcoder to finish")
+	time.Sleep(1200 * time.Millisecond)
+	if !ts.isLive() || !ts.isReconnecting() {
+		t.Error("the second wait was cut short")
+	}
+	ts.expectEvents(t, 1, 0)
+	ts.waitUntilEnded(t)
+	ts.expectEvents(t, 1, 1)
+}
+
+func TestNewTimeToWaitAppliesAtOnce(t *testing.T) {
+	ts := newReconnectTest(t, 60)
+	if ts.SecondsToReconnect() != 0 {
+		t.Error("waits without a stream")
+	}
+	ts.lose(t, "key")
+	if left := ts.SecondsToReconnect(); left < 55 || left > 60 {
+		t.Errorf("%d seconds left of 60", left)
+	}
+
+	for _, seconds := range []float64{30, 60} {
+		if err := ts.config.SetReconnectWait(seconds); err != nil {
+			t.Fatal(err)
+		}
+		ts.ReconnectWaitChanged()
+		if left := ts.SecondsToReconnect(); left < int(seconds)-5 || left > int(seconds) {
+			t.Errorf("%d seconds left after a change to %v", left, seconds)
+		}
+	}
+
+	c := ts.goLive(t, "key")
+	if ts.SecondsToReconnect() != 0 || !ts.isReconnecting() {
+		t.Error("still counting down although there is a connection")
+	}
+	c.end(rtmp.ConnectionLost)
+	waitFor(t, ts.getLocalBroadcast().finished, "the transcoder to finish")
+
+	if err := ts.config.SetReconnectWait(0); err != nil {
+		t.Fatal(err)
+	}
+	ts.ReconnectWaitChanged()
+	ts.waitUntilEnded(t)
+	ts.expectEvents(t, 1, 1)
+	ts.ReconnectWaitChanged()
+}
+
+func TestInterruptionIsKnownForAWhile(t *testing.T) {
+	ts := newReconnectTest(t, 60)
+	c := ts.goLive(t, "key")
+	ts.videoArrived(ts.getLocalBroadcast())
+	if ts.WasInterrupted() {
+		t.Error("interrupted without a lost connection")
+	}
+	c.end(rtmp.ConnectionLost)
+	waitFor(t, ts.getLocalBroadcast().finished, "the transcoder to finish")
+	if !ts.WasInterrupted() {
+		t.Error("not interrupted while waiting")
+	}
+
+	c = ts.goLive(t, "key")
+	ts.videoArrived(ts.getLocalBroadcast())
+	if !ts.WasInterrupted() {
+		t.Error("players can't have reported yet")
+	}
+	ts.lastInterruption = time.Now().Add(-interruptionAftermath)
+	if ts.WasInterrupted() {
+		t.Error("interrupted for good")
+	}
+	c.end(rtmp.EndedBySoftware)
+	ts.waitUntilEnded(t)
+}
+
+// The software can describe its video in the moment the stream ends.
+func TestDescriptionAfterTheEndIsDropped(t *testing.T) {
+	ts := newReconnectTest(t, 0)
+	ts.goLive(t, "key").end(rtmp.EndedBySoftware)
+	ts.waitUntilEnded(t)
+	ts.BroadcasterSet(models.Broadcaster{})
+	if ts.GetBroadcaster() != nil {
+		t.Error("there is a broadcaster without a stream")
+	}
+}
+
+// Nothing comes back by itself after the software said that it is done, so its
+// stream key must not be held.
+func TestEndDoesNotHoldSoftwareThatStopped(t *testing.T) {
+	ts := newReconnectTest(t, 60)
+	installFfmpeg(t, slowFfmpeg)
+	ts.goLive(t, "key").end(rtmp.EndedBySoftware)
+	ts.engine = holdingEngine{ts.engine, func(string) { t.Error("the stream key is held") }}
+
+	ctx, cancel := context.WithTimeout(context.Background(), waitLimit)
+	defer cancel()
+	if err := ts.End(ctx); err != nil {
+		t.Fatal(err)
+	}
+	ts.expectEvents(t, 1, 1)
+}

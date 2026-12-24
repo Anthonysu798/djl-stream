@@ -446,7 +446,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "Venter på programmet ditt",
-			"reconnecting": "Forbindelsen ble brutt. Sendingen fortsetter hvis programmet er tilbake innen {{count}} sekunder. Seerne ser at den kobler til igjen."
+			"reconnecting": "Forbindelsen ble brutt. Sendingen fortsetter hvis programmet er tilbake innen {{count}} sekunder. Seerne ser at den kobler til igjen.",
+			"reconnectingBack": "Programmet ditt er tilbake. Seerne ser bildet igjen om noen sekunder."
 		},
 		"Shell": {
 			"reconnecting": "Kobler til igjen"

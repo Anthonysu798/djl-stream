@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"sync"
+	"time"
 
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
@@ -20,7 +21,8 @@ import (
 // connection (RTMP allows one broadcaster at a time). Construct with
 // New() and start with Start(...).
 type Service struct {
-	// mu guards listener, stopped, broadcaster, pipe, held, ignored and refusal.
+	// mu guards listener, stopped, broadcaster, pipe, held, ignored and
+	// refusals.
 	mu sync.Mutex
 
 	// listener accepts inbound connections. Set by Start, closed by Stop.
@@ -36,14 +38,13 @@ type Service struct {
 	// service via setStreamAsConnected. Closed on disconnect.
 	pipe *io.PipeWriter
 
-	// held is the stream key that can't go live for now, nil if there is none.
-	// ignored are the connections that use it anyway.
-	held    *hold
+	// held has the stream keys that can't go live for now, and when each was
+	// last used. ignored are the connections that use one anyway.
+	held    map[string]time.Time
 	ignored map[*inbound]struct{}
 
-	// refusal is the last broadcast that was turned away, nil when one went
-	// live since.
-	refusal *Refusal
+	// refusals remembers broadcasts that were turned away.
+	refusals refusals
 
 	// setStreamAsConnected is invoked once per connection when its video starts
 	// to arrive. An error refuses the broadcast. Set by Start.

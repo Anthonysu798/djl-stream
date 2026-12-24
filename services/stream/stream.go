@@ -329,6 +329,7 @@ func (s *Service) applyStreamOffline() {
 	_ = s.chat.SendSystemAction("The stream is ending.", true)
 
 	now := utils.NullTime{Time: time.Now(), Valid: true}
+	s.fileWriter.EndBroadcast()
 	s.statsMu.Lock()
 	s.stats.StreamConnected = false
 	s.stats.LastDisconnectTime = &now

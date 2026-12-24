@@ -151,4 +151,14 @@ func TestReceiverCarriesPlaylistsOn(t *testing.T) {
 	if arrived != 2 {
 		t.Error("the new video was not noticed")
 	}
+
+	// The end was added to the playlist, and the last update is late.
+	s.EndBroadcast()
+	end := put(written("offline", 0, 0))
+	if !strings.Contains(end, "stream-offline-0.ts") {
+		t.Errorf("the offline clip is refused, players see\n%s", end)
+	}
+	if put(written("b", 0, 2)) != end {
+		t.Error("a late update undid the end of the broadcast")
+	}
 }

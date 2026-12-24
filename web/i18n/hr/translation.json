@@ -446,7 +446,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "Čeka se tvoj program",
-			"reconnecting": "Veza je prekinuta. Prijenos se nastavlja ako se program vrati za {{count}} s. Gledatelji vide da je u tijeku ponovno povezivanje."
+			"reconnecting": "Veza je prekinuta. Prijenos se nastavlja ako se program vrati za {{count}} s. Gledatelji vide da je u tijeku ponovno povezivanje.",
+			"reconnectingBack": "Tvoj program je ponovno tu. Gledatelji će za nekoliko sekundi opet vidjeti sliku."
 		},
 		"Shell": {
 			"reconnecting": "Ponovno povezivanje"

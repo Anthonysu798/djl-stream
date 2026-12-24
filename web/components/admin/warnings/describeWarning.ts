@@ -46,8 +46,9 @@ export const describeWarning = (warning: ServerWarning, t: Translate): WarningTe
         fix: { label: t(W.openStorage), href: `${SERVER}?tab=3` },
       };
     case 'refusedStreamKey':
+      // Scanners try keys at every open port, so this is no alarm.
       return {
-        tone: 'error',
+        tone: 'quiet',
         title: t(W.refusedStreamKey),
         advice: t(W.refusedStreamKeyFix, attempt),
         fix: { label: t(Offline.manageKeys), href: `${SERVER}?tab=2` },

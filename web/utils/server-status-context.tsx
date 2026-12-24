@@ -98,6 +98,7 @@ const initialServerStatusState = {
   currentBroadcast: null,
   online: false,
   reconnecting: false,
+  reconnectSecondsLeft: 0,
   warnings: [] as ServerWarning[],
   viewerCount: 0,
   sessionMaxViewerCount: 0,

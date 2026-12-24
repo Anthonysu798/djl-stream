@@ -494,7 +494,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "En attente de votre logiciel",
-			"reconnecting": "La connexion a été perdue. Le direct continue si votre logiciel revient dans les {{count}} secondes. Les spectateurs voient que la reconnexion est en cours."
+			"reconnecting": "La connexion a été perdue. Le direct continue si votre logiciel revient dans les {{count}} secondes. Les spectateurs voient que la reconnexion est en cours.",
+			"reconnectingBack": "Votre logiciel est de retour. Les spectateurs revoient l'image dans quelques secondes."
 		},
 		"Video": {
 			"reconnectTitle": "Connexion perdue",

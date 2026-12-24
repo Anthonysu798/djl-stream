@@ -54,11 +54,15 @@ const Row: FC<{ warning: Warning }> = ({ warning }) => {
   );
 };
 
+// A stranger can cause it as well as the streamer, so it only appears where the
+// streamer looks for a reason, and never in place of something else.
+const isStreamKey = ({ code }: Warning) => code === 'refusedStreamKey';
+
 // What needs attention right now, at the top of every admin page. Shows the most
 // pressing problem and says how many more there are.
 export const ServerWarningBanner: FC = () => {
   const { t } = useTranslation();
-  const [first, ...others] = useWarnings();
+  const [first, ...others] = useWarnings().filter(warning => !isStreamKey(warning));
 
   return (
     // Always there, so that a screen reader announces what appears in it.
@@ -84,7 +88,7 @@ export const ServerWarningList: FC = () => {
   if (warnings.length === 0) return null;
 
   return (
-    <Panel title={t(W.title)}>
+    <Panel title={warnings.every(isStreamKey) ? undefined : t(W.title)}>
       <ul className={styles.list} role="status">
         {warnings.map(warning => (
           <li key={warning.code}>
@@ -93,5 +97,18 @@ export const ServerWarningList: FC = () => {
         ))}
       </ul>
     </Panel>
+  );
+};
+
+// For the page that explains how to connect, next to the stream key.
+export const RefusedKeyNote: FC = () => {
+  const warning = useWarnings().find(isStreamKey);
+  if (!warning) return null;
+
+  return (
+    <div className={styles.note}>
+      {/* The link to the stream keys is right above. */}
+      <Row warning={{ ...warning, fix: undefined }} />
+    </div>
   );
 };

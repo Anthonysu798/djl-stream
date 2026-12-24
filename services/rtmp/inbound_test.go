@@ -243,7 +243,7 @@ func TestHoldEndsWhenTheSoftwareStops(t *testing.T) {
 	}
 
 	s.Hold("key")
-	s.held.lastSeen = time.Now().Add(-holdQuietPeriod)
+	s.held["key"] = time.Now().Add(-holdQuietPeriod)
 	if s.isHeld("key") {
 		t.Error("held although nothing has used the key for long")
 	}
@@ -280,12 +280,12 @@ func TestRefusedStreamKeyIsRemembered(t *testing.T) {
 	if _, conn, err := rtmp.NewClient().Dial("rtmp://"+s.listener.Addr().String()+"/live/wrong", rtmp.PrepareWriting); err == nil {
 		_ = conn.Close()
 	}
-	eventually(t, "refusal", func() bool { return s.LastRefusal() != nil })
-	if r := s.LastRefusal(); r.Reason != RefusedStreamKey || r.Address != "127.0.0.1" {
+	eventually(t, "refusal", func() bool { return s.RefusedStreamKey("") != nil })
+	if r := s.RefusedStreamKey(""); r.Address != "127.0.0.1" {
 		t.Errorf("remembered %+v", *r)
 	}
 
 	s.broadcast(t, "key")
 	s.waitForLive(t)
-	eventually(t, "refusal is over", func() bool { return s.LastRefusal() == nil })
+	eventually(t, "refusal is over", func() bool { return s.RefusedStreamKey("") == nil })
 }

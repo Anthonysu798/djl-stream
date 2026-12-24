@@ -59,6 +59,10 @@ type inbound struct {
 	metadata   []flvio.Tag
 	onMetadata func(flvio.Tag)
 
+	// stopped is set once the software said that it is done. Only for the
+	// goroutine that reads.
+	stopped bool
+
 	// lastPacket is when the last packet arrived, in Unix nanoseconds.
 	lastPacket atomic.Int64
 }
@@ -69,7 +73,8 @@ func newInbound(c *rtmp.Conn, conn net.Conn, streamKey string) *inbound {
 	in.lastPacket.Store(time.Now().UnixNano())
 
 	c.LogTagEvent = func(_ bool, t flvio.Tag) {
-		if t.Type != flvio.TAG_AMF0 {
+		// It says nothing anymore about a stream that was ended.
+		if t.Type != flvio.TAG_AMF0 || in.broadcast.EndReason() != StillConnected {
 			return
 		}
 		log.Tracef("%+v\n", t.DebugFields())
@@ -162,6 +167,7 @@ func (in *inbound) ReadPacket() (av.Packet, error) {
 func (in *inbound) receive() (av.Packet, error) {
 	pkt, err := in.packets.ReadPacket()
 	if err != nil {
+		in.stopped = in.stopped || errors.Is(err, errEndedBySoftware)
 		in.broadcast.End(ConnectionLost)
 		return pkt, err
 	}

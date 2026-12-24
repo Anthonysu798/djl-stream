@@ -446,7 +446,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "Zure programaren zain",
-			"reconnecting": "Konexioa galdu da. Zuzenekoak jarraituko du programa {{count}} segundoan itzultzen bada. Ikusleek berriro konektatzen ari dela ikusten dute."
+			"reconnecting": "Konexioa galdu da. Zuzenekoak jarraituko du programa {{count}} segundoan itzultzen bada. Ikusleek berriro konektatzen ari dela ikusten dute.",
+			"reconnectingBack": "Zure programa itzuli da. Ikusleek segundo gutxitan ikusiko dute irudia berriro."
 		},
 		"Shell": {
 			"reconnecting": "Berriro konektatzen"

@@ -7,6 +7,7 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/utils"
 	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 )
 
@@ -27,7 +28,8 @@ func (a *Admin) Status(w http.ResponseWriter, r *http.Request) {
 		VersionNumber:          status.VersionNumber,
 		StreamTitle:            a.configRepository.GetStreamTitle(),
 		Reconnecting:           status.Reconnecting,
-		Warnings:               a.metrics.GetWarnings(),
+		ReconnectSecondsLeft:   a.stream.SecondsToReconnect(),
+		Warnings:               a.metrics.GetWarnings(utils.GetIPAddressFromRequest(r)),
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -51,4 +53,5 @@ type adminStatusResponse struct {
 	SessionPeakViewerCount int                          `json:"sessionPeakViewerCount"`
 	Online                 bool                         `json:"online"`
 	Reconnecting           bool                         `json:"reconnecting"`
+	ReconnectSecondsLeft   int                          `json:"reconnectSecondsLeft"`
 }

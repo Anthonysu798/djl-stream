@@ -446,7 +446,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "Menunggu perisian anda",
-			"reconnecting": "Sambungan terputus. Strim diteruskan jika perisian anda kembali dalam {{count}} saat. Penonton melihat bahawa ia sedang menyambung semula."
+			"reconnecting": "Sambungan terputus. Strim diteruskan jika perisian anda kembali dalam {{count}} saat. Penonton melihat bahawa ia sedang menyambung semula.",
+			"reconnectingBack": "Perisian anda telah kembali. Penonton akan melihat gambar semula dalam beberapa saat."
 		},
 		"Shell": {
 			"reconnecting": "Menyambung semula"

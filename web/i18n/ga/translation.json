@@ -446,7 +446,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "Ag fanacht le do bhogearra",
-			"reconnecting": "Cailleadh an ceangal. Leanann an sruth má fhilleann do bhogearra laistigh de {{count}} soicind. Feiceann lucht féachana go bhfuil sé ag athcheangal."
+			"reconnecting": "Cailleadh an ceangal. Leanann an sruth má fhilleann do bhogearra laistigh de {{count}} soicind. Feiceann lucht féachana go bhfuil sé ag athcheangal.",
+			"reconnectingBack": "Tá do bhogearra ar ais. Feicfidh lucht féachana an pictiúr arís i gceann cúpla soicind."
 		},
 		"Shell": {
 			"reconnecting": "Ag athcheangal"

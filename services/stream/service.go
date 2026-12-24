@@ -43,6 +43,10 @@ type Service struct {
 	// lost until there is new video or the stream ends. Under statsMu.
 	reconnecting reconnecting
 
+	// lastInterruption is when a stream last had video again after a lost
+	// connection. Under statsMu.
+	lastInterruption time.Time
+
 	// storage is the active HLS storage provider (local filesystem or S3).
 	storage models.StorageProvider
 

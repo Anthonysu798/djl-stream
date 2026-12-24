@@ -446,7 +446,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "Đang chờ phần mềm của bạn",
-			"reconnecting": "Đã mất kết nối. Buổi phát tiếp tục nếu phần mềm trở lại trong {{count}} giây. Người xem thấy rằng đang kết nối lại."
+			"reconnecting": "Đã mất kết nối. Buổi phát tiếp tục nếu phần mềm trở lại trong {{count}} giây. Người xem thấy rằng đang kết nối lại.",
+			"reconnectingBack": "Phần mềm của bạn đã trở lại. Người xem sẽ thấy lại hình ảnh sau vài giây."
 		},
 		"Shell": {
 			"reconnecting": "Đang kết nối lại"

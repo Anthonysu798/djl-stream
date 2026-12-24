@@ -446,7 +446,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "Väntar på ditt program",
-			"reconnecting": "Anslutningen bröts. Sändningen fortsätter om ditt program är tillbaka inom {{count}} sekunder. Tittarna ser att den återansluter."
+			"reconnecting": "Anslutningen bröts. Sändningen fortsätter om ditt program är tillbaka inom {{count}} sekunder. Tittarna ser att den återansluter.",
+			"reconnectingBack": "Ditt program är tillbaka. Tittarna ser bilden igen om några sekunder."
 		},
 		"Shell": {
 			"reconnecting": "Återansluter"

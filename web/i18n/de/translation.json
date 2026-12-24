@@ -494,7 +494,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "Warten auf deine Software",
-			"reconnecting": "Die Verbindung ist abgebrochen. Der Stream geht weiter, wenn deine Software innerhalb von {{count}} Sekunden zurück ist. Zuschauer sehen, dass die Verbindung wiederhergestellt wird."
+			"reconnecting": "Die Verbindung ist abgebrochen. Der Stream geht weiter, wenn deine Software innerhalb von {{count}} Sekunden zurück ist. Zuschauer sehen, dass die Verbindung wiederhergestellt wird.",
+			"reconnectingBack": "Deine Software ist zurück. In wenigen Sekunden sehen die Zuschauer wieder ein Bild."
 		},
 		"Video": {
 			"reconnectTitle": "Verbindungsabbruch",

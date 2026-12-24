@@ -494,7 +494,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "In attesa del tuo programma",
-			"reconnecting": "La connessione è caduta. La diretta continua se il tuo programma torna entro {{count}} secondi. Gli spettatori vedono che è in corso la riconnessione."
+			"reconnecting": "La connessione è caduta. La diretta continua se il tuo programma torna entro {{count}} secondi. Gli spettatori vedono che è in corso la riconnessione.",
+			"reconnectingBack": "Il tuo programma è tornato. Gli spettatori rivedono l'immagine tra pochi secondi."
 		},
 		"Video": {
 			"reconnectTitle": "Connessione persa",

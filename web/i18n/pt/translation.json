@@ -494,7 +494,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "Aguardando seu programa",
-			"reconnecting": "A conexão caiu. A transmissão continua se seu programa voltar em {{count}} segundos. Os espectadores veem que está reconectando."
+			"reconnecting": "A conexão caiu. A transmissão continua se seu programa voltar em {{count}} segundos. Os espectadores veem que está reconectando.",
+			"reconnectingBack": "Seu programa voltou. Os espectadores veem a imagem de novo em segundos."
 		},
 		"Video": {
 			"reconnectTitle": "Conexão perdida",

@@ -23,6 +23,7 @@ var ErrNotLive = errors.New("there is no stream to end")
 type localBroadcast struct {
 	transcoder *transcoder.Transcoder
 	inbound    *rtmp.Broadcast
+	started    time.Time
 
 	// hasVideo is set once there is video of this connection to play.
 	hasVideo atomic.Bool
@@ -48,6 +49,7 @@ func newLocalBroadcast(liveTranscoder *transcoder.Transcoder, inbound *rtmp.Broa
 	return &localBroadcast{
 		transcoder: liveTranscoder,
 		inbound:    inbound,
+		started:    time.Now(),
 		finished:   make(chan struct{}),
 		ended:      make(chan struct{}),
 	}
@@ -74,12 +76,23 @@ func (b *localBroadcast) waitsFor(inbound *rtmp.Broadcast) bool {
 	return b.waiting != nil && !b.endRequested && b.inbound.StreamKey == inbound.StreamKey
 }
 
+// steadyAfter is how long a connection has to last until the stream can wait in
+// full again.
+const steadyAfter = 10 * time.Second
+
 // reconnecting describes a stream whose broadcaster lost the connection.
 type reconnecting struct {
 	active bool
 
-	// since is when the connection was lost.
+	// since is when there was last new video.
 	since time.Time
+
+	// countsFrom is when the time to wait began. It outlasts connections that
+	// are lost again at once, so that they can't keep a stream up for good.
+	countsFrom time.Time
+
+	// deadline is when the stream ends, while no connection has taken over.
+	deadline time.Time
 
 	// hasVideo tells whether there is earlier video to play meanwhile.
 	hasVideo bool
@@ -127,6 +140,7 @@ func (s *Service) takeOver(current, previous *localBroadcast) (bool, error) {
 		case previous != nil && previous.waitsFor(current.inbound):
 			previous.waiting.Stop()
 			previous.waiting = nil
+			s.clearDeadline()
 			close(previous.ended)
 			s.localBroadcast = current
 			s.localMu.Unlock()
@@ -144,6 +158,12 @@ func (s *Service) takeOver(current, previous *localBroadcast) (bool, error) {
 		s.stopWaiting(previous)
 		<-previous.ended
 	}
+}
+
+func (s *Service) clearDeadline() {
+	s.statsMu.Lock()
+	defer s.statsMu.Unlock()
+	s.reconnecting.deadline = time.Time{}
 }
 
 // waitForReconnect keeps the stream up for a while after its connection was
@@ -165,24 +185,86 @@ func (s *Service) waitForReconnect(b *localBroadcast) bool {
 
 	s.localMu.Lock()
 	defer s.localMu.Unlock()
-	if limit <= 0 || s.stopping || b.endRequested {
+	if s.stopping || b.endRequested {
 		return false
 	}
 
+	left := s.markLost(b, limit)
+	if left <= 0 {
+		return false
+	}
+	log.Warnf("The connection to the broadcaster was lost. Waiting %s for it to return.", left.Round(time.Second))
+	s.endAfter(b, left)
+	return true
+}
+
+// markLost records that the connection of b was lost. It returns how much of
+// the time to wait is left.
+func (s *Service) markLost(b *localBroadcast, limit time.Duration) time.Duration {
 	s.statsMu.Lock()
+	defer s.statsMu.Unlock()
 	if !s.reconnecting.active {
-		s.reconnecting = reconnecting{active: true, since: time.Now()}
+		s.reconnecting.active = true
+		s.reconnecting.since = time.Now()
 	}
 	s.reconnecting.hasVideo = s.reconnecting.hasVideo || b.hasVideo.Load()
+
+	wasSteady := b.hasVideo.Load() && time.Since(b.started) >= steadyAfter
+	if wasSteady || s.reconnecting.countsFrom.IsZero() {
+		s.reconnecting.countsFrom = time.Now()
+	}
+	return limit - time.Since(s.reconnecting.countsFrom)
+}
+
+// endAfter makes the stream of b wait. It needs localMu.
+func (s *Service) endAfter(b *localBroadcast, left time.Duration) {
+	s.statsMu.Lock()
+	s.reconnecting.deadline = time.Now().Add(left)
 	s.statsMu.Unlock()
 
-	log.Warnf("The connection to the broadcaster was lost. Waiting %s for it to return.", limit)
-	b.waiting = time.AfterFunc(limit, func() {
+	b.waiting = time.AfterFunc(left, func() {
 		if s.stopWaiting(b) {
-			log.Infof("The broadcaster did not return within %s. The stream has ended.", limit)
+			log.Infoln("The broadcaster did not return in time. The stream has ended.")
 		}
 	})
-	return true
+}
+
+// ReconnectWaitChanged applies a new time to wait to a stream that is waiting
+// already.
+func (s *Service) ReconnectWaitChanged() {
+	limit := s.configRepository.GetReconnectWait()
+
+	s.localMu.Lock()
+	defer s.localMu.Unlock()
+	b := s.localBroadcast
+	if b == nil || b.waiting == nil || !b.waiting.Stop() {
+		return
+	}
+	s.statsMu.RLock()
+	left := limit - time.Since(s.reconnecting.countsFrom)
+	s.statsMu.RUnlock()
+	s.endAfter(b, max(left, 0))
+}
+
+// SecondsToReconnect returns how long the stream still waits for its
+// broadcaster. Zero means that it doesn't wait, or that there is a connection
+// again and only the video is missing.
+func (s *Service) SecondsToReconnect() int {
+	s.statsMu.RLock()
+	defer s.statsMu.RUnlock()
+	return int(math.Ceil(max(0, time.Until(s.reconnecting.deadline).Seconds())))
+}
+
+// interruptionAftermath is how long players go on reporting trouble from a time
+// without video.
+const interruptionAftermath = 30 * time.Second
+
+// WasInterrupted reports whether there is no new video at the moment, or was
+// none until just now. Players that ran dry then are not in trouble.
+func (s *Service) WasInterrupted() bool {
+	s.statsMu.RLock()
+	defer s.statsMu.RUnlock()
+	return s.reconnecting.active || time.Since(s.lastInterruption) < interruptionAftermath
 }
 
 // stopWaiting takes a stream offline that waits for its broadcaster. It returns
@@ -215,7 +297,10 @@ func (s *Service) videoArrived(b *localBroadcast) {
 		s.reconnecting.hasVideo = true
 		return
 	}
-	s.reconnecting = reconnecting{}
+	if s.reconnecting.active {
+		s.lastInterruption = time.Now()
+	}
+	s.reconnecting = reconnecting{countsFrom: s.reconnecting.countsFrom}
 }
 
 // End takes the stream offline and keeps it there: the broadcasting software
@@ -226,8 +311,11 @@ func (s *Service) End(ctx context.Context) error {
 	if current == nil || current.isOver() {
 		return ErrNotLive
 	}
-	// First, so that no other connection takes over.
-	s.engine.Hold(current.inbound.StreamKey)
+	// First, so that no other connection takes over. Software that said it is
+	// done doesn't come back by itself.
+	if current.inbound.EndReason() != rtmp.EndedBySoftware {
+		s.engine.Hold(current.inbound.StreamKey)
+	}
 
 	s.localMu.Lock()
 	current = s.localBroadcast

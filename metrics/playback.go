@@ -107,6 +107,10 @@ func (s *Service) RegisterUnmeasurableServerSample(clientID, viewerID, status st
 // (CMCD request mode and server-side observation); avoid adding per-field
 // lock round-trips here.
 func (s *Service) RegisterPlaybackReport(report PlaybackReport) {
+	if report.ErrorCount > 0 && s.wasInterrupted() {
+		report.ErrorCount = 0
+	}
+
 	s.metrics.m.Lock()
 	defer s.metrics.m.Unlock()
 

@@ -79,7 +79,9 @@ func (s *Service) Stop() {
 	if s.listener != nil {
 		_ = s.listener.Close()
 	}
-	s.closeIgnored()
+	for in := range s.ignored {
+		s.dropIgnored(in)
+	}
 	s.mu.Unlock()
 
 	s.Disconnect()
@@ -89,21 +91,20 @@ func (s *Service) Stop() {
 func (s *Service) handleConn(c *rtmp.Conn, nc net.Conn) {
 	streamKey, ok := s.matchStreamKey(c.URL.Path)
 	if !ok {
-		s.refuse(nc, &refusedError{RefusedStreamKey, "invalid streaming key"})
+		s.refuseStreamKey(nc)
 		_ = nc.Close()
 		return
 	}
 
 	in := newInbound(c, nc, streamKey)
 	defer s.forget(in)
-	if s.isHeld(streamKey) {
-		s.ignore(in)
-		return
-	}
-
 	s.disconnectSilent(streamKey)
 	rtmpOut, rtmpIn := io.Pipe()
 	if !s.claimBroadcast(in, rtmpIn) {
+		if s.isHeld(streamKey) {
+			s.ignore(in)
+			return
+		}
 		log.Errorln("stream already running; can not overtake an existing stream from", nc.RemoteAddr().String())
 		_ = nc.Close()
 		return
@@ -131,13 +132,13 @@ func (s *Service) goLive(in *inbound) error {
 		return fmt.Errorf("the connection ended before the stream could start: %w", err)
 	}
 	if !in.hasVideo {
-		return &refusedError{RefusedVideo, "no H.264 video is coming in"}
+		return errNoVideo
 	}
 	if err := s.setStreamAsConnected(&in.broadcast); err != nil {
 		return err
 	}
 
-	s.setRefusal(nil)
+	s.forgetRefusals()
 	in.announce(func(t flvio.Tag) {
 		s.setCurrentBroadcasterInfo(t, in.conn.RemoteAddr().String())
 	})
@@ -189,11 +190,11 @@ func forwardPackets(c packetReader, nc net.Conn, rtmpIn io.Writer) {
 }
 
 // claimBroadcast makes in the one broadcaster. It returns false when there
-// already is one.
+// already is one, or when its stream key is on hold.
 func (s *Service) claimBroadcast(in *inbound, pipe *io.PipeWriter) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.stopped || s.broadcaster != nil {
+	if s.stopped || s.broadcaster != nil || s.holds(in.broadcast.StreamKey) {
 		return false
 	}
 	s.broadcaster = in

@@ -494,7 +494,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "Czekamy na twój program",
-			"reconnecting": "Połączenie zostało zerwane. Transmisja będzie trwać, jeśli program wróci w ciągu {{count}} sekund. Widzowie widzą, że trwa ponowne łączenie."
+			"reconnecting": "Połączenie zostało zerwane. Transmisja będzie trwać, jeśli program wróci w ciągu {{count}} sekund. Widzowie widzą, że trwa ponowne łączenie.",
+			"reconnectingBack": "Twój program wrócił. Widzowie zobaczą obraz ponownie za kilka sekund."
 		},
 		"Video": {
 			"reconnectTitle": "Utrata połączenia",

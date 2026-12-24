@@ -483,6 +483,7 @@
 			"offAirTitle": "Off air",
 			"playersHealthy": "Players without errors",
 			"reconnecting": "The connection was lost. The stream goes on if your software is back within {{count}} seconds. Viewers see that it is reconnecting.",
+			"reconnectingBack": "Your software is back. Viewers see the picture again within seconds.",
 			"reconnectingTitle": "Waiting for your software",
 			"representation": "Based on {{percent}}% of the players watching. The others do not report back.",
 			"steady": "{{percent}}% of players are playing without errors.",

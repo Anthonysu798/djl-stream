@@ -2030,7 +2030,7 @@ paths:
     post:
       summary: Set how long a stream waits for a lost broadcaster
       description: |-
-        Seconds that a stream waits for a broadcaster that lost the connection, from 0 to 60. If the same stream key is used again within that time, the stream goes on without an end and a new start. 0 ends the stream right away.
+        Seconds that a stream waits for a broadcaster that lost the connection, from 0 to 60. If the same stream key is used again within that time, the stream goes on without an end and a new start. A connection that is lost again within ten seconds does not start the time again. A new value also applies to a stream that is waiting already. 0 ends the stream right away.
       operationId: SetReconnectWait
       tags: ['Internal', 'Admin', 'Video']
       security:
@@ -5188,6 +5188,9 @@ components:
         reconnecting:
           type: boolean
           description: The broadcaster lost the connection, and the stream waits for it to return.
+        reconnectSecondsLeft:
+          type: integer
+          description: Seconds until the stream ends unless the broadcaster returns. 0 while `reconnecting` is true means that there is a connection again and the video follows.
         warnings:
           type: array
           description: Problems that exist right now and that the streamer can do something about.
@@ -5208,7 +5211,7 @@ components:
             - `playbackTrouble`: many players report errors. `percent` is the share without any. Only while live.
             - `ffmpegMissing`: there is no usable copy of ffmpeg, so every broadcast is refused.
             - `storageSettings`: the storage settings are incomplete, so every broadcast is refused.
-            - `refusedStreamKey`: a broadcast with a wrong stream key was refused in the last ten minutes. Has `address` and `time`.
+            - `refusedStreamKey`: a broadcast with a wrong stream key was refused in the last ten minutes. Always the last one, because any stranger can cause it. Has `address` and `time`.
             - `refusedVideo`: a broadcast without H.264 video was refused in the last ten minutes. Has `address` and `time`.
             - `streamHeld`: the stream was ended on the server, and the broadcasting software is still sending.
         percent:

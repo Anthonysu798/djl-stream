@@ -494,7 +494,8 @@
 		},
 		"Health": {
 			"reconnectingTitle": "Wachten op je software",
-			"reconnecting": "De verbinding is weggevallen. De stream gaat door als je software binnen {{count}} seconden terug is. Kijkers zien dat er opnieuw verbinding wordt gemaakt."
+			"reconnecting": "De verbinding is weggevallen. De stream gaat door als je software binnen {{count}} seconden terug is. Kijkers zien dat er opnieuw verbinding wordt gemaakt.",
+			"reconnectingBack": "Je software is terug. Kijkers zien binnen enkele seconden weer beeld."
 		},
 		"Video": {
 			"reconnectTitle": "Verbinding weg",

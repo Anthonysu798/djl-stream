@@ -18,6 +18,7 @@ import { Icon } from '../ui/Icon/Icon';
 import { LogTable } from './LogTable';
 import { streamUrl } from './shell/streamUrl';
 import { Panel } from './ui/AdminPage';
+import { RefusedKeyNote } from './warnings/ServerWarnings';
 import styles from './Offline.module.scss';
 
 export type OfflineProps = {
@@ -150,28 +151,37 @@ export const Offline: FC<OfflineProps> = ({ logs = [], config }) => {
         </div>
 
         <div className={styles.connect}>
-          <dl className={styles.fields}>
-            <div className={styles.fieldRow}>
-              <dt>{t(O.streamUrl)}</dt>
-              <dd className={styles.field}>
-                <code className={styles.value}>{url || t(Home.unknown)}</code>
-                {url && <CopyButton iconOnly variant="plain" value={url} label={t(O.copyUrl)} />}
-              </dd>
+          <div>
+            <dl className={styles.fields}>
+              <div className={styles.fieldRow}>
+                <dt>{t(O.streamUrl)}</dt>
+                <dd className={styles.field}>
+                  <code className={styles.value}>{url || t(Home.unknown)}</code>
+                  {url && <CopyButton iconOnly variant="plain" value={url} label={t(O.copyUrl)} />}
+                </dd>
+              </div>
+              <div className={styles.fieldRow}>
+                <dt>{t(O.streamKey)}</dt>
+                <dd className={styles.field}>
+                  {streamKeyOverridden && (
+                    <span className={styles.plain}>{t(O.keyOverridden)}</span>
+                  )}
+                  {!streamKeyOverridden && key && <Secret value={key} />}
+                  {!streamKeyOverridden && !key && (
+                    <span className={styles.plain}>{t(O.noKey)}</span>
+                  )}
+                </dd>
+                {!streamKeyOverridden && (
+                  <Link href="/admin/config/server" className={styles.quiet}>
+                    {t(O.manageKeys)}
+                  </Link>
+                )}
+              </div>
+            </dl>
+            <div className={styles.refused}>
+              <RefusedKeyNote />
             </div>
-            <div className={styles.fieldRow}>
-              <dt>{t(O.streamKey)}</dt>
-              <dd className={styles.field}>
-                {streamKeyOverridden && <span className={styles.plain}>{t(O.keyOverridden)}</span>}
-                {!streamKeyOverridden && key && <Secret value={key} />}
-                {!streamKeyOverridden && !key && <span className={styles.plain}>{t(O.noKey)}</span>}
-              </dd>
-              {!streamKeyOverridden && (
-                <Link href="/admin/config/server" className={styles.quiet}>
-                  {t(O.manageKeys)}
-                </Link>
-              )}
-            </div>
-          </dl>
+          </div>
 
           <div className={styles.guide}>
             <h2>{t(O.obsTitle)}</h2>

@@ -119,6 +119,10 @@ type Service struct {
 	// the same client.
 	viewerPlaybackClients map[string]string
 
+	// wasInterrupted tells whether players have run out of video through no
+	// fault of theirs or of this server.
+	wasInterrupted func() bool
+
 	// lastAlerts is when the log last had a warning about a resource.
 	lastAlerts map[string]time.Time
 }
@@ -129,6 +133,7 @@ func New(deps Deps) *Service {
 	return &Service{
 		metrics:                       new(CollectedMetrics),
 		lastAlerts:                    map[string]time.Time{},
+		wasInterrupted:                deps.Stream.WasInterrupted,
 		stream:                        deps.Stream,
 		chat:                          deps.Chat,
 		configRepository:              deps.ConfigRepository,
