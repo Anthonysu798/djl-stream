@@ -220,15 +220,14 @@ func (r *show) clockBroke(arrived time.Time) {
 	log.Warnln("The clock of the broadcasting software was set anew. The recording goes on in a new file.")
 }
 
-// isUnsettled reports whether the clock was set anew too short a time ago, or too
-// often.
-func (r *show) isUnsettled(arrived time.Time) bool {
-	n := len(r.breaks)
-	if n == 0 {
-		return false
-	}
-	passed := arrived.Sub(r.breaks[n-1])
-	return passed < settling || (n > mostBreaks && passed < breaksCount)
+// isSettling reports whether the clock was only just set anew.
+func (r *show) isSettling(arrived time.Time) bool {
+	return len(r.breaks) > 0 && arrived.Sub(r.breaks[len(r.breaks)-1]) < settling
+}
+
+// isPaused reports whether the clock was set anew too often.
+func (r *show) isPaused(arrived time.Time) bool {
+	return len(r.breaks) > mostBreaks && arrived.Sub(r.breaks[len(r.breaks)-1]) < breaksCount
 }
 
 // preparePart makes sure that there is a file for a keyframe, if there can be
@@ -242,7 +241,11 @@ func (r *show) preparePart(arrived time.Time) {
 		log.Infoln("The recording is very long. It goes on in a new file.")
 		r.finishPart()
 	}
-	if r.current != nil || r.format.video == nil || time.Now().Before(r.retryAt) || r.isUnsettled(arrived) {
+	if r.current != nil || r.format.video == nil || time.Now().Before(r.retryAt) || r.isSettling(arrived) {
+		return
+	}
+	if r.isPaused(arrived) {
+		r.service.reportFailure()
 		return
 	}
 	if err := r.startPart(); err != nil {
@@ -356,7 +359,7 @@ func (r *show) finishPart() {
 	r.service.partEnded(part.name)
 	switch {
 	case errors.Is(err, errEmpty):
-		log.Debugln("The recording had not enough video to keep it:", err)
+		log.Debugln("The recording was too short to keep it:", err)
 		r.parts--
 	case err != nil:
 		log.Warnf("The recording %s could not be finished. It can be played, and is tried again later: %v", part.name, err)

@@ -28,7 +28,7 @@ const (
 	mostSamples = 10_000
 	longestPart = 4_000_000
 
-	// shortestPart is how much video a file needs to be kept, in milliseconds.
+	// shortestPart is how long a file has to be to be kept, in milliseconds.
 	shortestPart = 1000
 
 	// frameSamples is how much sound one AAC frame has.
@@ -396,28 +396,27 @@ func (p *part) flush() error {
 	return p.failed
 }
 
-// finish writes what is left and closes the file. A file without a second of video
-// is deleted, and errEmpty returned. The file can be used after any other error.
+// finish writes what is left and closes the file. A file shorter than a second is
+// deleted, and errEmpty returned. The file can be used after any other error.
 func (p *part) finish(title string) error {
 	defer p.file.Close()
 
 	p.settle()
-	pictures := int64(0)
+	length := p.end()
 	if p.picture != nil {
-		pictures = p.picture.at + p.video.length
 		p.writePicture(p.video.length)
 	}
 	if p.sound != nil {
 		p.writeSound(frameSamples)
 	}
 	_ = p.flush()
-	if p.writer.IsEmpty() || pictures < shortestPart {
+	if p.writer.IsEmpty() || length < shortestPart {
 		return errors.Join(errEmpty, p.failed, os.Remove(p.file.Name()))
 	}
 	return errors.Join(p.failed, p.writer.Finish(title))
 }
 
-// errEmpty is returned for a recording that ended before it had enough video.
+// errEmpty is returned for a recording that ended before there was enough of it.
 var errEmpty = errors.New("nothing was recorded")
 
 func toInt32(v int64) int32 {

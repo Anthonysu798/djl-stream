@@ -512,6 +512,36 @@ func TestClockThatBreaksAllTheTime(t *testing.T) {
 	}
 }
 
+// The pause is longer than a failure is usually reported.
+func TestPauseIsReportedAsLongAsItLasts(t *testing.T) {
+	ts := newTestService(t)
+	ts.settings.enabled = true
+	now := time.Now()
+	paused := &show{service: ts.Service, format: format{video: []byte{1}}, breaks: slices.Repeat([]time.Time{now}, mostBreaks+1)}
+	paused.preparePart(now.Add(50 * time.Minute))
+	if !hasWarning(ts, models.WarningRecordingFailed) {
+		t.Error("expected a warning")
+	}
+}
+
+func TestSoundIsKeptWhenThePicturesStop(t *testing.T) {
+	_, recordings, contents := source{length: 40 * time.Second, isSilent: func(kind int, happened time.Duration) bool {
+		return kind == av.H264 && happened >= 500*time.Millisecond
+	}}.record(t)
+	if len(recordings) != 1 {
+		t.Fatalf("expected one file, got %+v", recordings)
+	}
+	if n := len(contents[0].audio); n < 1870 {
+		t.Errorf("only %d sounds are left", n)
+	}
+}
+
+func TestLessThanASecondIsNotKept(t *testing.T) {
+	if _, recordings, _ := (source{length: 800 * time.Millisecond}).record(t); len(recordings) != 0 {
+		t.Errorf("expected no file, got %+v", recordings)
+	}
+}
+
 // Everything at once, compared with nothing but the labels.
 func TestRandomSources(t *testing.T) {
 	twoClocks := 0
