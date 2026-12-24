@@ -1,5 +1,4 @@
 import { FC, useMemo, useState } from 'react';
-import Linkify from 'react-linkify';
 import { Button, Input } from 'antd';
 import { format, isToday } from 'date-fns';
 import {
@@ -15,6 +14,7 @@ import { Localization } from '../../types/localization';
 import { CopyButton } from '../arc/copy-button/copy-button';
 import SegmentedControl from '../arc/segmented-control/segmented-control';
 import { Icon } from '../ui/Icon/Icon';
+import { LinkedText } from '../ui/LinkedText/LinkedText';
 import { EmptyState } from './ui/AdminPage';
 import styles from './LogTable.module.scss';
 
@@ -60,7 +60,7 @@ const Entry: FC<{ entry: LogEntry }> = ({ entry }) => {
       </span>
       <div className={styles.message}>
         <div className={styles.text} data-clamped={(long && !open) || undefined}>
-          <Linkify>{message}</Linkify>
+          <LinkedText>{message}</LinkedText>
         </div>
       </div>
       {long && (
