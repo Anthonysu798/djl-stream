@@ -531,7 +531,7 @@
 			"recordingDiskFull": "Nagrywanie zostało zatrzymane",
 			"recordingDiskFullFix": "Dysk jest prawie pełny, zostało {{free}}. Transmisja trwa dalej. Usuń nagrania lub inne pliki, a nagrywanie samo ruszy ponownie.",
 			"recordingFailed": "Nagrywanie się nie powiodło",
-			"recordingFailedFix": "Serwer nie mógł zapisać obrazu na dysku. Transmisja trwa dalej, a nagrywanie zostanie ponowione. Przyczyna jest w dziennikach.",
+			"recordingFailedFix": "Transmisja trwa dalej. Przyczyna jest w dziennikach. Jeśli serwer nie mógł zapisać na dysku, sam spróbuje ponownie.",
 			"recordingGap": "Brakuje części nagrania",
 			"recordingGapFix": "Dysk był zbyt wolny, by zapisać cały obraz. Transmisja na tym nie ucierpiała. Sprawdź, co jeszcze korzysta z dysku.",
 			"openRecordings": "Otwórz nagrania"

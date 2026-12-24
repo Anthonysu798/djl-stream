@@ -531,7 +531,7 @@
 			"recordingDiskFull": "La grabación se ha detenido",
 			"recordingDiskFullFix": "El disco está casi lleno, quedan {{free}}. Tu transmisión continúa. Borra grabaciones u otros archivos y la grabación seguirá por sí sola.",
 			"recordingFailed": "La grabación ha fallado",
-			"recordingFailedFix": "El servidor no pudo escribir el vídeo en su disco. Tu transmisión continúa y se volverá a intentar la grabación. El motivo está en los registros.",
+			"recordingFailedFix": "Tu transmisión continúa. El motivo está en los registros. Si el servidor no pudo escribir en su disco, lo vuelve a intentar por sí solo.",
 			"recordingGap": "Falta una parte de la grabación",
 			"recordingGapFix": "El disco era demasiado lento para escribir todo el vídeo. Tu transmisión no se vio afectada. Comprueba qué más usa el disco.",
 			"openRecordings": "Abrir grabaciones"

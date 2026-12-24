@@ -531,7 +531,7 @@
 			"recordingDiskFull": "De opname is gestopt",
 			"recordingDiskFullFix": "De schijf is bijna vol, er is nog {{free}} vrij. Je stream gaat door. Verwijder opnames of andere bestanden, dan gaat de opname vanzelf verder.",
 			"recordingFailed": "De opname is mislukt",
-			"recordingFailedFix": "De server kon de video niet naar de schijf schrijven. Je stream gaat door en de opname wordt opnieuw geprobeerd. De reden staat in de logboeken.",
+			"recordingFailedFix": "Je stream gaat door. De reden staat in de logboeken. Als de server niet naar de schijf kon schrijven, probeert hij het vanzelf opnieuw.",
 			"recordingGap": "Een deel van de opname ontbreekt",
 			"recordingGapFix": "De schijf was te traag om alle video te schrijven. Je stream had er geen last van. Kijk wat de schijf nog meer gebruikt.",
 			"openRecordings": "Opnames openen"

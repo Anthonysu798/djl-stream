@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"runtime/debug"
+	"slices"
 	"time"
 
 	"github.com/nareix/joy5/av"
@@ -20,6 +21,15 @@ const (
 	// The time until a recording that had to stop is tried again.
 	retryFullDisk = 10 * time.Second
 	retryFailure  = 30 * time.Second
+
+	// settling is how long the recording waits after the clock of the
+	// broadcasting software was set anew, so that both tracks have noticed.
+	settling = time.Second
+	// A recording gets this many new parts for that reason, within this time.
+	// Then it is given up, because a source that goes on like this would make
+	// files without end.
+	mostBreaks  = 10
+	breaksCount = time.Hour
 
 	// mostWaiting is how many packets can arrive before the format of the sound
 	// is known.
@@ -49,10 +59,14 @@ type show struct {
 	// until the description of the sound has arrived.
 	format       format
 	expectsAudio bool
-	waiting      []av.Packet
+	waiting      []item
 
 	lastCheck time.Time
 	retryAt   time.Time
+
+	// breaks is when the clock of the broadcasting software was set anew.
+	breaks     []time.Time
+	hasGivenUp bool
 
 	// unfinished has the files that could not be finished, for want of space
 	// usually. They are tried again when the stream has ended.
@@ -126,20 +140,20 @@ func (r *show) handle(it *item) {
 		r.interrupt()
 	}
 	if !r.expectsAudio {
-		r.packet(it.packet)
+		r.packet(it.packet, it.arrived)
 		return
 	}
 
 	if it.packet.Type == av.AACDecoderConfig {
-		r.packet(it.packet)
-	} else if r.waiting = append(r.waiting, it.packet); len(r.waiting) < mostWaiting {
+		r.packet(it.packet, it.arrived)
+	} else if r.waiting = append(r.waiting, *it); len(r.waiting) < mostWaiting {
 		return
 	}
 	waiting := r.waiting
 	r.waiting = nil
 	r.expectsAudio = false
-	for _, packet := range waiting {
-		r.packet(packet)
+	for i := range waiting {
+		r.packet(waiting[i].packet, waiting[i].arrived)
 	}
 }
 
@@ -163,7 +177,7 @@ func (r *show) interrupt() {
 	}
 }
 
-func (r *show) packet(packet av.Packet) {
+func (r *show) packet(packet av.Packet, arrived time.Time) {
 	switch packet.Type {
 	case av.H264DecoderConfig:
 		r.format.video = packet.Data
@@ -173,7 +187,7 @@ func (r *show) packet(packet av.Packet) {
 		return
 	case av.H264:
 		if packet.IsKeyFrame {
-			r.preparePart()
+			r.preparePart(arrived)
 		}
 	}
 
@@ -182,21 +196,40 @@ func (r *show) packet(packet av.Packet) {
 	if r.current == nil || !r.current.format.equal(r.format) {
 		return
 	}
-	var err error
-	switch packet.Type {
-	case av.H264:
-		err = r.current.addVideo(packet)
-	case av.AAC:
-		err = r.current.addAudio(packet)
+	if packet.Type != av.H264 && packet.Type != av.AAC {
+		return
 	}
-	if err != nil {
+	switch err := r.current.add(packet, arrived); {
+	case errors.Is(err, errClockBroke):
+		r.clockBroke(arrived)
+	case err != nil:
 		r.fail(err)
 	}
 }
 
+// clockBroke ends the file. The next one starts with a keyframe, and is aligned
+// afresh.
+func (r *show) clockBroke(arrived time.Time) {
+	r.finishPart()
+	r.breaks = slices.DeleteFunc(r.breaks, func(at time.Time) bool { return arrived.Sub(at) > breaksCount })
+	r.breaks = append(r.breaks, arrived)
+	if len(r.breaks) > mostBreaks {
+		log.Errorln("The clock of the broadcasting software is set anew again and again. The stream goes on, but is not recorded anymore.")
+		r.hasGivenUp = true
+		r.service.reportFailure()
+		return
+	}
+	log.Warnln("The clock of the broadcasting software was set anew. The recording goes on in a new file.")
+}
+
+// isSettling reports whether the clock was only just set anew.
+func (r *show) isSettling(arrived time.Time) bool {
+	return len(r.breaks) > 0 && arrived.Sub(r.breaks[len(r.breaks)-1]) < settling
+}
+
 // preparePart makes sure that there is a file for a keyframe, if there can be
 // one.
-func (r *show) preparePart() {
+func (r *show) preparePart(arrived time.Time) {
 	if r.current != nil && !r.current.format.equal(r.format) {
 		log.Infoln("The format of the video has changed. The recording goes on in a new file.")
 		r.finishPart()
@@ -205,7 +238,7 @@ func (r *show) preparePart() {
 		log.Infoln("The recording is very long. It goes on in a new file.")
 		r.finishPart()
 	}
-	if r.current != nil || r.format.video == nil || time.Now().Before(r.retryAt) {
+	if r.current != nil || r.format.video == nil || time.Now().Before(r.retryAt) || r.hasGivenUp || r.isSettling(arrived) {
 		return
 	}
 	if err := r.startPart(); err != nil {

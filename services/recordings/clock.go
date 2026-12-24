@@ -1,233 +1,127 @@
 package recordings
 
-// The broadcasting software gives every packet a time. Usually picture and sound
-// go by the same clock, and it only moves on. Neither can be relied on: the clock
-// can be set anew in the middle, which the two tracks notice one after the other,
-// and there are senders that use two clocks. All times here are in milliseconds.
-const (
-	// jitter is how far back a time can be without meaning anything.
-	jitter = 100
+import (
+	"errors"
+	"time"
 
-	// odd is how wrong the time of a single packet can be. The next one shows
-	// whether the clock was really set.
-	odd = 250
-
-	// near is how far apart picture and sound can be when their clock was set
-	// anew.
-	near = 1000
-
-	// jump is a difference that can't be a pause, or a delay of the sound.
-	jump = 10_000
-
-	// audioFrame is about how long a frame of sound lasts.
-	audioFrame = 21
+	"github.com/Anthonysu798/djl-stream/services/recordings/mp4"
 )
 
-// clock converts the times of one track to times in the file.
-type clock struct {
-	shift int64
-	// known is false until the first packet of a connection.
-	known bool
-
-	// last is where the last packet was placed, and before where the one before
-	// it was.
-	last, before int64
-	// others is where the other track was when the last packet was placed.
-	others int64
-
-	// isDoubtful is set when the time of the last packet was not believed.
-	isDoubtful bool
-	// isBehind is set after a time that was too late, until the clock has caught
-	// up with it.
-	isBehind bool
-}
-
-// begin sets the clock so that the first packet, with this time, is at.
-func (c *clock) begin(time, at, others int64) {
-	*c = clock{shift: at - time, last: at, before: at, others: others, known: true}
-}
-
-func (c *clock) at(time int64) int64 {
-	return time + c.shift
-}
-
-func (c *clock) place(at, others int64) int64 {
-	c.before, c.last, c.others = c.last, at, others
-	return at
-}
-
-// due returns where the next packet belongs if its time says nothing. A packet
-// follows the last one after length. But when the other track went on for longer
-// than that, this one has paused.
-func (c *clock) due(length, others int64) int64 {
-	if c.hasPaused(others) {
-		return c.last + others - c.others
-	}
-	return c.last + length
-}
-
-func (c *clock) hasPaused(others int64) bool {
-	return others-c.others > near
-}
-
-func distance(a, b int64) int64 {
-	return max(a-b, b-a)
-}
-
-// verdict says what a time means.
-type verdict int
-
+// The broadcasting software labels every packet with a time, and the labels alone
+// say where a packet goes in the file. So picture and sound stay together, and a
+// pause is a pause, whatever the other track does meanwhile. A single wrong label
+// is found by comparing it with the ones before and after it. When the clock
+// itself breaks, the labels say nothing anymore, and the file ends.
 const (
-	// isFine is a time that can be used as it is.
-	isFine verdict = iota
-	// isEarlier is a step back that the other track shares, or will share soon.
-	isEarlier
-	// isOfOther means that the other track has noticed a new clock before.
-	isOfOther
-	// isUnknown is a time that says nothing.
-	isUnknown
+	// squeeze is how far back a clock can step, in milliseconds, without ending
+	// the file. The packets are put closer together until it has caught up.
+	squeeze = 100
+
+	// unconfirmed is how much further than the time that really passed a label
+	// can jump, in milliseconds. A slow network delivers packets late, but not
+	// that late: before that, the connection counts as lost.
+	unconfirmed = 15_000
+
+	// oneClock is how far the first labels of picture and sound can be from each
+	// other, in milliseconds, if they come from one clock.
+	oneClock = 10_000
 )
 
-// judge looks at a packet that would be at, if the clock is what it was. ofOther
-// is the shift of the other track, which was last at other.
-func (c *clock) judge(at, due, ofOther, other int64, otherKnown bool) verdict {
-	step := at - c.last
-	isSame := otherKnown && ofOther == c.shift
-	// They go by the same clock, and the other track is already where this leads.
-	agrees := isSame && distance(at, other) <= near
-	isExpected := distance(at, due) <= near
+// errClockBroke ends a file.
+var errClockBroke = errors.New("the clock of the broadcasting software was set anew")
 
-	if otherKnown && !isSame && isOdd(step, isExpected) && distance(at-c.shift+ofOther, due) <= near {
-		return isOfOther
+// frame is a packet on its way into the file. Times are in milliseconds.
+type frame struct {
+	mp4.Sample
+	// at is where its label puts it.
+	at      int64
+	later   int64 // How much later than its turn it is shown.
+	arrived time.Time
+}
+
+// track reads the labels of the pictures, or of the sound.
+type track struct {
+	// The last label, and where it is in the file.
+	label     uint32
+	at        int64
+	isAligned bool
+
+	// placed is the last frame whose place is certain. next waits for the one
+	// after it.
+	placed, next *frame
+	// length is how long a frame usually lasts.
+	length int64
+}
+
+// align sets where in the file a label is.
+func (t *track) align(label uint32, at int64) {
+	t.label, t.at, t.isAligned = label, at, true
+}
+
+// read returns where in the file a label is. Labels start again at zero after 49
+// days, which the difference to the last one doesn't notice.
+func (t *track) read(label uint32) int64 {
+	return t.at + int64(int32(label-t.label)) //nolint:gosec // G115: meant to wrap
+}
+
+// follow aligns the sound with the pictures. Usually one clock labels both. If the
+// first labels are too far apart for that, all there is to go by is that they
+// arrive together: picture is one that is where it belongs.
+func (t *track) follow(video *track, picture *frame, label uint32, arrived time.Time) {
+	at := video.read(label)
+	expected := picture.at + arrived.Sub(picture.arrived).Milliseconds()
+	if at-expected > oneClock || expected-at > oneClock {
+		at = expected
 	}
-	if step < -jitter {
-		if agrees || (isSame && step >= -near) {
-			return isEarlier
+	t.align(label, at)
+}
+
+// ahead returns how much further the label of a frame has moved than the time that
+// passed since the last frame with a certain place.
+func (t *track) ahead(f *frame) int64 {
+	return f.at - t.placed.at - f.arrived.Sub(t.placed.arrived).Milliseconds()
+}
+
+// confirm decides where the frame that waits goes, now that there is one after it.
+func (t *track) confirm(after *frame) error {
+	next := t.next
+	if t.placed == nil {
+		if next.at > after.at {
+			next.at = max(0, after.at-t.length)
 		}
-		return isUnknown
+		return nil
 	}
-	// A longer step is a pause if the other track went on in the meantime.
-	if step <= jump || agrees || isExpected {
-		return isFine
-	}
-	return isUnknown
-}
+	last := t.placed.at
+	isBack := next.at < last
+	isJump := t.ahead(next) > unconfirmed
 
-// isOdd reports whether a step may mean something. After a pause, a small one can:
-// the clock may have gone back by as much as the pause was long.
-func isOdd(step int64, isExpected bool) bool {
-	return step < -jitter || step > near || !isExpected
-}
-
-// clocks keeps both tracks together. lift is how much later the sound is, to make
-// up for pictures that are shown before their turn.
-type clocks struct {
-	video, audio clock
-	lift         int64
-}
-
-// start makes the picture with this time follow at from. The sound finds its
-// place with its first packet.
-func (c *clocks) start(time, from int64) {
-	c.video.begin(time, from, 0)
-	c.audio = clock{}
-}
-
-// placeVideo returns when a picture is due, and when it would be shown if it
-// were shown in its turn. The first is always later than for the picture before,
-// which lasted about length. They differ when its time is only a little wrong.
-func (c *clocks) placeVideo(time, length int64) (at, shown int64) {
-	v := &c.video
-	at = v.at(time)
-	step := at - v.last
-
-	wasDoubtful := v.isDoubtful
-	v.isDoubtful = false
-	v.isBehind = v.isBehind && step < 0 && step >= -odd
-	if !wasDoubtful && !v.isBehind && !v.hasPaused(c.audio.last) && step < -jitter && step >= -odd {
-		if at < v.before {
-			v.isDoubtful = true
-			at = v.place(v.last+length, c.audio.last)
-			return at, at
+	switch {
+	case isBack && after.at < last:
+		// Both say so. It is the clock.
+		if max(next.at, after.at) < last-squeeze {
+			return errClockBroke
 		}
-		// It fits the picture before the last. So the last one was too late.
-		v.isBehind = true
+		next.at = last
+	case isJump && after.at >= next.at:
+		return errClockBroke
+	case isBack || isJump || (next.at > after.at && after.at >= last && t.isCloser(after)):
+		// The one after it goes on as before, so this label was wrong.
+		next.at = last + min(t.length, max(0, after.at-last))
 	}
-	if !v.isBehind {
-		at = c.followVideo(time, length)
-	}
-	return v.place(max(at, v.last+1), c.audio.last), at
+	return nil
 }
 
-// followVideo decides what a step of the clock means.
-func (c *clocks) followVideo(time, length int64) int64 {
-	v := &c.video
-	due := v.due(length, c.audio.last)
-	ofAudio := c.audio.shift - c.lift
-
-	switch v.judge(v.at(time), due, ofAudio, c.audio.last-c.lift, c.audio.known) {
-	case isFine:
-	case isOfOther:
-		v.shift = ofAudio
-		return c.holdUntil(v.last+length, time)
-	case isEarlier:
-		return c.holdUntil(v.last+length, time)
-	case isUnknown:
-		v.shift = due - time
-	}
-	return v.at(time)
+// isCloser reports whether the frame after the one that waits agrees better with
+// the time that passed.
+func (t *track) isCloser(after *frame) bool {
+	waits, comes := t.ahead(t.next), t.ahead(after)
+	return max(comes, -comes) < max(waits, -waits)
 }
 
-// holdUntil places a picture at next, if it would be earlier, and the sound as
-// much later.
-func (c *clocks) holdUntil(next, time int64) int64 {
-	late := max(0, next-c.video.at(time))
-	c.video.shift += late
-	c.audio.shift += late
-	return c.video.at(time)
-}
-
-// placeAudio returns when a sound is due. That can be earlier than the one before.
-func (c *clocks) placeAudio(time int64) int64 {
-	a := &c.audio
-	picture := c.video.last + c.lift
-	if !a.known {
-		a.begin(time, time+c.video.shift+c.lift, c.video.last)
-		if distance(a.last, picture) > jump {
-			// It has a clock of its own. All there is to go by is that they
-			// arrive together.
-			a.begin(time, picture, c.video.last)
-		}
-		c.video.others = a.last
-		return a.last
+// settle is confirm for the last frame before a gap or the end. Without one after
+// it, its label has to agree with the time that passed.
+func (t *track) settle() {
+	if t.placed != nil && (t.next.at < t.placed.at || t.ahead(t.next) > longFrame) {
+		t.next.at = t.placed.at + t.length
 	}
-
-	at := a.at(time)
-	step := at - a.last
-	// Sound has no gaps between its frames, so a single one is wrong in either
-	// direction.
-	isWrong := distance(step, audioFrame) > jitter && step >= -odd && step <= odd
-	if isWrong && !a.isDoubtful && !a.hasPaused(c.video.last) {
-		a.isDoubtful = true
-		return a.place(a.last+audioFrame, c.video.last)
-	}
-	a.isDoubtful = false
-	return a.place(c.followAudio(time), c.video.last)
-}
-
-// followAudio is followVideo for the sound.
-func (c *clocks) followAudio(time int64) int64 {
-	a := &c.audio
-	due := a.due(audioFrame, c.video.last)
-	ofVideo := c.video.shift + c.lift
-
-	switch a.judge(a.at(time), due, ofVideo, c.video.last+c.lift, true) {
-	case isFine, isEarlier:
-		// What comes too early is left out until the clock has caught up.
-	case isOfOther:
-		a.shift = ofVideo
-	case isUnknown:
-		a.shift = due - time
-	}
-	return a.at(time)
 }

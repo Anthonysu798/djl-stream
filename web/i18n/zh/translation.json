@@ -531,7 +531,7 @@
 			"recordingDiskFull": "錄製已停止",
 			"recordingDiskFullFix": "磁碟快滿了，還剩 {{free}}。直播會繼續。刪除錄影或其他檔案後，錄製會自動恢復。",
 			"recordingFailed": "錄製失敗",
-			"recordingFailedFix": "伺服器無法將影片寫入磁碟。直播會繼續，並會再次嘗試錄製。原因請查看記錄。",
+			"recordingFailedFix": "直播會繼續。原因請查看記錄。如果伺服器無法寫入磁碟，它會自動再試一次。",
 			"recordingGap": "錄影缺少一部分",
 			"recordingGapFix": "磁碟速度太慢，無法寫入全部影片。直播沒有受到影響。請檢查還有什麼在使用磁碟。",
 			"openRecordings": "開啟錄影"

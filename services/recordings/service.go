@@ -202,7 +202,7 @@ func (s *Service) Connect(continues, hasAudio bool) func(av.Packet) {
 			s.describeConnection(current, packet)
 		}
 		if queue := current.queue.Load(); queue != nil {
-			queue.push(current, packet)
+			queue.push(current, packet, s.now())
 		}
 	}
 }
@@ -273,7 +273,7 @@ func (s *Service) startShow() {
 		show.queue.connect(from, from.audio != nil || (from.hasAudio && from.video == nil))
 		for _, description := range []*av.Packet{from.audio, from.video} {
 			if description != nil {
-				show.queue.push(from, *description)
+				show.queue.push(from, *description, show.started)
 			}
 		}
 		from.queue.Store(show.queue)

@@ -3,6 +3,7 @@ package recordings
 import (
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/nareix/joy5/av"
 )
@@ -19,6 +20,9 @@ const itemCost = 512
 // happened.
 type item struct {
 	packet av.Packet
+	// arrived is when the packet came from the broadcaster, however long it
+	// waits here.
+	arrived time.Time
 
 	// connected marks the start of a connection. hasAudio tells whether it will
 	// have sound.
@@ -61,11 +65,11 @@ func (q *queue) connect(source *connection, hasAudio bool) {
 }
 
 // push adds a packet, unless there is no room.
-func (q *queue) push(source *connection, packet av.Packet) {
+func (q *queue) push(source *connection, packet av.Packet, arrived time.Time) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if q.source == source {
-		q.add(item{packet: packet})
+		q.add(item{packet: packet, arrived: arrived})
 	}
 }
 

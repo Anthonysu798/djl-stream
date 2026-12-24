@@ -486,7 +486,7 @@
 			"recordingDiskFull": "Đã ngừng ghi",
 			"recordingDiskFullFix": "Ổ đĩa sắp đầy, còn {{free}}. Buổi phát của bạn vẫn tiếp tục. Hãy xóa bản ghi hoặc tệp khác, việc ghi sẽ tự bắt đầu lại.",
 			"recordingFailed": "Ghi không thành công",
-			"recordingFailedFix": "Máy chủ không thể ghi video vào ổ đĩa. Buổi phát của bạn vẫn tiếp tục và việc ghi sẽ được thử lại. Lý do có trong nhật ký.",
+			"recordingFailedFix": "Buổi phát của bạn vẫn tiếp tục. Lý do có trong nhật ký. Nếu máy chủ không ghi được vào ổ đĩa, nó sẽ tự thử lại.",
 			"recordingGap": "Thiếu một phần bản ghi",
 			"recordingGapFix": "Ổ đĩa quá chậm để ghi hết video. Buổi phát của bạn không bị ảnh hưởng. Hãy xem còn gì khác đang dùng ổ đĩa.",
 			"openRecordings": "Mở bản ghi"

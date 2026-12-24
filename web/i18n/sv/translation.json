@@ -486,7 +486,7 @@
 			"recordingDiskFull": "Inspelningen har stannat",
 			"recordingDiskFullFix": "Disken är nästan full, {{free}} är kvar. Sändningen fortsätter. Ta bort inspelningar eller andra filer så startar inspelningen igen av sig själv.",
 			"recordingFailed": "Inspelningen misslyckades",
-			"recordingFailedFix": "Servern kunde inte skriva videon till disken. Sändningen fortsätter och ett nytt försök görs. Orsaken finns i loggarna.",
+			"recordingFailedFix": "Sändningen fortsätter. Orsaken finns i loggarna. Om servern inte kunde skriva till disken försöker den igen av sig själv.",
 			"recordingGap": "En del av inspelningen saknas",
 			"recordingGapFix": "Disken var för långsam för att skriva all video. Sändningen påverkades inte. Se vad mer som använder disken.",
 			"openRecordings": "Öppna inspelningar"

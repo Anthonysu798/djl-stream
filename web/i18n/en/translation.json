@@ -1425,7 +1425,7 @@
 			"recordingDiskFull": "Recording has stopped",
 			"recordingDiskFullFix": "The disk is almost full, with {{free}} left. Your stream goes on. Delete recordings or other files, and recording starts again by itself.",
 			"recordingFailed": "The recording failed",
-			"recordingFailedFix": "The server could not write the video to its disk. Your stream goes on, and recording is tried again. The reason is in the logs.",
+			"recordingFailedFix": "Your stream goes on. The reason is in the logs. If the server could not write to its disk, it tries again by itself.",
 			"recordingGap": "Part of the recording is missing",
 			"recordingGapFix": "The disk was too slow to write all of the video. Your stream was not affected. See what else uses the disk.",
 			"refusedStreamKey": "A broadcast was refused: wrong stream key",

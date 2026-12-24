@@ -486,7 +486,7 @@
 			"recordingDiskFull": "Stop an taifeadadh",
 			"recordingDiskFullFix": "Tá an diosca beagnach lán, {{free}} fágtha. Leanann do shruth ar aghaidh. Scrios taifeadtaí nó comhaid eile agus tosóidh an taifeadadh arís leis féin.",
 			"recordingFailed": "Theip ar an taifeadadh",
-			"recordingFailedFix": "Níorbh fhéidir leis an bhfreastalaí an físeán a scríobh ar a dhiosca. Leanann do shruth ar aghaidh, agus déanfar iarracht eile ar an taifeadadh. Tá an chúis sna logaí.",
+			"recordingFailedFix": "Leanann do shruth ar aghaidh. Tá an chúis sna logaí. Mura raibh an freastalaí in ann scríobh ar a dhiosca, déanann sé iarracht eile leis féin.",
 			"recordingGap": "Tá cuid den taifeadadh ar iarraidh",
 			"recordingGapFix": "Bhí an diosca rómhall chun an físeán ar fad a scríobh. Níor cuireadh isteach ar do shruth. Féach cad eile atá ag úsáid an diosca.",
 			"openRecordings": "Oscail na taifeadtaí"
