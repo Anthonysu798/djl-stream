@@ -13,6 +13,11 @@ import (
 	"github.com/Anthonysu798/djl-stream/models"
 )
 
+func newTestInbound(t *testing.T) *inbound {
+	t.Helper()
+	return &inbound{conn: newConn(t)}
+}
+
 func newConn(t *testing.T) net.Conn {
 	t.Helper()
 	conn, peer := net.Pipe()
@@ -29,7 +34,7 @@ func TestOnlyOneBroadcasterAtATime(t *testing.T) {
 	var accepted atomic.Int32
 	var wg sync.WaitGroup
 	for range 20 {
-		conn := newConn(t)
+		conn := newTestInbound(t)
 		_, pipe := io.Pipe()
 		wg.Go(func() {
 			if s.claimBroadcast(conn, pipe) {
@@ -46,7 +51,7 @@ func TestOnlyOneBroadcasterAtATime(t *testing.T) {
 
 func TestOldConnectionDoesNotDisconnectNewOne(t *testing.T) {
 	s := &Service{}
-	oldConn, newerConn := newConn(t), newConn(t)
+	oldConn, newerConn := newTestInbound(t), newTestInbound(t)
 
 	_, oldPipe := io.Pipe()
 	if !s.claimBroadcast(oldConn, oldPipe) {
@@ -59,12 +64,12 @@ func TestOldConnectionDoesNotDisconnectNewOne(t *testing.T) {
 		t.Fatal("the second broadcaster was refused after the first disconnected")
 	}
 	s.handleDisconnect(oldConn)
-	if s.rtmpConnection != newerConn {
+	if s.broadcaster != newerConn {
 		t.Fatal("the end of the old connection disconnected the new one")
 	}
 
 	s.Disconnect()
-	if s.rtmpConnection != nil {
+	if s.broadcaster != nil {
 		t.Error("the broadcaster is still connected")
 	}
 	if _, err := newPipe.Write([]byte("video")); err != io.ErrClosedPipe {
@@ -118,7 +123,7 @@ func TestStopEndsTheAcceptLoop(t *testing.T) {
 	case <-time.After(20 * time.Second):
 		t.Fatal("still accepting connections after Stop")
 	}
-	if s.claimBroadcast(newConn(t), nil) {
+	if s.claimBroadcast(newTestInbound(t), nil) {
 		t.Error("a broadcaster was accepted after Stop")
 	}
 }

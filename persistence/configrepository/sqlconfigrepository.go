@@ -1,6 +1,7 @@
 package configrepository
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -493,6 +494,31 @@ func (r *SqlConfigRepository) GetStreamLatencyLevel() models.LatencyLevel {
 // SetStreamLatencyLevel will set the stream latency level.
 func (r *SqlConfigRepository) SetStreamLatencyLevel(level float64) error {
 	return r.datastore.SetNumber(videoLatencyLevel, level)
+}
+
+// The seconds a stream waits for a broadcaster that lost the connection.
+const (
+	defaultReconnectWait = 20
+	maxReconnectWait     = 60
+)
+
+// GetReconnectWait returns how long a stream waits for a broadcaster that lost
+// the connection before it ends. Zero means that it ends right away.
+func (r *SqlConfigRepository) GetReconnectWait() time.Duration {
+	seconds, err := r.datastore.GetNumber(videoReconnectWaitKey)
+	if err != nil {
+		seconds = defaultReconnectWait
+	}
+	return time.Duration(seconds) * time.Second
+}
+
+// SetReconnectWait sets how many seconds a stream waits for a broadcaster that
+// lost the connection.
+func (r *SqlConfigRepository) SetReconnectWait(seconds float64) error {
+	if seconds < 0 || seconds > maxReconnectWait || seconds != math.Trunc(seconds) {
+		return errors.Errorf("the time to wait has to be from 0 to %d whole seconds", maxReconnectWait)
+	}
+	return r.datastore.SetNumber(videoReconnectWaitKey, seconds)
 }
 
 // GetStreamOutputVariants will return all of the stream output variants.

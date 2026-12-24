@@ -9,6 +9,7 @@ import {
   Moon02Icon,
   PencilEdit02Icon,
   SidebarLeftIcon,
+  StopCircleIcon,
   Sun03Icon,
   TextIcon,
 } from '@hugeicons/core-free-icons';
@@ -35,19 +36,21 @@ import { streamUrl } from './shell/streamUrl';
 import { TopBar } from './shell/TopBar';
 import { useLeaveGuard } from './shell/useLeaveGuard';
 import { useSidebarRail } from './shell/useSidebarRail';
+import { useStreamEnd } from './shell/useStreamEnd';
 import { SignedOutDialog } from './signin/SignedOutDialog';
+import { ServerWarningBanner } from './warnings/ServerWarnings';
 import styles from './MainLayout.module.scss';
 
 export type MainLayoutProps = {
   children: ReactNode;
 };
 
-const { Nav, Shell, SignIn } = Localization.Admin;
+const { EndStream, Nav, Shell, SignIn } = Localization.Admin;
 
 export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
   const { t } = useTranslation();
   const context = useContext(ServerStatusContext);
-  const { serverConfig, online, versionNumber, error: serverError } = context || {};
+  const { serverConfig, online, broadcaster, versionNumber, error: serverError } = context || {};
   const { chatDisabled, federation, rtmpServerPort } = serverConfig;
   const { enabled: federationEnabled } = federation;
 
@@ -60,6 +63,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
   const [theme, setTheme] = useUiTheme();
   const [rail, toggleRail] = useSidebarRail();
   const guardLeave = useLeaveGuard();
+  const { endStream } = useStreamEnd();
 
   const router = useRouter();
   const route = router?.route || '/admin';
@@ -188,6 +192,9 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
       action('rail', rail ? Shell.expandSidebar : Shell.collapseSidebar, SidebarLeftIcon, () =>
         toggleRail(),
       ),
+      ...(broadcaster
+        ? [action('end-stream', EndStream.action, StopCircleIcon, endStream, ['stop', 'offline'])]
+        : []),
       action('open-page', Shell.viewPage, ArrowUpRight01Icon, () => {
         window.open('/', '_blank', 'noopener');
       }),
@@ -254,6 +261,9 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
             closable
           />
         )}
+
+        {/* The page itself lists them all. */}
+        {route !== '/admin/stream-health' && <ServerWarningBanner />}
 
         <main id="admin-content" className={styles.content} tabIndex={-1}>
           <div key={route} className={styles.page}>

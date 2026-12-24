@@ -376,7 +376,6 @@ func main() {
 
 	adminHandlers := admin.New(admin.Deps{
 		Stream:                  streamSvc,
-		Rtmp:                    rtmpSvc,
 		Activitypub:             apSvc,
 		Webhooks:                webhooksSvc,
 		Chat:                    chatSvc,

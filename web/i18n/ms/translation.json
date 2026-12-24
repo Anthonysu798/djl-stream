@@ -433,7 +433,62 @@
 		"emojiPageDescription": "Di sini anda boleh memuat naik emoji khusus baru untuk digunakan dalam sembang. Semasa memuat naik emoji baru, nama fail tanpa sambungan akan digunakan sebagai nama emoji. Selain itu, nama emoji bersifat sensitif terhadap huruf besar dan huruf kecil. Untuk hasil terbaik, pastikan semua emoji mempunyai nama yang unik.",
 		"emojiUploadBulkGuide": "Ingin memuat naik emoji khusus secara pukal? Lihat <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">panduan Emoji</a> kami.",
 		"emojis": "Emoji",
-		"uploadNewEmoji": "Muat naik emoji baru"
+		"uploadNewEmoji": "Muat naik emoji baru",
+		"EndStream": {
+			"action": "Tamatkan strim",
+			"title": "Tamatkan strim?",
+			"viewers": "Penonton melihat penamatnya serta-merta.",
+			"software": "Perisian siaran anda tidak diberitahu. Apa yang terus dihantarnya tidak dipaparkan atau disimpan, dan ia tidak boleh mengembalikan strim dengan menyambung semula.",
+			"again": "Untuk bersiaran langsung semula, hentikan dan mulakan strim dalam perisian anda.",
+			"cancel": "Teruskan strim",
+			"done": "Strim telah tamat",
+			"doneHint": "Sekarang hentikannya dalam perisian siaran anda juga.",
+			"failed": "Strim tidak dapat ditamatkan",
+			"allow": "Bersiaran semula",
+			"allowDone": "Siaran seterusnya akan ke udara",
+			"allowDoneHint": "Kebanyakan perisian menyambung semula dalam beberapa saat. Jika tidak, mulakan strim di sana.",
+			"allowFailed": "Itu tidak berjaya"
+		},
+		"Health": {
+			"reconnectingTitle": "Menunggu perisian anda",
+			"reconnecting": "Sambungan terputus. Strim diteruskan jika perisian anda kembali dalam {{count}} saat. Penonton melihat bahawa ia sedang menyambung semula.",
+			"reconnectingBack": "Perisian anda telah kembali. Penonton akan melihat gambar semula dalam beberapa saat."
+		},
+		"Shell": {
+			"reconnecting": "Menyambung semula"
+		},
+		"Video": {
+			"reconnectTitle": "Sambungan terputus",
+			"reconnectDescription": "Apabila sambungan ke perisian anda terputus, strim menunggu ia kembali. Penonton melihat nota ringkas, dan pengikut tidak dimaklumkan tentang penamat atau permulaan baharu. Menghentikan strim dalam perisian menamatkannya serta-merta.",
+			"reconnectLabel": "Masa menunggu",
+			"reconnectSeconds": "{{count}} saat",
+			"reconnectNever": "Jangan tunggu",
+			"reconnectNote": "Kebanyakan perisian menyambung semula sendiri dalam tempoh ini.",
+			"reconnectNeverNote": "Strim tamat sebaik sahaja sambungan terputus."
+		},
+		"Warnings": {
+			"title": "Memerlukan perhatian anda",
+			"more": "{{count}} lagi",
+			"ffmpegMissing": "Siaran ditolak: ffmpeg tiada",
+			"ffmpegMissingFix": "Pasang ffmpeg pada pelayan, atau tetapkan laluannya. Pelayan tidak perlu dimulakan semula.",
+			"setFfmpegPath": "Tetapkan laluan",
+			"storageSettings": "Siaran ditolak: tetapan storan tidak lengkap",
+			"storageSettingsFix": "Isi semua medan, atau matikan storan luaran.",
+			"openStorage": "Buka tetapan storan",
+			"refusedStreamKey": "Satu siaran ditolak: kunci strim salah",
+			"refusedStreamKeyFix": "Ia datang dari {{address}} pada {{time}}. Jika itu anda, salin kunci strim ke dalam perisian anda sekali lagi.",
+			"refusedVideo": "Satu siaran ditolak: tiada video H.264",
+			"refusedVideoFix": "Ia datang dari {{address}} pada {{time}}. Tetapkan pengekod video dalam perisian anda kepada H.264.",
+			"streamHeld": "Perisian anda masih menghantar",
+			"streamHeldFix": "Anda telah menamatkan strim ini, jadi tiada siapa melihatnya. Hentikannya dalam perisian juga, atau bersiaran semula.",
+			"lowDiskSpace": "Ruang cakera hampir habis",
+			"lowDiskSpaceFix": "Tinggal {{free}} pada cakera yang menyimpan data pelayan anda. Padamkan apa yang tidak diperlukan lagi. Tanpa ruang, strim akan terhenti.",
+			"playbackTroubleFix": "Hanya {{percent}}% pemain berfungsi tanpa ralat. Kualiti lebih rendah atau tahap kependaman lebih tinggi selalunya membantu.",
+			"highCpu": "Pemproses berada pada {{percent}}%",
+			"highCpuFix": "Video mungkin tersekat-sekat. Buang satu output atau kurangkan penggunaan perkakasannya. Ia berkuat kuasa mulai strim seterusnya.",
+			"highMemory": "Memori {{percent}}% penuh",
+			"highMemoryFix": "Video mungkin tersekat-sekat. Tutup program lain pada pelayan, atau buang satu output."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Dikuasakan oleh <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>"
@@ -538,7 +593,11 @@
 		"offlineNotifyAndFediverse": "Saluran ini sedang offline. Anda boleh <span class='notify-link'>diberitahu</span> kali seterusnya {{streamer}} siaran langsung atau <span class='follow-link'>ikuti</span> {{fediverseAccount}} di Fediverse.",
 		"offlineNotifyOnly": "Saluran ini sedang offline. <span class='notify-link'>Diberitahu</span> kali seterusnya {{streamer}} siaran langsung.",
 		"showAllTabs": "Tunjukkan semua tab",
-		"unmute": "Nyahsenyap"
+		"unmute": "Nyahsenyap",
+		"Player": {
+			"reconnecting": "Menyambung semula",
+			"reconnectingHint": "Strim terputus sambungan. Apabila ia kembali, ia bersambung di sini dengan sendirinya."
+		}
 	},
 	"Testing": {
 		"itemCount": "Anda mempunyai {{count}} item",

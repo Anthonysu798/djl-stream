@@ -433,7 +433,62 @@
 		"emojiPageDescription": "Hemen, txatean erabiltzeko emoji berriak igo ditzakezu. Emoji berri bat igo diezazun, luzapenik ez duen fitxategi izena emoji izen gisa erabiliko da. Gainera, emoji izenak kontuan hartu gabe erabiltzen dira. Emaitzarik onenak lortzeko, ziurtatu emoji guztiek izen bereiziak dituztela.",
 		"emojiUploadBulkGuide": "Emoji pertsonalizatuak masan igo nahi dituzu? Ikusi gure <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">Emoji gida</a>.",
 		"emojis": "Emojis",
-		"uploadNewEmoji": "Igo emoji berria"
+		"uploadNewEmoji": "Igo emoji berria",
+		"EndStream": {
+			"action": "Amaitu zuzenekoa",
+			"title": "Zuzenekoa amaitu?",
+			"viewers": "Ikusleek berehala ikusiko dute amaiera.",
+			"software": "Zure emisio-programak ez du abisurik jasoko. Bidaltzen jarraitzen duena ez da erakutsiko ez gordeko, eta berriro konektatuta ezin du zuzenekoa itzuli.",
+			"again": "Berriro zuzenean egoteko, gelditu eta hasi emisioa zure programan.",
+			"cancel": "Jarraitu igortzen",
+			"done": "Zuzenekoa amaitu da",
+			"doneHint": "Gelditu orain zure emisio-programan ere.",
+			"failed": "Ezin izan da zuzenekoa amaitu",
+			"allow": "Berriro zuzenean",
+			"allowDone": "Hurrengo emisioa zuzenean joango da",
+			"allowDoneHint": "Programa gehienak segundo gutxitan konektatzen dira berriro. Bestela, hasi emisioa bertan.",
+			"allowFailed": "Ez du funtzionatu"
+		},
+		"Health": {
+			"reconnectingTitle": "Zure programaren zain",
+			"reconnecting": "Konexioa galdu da. Zuzenekoak jarraituko du programa {{count}} segundoan itzultzen bada. Ikusleek berriro konektatzen ari dela ikusten dute.",
+			"reconnectingBack": "Zure programa itzuli da. Ikusleek segundo gutxitan ikusiko dute irudia berriro."
+		},
+		"Shell": {
+			"reconnecting": "Berriro konektatzen"
+		},
+		"Video": {
+			"reconnectTitle": "Galdutako konexioa",
+			"reconnectDescription": "Zure programarekiko konexioa eteten denean, zuzenekoa itzuli arte zain geratzen da. Ikusleek ohar labur bat ikusten dute, eta jarraitzaileei ez zaie amaierarik ez hasiera berririk jakinarazten. Emisioa programan gelditzen baduzu, berehala amaitzen da.",
+			"reconnectLabel": "Itxaron beharreko denbora",
+			"reconnectSeconds": "{{count}} segundo",
+			"reconnectNever": "Ez itxaron",
+			"reconnectNote": "Programa gehienak denbora horretan bere kabuz konektatzen dira berriro.",
+			"reconnectNeverNote": "Zuzenekoa konexioa eten bezain laster amaitzen da."
+		},
+		"Warnings": {
+			"title": "Zure arreta behar du",
+			"more": "Beste {{count}}",
+			"ffmpegMissing": "Emisioak baztertzen dira: ffmpeg falta da",
+			"ffmpegMissingFix": "Instalatu ffmpeg zerbitzarian edo zehaztu haren bidea. Ez da zerbitzaria berrabiarazi behar.",
+			"setFfmpegPath": "Zehaztu bidea",
+			"storageSettings": "Emisioak baztertzen dira: biltegiratze-ezarpenak osatu gabe daude",
+			"storageSettingsFix": "Bete eremu guztiak edo desaktibatu kanpoko biltegiratzea.",
+			"openStorage": "Ireki biltegiratze-ezarpenak",
+			"refusedStreamKey": "Emisio bat baztertu da: emisio-gako okerra",
+			"refusedStreamKeyFix": "{{address}} helbidetik etorri zen, {{time}}. Zu izan bazinen, kopiatu gakoa berriro zure programan.",
+			"refusedVideo": "Emisio bat baztertu da: H.264 bideorik ez",
+			"refusedVideoFix": "{{address}} helbidetik etorri zen, {{time}}. Ezarri H.264 zure programako bideo-kodetzailean.",
+			"streamHeld": "Zure programak bidaltzen jarraitzen du",
+			"streamHeldFix": "Zuzeneko hau amaitu duzu, beraz inork ez du ikusten. Gelditu programan ere, edo hasi berriro zuzenean.",
+			"lowDiskSpace": "Diskoko lekua agortzen ari da",
+			"lowDiskSpaceFix": "{{free}} geratzen dira zerbitzariaren datuak dituen diskoan. Ezabatu behar ez duzuna. Lekurik gabe zuzenekoa gelditu egiten da.",
+			"playbackTroubleFix": "Erreproduzigailuen % {{percent}} bakarrik dabil errorerik gabe. Kalitate baxuago batek edo latentzia handiago batek lagundu ohi du.",
+			"highCpu": "Prozesadorea % {{percent}}ean dago",
+			"highCpuFix": "Bideoa etenka joan daiteke. Kendu irteera bat edo jaitsi haren hardware-erabilera. Hurrengo zuzenekotik aurrera balio du.",
+			"highMemory": "Memoria % {{percent}} beteta dago",
+			"highMemoryFix": "Bideoa etenka joan daiteke. Itxi zerbitzariko beste programak edo kendu irteera bat."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "<a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a> -k martxan"
@@ -538,7 +593,11 @@
 		"offlineNotifyAndFediverse": "Torrente hau offline dago. <span class='notify-link'>Jakinarazi</span> hurrengoa {{streamer}} zuzenean joan denean edo <span class='follow-link'>jarraitu</span> {{fediverseAccount}} Fediversen.",
 		"offlineNotifyOnly": "Torrente hau offline dago. <span class='notify-link'>Jakinarazi</span> hurrengoa {{streamer}} zuzenean joan denean.",
 		"showAllTabs": "Erakutsi fitxa guztiak",
-		"unmute": "Desmuta"
+		"unmute": "Desmuta",
+		"Player": {
+			"reconnecting": "Berriro konektatzen",
+			"reconnectingHint": "Zuzenekoak konexioa galdu du. Itzultzean, hemen bere kabuz jarraituko du."
+		}
 	},
 	"Testing": {
 		"itemCount": "{{count}} elementu dituzu",

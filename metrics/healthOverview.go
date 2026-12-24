@@ -16,6 +16,8 @@ const (
 
 // GetStreamHealthOverview will return the stream health overview.
 func (s *Service) GetStreamHealthOverview() *models.StreamHealthOverview {
+	s.metrics.m.Lock()
+	defer s.metrics.m.Unlock()
 	return s.metrics.streamHealthOverview
 }
 
@@ -138,7 +140,7 @@ func (s *Service) wastefulBitrateOverviewMessage() string {
 	}
 
 	currentBroadcaster := s.stream.GetBroadcaster()
-	if currentBroadcast == nil {
+	if currentBroadcaster == nil {
 		return ""
 	}
 

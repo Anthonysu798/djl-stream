@@ -64,6 +64,7 @@ The border beam marks one thing: the player frame while the stream is live, or a
 | Wait of unknown shape | `Loader`                                                       |
 | Filters and views     | `arc/segmented-control`, counts in `accessory`                 |
 | Result of an action   | `useToastStack()`                                              |
+| Something is wrong    | `ServerWarningBanner` in the shell, one line and what to do    |
 | Icons                 | `Icon` with Hugeicons stroke-rounded; no other set             |
 
 Ant Design supplies form controls, tables, dialogs and menus, themed in `web/components/theme/AntdProvider.tsx`.

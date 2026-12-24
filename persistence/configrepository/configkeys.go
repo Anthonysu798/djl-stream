@@ -27,6 +27,7 @@ const (
 	autoplayKey                     = "autoplay"
 	s3StorageConfigKey              = "s3_storage_config"
 	videoLatencyLevel               = "video_latency_level"
+	videoReconnectWaitKey           = "video_reconnect_wait"
 	videoStreamOutputVariantsKey    = "video_stream_output_variants"
 	chatDisabledKey                 = "chat_disabled"
 	externalActionsKey              = "external_actions"

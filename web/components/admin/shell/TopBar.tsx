@@ -5,6 +5,7 @@ import {
   PencilEdit02Icon,
   Search01Icon,
   SidebarLeftIcon,
+  StopCircleIcon,
   ViewIcon,
 } from '@hugeicons/core-free-icons';
 import cn from 'classnames';
@@ -17,6 +18,7 @@ import { LiveBadge } from '../../ui/LiveBadge/LiveBadge';
 import { RollingNumber } from '../../ui/RollingNumber/RollingNumber';
 import { StreamTitle, StreamTitleHandle } from './StreamTitle';
 import { Uptime } from './Uptime';
+import { useStreamEnd } from './useStreamEnd';
 import styles from './TopBar.module.scss';
 
 export type TopBarProps = {
@@ -40,8 +42,9 @@ export const TopBar: FC<TopBarProps> = ({
   titleRef,
 }) => {
   const { t } = useTranslation();
-  const { online, broadcaster, viewerCount } = useContext(ServerStatusContext);
-  const { Shell } = Localization.Admin;
+  const { online, reconnecting, broadcaster, viewerCount } = useContext(ServerStatusContext);
+  const { endStream } = useStreamEnd();
+  const { EndStream, Shell } = Localization.Admin;
   const railLabel = t(rail ? Shell.expandSidebar : Shell.collapseSidebar);
 
   return (
@@ -67,7 +70,10 @@ export const TopBar: FC<TopBarProps> = ({
         </button>
       </Tooltip>
 
-      <div className={cn('online-status-indicator', styles.status)}>
+      <div
+        className={cn('online-status-indicator', styles.status)}
+        data-reconnecting={reconnecting || undefined}
+      >
         <LiveBadge online={online} />
         {online && broadcaster && (
           <span className={styles.uptime} title={t(Shell.uptime)}>
@@ -84,6 +90,18 @@ export const TopBar: FC<TopBarProps> = ({
             <Icon icon={ViewIcon} size={16} />
             <RollingNumber value={viewerCount} />
           </span>
+        )}
+        {reconnecting && <span className={styles.reconnecting}>{t(Shell.reconnecting)}</span>}
+        {broadcaster && (
+          <button
+            type="button"
+            className={styles.end}
+            onClick={endStream}
+            aria-label={t(EndStream.action)}
+          >
+            <Icon icon={StopCircleIcon} size={16} />
+            <span>{t(EndStream.action)}</span>
+          </button>
         )}
       </div>
 

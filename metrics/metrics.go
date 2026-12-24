@@ -119,17 +119,21 @@ type Service struct {
 	// the same client.
 	viewerPlaybackClients map[string]string
 
-	// Alerting state: whether we've already logged a threshold-exceeded
-	// warning for the given resource (debounced by errorResetDuration).
-	inCPUAlertingState  bool
-	inRAMAlertingState  bool
-	inDiskAlertingState bool
+	// wasInterrupted tells whether players have run out of video through no
+	// fault of theirs or of this server.
+	wasInterrupted func() bool
+
+	// lastAlerts is when the log last had a warning about a resource.
+	lastAlerts map[string]time.Time
 }
 
 // New constructs an idle metrics Service. Call Start to launch the
 // collection goroutines and register the Prometheus collectors.
 func New(deps Deps) *Service {
 	return &Service{
+		metrics:                       new(CollectedMetrics),
+		lastAlerts:                    map[string]time.Time{},
+		wasInterrupted:                deps.Stream.WasInterrupted,
 		stream:                        deps.Stream,
 		chat:                          deps.Chat,
 		configRepository:              deps.ConfigRepository,
@@ -159,7 +163,6 @@ func (s *Service) Start() {
 
 	s.setupPrometheusCollectors()
 
-	s.metrics = new(CollectedMetrics)
 	go s.startViewerCollectionMetrics()
 
 	go func() {

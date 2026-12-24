@@ -1,7 +1,12 @@
 import { FC, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { format, getUnixTime, isToday } from 'date-fns';
-import { ArrowUpRight01Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons';
+import { Button } from 'antd';
+import {
+  ArrowUpRight01Icon,
+  CheckmarkCircle02Icon,
+  StopCircleIcon,
+} from '@hugeicons/core-free-icons';
 import { useTranslation } from '../../../utils/useTranslation';
 import { Localization } from '../../../types/localization';
 import { fetchData, VIEWERS_OVER_TIME } from '../../../utils/apis';
@@ -12,12 +17,13 @@ import { RollingNumber } from '../../ui/RollingNumber/RollingNumber';
 import { LogTable } from '../LogTable';
 import { StreamHealthOverview } from '../StreamHealthOverview';
 import { Uptime } from '../shell/Uptime';
+import { useStreamEnd } from '../shell/useStreamEnd';
 import { EmptyState, Metric, MetricGroup, Panel } from '../ui/AdminPage';
 import { SignalPanel } from './SignalPanel';
 import { StreamPreview } from './StreamPreview';
 import styles from './LiveOverview.module.scss';
 
-const { Home } = Localization.Admin;
+const { EndStream, Home } = Localization.Admin;
 // The server samples the audience every two minutes.
 const AUDIENCE_INTERVAL = 60 * 1000;
 
@@ -31,6 +37,7 @@ export const LiveOverview: FC<{ logs: object[] }> = ({ logs }) => {
     streamTitle,
     serverConfig,
   } = useContext(ServerStatusContext);
+  const { endStream } = useStreamEnd();
   const [audience, setAudience] = useState<number[]>([]);
   const started = new Date(broadcaster.time);
 
@@ -68,6 +75,9 @@ export const LiveOverview: FC<{ logs: object[] }> = ({ logs }) => {
               {t(Home.openPage)}
               <Icon icon={ArrowUpRight01Icon} size={14} />
             </a>
+            <Button icon={<Icon icon={StopCircleIcon} size={16} />} onClick={endStream}>
+              {t(EndStream.action)}
+            </Button>
           </div>
         </div>
       </section>

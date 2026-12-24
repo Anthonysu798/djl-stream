@@ -14,9 +14,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const verdict = (health?: object | null, online = true): Story => ({
+const verdict = (health?: object | null, online = true, reconnecting = false): Story => ({
   render: () => (
-    <AdminFixture online={online} health={health}>
+    <AdminFixture online={online} health={health} reconnecting={reconnecting}>
       <Panel>
         <StreamHealthOverview />
       </Panel>
@@ -39,6 +39,7 @@ export const HealthTrouble = verdict({
 });
 export const HealthWaiting = verdict(null);
 export const HealthOffAir = verdict(null, false);
+export const HealthReconnecting = verdict(undefined, true, true);
 
 export const Gauges: Story = {
   render: () => (

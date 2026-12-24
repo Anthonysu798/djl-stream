@@ -1,4 +1,5 @@
-import { ReactElement, useContext } from 'react';
+import { ReactElement, useContext, useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation } from 'next-export-i18n';
 
 import StreamKeys from '../../../../components/admin/config/server/StreamKeys';
@@ -14,6 +15,13 @@ export default function ServerSettings() {
   const { t } = useTranslation();
   const { serverConfig } = useContext(ServerStatusContext) || {};
   const { streamKeyOverridden } = serverConfig;
+  const { query } = useRouter();
+  const [tab, setTab] = useState('1');
+
+  // Links from elsewhere can open a tab, as in ?tab=2.
+  useEffect(() => {
+    if (['1', '2', '3'].includes(query.tab as string)) setTab(query.tab as string);
+  }, [query.tab]);
 
   return (
     <div className="config-public-details-page">
@@ -22,7 +30,8 @@ export default function ServerSettings() {
         description={t(Localization.Admin.Server.description)}
       />
       <AdminTabs
-        defaultActiveKey="1"
+        activeKey={tab === '2' && streamKeyOverridden ? '1' : tab}
+        onChange={setTab}
         items={[
           {
             label: t(Localization.Admin.Server.tabServer),

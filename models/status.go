@@ -14,4 +14,8 @@ type Status struct {
 	SessionMaxViewerCount int    `json:"sessionMaxViewerCount"`
 
 	Online bool `json:"online"`
+
+	// Reconnecting is true while the stream waits for a broadcaster that lost
+	// the connection. The stream counts as online during that time.
+	Reconnecting bool `json:"reconnecting,omitempty"`
 }

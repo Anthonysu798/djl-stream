@@ -398,7 +398,8 @@
 		"Shell": {
 			"useDarkTheme": "切換到深色主題",
 			"useLightTheme": "切換到淺色主題",
-			"viewPage": "查看直播頁面"
+			"viewPage": "查看直播頁面",
+			"reconnecting": "正在重新连接"
 		},
 		"SignIn": {
 			"capsLock": "大寫鎖定已開啟",
@@ -480,7 +481,59 @@
 		"emojiPageDescription": "在這裡，您可以上傳新的自訂表情符號以用於聊天。上傳新表情符號時，文件名（不含擴展名）將被用作表情符號名稱。此外，表情符號名稱不區分大小寫。為獲得最佳效果，確保所有表情符號都有唯一的名稱。",
 		"emojiUploadBulkGuide": "想要批量上傳自訂表情符號嗎？查看我們的<a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">表情符號指南</a>。",
 		"emojis": "表情符號",
-		"uploadNewEmoji": "上傳新表情符號"
+		"uploadNewEmoji": "上傳新表情符號",
+		"EndStream": {
+			"action": "结束直播",
+			"title": "要结束直播吗？",
+			"viewers": "观众会立刻看到直播结束。",
+			"software": "推流软件不会收到通知。它之后发送的内容不会显示也不会保存，重新连接也无法恢复直播。",
+			"again": "要再次开播，请在推流软件中停止后重新开始。",
+			"cancel": "继续直播",
+			"done": "直播已结束",
+			"doneHint": "现在也请在推流软件中停止。",
+			"failed": "无法结束直播",
+			"allow": "再次开播",
+			"allowDone": "下一次推流将会开播",
+			"allowDoneHint": "大多数软件会在几秒内重新连接。否则请在软件中开始推流。",
+			"allowFailed": "操作没有成功"
+		},
+		"Health": {
+			"reconnectingTitle": "正在等待推流软件",
+			"reconnecting": "连接已断开。如果软件在 {{count}} 秒内恢复，直播会继续。观众会看到正在重新连接。",
+			"reconnectingBack": "推流软件已恢复。观众会在几秒内重新看到画面。"
+		},
+		"Video": {
+			"reconnectTitle": "连接断开",
+			"reconnectDescription": "与推流软件的连接断开时，直播会等待它恢复。观众会看到简短提示，关注者不会收到结束或重新开始的通知。在软件中停止推流会立即结束直播。",
+			"reconnectLabel": "等待时间",
+			"reconnectSeconds": "{{count}} 秒",
+			"reconnectNever": "不等待",
+			"reconnectNote": "大多数软件会在这段时间内自动重新连接。",
+			"reconnectNeverNote": "连接一断开，直播就会结束。"
+		},
+		"Warnings": {
+			"title": "需要您留意",
+			"more": "还有 {{count}} 项",
+			"ffmpegMissing": "推流被拒绝：缺少 ffmpeg",
+			"ffmpegMissingFix": "请在服务器上安装 ffmpeg，或设置它的路径。服务器无需重启。",
+			"setFfmpegPath": "设置路径",
+			"storageSettings": "推流被拒绝：存储设置不完整",
+			"storageSettingsFix": "请填写所有字段，或关闭外部存储。",
+			"openStorage": "打开存储设置",
+			"refusedStreamKey": "一次推流被拒绝：直播密钥错误",
+			"refusedStreamKeyFix": "来自 {{address}}，时间 {{time}}。如果是您本人，请重新把密钥复制到软件中。",
+			"refusedVideo": "一次推流被拒绝：没有 H.264 视频",
+			"refusedVideoFix": "来自 {{address}}，时间 {{time}}。请把软件的视频编码器设为 H.264。",
+			"streamHeld": "推流软件仍在发送",
+			"streamHeldFix": "您已结束这场直播，所以没有人能看到。请在软件中也停止，或再次开播。",
+			"lowDiskSpace": "磁盘空间即将用完",
+			"lowDiskSpaceFix": "服务器数据所在的磁盘还剩 {{free}}。请删除不再需要的内容。空间用完后直播会中断。",
+			"playbackTroubleFix": "只有 {{percent}}% 的播放器没有错误。降低画质或提高延迟级别通常有帮助。",
+			"highCpu": "处理器使用率为 {{percent}}%",
+			"highCpuFix": "观众的画面可能卡顿。请移除一个输出或降低它的硬件占用，下次直播起生效。",
+			"highMemory": "内存已使用 {{percent}}%",
+			"highMemoryFix": "观众的画面可能卡顿。请关闭服务器上的其他程序，或移除一个输出。"
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Powered by <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>",
@@ -746,7 +799,9 @@
 			"playingInPictureInPicture": "正在以子母畫面播放",
 			"qualityAuto": "自動",
 			"settings": "設定",
-			"volume": "音量"
+			"volume": "音量",
+			"reconnecting": "正在重新连接",
+			"reconnectingHint": "直播的连接断开了。连接恢复后，会在这里自动继续。"
 		},
 		"UserMenu": {
 			"authenticate": "登入",

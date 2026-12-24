@@ -2,19 +2,19 @@ package stream
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path"
 	"path/filepath"
 	"time"
 
 	log "github.com/sirupsen/logrus"
+	"github.com/teris-io/shortid"
 
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/notifications"
+	"github.com/Anthonysu798/djl-stream/services/rtmp"
 	"github.com/Anthonysu798/djl-stream/services/storage"
 	"github.com/Anthonysu798/djl-stream/services/transcoder"
 	"github.com/Anthonysu798/djl-stream/utils"
@@ -97,16 +97,7 @@ func (s *Service) Stop(ctx context.Context) {
 		return
 	}
 
-	// Without its input the transcoder finishes by itself.
-	kill := time.AfterFunc(transcoderFinishLimit, current.transcoder.Stop)
-	defer kill.Stop()
-
-	select {
-	case <-current.ended:
-	case <-ctx.Done():
-		log.Warnln("The broadcast took too long to end.")
-		current.transcoder.Stop()
-	}
+	s.finishBroadcast(ctx, current)
 }
 
 func (s *Service) createInitialOfflineState() error {
@@ -177,19 +168,21 @@ func (s *Service) resetDirectories() error {
 }
 
 // setStreamAsConnected is the local engine's RTMP on-connect callback. It
-// reports the broadcast online (StreamConnected) and then spins up the
-// in-process transcoder + thumbnail generator fed by the inbound RTMP pipe.
-// An error means that nothing went live and the broadcast must be refused.
-func (s *Service) setStreamAsConnected(rtmpOut *io.PipeReader) error {
+// carries on the broadcast that is waiting for this connection, or reports a new
+// one online (StreamConnected), and then spins up the in-process transcoder +
+// thumbnail generator fed by the inbound RTMP pipe. An error means that nothing
+// went live and the broadcast must be refused.
+func (s *Service) setStreamAsConnected(inbound *rtmp.Broadcast) error {
 	s.connectMu.Lock()
 	defer s.connectMu.Unlock()
 
 	// A broadcaster that reconnects can arrive while the transcoder of the old
-	// connection is still finishing. End that broadcast first, so it can't
-	// take the new one offline or write into its video.
-	if previous := s.getLocalBroadcast(); previous != nil {
+	// connection is still finishing. End that one first, so it can't take the
+	// new one offline or write into its video.
+	previous := s.getLocalBroadcast()
+	if previous != nil {
 		previous.transcoder.Stop()
-		<-previous.ended
+		<-previous.finished
 	}
 
 	liveTranscoder, err := transcoder.NewTranscoder(s.cfg, s.configRepository)
@@ -198,53 +191,68 @@ func (s *Service) setStreamAsConnected(rtmpOut *io.PipeReader) error {
 	}
 
 	// From here on Stop ends this broadcast, or it is refused.
-	current := &localBroadcast{transcoder: liveTranscoder, ended: make(chan struct{})}
-	if !s.setLocalBroadcast(current) {
-		return errors.New("the server is shutting down")
+	current := newLocalBroadcast(liveTranscoder, inbound)
+	continues, err := s.takeOver(current, previous)
+	if err != nil {
+		return err
+	}
+	if !continues {
+		if err := s.startBroadcast(); err != nil {
+			current.close()
+			return err
+		}
 	}
 
-	broadcast := &models.CurrentBroadcast{
+	s.transcode(current, continues)
+	return nil
+}
+
+// startBroadcast goes live with the video settings of this moment.
+func (s *Service) startBroadcast() error {
+	return s.StreamConnected(&models.CurrentBroadcast{
 		LatencyLevel:   s.configRepository.GetStreamLatencyLevel(),
 		OutputSettings: s.configRepository.GetStreamOutputVariants(),
-	}
-	if err := s.StreamConnected(broadcast); err != nil {
-		close(current.ended)
-		return err
+	})
+}
+
+// transcode starts writing the video of current. A broadcast that continues
+// keeps the settings it went live with, because players know its outputs.
+func (s *Service) transcode(current *localBroadcast, continues bool) {
+	broadcast := s.GetCurrentBroadcast()
+
+	identifier := shortid.MustGenerate()
+	onVideo := func() { s.videoArrived(current) }
+	if !continues {
+		s.fileWriter.StartBroadcast(identifier, onVideo)
+	} else if err := s.fileWriter.ContinueBroadcast(
+		identifier, broadcast.LatencyLevel.SegmentCount, segmentsToReturnWith(broadcast.LatencyLevel, s.timeAway()), onVideo,
+	); err != nil {
+		log.Errorln("unable to carry the video on where the connection was lost. Viewers may have to reload the page:", err)
+		s.fileWriter.StartBroadcast(identifier, onVideo)
 	}
 
 	selectedThumbnailVideoQualityIndex, isVideoPassthrough := s.configRepository.FindHighestVideoQualityIndex(broadcast.OutputSettings)
 	thumbnailGen := transcoder.NewThumbnailGenerator(s.cfg, s.configRepository)
 	thumbnailGen.Start(config.HLSStoragePath, selectedThumbnailVideoQualityIndex, isVideoPassthrough)
 
-	liveTranscoder.SetStdin(rtmpOut)
-	liveTranscoder.TranscoderCompleted = func(err error) {
+	current.transcoder.SetIdentifier(identifier)
+	current.transcoder.SetOutput(broadcast.LatencyLevel, broadcast.OutputSettings)
+	current.transcoder.SetContinues(continues)
+	current.transcoder.SetSilentAudio(!current.inbound.HasAudio)
+	current.transcoder.SetStdin(current.inbound.Video)
+	current.transcoder.TranscoderCompleted = func(err error) {
+		waits := s.waitForReconnect(current)
 		// Ends the connection that fed this transcoder, and no other.
-		_ = rtmpOut.Close()
+		_ = current.inbound.Video.Close()
 		thumbnailGen.Stop()
+		if waits {
+			close(current.finished)
+			return
+		}
 		s.StreamDisconnected(err)
-		close(current.ended)
+		current.close()
 	}
-	go liveTranscoder.Start(true)
-
-	return nil
-}
-
-func (s *Service) getLocalBroadcast() *localBroadcast {
-	s.localMu.Lock()
-	defer s.localMu.Unlock()
-	return s.localBroadcast
-}
-
-// setLocalBroadcast makes broadcast the one that Stop ends. It returns false
-// when Stop was already called.
-func (s *Service) setLocalBroadcast(broadcast *localBroadcast) bool {
-	s.localMu.Lock()
-	defer s.localMu.Unlock()
-	if s.stopping {
-		return false
-	}
-	s.localBroadcast = broadcast
-	return true
+	go current.transcoder.Start(true)
 }
 
 // StreamConnected records a broadcast going live and runs the always-on
@@ -278,6 +286,7 @@ func (s *Service) applyStreamOnline() {
 	s.stats.LastDisconnectTime = nil
 	s.stats.LastConnectTime = &now
 	s.stats.SessionMaxViewerCount = 0
+	s.reconnecting = reconnecting{}
 	s.statsMu.Unlock()
 
 	s.StopOfflineCleanupTimer()
@@ -320,10 +329,12 @@ func (s *Service) applyStreamOffline() {
 	_ = s.chat.SendSystemAction("The stream is ending.", true)
 
 	now := utils.NullTime{Time: time.Now(), Valid: true}
+	s.fileWriter.EndBroadcast()
 	s.statsMu.Lock()
 	s.stats.StreamConnected = false
 	s.stats.LastDisconnectTime = &now
 	s.stats.LastConnectTime = nil
+	s.reconnecting = reconnecting{}
 	s.statsMu.Unlock()
 
 	s.broadcastMu.Lock()

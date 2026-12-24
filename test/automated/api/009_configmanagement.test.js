@@ -85,6 +85,7 @@ const newStreamKeys = [
 const newAdminPassword = randomString();
 
 const latencyLevel = randomNumber(4);
+const reconnectWait = randomNumber(60);
 const appearanceValues = {
 	variable1: randomString(),
 	variable2: randomString(),
@@ -231,6 +232,12 @@ test('set stream keys', async () => {
 
 test('set latency level', async () => {
 	await sendAdminRequest('config/video/streamlatencylevel', latencyLevel);
+});
+
+test('set how long a stream waits for a lost broadcaster', async () => {
+	await sendAdminRequest('config/video/reconnectwait', reconnectWait);
+	await failAdminRequest('config/video/reconnectwait', 61);
+	await failAdminRequest('config/video/reconnectwait', 'soon');
 });
 
 test('set video stream output variants', async () => {
@@ -461,6 +468,7 @@ test('verify updated admin configuration', async () => {
 	expect(res.body.socketHostOverride).toBe(overriddenWebsocketHost);
 
 	expect(res.body.videoSettings.latencyLevel).toBe(latencyLevel);
+	expect(res.body.videoSettings.reconnectWait).toBe(reconnectWait);
 	expect(res.body.videoSettings.videoQualityVariants[0].framerate).toBe(
 		streamOutputVariants.framerate,
 	);

@@ -26,6 +26,7 @@ func (h *Handlers) getStatusResponse() webStatusResponse {
 	status := h.stream.GetStatus()
 	response := webStatusResponse{
 		Online:             status.Online,
+		Reconnecting:       status.Reconnecting,
 		ServerTime:         time.Now(),
 		LastConnectTime:    status.LastConnectTime,
 		LastDisconnectTime: status.LastDisconnectTime,
@@ -47,4 +48,5 @@ type webStatusResponse struct {
 	StreamTitle   string `json:"streamTitle"`
 	ViewerCount   int    `json:"viewerCount,omitempty"`
 	Online        bool   `json:"online"`
+	Reconnecting  bool   `json:"reconnecting"`
 }

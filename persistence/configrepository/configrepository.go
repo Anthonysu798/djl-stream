@@ -60,6 +60,8 @@ type ConfigRepository interface {
 	SetS3Config(config models.S3) error
 	GetStreamLatencyLevel() models.LatencyLevel
 	SetStreamLatencyLevel(level float64) error
+	GetReconnectWait() time.Duration
+	SetReconnectWait(seconds float64) error
 	GetStreamOutputVariants() []models.StreamOutputVariant
 	SetStreamOutputVariants(variants []models.StreamOutputVariant) error
 	SetChatDisabled(disabled bool) error

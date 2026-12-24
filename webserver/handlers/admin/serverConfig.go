@@ -85,6 +85,7 @@ func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 		VideoSettings: videoSettings{
 			VideoQualityVariants: videoQualityVariants,
 			LatencyLevel:         configRepository.GetStreamLatencyLevel().Level,
+			ReconnectWait:        int(configRepository.GetReconnectWait().Seconds()),
 		},
 		YP: yp{
 			Enabled:     configRepository.GetDirectoryEnabled(),
@@ -176,6 +177,7 @@ type serverConfigAdminResponse struct {
 type videoSettings struct {
 	VideoQualityVariants []models.StreamOutputVariant `json:"videoQualityVariants"`
 	LatencyLevel         int                          `json:"latencyLevel"`
+	ReconnectWait        int                          `json:"reconnectWait"`
 }
 
 type webConfigResponse struct {

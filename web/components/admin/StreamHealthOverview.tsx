@@ -1,4 +1,4 @@
-import { FC, useContext } from 'react';
+import { FC, useContext, useEffect, useState } from 'react';
 import {
   Alert02Icon,
   AlertCircleIcon,
@@ -25,13 +25,36 @@ const icons = {
   quiet: Clock01Icon,
 };
 
+// The server says how much time is left every few seconds. This counts on until
+// the next answer, and leaves the end to the server.
+const useCountdown = (seconds: number) => {
+  const [left, setLeft] = useState(seconds);
+
+  useEffect(() => {
+    setLeft(seconds);
+    if (seconds === 0) return undefined;
+    const id = setInterval(() => setLeft(current => Math.max(1, current - 1)), 1000);
+    return () => clearInterval(id);
+  }, [seconds]);
+
+  return seconds === 0 ? 0 : left;
+};
+
 // Says whether the show is fine in one line, then why, then what to do.
 export const StreamHealthOverview: FC<StreamHealthOverviewProps> = ({
   showTroubleshootButton = true,
 }) => {
   const { t } = useTranslation();
-  const { health, online, viewerCount } = useContext(ServerStatusContext);
-  const { tone, title, reason, fix } = readVerdict(health, online, t, viewerCount);
+  const { health, online, reconnecting, reconnectSecondsLeft, viewerCount } =
+    useContext(ServerStatusContext);
+  const secondsLeft = useCountdown(reconnectSecondsLeft ?? 0);
+  const { tone, title, reason, fix } = readVerdict(
+    health,
+    online,
+    t,
+    viewerCount,
+    reconnecting ? secondsLeft : undefined,
+  );
   const { Health } = Localization.Admin;
   const lit = health ? Math.round((health.healthPercentage / 100) * TICKS) : 0;
 
@@ -43,7 +66,10 @@ export const StreamHealthOverview: FC<StreamHealthOverviewProps> = ({
         </span>
         <div className={styles.words}>
           <p className={styles.title}>{title}</p>
-          <p className={styles.reason}>{reason}</p>
+          {/* Every second read out would drown everything else. */}
+          <p className={styles.reason} aria-live={reconnecting ? 'off' : undefined}>
+            {reason}
+          </p>
         </div>
       </div>
 

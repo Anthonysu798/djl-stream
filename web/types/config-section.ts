@@ -71,6 +71,8 @@ export interface VideoVariant {
 }
 export interface VideoSettingsFields {
   latencyLevel: number;
+  // Seconds that a stream waits for a broadcaster that lost the connection.
+  reconnectWait: number;
   videoQualityVariants: VideoVariant[];
   cpuUsageLevel: CpuUsageLevel;
 }
