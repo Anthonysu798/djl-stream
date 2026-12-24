@@ -30,6 +30,7 @@ import { useSelectedLanguage } from 'next-export-i18n';
 import { loadViewerLocale, shouldCleanUrlAfterFlip } from '../utils/localeLoader';
 import { AntdProvider } from '../components/theme/AntdProvider';
 import { ensureLocalStorage } from '../utils/ensureLocalStorage';
+import { registerServiceWorker } from '../utils/registerServiceWorker';
 
 if (typeof window !== 'undefined') {
   ensureLocalStorage(window);
@@ -80,8 +81,8 @@ export default function App({ Component, pageProps }: AppPropsWithLayout) {
   // serves a self-destroying worker at /sw.js instead, to clean up stale
   // production workers browsers may have pinned to a dev port.
   useEffect(() => {
-    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js');
+    if (process.env.NODE_ENV === 'production') {
+      registerServiceWorker();
     }
   }, []);
 

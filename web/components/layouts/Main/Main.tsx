@@ -22,7 +22,6 @@ import { TitleNotifier } from '../../TitleNotifier/TitleNotifier';
 import { ServerRenderedHydration } from '../../ServerRendered/ServerRenderedHydration';
 import { Theme } from '../../theme/Theme';
 import styles from './Main.module.scss';
-import { PushNotificationServiceWorker } from '../../workers/PushNotificationServiceWorker/PushNotificationServiceWorker';
 import { Noscript } from '../../ui/Noscript/Noscript';
 
 // Lazy loaded components
@@ -85,7 +84,6 @@ export const Main: FC = () => {
       >
         <ClientConfigStore />
       </ErrorBoundary>
-      <PushNotificationServiceWorker />
       <TitleNotifier name={name} />
       <Theme />
       {/*

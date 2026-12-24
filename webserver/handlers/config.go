@@ -111,8 +111,8 @@ func (h *Handlers) getConfigResponse(r *http.Request) webConfigResponse {
 	var federationResponse federationConfigResponse
 	federationEnabled := configRepository.GetFederationEnabled()
 
-	followerCount, _ := h.activitypub.GetFollowerCount()
 	if federationEnabled {
+		followerCount, _ := h.activitypub.GetFollowerCount()
 		serverURLString := configRepository.GetServerURL()
 		serverURL, _ := url.Parse(serverURLString)
 		account := fmt.Sprintf("%s@%s", configRepository.GetDefaultFederationUsername(), serverURL.Host)

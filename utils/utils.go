@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mssola/user_agent"
@@ -151,25 +152,33 @@ func IsUserAgentABot(userAgent string) bool {
 	return ua.Bot()
 }
 
-// RenderSimpleMarkdown will return HTML without sanitization or specific formatting rules.
-func RenderSimpleMarkdown(raw string) string {
-	markdown := goldmark.New(
-		goldmark.WithRendererOptions(
-			html.WithUnsafe(),
-		),
-		goldmark.WithExtensions(
-			extension.NewLinkify(
-				extension.WithLinkifyAllowedProtocols([][]byte{
-					[]byte("http:"),
-					[]byte("https:"),
-				}),
-				extension.WithLinkifyURLRegexp(
-					xurls.Strict(),
-				),
-			),
+// The renderers are made once, since preparing the URL pattern costs far more
+// than rendering. They are safe for concurrent use.
+var (
+	simpleMarkdown      = sync.OnceValue(func() goldmark.Markdown { return newMarkdown() })
+	pageContentMarkdown = sync.OnceValue(func() goldmark.Markdown { return newMarkdown(extension.GFM) })
+)
+
+func newMarkdown(extensions ...goldmark.Extender) goldmark.Markdown {
+	linkify := extension.NewLinkify(
+		extension.WithLinkifyAllowedProtocols([][]byte{
+			[]byte("http:"),
+			[]byte("https:"),
+		}),
+		extension.WithLinkifyURLRegexp(
+			xurls.Strict(),
 		),
 	)
 
+	return goldmark.New(
+		goldmark.WithRendererOptions(
+			html.WithUnsafe(),
+		),
+		goldmark.WithExtensions(append(extensions, linkify)...),
+	)
+}
+
+func renderMarkdown(markdown goldmark.Markdown, raw string) string {
 	trimmed := strings.TrimSpace(raw)
 	var buf bytes.Buffer
 	if err := markdown.Convert([]byte(trimmed), &buf); err != nil {
@@ -179,33 +188,14 @@ func RenderSimpleMarkdown(raw string) string {
 	return strings.TrimSpace(buf.String())
 }
 
+// RenderSimpleMarkdown will return HTML without sanitization or specific formatting rules.
+func RenderSimpleMarkdown(raw string) string {
+	return renderMarkdown(simpleMarkdown(), raw)
+}
+
 // RenderPageContentMarkdown will return HTML specifically handled for the user-specified page content.
 func RenderPageContentMarkdown(raw string) string {
-	markdown := goldmark.New(
-		goldmark.WithRendererOptions(
-			html.WithUnsafe(),
-		),
-		goldmark.WithExtensions(
-			extension.GFM,
-			extension.NewLinkify(
-				extension.WithLinkifyAllowedProtocols([][]byte{
-					[]byte("http:"),
-					[]byte("https:"),
-				}),
-				extension.WithLinkifyURLRegexp(
-					xurls.Strict(),
-				),
-			),
-		),
-	)
-
-	trimmed := strings.TrimSpace(raw)
-	var buf bytes.Buffer
-	if err := markdown.Convert([]byte(trimmed), &buf); err != nil {
-		log.Fatalln(err)
-	}
-
-	return strings.TrimSpace(buf.String())
+	return renderMarkdown(pageContentMarkdown(), raw)
 }
 
 // GetCacheDurationSecondsForPath will return the number of seconds to cache an item.

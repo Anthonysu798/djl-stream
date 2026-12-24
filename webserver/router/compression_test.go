@@ -106,3 +106,79 @@ func TestHTTPCompressionAdapterStillCompressesJSON(t *testing.T) {
 		t.Fatalf("Content-Encoding = %q, want gzip", got)
 	}
 }
+
+func compressedServer(t *testing.T, contentType, body string) *httptest.Server {
+	t.Helper()
+	compress, err := newHTTPCompressionAdapter()
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(compress(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", contentType)
+		http.ServeContent(w, r, "", time.Time{}, strings.NewReader(body))
+	})))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func getCompressed(t *testing.T, server *httptest.Server, byteRange string) (*http.Response, string) {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, server.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Accept-Encoding", "gzip, deflate, br, zstd")
+	if byteRange != "" {
+		req.Header.Set("Range", byteRange)
+	}
+	client := &http.Client{Transport: &http.Transport{DisableCompression: true}}
+	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp, string(body)
+}
+
+func TestHTTPCompressionAdapterLeavesBinaryFilesAlone(t *testing.T) {
+	want := strings.Repeat("0123456789", 100)
+	for _, contentType := range []string{"video/mp2t", "video/mp4", "font/woff2", "image/png", "image/jpeg", "image/gif", "application/octet-stream"} {
+		t.Run(contentType, func(t *testing.T) {
+			server := compressedServer(t, contentType, want)
+
+			resp, body := getCompressed(t, server, "")
+			if got := resp.Header.Get("Content-Encoding"); got != "" {
+				t.Errorf("Content-Encoding = %q, want empty", got)
+			}
+			if resp.ContentLength != int64(len(want)) || body != want {
+				t.Errorf("got %d bytes with Content-Length %d, want %d of both", len(body), resp.ContentLength, len(want))
+			}
+
+			resp, body = getCompressed(t, server, "bytes=10-14")
+			if resp.StatusCode != http.StatusPartialContent || body != "01234" {
+				t.Errorf("range: status %d and body %q, want 206 and 01234", resp.StatusCode, body)
+			}
+			if got := resp.Header.Get("Content-Range"); got != "bytes 10-14/1000" {
+				t.Errorf("Content-Range = %q", got)
+			}
+		})
+	}
+}
+
+func TestHTTPCompressionAdapterCompressesText(t *testing.T) {
+	for _, contentType := range []string{
+		"text/html; charset=utf-8", "text/javascript; charset=utf-8", "text/css; charset=utf-8",
+		"application/json", "application/activity+json", "application/x-mpegURL", "image/svg+xml",
+	} {
+		t.Run(contentType, func(t *testing.T) {
+			resp, body := getCompressed(t, compressedServer(t, contentType, strings.Repeat("x", 1000)), "")
+			if resp.Header.Get("Content-Encoding") == "" || len(body) >= 1000 {
+				t.Errorf("got %d bytes with Content-Encoding %q, want them compressed", len(body), resp.Header.Get("Content-Encoding"))
+			}
+		})
+	}
+}
