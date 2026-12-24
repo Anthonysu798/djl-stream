@@ -7,6 +7,7 @@ How to set up a DJL Stream server, go live and make it your own. Settings mentio
 - [Video](#video)
 - [Recordings](#recordings)
 - [Your page](#your-page)
+- [Private stream](#private-stream)
 - [Chat](#chat)
 - [Custom emoji](#custom-emoji)
 - [Notifications](#notifications)

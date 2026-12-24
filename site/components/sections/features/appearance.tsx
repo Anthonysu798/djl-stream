@@ -98,16 +98,21 @@ export const Appearance = () => {
         <Swatches label="Page background" colors={grounds} value={ground} onChange={setGround} />
         <Swatches label="Action" colors={actions} value={action} onChange={setAction} />
         <div data-idle>
-          <label htmlFor={slider} className="flex justify-between text-[0.9375rem] font-medium">
-            Corner radius
-            <span className="font-normal text-text-2 tabular-nums">{corners} px</span>
-          </label>
+          <div className="flex justify-between text-[0.9375rem]">
+            <label htmlFor={slider} className="font-medium">
+              Corner radius
+            </label>
+            <span aria-hidden="true" className="text-text-2 tabular-nums">
+              {corners} px
+            </span>
+          </div>
           <input
             id={slider}
             type="range"
             min={0}
             max={20}
             value={corners}
+            aria-valuetext={`${corners} px`}
             onChange={event => setCorners(Number(event.target.value))}
             className="mt-1 h-11 w-full cursor-pointer rounded-chip accent-text md:h-8"
           />

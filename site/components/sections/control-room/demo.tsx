@@ -86,7 +86,8 @@ export const Demo = () => {
   const cut = () => {
     dispatch({ type: 'lost' });
     later(1300, () => dispatch({ type: 'ranDry' }));
-    later(5600, () => dispatch({ type: 'returned' }));
+    later(5000, () => dispatch({ type: 'connected' }));
+    later(6800, () => dispatch({ type: 'returned' }));
   };
 
   // The button that was pressed goes away, so the keyboard moves on to the one

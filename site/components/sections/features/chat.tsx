@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/cn';
-import { blocks } from './blocked-words';
+import { blocks, isSame, MAX_LENGTH, refusal as refusalOf, tidy } from './blocked-words';
 import { Switch } from './controls';
 
 type Person = {
@@ -60,20 +60,20 @@ const answers = {
 type Reason = keyof typeof answers;
 const order: Reason[] = ['blocked', 'tooNew', 'timedOut'];
 
-const LONGEST = 50;
-
 const Words = ({ words, onChange }: { words: string[]; onChange: (words: string[]) => void }) => {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState('');
+  const [problem, setProblem] = useState('');
 
   const add = (event: FormEvent) => {
     event.preventDefault();
-    const word = draft.trim().replace(/\s+/g, ' ');
-    // The server asks for a letter, and for two beside a star.
-    const letters = word.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
-    if (letters < (word.includes('*') ? 2 : 1)) return;
-    if (!words.includes(word)) onChange([...words, word]);
+    const word = tidy(draft);
+    if (!word) return;
+    const said = refusalOf(word);
+    setProblem(said);
+    if (said) return;
+    if (!words.some(other => isSame(other, word))) onChange([...words, word]);
     setDraft('');
   };
 
@@ -102,8 +102,13 @@ const Words = ({ words, onChange }: { words: string[]; onChange: (words: string[
           ref={input}
           id={id}
           value={draft}
-          onChange={event => setDraft(event.target.value)}
-          maxLength={LONGEST}
+          onChange={event => {
+            setDraft(event.target.value);
+            setProblem('');
+          }}
+          maxLength={MAX_LENGTH}
+          aria-invalid={!!problem}
+          aria-describedby={`${id}-problem`}
           placeholder="Add a word to block"
           autoComplete="off"
           autoCapitalize="none"
@@ -112,6 +117,13 @@ const Words = ({ words, onChange }: { words: string[]; onChange: (words: string[
           className="h-9 min-w-40 flex-1 bg-transparent px-2.5 text-base outline-none placeholder:text-text-3 md:text-[0.9375rem]"
         />
       </div>
+      <p
+        id={`${id}-problem`}
+        role="alert"
+        className={cn('text-[0.8125rem] leading-snug text-error', problem && 'mt-1.5')}
+      >
+        {problem}
+      </p>
     </form>
   );
 };
@@ -125,11 +137,10 @@ export const Chat = () => {
   const refusal = (person: Person): Reason | null => {
     if (person.moderator) return null;
     if (blocks(words, person.text)) return 'blocked';
-    return established && person.minutes < 15 ? 'tooNew' : null;
+    if (established && person.minutes < 15) return 'tooNew';
+    return timedOut.includes(person.name) ? 'timedOut' : null;
   };
-  const told = order.filter(reason =>
-    reason === 'timedOut' ? timedOut.length > 0 : people.some(person => refusal(person) === reason),
-  );
+  const told = order.filter(reason => people.some(person => refusal(person) === reason));
   const sent = people.filter(person => refusal(person) === null).length;
 
   return (
@@ -169,23 +180,27 @@ export const Chat = () => {
                   {text}
                 </p>
               </div>
-              {refused || moderator ? (
-                <span className="text-[0.8125rem] text-text-2">
-                  {refused ? 'Not sent' : 'Sent'}
-                </span>
-              ) : (
-                <button
-                  data-script
-                  type="button"
-                  aria-label={out ? `End the timeout of ${name}` : `Time out ${name}`}
-                  onClick={() =>
-                    setTimedOut(now => (out ? now.filter(other => other !== name) : [...now, name]))
-                  }
-                  className="-mr-3 h-11 rounded-full px-3 text-[0.8125rem] font-medium text-text-2 transition-[background-color,color,transform] duration-150 hover:bg-wash hover:text-text active:scale-[0.97] md:h-9"
-                >
-                  {out ? 'End timeout' : 'Time out'}
-                </button>
-              )}
+              <div className="flex flex-col items-end text-[0.8125rem] text-text-2">
+                {(refused || moderator) && <span>{refused ? 'Not sent' : 'Sent'}</span>}
+                {(out || !(refused || moderator)) && (
+                  <button
+                    data-script
+                    type="button"
+                    aria-label={out ? `End the timeout of ${name}` : `Time out ${name}`}
+                    onClick={() =>
+                      setTimedOut(now =>
+                        out ? now.filter(other => other !== name) : [...now, name],
+                      )
+                    }
+                    className={cn(
+                      '-mr-3 h-11 rounded-full px-3 font-medium transition-[background-color,color,transform] duration-150 hover:bg-wash hover:text-text active:scale-[0.97] md:h-9',
+                      out && '-my-1.5',
+                    )}
+                  >
+                    {out ? 'End timeout' : 'Time out'}
+                  </button>
+                )}
+              </div>
             </li>
           );
         })}

@@ -1,5 +1,6 @@
 import { Download04Icon, Key01Icon, LockPasswordIcon } from '@hugeicons/core-free-icons';
 import { ButtonLink } from '@/components/ui/button';
+import { Guard } from '@/components/ui/guard';
 import { Icon } from '@/components/ui/icon';
 import { dockerCommand, releases, site } from '@/lib/site';
 import { Code } from './developers/code';
@@ -174,12 +175,14 @@ export const Install = () => (
         </div>
       </div>
       <div className="flex min-w-0 flex-col">
-        <Tabs
-          label="Ways to install"
-          tabs={tabs}
-          listClassName="mb-3"
-          className="[&_[data-tab-panel]]:self-start [&_[data-tab-panel]]:rounded-control [&_[data-tab-panel]]:bg-bg"
-        />
+        <Guard>
+          <Tabs
+            label="Ways to install"
+            tabs={tabs}
+            listClassName="mb-3"
+            className="[&_[data-tab-panel]]:self-start [&_[data-tab-panel]]:rounded-control [&_[data-tab-panel]]:bg-bg"
+          />
+        </Guard>
         <p className="mt-5 text-[0.9375rem] text-text-2 lg:mt-auto lg:pt-6">
           The downloads need{' '}
           <a href="https://ffmpeg.org/download.html" className={link}>

@@ -7,6 +7,7 @@ import type { Phase, Step } from './state';
 const states: Record<Phase, string> = {
   live: 'Sending to your server.',
   lost: 'Lost the connection and tries again.',
+  back: 'Sending to your server.',
   ended: 'Still sending, but nobody sees it.',
   returning: 'Connects again.',
   off: 'Stopped.',
@@ -23,7 +24,7 @@ type Props = {
 
 // OBS in a real show. It is above both sides, because they follow what it does.
 export const Software = ({ phase, cue, onCut, onToggle, cutButton, streamButton }: Props) => {
-  const mayToggle = phase === 'live' || phase === 'ended' || phase === 'off';
+  const mayToggle = phase === 'live' || phase === 'back' || phase === 'ended' || phase === 'off';
   return (
     <div
       role="group"

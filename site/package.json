@@ -15,7 +15,8 @@
     "format:fix": "prettier --write .",
     "og": "node scripts/make-og.mjs",
     "check-site": "node scripts/check-site.mjs",
-    "check": "npm run typecheck && npm run format && npm run build && npm run check-site"
+    "check-words": "node scripts/check-words.mjs",
+    "check": "npm run typecheck && npm run format && npm run check-words && npm run build && npm run check-site"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.5.1",
