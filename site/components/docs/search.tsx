@@ -205,7 +205,8 @@ const Dialog = () => {
               }}
               className={cn(
                 'block scroll-my-2 rounded-control px-3 py-2.5',
-                i === active && 'bg-raised shadow-[inset_0_0_0_1px_var(--color-line-strong)]',
+                i === active &&
+                  'bg-raised shadow-[inset_0_0_0_1px_var(--color-line-strong)] forced-colors:outline-2 forced-colors:outline-[Highlight]',
               )}
             >
               <span className="block font-medium">
@@ -320,7 +321,10 @@ export const SearchButton = ({ look = 'field', className }: Props) => {
         {look === 'field' && (
           <>
             <span>Search</span>
-            <kbd className="ml-auto hidden font-sans text-[0.8125rem] text-text-3 lg:inline">
+            <kbd
+              aria-hidden="true"
+              className="ml-auto hidden font-sans text-[0.8125rem] text-text-3 lg:inline"
+            >
               {mac ? '⌘K' : 'Ctrl K'}
             </kbd>
           </>

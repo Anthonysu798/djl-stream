@@ -42,6 +42,7 @@ export const StageChat = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const list = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const next = useRef(0);
   const sampling = status === 'offline' || status === 'asking';
   const said = useSampleChat(useInView(list) && sampling);
@@ -64,6 +65,8 @@ export const StageChat = () => {
     next.current += 1;
     setMessages(old => [...old.slice(-30), { ...you, id: next.current, text }]);
     setDraft('');
+    // The button is out of use again until something is written.
+    input.current?.focus();
   };
 
   return (
@@ -101,11 +104,12 @@ export const StageChat = () => {
       <form onSubmit={send} className="p-2.5">
         <div
           className={cn(
-            'flex items-center rounded-full bg-raised pr-1 pl-4 shadow-[inset_0_0_0_1px_var(--color-line)] transition-opacity duration-200 focus-within:shadow-[inset_0_0_0_1px_var(--color-line-strong)]',
+            'flex items-center rounded-full bg-raised pr-1 pl-4 shadow-[inset_0_0_0_1px_var(--color-line)] transition-opacity duration-200 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-text',
             !live && 'opacity-60',
           )}
         >
           <input
+            ref={input}
             value={draft}
             onChange={event => setDraft(event.target.value)}
             disabled={!live}
@@ -118,7 +122,7 @@ export const StageChat = () => {
             type="submit"
             disabled={!live || !draft.trim()}
             aria-label="Send"
-            className="grid size-10 place-items-center rounded-full text-text-2 transition-[color,background-color,transform] duration-150 enabled:hover:bg-wash enabled:hover:text-text enabled:active:scale-95 disabled:opacity-50"
+            className="grid size-11 place-items-center rounded-full text-text-2 md:size-10 transition-[color,background-color,transform] duration-150 enabled:hover:bg-wash enabled:hover:text-text enabled:active:scale-95 disabled:opacity-50"
           >
             <Icon icon={SentIcon} />
           </button>

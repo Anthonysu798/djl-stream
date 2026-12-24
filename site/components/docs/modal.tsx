@@ -11,7 +11,7 @@ type Props = {
   children: ReactNode;
 };
 
-const lock = (locked: boolean) => {
+export const lock = (locked: boolean) => {
   document.documentElement.style.overflow = locked ? 'hidden' : '';
 };
 

@@ -4,13 +4,15 @@ import { Cancel01Icon, Menu01Icon } from '@hugeicons/core-free-icons';
 import { motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
+import { lock, showModal } from '@/components/docs/modal';
 import { SearchButton } from '@/components/docs/search';
 import { useLive } from '@/components/live/live-provider';
 import { Uptime } from '@/components/live/uptime';
 import { ButtonLink } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { LiveBadge } from '@/components/ui/live-badge';
+import { SectionLink } from '@/components/ui/section-link';
 import { cn } from '@/lib/cn';
 import { asset, nav, site } from '@/lib/site';
 
@@ -44,8 +46,9 @@ const useCurrent = () => {
   return pathname.startsWith('/docs') ? '/docs/' : section && `/#${section}`;
 };
 
-const Brand = () => (
+const Brand = ({ ref }: { ref: Ref<HTMLAnchorElement> }) => (
   <Link
+    ref={ref}
     href="/"
     className="flex h-11 items-center gap-2.5 rounded-full pr-2 font-semibold"
     aria-label="DJL Stream, home"
@@ -61,6 +64,7 @@ export const Navbar = () => {
   const [floating, setFloating] = useState(false);
   const [past, setPast] = useState(false);
   const sheet = useRef<HTMLDialogElement>(null);
+  const brand = useRef<HTMLAnchorElement>(null);
   const live = status === 'live' && startedAt;
 
   useEffect(() => {
@@ -94,7 +98,7 @@ export const Navbar = () => {
           floating ? 'before:opacity-100' : 'before:opacity-0',
         )}
       >
-        <Brand />
+        <Brand ref={brand} />
         <nav
           aria-label="Main"
           className="absolute left-1/2 hidden -translate-x-1/2 items-center lg:flex"
@@ -102,7 +106,7 @@ export const Navbar = () => {
           {nav.map(item => {
             const active = current === item.href;
             return (
-              <Link
+              <SectionLink
                 key={item.href}
                 href={item.href}
                 aria-current={active ? (item.href === '/docs/' ? 'page' : 'location') : undefined}
@@ -119,7 +123,7 @@ export const Navbar = () => {
                   />
                 )}
                 {item.label}
-              </Link>
+              </SectionLink>
             );
           })}
         </nav>
@@ -127,13 +131,18 @@ export const Navbar = () => {
           {live && (
             <button
               type="button"
-              onClick={end}
-              aria-label="You are live. End stream"
+              onClick={() => {
+                end();
+                // This button goes away with the stream.
+                brand.current?.focus({ preventScroll: true });
+              }}
               className="flex h-11 items-center gap-2 rounded-full px-2 text-text-2 transition-colors hover:bg-wash hover:text-text"
             >
               <LiveBadge live />
               <Uptime since={startedAt} />
-              <span className="text-[0.8125rem] font-medium max-sm:hidden">End</span>
+              <span className="text-[0.8125rem] font-medium max-sm:sr-only">
+                End<span className="sr-only"> stream</span>
+              </span>
             </button>
           )}
           {/* The docs have a search field of their own. */}
@@ -152,17 +161,25 @@ export const Navbar = () => {
             type="button"
             aria-label="Open the menu"
             aria-haspopup="dialog"
-            onClick={() => sheet.current?.showModal()}
-            className="grid size-11 place-items-center rounded-full transition-colors hover:bg-wash lg:hidden"
+            onClick={() => showModal(sheet.current)}
+            className="grid size-11 place-items-center rounded-full transition-colors hover:bg-wash lg:hidden noscript:hidden"
           >
             <Icon icon={Menu01Icon} size={22} />
           </button>
+          {/* The menu needs scripts, the documentation does not. */}
+          <Link
+            href="/docs/"
+            className="hidden h-11 items-center rounded-full px-4 lg:noscript:hidden noscript:flex"
+          >
+            Docs
+          </Link>
         </div>
       </div>
 
       <dialog
         ref={sheet}
         aria-label="Menu"
+        onClose={() => lock(false)}
         onClick={event => event.target === event.currentTarget && sheet.current?.close()}
         className="nav-sheet"
       >
@@ -181,14 +198,14 @@ export const Navbar = () => {
           <SearchButton look="field" className="mt-2 w-full" />
           <nav aria-label="Menu" className="mt-2 grid">
             {[...nav, { label: 'GitHub', href: site.repo }].map(item => (
-              <Link
+              <SectionLink
                 key={item.href}
                 href={item.href}
                 onClick={() => sheet.current?.close()}
                 className="flex h-13 items-center rounded-control px-3 text-lg transition-colors active:bg-wash"
               >
                 {item.label}
-              </Link>
+              </SectionLink>
             ))}
           </nav>
           <div className="mt-3 grid" onClick={() => sheet.current?.close()}>

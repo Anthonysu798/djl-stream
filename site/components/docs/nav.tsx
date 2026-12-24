@@ -21,6 +21,7 @@ const NavList = ({ groups, onNavigate }: Props) => {
           <li key={href}>
             <Link
               href={href}
+              prefetch={false}
               aria-current={path === href ? 'page' : undefined}
               onClick={onNavigate}
               className={cn(

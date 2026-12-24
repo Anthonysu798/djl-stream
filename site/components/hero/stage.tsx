@@ -54,12 +54,13 @@ export const Stage = () => {
   const inside = useRef(false);
   useEffect(() => {
     if (!inside.current) return;
-    if (status === 'live') endButton.current?.focus({ preventScroll: true });
-    if (status === 'ended') againButton.current?.focus({ preventScroll: true });
+    if (status === 'live') endButton.current?.focus();
+    if (status === 'ended') againButton.current?.focus();
     if (status !== 'asking') inside.current = false;
   }, [status]);
 
   const start = () => {
+    if (status === 'asking') return;
     inside.current = true;
     void goLive();
   };
@@ -68,7 +69,7 @@ export const Stage = () => {
     <div className="relative">
       <div className="tray relative">
         {live && <span aria-hidden="true" className="live-beam" />}
-        <div className="grid overflow-hidden bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="grid overflow-hidden bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="min-w-0">
             <div className="relative aspect-[4/3] overflow-hidden bg-bg sm:aspect-video">
               <Picture playing={!paused && status !== 'ended' && !stream} />
@@ -84,7 +85,7 @@ export const Stage = () => {
                     {...fade}
                     className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-x-4 gap-y-2 bg-linear-to-t from-[rgb(10_9_8/92%)] to-transparent p-4 pt-20 sm:p-5 sm:pt-24"
                   >
-                    <Button onClick={start} disabled={status === 'asking'}>
+                    <Button onClick={start} aria-disabled={status === 'asking'}>
                       {status === 'asking' ? 'Waiting for your browser' : 'Go live with my camera'}
                     </Button>
                     <p className="text-[0.875rem] text-text">
@@ -172,6 +173,7 @@ export const Stage = () => {
         </div>
       </div>
       <p role="status" className="sr-only">
+        {status === 'asking' && 'Your browser is asking whether it may use the camera.'}
         {live &&
           (source === 'camera'
             ? 'You are live on this page. Only you can see it.'

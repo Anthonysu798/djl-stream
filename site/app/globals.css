@@ -39,7 +39,8 @@
     inset 0 1px 0 rgb(255 255 255 / 6%), 0 1px 2px rgb(0 0 0 / 28%),
     0 24px 60px -28px rgb(0 0 0 / 80%);
 
-  --animate-ping-slow: ping-slow 2.4s var(--ease-enter) infinite;
+  /* Twice, to be noticed. The word beside it goes on saying so. */
+  --animate-ping-slow: ping-slow 2.4s var(--ease-enter) 2 both;
 
   @keyframes ping-slow {
     0% {
@@ -245,5 +246,56 @@
 
   &::backdrop {
     background: rgb(8 7 6 / 64%);
+  }
+}
+
+/* Colors chosen by the visitor replace backgrounds and shadows, so whatever is
+   drawn only with those gets an outline here. */
+@media (forced-colors: active) {
+  .tray,
+  .panel,
+  button,
+  dialog {
+    border: 1px solid ButtonBorder;
+  }
+
+  [aria-selected='true'],
+  [aria-current]:not([aria-current='false']) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media print {
+  :root {
+    --color-bg: #fff;
+    --color-surface: #fff;
+    --color-raised: #f2f1ee;
+    --color-tray: #fff;
+    --color-text: #000;
+    --color-text-2: #222;
+    --color-text-3: #444;
+    --color-line: #bbb;
+    --color-line-strong: #888;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  body > header,
+  .lamp {
+    display: none;
+  }
+
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  pre,
+  pre code {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
   }
 }
