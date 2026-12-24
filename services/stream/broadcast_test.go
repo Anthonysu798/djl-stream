@@ -44,6 +44,9 @@ type testStream struct {
 
 	mu     sync.Mutex
 	events []string
+
+	// onEvent, when set, runs while an event is being sent.
+	onEvent func(models.EventType)
 }
 
 func newTestStream(t *testing.T) *testStream {
@@ -72,8 +75,12 @@ func newTestStream(t *testing.T) *testStream {
 	events := dispatcher.New()
 	events.AddListener(func(_ context.Context, event dispatcher.Event) {
 		ts.mu.Lock()
-		defer ts.mu.Unlock()
 		ts.events = append(ts.events, event.Type)
+		onEvent := ts.onEvent
+		ts.mu.Unlock()
+		if onEvent != nil {
+			onEvent(event.Type)
+		}
 	})
 
 	webhooksSvc := webhooks.New(webhooks.Deps{
@@ -286,5 +293,62 @@ func TestStopEndsBroadcastAndRefusesNewOnes(t *testing.T) {
 	}
 	if err := ts.setStreamAsConnected(reader); err == nil {
 		t.Error("a broadcast was accepted after Stop")
+	}
+}
+
+// The end of the old broadcast hangs, for example on a slow upload, and a
+// reconnecting broadcaster is waiting for it when the server is stopped.
+func TestStopDoesNotWaitForHangingTeardown(t *testing.T) {
+	ts := newTestStream(t)
+	installFfmpeg(t, quickFfmpeg)
+
+	hanging, release := make(chan struct{}), make(chan struct{})
+	ts.onEvent = func(event models.EventType) {
+		if event == models.StreamStopped {
+			close(hanging)
+			<-release
+		}
+	}
+
+	oldReader, oldWriter := io.Pipe()
+	if err := ts.setStreamAsConnected(oldReader); err != nil {
+		t.Fatal(err)
+	}
+	_ = oldWriter.Close()
+	<-hanging
+
+	reader, _ := io.Pipe()
+	reconnected := make(chan error, 1)
+	go func() { reconnected <- ts.setStreamAsConnected(reader) }()
+	for ts.connectMu.TryLock() {
+		ts.connectMu.Unlock()
+		runtime.Gosched()
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	stopped := make(chan struct{})
+	go func() {
+		ts.Stop(ctx)
+		close(stopped)
+	}()
+	select {
+	case <-stopped:
+	case <-time.After(10 * time.Second):
+		t.Error("Stop waits for the old broadcast although its time is over")
+	}
+
+	close(release)
+	select {
+	case err := <-reconnected:
+		if err == nil {
+			t.Error("the reconnecting broadcast went live after Stop")
+		}
+	case <-time.After(waitLimit):
+		t.Fatal("the reconnecting broadcaster never got an answer")
+	}
+	<-stopped
+	if ts.isLive() || ts.count(models.StreamStarted) != 1 {
+		t.Error("the reconnecting broadcast was announced")
 	}
 }

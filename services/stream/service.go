@@ -42,9 +42,12 @@ type Service struct {
 	// storage is the active HLS storage provider (local filesystem or S3).
 	storage models.StorageProvider
 
-	// connectMu lets one inbound broadcast at a time go live. It guards
-	// localBroadcast and stopping.
+	// connectMu lets one inbound broadcast at a time go live. It is held while
+	// an earlier one ends, which can take long.
 	connectMu sync.Mutex
+
+	// localMu guards localBroadcast and stopping. It is never held for long.
+	localMu sync.Mutex
 
 	// localBroadcast is the latest broadcast of the in-process engine. It can
 	// have ended.

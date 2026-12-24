@@ -141,7 +141,7 @@ The catalog and the plugin format come from the wider ecosystem of compatible se
 ## Integrations
 
 - **External actions** add buttons to your page that open a link or a page inside a window.
-- **Webhooks** send a request to your address when something happens, such as a chat message or the start of a stream. The `djl-stream-signature` header lets you check that a request came from your server. Answer with a status from 200 to 299: anything else, or no answer within 30 seconds, is logged as a failure. If your address stops answering, up to 1000 requests wait and further ones are dropped, which is also logged.
+- **Webhooks** send a request to your address when something happens, such as a chat message or the start of a stream. The `djl-stream-signature` header lets you check that a request came from your server. Answer with a status from 200 to 299: anything else, or no answer within 30 seconds, is logged as a failure. Each address gets its events one at a time and in order. If one stops answering, up to 1000 of its requests wait and further ones are dropped, which is also logged. Your other addresses aren't affected.
 - **Access tokens** let other software use the API under `/api/integrations`, for example to send chat messages. A token has only the permissions you choose.
 
 [openapi.yaml](../openapi.yaml) describes the API.

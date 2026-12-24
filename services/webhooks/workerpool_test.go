@@ -2,10 +2,13 @@ package webhooks
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -18,16 +21,21 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
 )
 
-// fakeWebhookRepository sends every event to one address and counts how often
-// that webhook was marked as used.
+// fakeWebhookRepository sends every event to all of its addresses and counts how
+// often a webhook was marked as used.
 type fakeWebhookRepository struct {
 	webhookrepository.WebhookRepository
-	url  string
-	used atomic.Int32
+	urls    []string
+	used    atomic.Int32
+	deleted atomic.Bool
 }
 
 func (r *fakeWebhookRepository) GetWebhooksForEvent(models.EventType) []models.Webhook {
-	return []models.Webhook{{ID: 1, URL: r.url}}
+	var webhooks []models.Webhook
+	for i, url := range r.urls {
+		webhooks = append(webhooks, models.Webhook{ID: i + 1, URL: url})
+	}
+	return webhooks
 }
 
 func (r *fakeWebhookRepository) SetWebhookAsUsed(models.Webhook) error {
@@ -35,13 +43,46 @@ func (r *fakeWebhookRepository) SetWebhookAsUsed(models.Webhook) error {
 	return nil
 }
 
-func (r *fakeWebhookRepository) GetWebhookSecretByID(int) (string, error) { return "secret", nil }
+func (r *fakeWebhookRepository) GetWebhookSecretByID(int) (string, error) {
+	if r.deleted.Load() {
+		return "", sql.ErrNoRows
+	}
+	return "secret", nil
+}
 
-func newTestService(url string, workers int) (*Service, *fakeWebhookRepository) {
-	repository := &fakeWebhookRepository{url: url}
-	svc := New(Deps{WebhookRepository: repository})
-	svc.workerPoolSize = workers
-	return svc, repository
+func newTestService(urls ...string) (*Service, *fakeWebhookRepository) {
+	repository := &fakeWebhookRepository{urls: urls}
+	return New(Deps{WebhookRepository: repository}), repository
+}
+
+// newDeadServer accepts requests, announces them and never answers.
+func newDeadServer(t *testing.T) (url string, requests chan struct{}) {
+	t.Helper()
+	requests = make(chan struct{}, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		// Reading the request lets the server notice when it is canceled.
+		_, _ = io.Copy(io.Discard, r.Body)
+		requests <- struct{}{}
+		<-r.Context().Done()
+	}))
+	t.Cleanup(server.Close)
+	return server.URL, requests
+}
+
+// stopNow stops the service without giving it any time.
+func stopNow(svc *Service) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	svc.Stop(ctx)
+}
+
+// waitingFor returns how many deliveries wait for a webhook, and whether it has
+// a worker.
+func (s *Service) waitingFor(webhookID int) (waiting int, hasWorker bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	jobs, ok := s.queues[webhookID]
+	return len(jobs), ok
 }
 
 func droppedMessages(hook *logtest.Hook) []string {
@@ -64,26 +105,18 @@ func TestSendNeverBlocksOnUnresponsiveWebhook(t *testing.T) {
 	hook := logtest.NewGlobal()
 	defer log.StandardLogger().ReplaceHooks(make(log.LevelHooks))
 
-	requests := make(chan struct{}, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
-		requests <- struct{}{}
-		// Reading the request lets the server notice when it is canceled.
-		_, _ = r.Body.Read(make([]byte, 1024))
-		<-r.Context().Done()
-	}))
-	defer server.Close()
-
-	svc, _ := newTestService(server.URL, 1)
+	deadURL, requests := newDeadServer(t)
+	svc, _ := newTestService(deadURL)
 	svc.Start()
 
 	svc.SendEventToWebhooks(numberedEvent(0))
-	<-requests // The only worker is waiting for an answer from here on.
+	<-requests // The worker is waiting for an answer from here on.
 
 	const tooMany = 5
 	sent := make(chan struct{})
 	go func() {
 		defer close(sent)
-		for i := range maxQueuedDeliveries + tooMany {
+		for i := range maxQueuedPerWebhook + tooMany {
 			svc.SendEventToWebhooks(numberedEvent(i))
 		}
 	}()
@@ -93,21 +126,122 @@ func TestSendNeverBlocksOnUnresponsiveWebhook(t *testing.T) {
 		t.Fatal("sending events is blocked by a webhook that does not answer")
 	}
 
-	if queued := len(svc.queue); queued != maxQueuedDeliveries {
-		t.Errorf("queued deliveries = %d, want %d", queued, maxQueuedDeliveries)
+	if waiting, _ := svc.waitingFor(1); waiting != maxQueuedPerWebhook {
+		t.Errorf("waiting deliveries = %d, want %d", waiting, maxQueuedPerWebhook)
 	}
 	if messages := droppedMessages(hook); len(messages) != 1 {
 		t.Errorf("%d dropped deliveries were logged with %d lines, want 1: %v", tooMany, len(messages), messages)
 	}
 
-	// Out of time: the open request ends and the queue is given up.
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-	svc.Stop(ctx)
+	// Out of time: the open request ends and the queue is given up. Only the
+	// deliveries that found it full are blamed on the address.
+	stopNow(svc)
 
 	messages := droppedMessages(hook)
-	if want := "Dropped 1004 webhook deliveries"; len(messages) != 2 || !strings.HasPrefix(messages[1], want) {
+	if want := "Dropped 4 webhook deliveries"; len(messages) != 2 || !strings.HasPrefix(messages[1], want) {
 		t.Errorf("log after stopping = %q, want a second line starting with %q", messages, want)
+	}
+	if last, want := hook.LastEntry().Message, "1000 webhook deliveries were still waiting when the server stopped"; !strings.HasPrefix(last, want) {
+		t.Errorf("last line = %q, want it to start with %q", last, want)
+	}
+
+	svc.SendEventToWebhooks(numberedEvent(0))
+	if messages := droppedMessages(hook); len(messages) != 2 {
+		t.Errorf("an event after stopping was blamed on the address: %q", messages)
+	}
+}
+
+func TestDeadWebhookDoesNotAffectHealthyOne(t *testing.T) {
+	const count = maxQueuedPerWebhook + 100
+
+	received := make(chan int, count)
+	healthy := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		var event struct {
+			EventData int `json:"eventData"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&event); err != nil {
+			t.Error(err)
+		}
+		received <- event.EventData
+	}))
+	defer healthy.Close()
+
+	deadURL, requests := newDeadServer(t)
+	svc, _ := newTestService(deadURL, healthy.URL)
+	svc.Start()
+	defer stopNow(svc)
+
+	// More events than wait for the dead address, one at a time so that the
+	// healthy one keeps up.
+	for i := range count {
+		svc.SendEventToWebhooks(numberedEvent(i))
+		select {
+		case number := <-received:
+			if number != i {
+				t.Fatalf("event %d arrived in the place of event %d", number, i)
+			}
+		case <-time.After(20 * time.Second):
+			t.Fatalf("event %d did not arrive while another address is dead", i)
+		}
+	}
+	<-requests
+}
+
+func TestAllQueuesTogetherAreBounded(t *testing.T) {
+	// Never started, so nothing leaves the queues.
+	webhooks := maxQueuedDeliveries/maxQueuedPerWebhook + 2
+	svc, _ := newTestService(make([]string, webhooks)...)
+	for i := range maxQueuedPerWebhook {
+		svc.SendEventToWebhooks(numberedEvent(i))
+	}
+	if svc.queued != maxQueuedDeliveries {
+		t.Errorf("waiting deliveries = %d, want %d", svc.queued, maxQueuedDeliveries)
+	}
+
+	// An address that keeps up still gets its events.
+	svc.addToQueue(Job{webhook: models.Webhook{ID: webhooks + 1}})
+	if waiting, _ := svc.waitingFor(webhooks + 1); waiting != 1 {
+		t.Error("an address with an empty queue was refused because the others are full")
+	}
+}
+
+func TestWorkerEndsWhenIdleAndStartsAgain(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer server.Close()
+	svc, repository := newTestService(server.URL)
+	svc.Start()
+
+	for i := range 3 {
+		svc.SendEventToWebhooks(numberedEvent(i))
+		svc.workers.Wait()
+		if _, hasWorker := svc.waitingFor(1); hasWorker {
+			t.Error("a webhook without events still has a worker")
+		}
+	}
+	if used := repository.used.Load(); used != 3 {
+		t.Errorf("delivered %d events, want 3", used)
+	}
+}
+
+func TestDeletedWebhookLosesItsQueue(t *testing.T) {
+	hook := logtest.NewGlobal()
+	defer log.StandardLogger().ReplaceHooks(make(log.LevelHooks))
+
+	svc, repository := newTestService("http://webhook.test")
+	var wg sync.WaitGroup
+	for i := range 50 {
+		svc.sendEventToWebhooks(numberedEvent(i), &wg)
+	}
+	repository.deleted.Store(true)
+	svc.Start()
+	wg.Wait()
+	svc.Stop(context.Background())
+
+	if len(svc.queues) != 0 || svc.queued != 0 {
+		t.Errorf("%d queues with %d deliveries are left", len(svc.queues), svc.queued)
+	}
+	if entries := hook.AllEntries(); len(entries) != 0 {
+		t.Errorf("deleting a webhook logged %d lines, the first is %q", len(entries), entries[0].Message)
 	}
 }
 
@@ -117,8 +251,8 @@ func TestDroppedDeliveriesAreLoggedOncePerInterval(t *testing.T) {
 		defer log.StandardLogger().ReplaceHooks(make(log.LevelHooks))
 
 		// Never started, so nothing leaves the queue.
-		svc, _ := newTestService("http://webhook.test", 1)
-		for i := range maxQueuedDeliveries + 100 {
+		svc, _ := newTestService("http://webhook.test")
+		for i := range maxQueuedPerWebhook + 100 {
 			svc.SendEventToWebhooks(numberedEvent(i))
 		}
 		if messages := droppedMessages(hook); len(messages) != 1 {
@@ -149,9 +283,8 @@ func TestStopDeliversQueuedEventsInOrder(t *testing.T) {
 	}))
 	defer server.Close()
 
-	// Events can be sent before the workers start. One worker makes the order
-	// of the queue visible.
-	svc, repository := newTestService(server.URL, 1)
+	// Events can be sent before Start.
+	svc, repository := newTestService(server.URL)
 	for i := range count {
 		svc.SendEventToWebhooks(numberedEvent(i))
 	}
@@ -188,7 +321,7 @@ func TestErrorStatusIsNotADelivery(t *testing.T) {
 			}))
 			defer server.Close()
 
-			svc, repository := newTestService(server.URL, 1)
+			svc, repository := newTestService(server.URL)
 			err := svc.sendWebhook(Job{body: []byte("{}"), webhook: models.Webhook{ID: 1, URL: server.URL}})
 
 			if delivered := err == nil; delivered != wantDelivered {

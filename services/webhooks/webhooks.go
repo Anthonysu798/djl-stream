@@ -1,8 +1,8 @@
 // Package webhooks dispatches DJL Stream events (chat messages, stream
 // status changes, fediverse engagement, …) to user-configured HTTP
-// destinations via a bounded worker pool. Construct a *Service in
+// destinations, each with its own bounded queue. Construct a *Service in
 // main.go with the stream status callback and the followers repository,
-// then call Start to launch the workers and Stop to deliver what is queued.
+// then call Start to begin delivering and Stop to deliver what is queued.
 package webhooks
 
 import (

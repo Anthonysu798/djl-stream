@@ -88,10 +88,11 @@ func (s *Service) Stop(ctx context.Context) {
 		log.Errorln(err)
 	}
 
-	s.connectMu.Lock()
+	// Not connectMu: a reconnect can hold it until the old broadcast has ended.
+	s.localMu.Lock()
 	s.stopping = true
 	current := s.localBroadcast
-	s.connectMu.Unlock()
+	s.localMu.Unlock()
 	if current == nil {
 		return
 	}
@@ -183,14 +184,10 @@ func (s *Service) setStreamAsConnected(rtmpOut *io.PipeReader) error {
 	s.connectMu.Lock()
 	defer s.connectMu.Unlock()
 
-	if s.stopping {
-		return errors.New("the server is shutting down")
-	}
-
 	// A broadcaster that reconnects can arrive while the transcoder of the old
 	// connection is still finishing. End that broadcast first, so it can't
 	// take the new one offline or write into its video.
-	if previous := s.localBroadcast; previous != nil {
+	if previous := s.getLocalBroadcast(); previous != nil {
 		previous.transcoder.Stop()
 		<-previous.ended
 	}
@@ -200,20 +197,24 @@ func (s *Service) setStreamAsConnected(rtmpOut *io.PipeReader) error {
 		return err
 	}
 
+	// From here on Stop ends this broadcast, or it is refused.
+	current := &localBroadcast{transcoder: liveTranscoder, ended: make(chan struct{})}
+	if !s.setLocalBroadcast(current) {
+		return errors.New("the server is shutting down")
+	}
+
 	broadcast := &models.CurrentBroadcast{
 		LatencyLevel:   s.configRepository.GetStreamLatencyLevel(),
 		OutputSettings: s.configRepository.GetStreamOutputVariants(),
 	}
 	if err := s.StreamConnected(broadcast); err != nil {
+		close(current.ended)
 		return err
 	}
 
 	selectedThumbnailVideoQualityIndex, isVideoPassthrough := s.configRepository.FindHighestVideoQualityIndex(broadcast.OutputSettings)
 	thumbnailGen := transcoder.NewThumbnailGenerator(s.cfg, s.configRepository)
 	thumbnailGen.Start(config.HLSStoragePath, selectedThumbnailVideoQualityIndex, isVideoPassthrough)
-
-	current := &localBroadcast{transcoder: liveTranscoder, ended: make(chan struct{})}
-	s.localBroadcast = current
 
 	liveTranscoder.SetStdin(rtmpOut)
 	liveTranscoder.TranscoderCompleted = func(err error) {
@@ -226,6 +227,24 @@ func (s *Service) setStreamAsConnected(rtmpOut *io.PipeReader) error {
 	go liveTranscoder.Start(true)
 
 	return nil
+}
+
+func (s *Service) getLocalBroadcast() *localBroadcast {
+	s.localMu.Lock()
+	defer s.localMu.Unlock()
+	return s.localBroadcast
+}
+
+// setLocalBroadcast makes broadcast the one that Stop ends. It returns false
+// when Stop was already called.
+func (s *Service) setLocalBroadcast(broadcast *localBroadcast) bool {
+	s.localMu.Lock()
+	defer s.localMu.Unlock()
+	if s.stopping {
+		return false
+	}
+	s.localBroadcast = broadcast
+	return true
 }
 
 // StreamConnected records a broadcast going live and runs the always-on
