@@ -66,6 +66,7 @@ func TestRegisterForLiveNotificationsValidatesBrowserEndpoint(t *testing.T) {
 			h.notificationsRepository = repo
 			body := `{"channel":"` + notificationsrepo.BrowserPushNotification + `","destination":` + strconv.Quote(test.destination) + `}`
 			req := httptest.NewRequest(http.MethodPost, "/api/notifications/register", strings.NewReader(body))
+			req.Header.Set("X-Test-Admin", "1")
 			rec := httptest.NewRecorder()
 
 			h.RegisterForLiveNotifications(models.User{}, rec, req)
