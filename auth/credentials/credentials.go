@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"sync"
 
 	log "github.com/sirupsen/logrus"
 
@@ -66,10 +67,32 @@ You can change them in the admin, under Configure, Server.
 	return err
 }
 
+// known remembers the answer for one password hash, because comparing is slow by
+// design and the admin asks whenever it loads.
+var known struct {
+	sync.Mutex
+	hash   string
+	answer bool
+}
+
+// HasKnownPassword reports whether the admin password is still the one that
+// every server started with.
+func HasKnownPassword(configRepository configrepository.ConfigRepository) bool {
+	hash := configRepository.GetAdminPassword()
+
+	known.Lock()
+	defer known.Unlock()
+	if hash != known.hash {
+		known.hash = hash
+		known.answer = utils.CompareHash(hash, knownCredential) == nil
+	}
+	return known.answer
+}
+
 // WarnAboutKnown reminds the owner of an older server, at every
 // start, that anyone can guess its first password or stream key.
 func WarnAboutKnown(cfg *config.Config, configRepository configrepository.ConfigRepository) {
-	if utils.CompareHash(configRepository.GetAdminPassword(), knownCredential) == nil {
+	if HasKnownPassword(configRepository) {
 		log.Warnf("The admin password is still %q, which everyone knows. Change it in the admin under Configure, Server, or start once with -adminpassword.", knownCredential)
 	}
 

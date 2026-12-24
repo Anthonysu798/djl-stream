@@ -23,6 +23,7 @@ export const EditLogo: FC = () => {
       data: { value: dataUrl },
       onSuccess: () => {
         setFieldInConfigState({ fieldName: 'logo', value: dataUrl, path: '' });
+        setFieldInConfigState({ fieldName: 'logoIsDefault', value: false });
         setStatus(STATUS_SUCCESS);
         setVersion(Date.now());
       },

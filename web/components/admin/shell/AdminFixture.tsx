@@ -65,6 +65,7 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
             ...defaults.serverConfig,
             rtmpServerPort: 1935,
             adminPasswordIsDefault,
+            logoIsDefault: true,
             streamKeys: [{ key: 'abc123', comment: 'Default' }],
             instanceDetails: {
               ...defaults.serverConfig.instanceDetails,

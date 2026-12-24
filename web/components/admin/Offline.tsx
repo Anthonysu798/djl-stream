@@ -92,6 +92,7 @@ export const Offline: FC<OfflineProps> = ({ logs = [], config }) => {
     streamKeys,
     instanceDetails,
     adminPasswordIsDefault,
+    logoIsDefault,
   } = serverConfig;
   const url = streamUrl(rtmpServerPort);
   const key = streamKeys?.[0]?.key;
@@ -107,7 +108,7 @@ export const Offline: FC<OfflineProps> = ({ logs = [], config }) => {
       href: '/admin/config/general',
     },
     {
-      done: !!instanceDetails?.logo && !/^logo\.svg$/.test(instanceDetails.logo),
+      done: !logoIsDefault,
       title: t(O.checkLogo),
       hint: t(O.checkLogoHint),
       href: '/admin/config/general',

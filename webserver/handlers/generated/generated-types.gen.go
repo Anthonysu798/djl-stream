@@ -257,32 +257,38 @@ type AdminNotificationsConfig struct {
 
 // AdminServerConfig defines model for AdminServerConfig.
 type AdminServerConfig struct {
-	AdminPassword           *string                   `json:"adminPassword,omitempty"`
-	ChatDisabled            *bool                     `json:"chatDisabled,omitempty"`
-	ChatEstablishedUserMode *bool                     `json:"chatEstablishedUserMode,omitempty"`
-	ChatJoinMessagesEnabled *bool                     `json:"chatJoinMessagesEnabled,omitempty"`
-	DisableSearchIndexing   *bool                     `json:"disableSearchIndexing,omitempty"`
-	ExternalActions         *[]ExternalAction         `json:"externalActions,omitempty"`
-	Federation              *AdminFederationConfig    `json:"federation,omitempty"`
-	FfmpegPath              *string                   `json:"ffmpegPath,omitempty"`
-	ForbiddenUsernames      *[]string                 `json:"forbiddenUsernames,omitempty"`
-	HideViewerCount         *bool                     `json:"hideViewerCount,omitempty"`
-	InstanceDetails         *AdminWebConfig           `json:"instanceDetails,omitempty"`
-	Notifications           *AdminNotificationsConfig `json:"notifications,omitempty"`
-	RtmpServerAddress       *string                   `json:"rtmpServerAddress,omitempty"`
-	RtmpServerPort          *int                      `json:"rtmpServerPort,omitempty"`
-	S3                      *S3Info                   `json:"s3,omitempty"`
-	SocketHostOverride      *string                   `json:"socketHostOverride,omitempty"`
-	StreamKeyOverridden     *bool                     `json:"streamKeyOverridden,omitempty"`
-	StreamKeys              *[]StreamKey              `json:"streamKeys,omitempty"`
-	SuggestedUsernames      *[]string                 `json:"suggestedUsernames,omitempty"`
-	SupportedCodecs         *[]string                 `json:"supportedCodecs,omitempty"`
-	VideoCodec              *string                   `json:"videoCodec,omitempty"`
-	VideoServingEndpoint    *string                   `json:"videoServingEndpoint,omitempty"`
-	VideoSettings           *AdminVideoSettings       `json:"videoSettings,omitempty"`
-	WebServerIP             *string                   `json:"webServerIP,omitempty"`
-	WebServerPort           *int                      `json:"webServerPort,omitempty"`
-	Yp                      *AdminYPInfo              `json:"yp,omitempty"`
+	AdminPassword *string `json:"adminPassword,omitempty"`
+
+	// AdminPasswordIsDefault Whether the admin password is still the one that older versions started with.
+	AdminPasswordIsDefault  *bool                  `json:"adminPasswordIsDefault,omitempty"`
+	ChatDisabled            *bool                  `json:"chatDisabled,omitempty"`
+	ChatEstablishedUserMode *bool                  `json:"chatEstablishedUserMode,omitempty"`
+	ChatJoinMessagesEnabled *bool                  `json:"chatJoinMessagesEnabled,omitempty"`
+	DisableSearchIndexing   *bool                  `json:"disableSearchIndexing,omitempty"`
+	ExternalActions         *[]ExternalAction      `json:"externalActions,omitempty"`
+	Federation              *AdminFederationConfig `json:"federation,omitempty"`
+	FfmpegPath              *string                `json:"ffmpegPath,omitempty"`
+	ForbiddenUsernames      *[]string              `json:"forbiddenUsernames,omitempty"`
+	HideViewerCount         *bool                  `json:"hideViewerCount,omitempty"`
+	InstanceDetails         *AdminWebConfig        `json:"instanceDetails,omitempty"`
+
+	// LogoIsDefault Whether no logo has been uploaded yet.
+	LogoIsDefault        *bool                     `json:"logoIsDefault,omitempty"`
+	Notifications        *AdminNotificationsConfig `json:"notifications,omitempty"`
+	RtmpServerAddress    *string                   `json:"rtmpServerAddress,omitempty"`
+	RtmpServerPort       *int                      `json:"rtmpServerPort,omitempty"`
+	S3                   *S3Info                   `json:"s3,omitempty"`
+	SocketHostOverride   *string                   `json:"socketHostOverride,omitempty"`
+	StreamKeyOverridden  *bool                     `json:"streamKeyOverridden,omitempty"`
+	StreamKeys           *[]StreamKey              `json:"streamKeys,omitempty"`
+	SuggestedUsernames   *[]string                 `json:"suggestedUsernames,omitempty"`
+	SupportedCodecs      *[]string                 `json:"supportedCodecs,omitempty"`
+	VideoCodec           *string                   `json:"videoCodec,omitempty"`
+	VideoServingEndpoint *string                   `json:"videoServingEndpoint,omitempty"`
+	VideoSettings        *AdminVideoSettings       `json:"videoSettings,omitempty"`
+	WebServerIP          *string                   `json:"webServerIP,omitempty"`
+	WebServerPort        *int                      `json:"webServerPort,omitempty"`
+	Yp                   *AdminYPInfo              `json:"yp,omitempty"`
 }
 
 // AdminStatus defines model for AdminStatus.
