@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node build-scripts/generate-sw.js",
+    "build": "next build && node build-scripts/externalize-bootstrap.js && node build-scripts/generate-sw.js",
     "antd:extract": "node build-scripts/extract-antd-styles.js",
     "start": "next start",
     "check": "npm run check:lint && npm run check:format && npm run typecheck && npm run check:unused && npm test && npm run build",
