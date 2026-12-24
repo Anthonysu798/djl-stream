@@ -86,7 +86,13 @@ const Reach: FC<ReachProps> = ({ icon, title, children, action }) => (
 export const Offline: FC<OfflineProps> = ({ logs = [], config }) => {
   const { t } = useTranslation();
   const { serverConfig } = useContext(ServerStatusContext);
-  const { rtmpServerPort, streamKeyOverridden, streamKeys, instanceDetails } = serverConfig;
+  const {
+    rtmpServerPort,
+    streamKeyOverridden,
+    streamKeys,
+    instanceDetails,
+    adminPasswordIsDefault,
+  } = serverConfig;
   const url = streamUrl(rtmpServerPort);
   const key = streamKeys?.[0]?.key;
 
@@ -106,6 +112,12 @@ export const Offline: FC<OfflineProps> = ({ logs = [], config }) => {
       hint: t(O.checkLogoHint),
       href: '/admin/config/general',
     },
+    adminPasswordIsDefault !== undefined && {
+      done: !adminPasswordIsDefault,
+      title: t(O.checkPassword),
+      hint: t(O.checkPasswordHint),
+      href: '/admin/config/server',
+    },
     {
       done: streamKeyOverridden || (streamKeys ?? []).every(item => item.key !== DEFAULT_KEY),
       title: t(O.checkKey),
@@ -120,7 +132,7 @@ export const Offline: FC<OfflineProps> = ({ logs = [], config }) => {
       hint: t(O.checkContentHint),
       href: '/admin/config/general',
     },
-  ];
+  ].filter(Boolean);
   const doneCount = checks.filter(check => check.done).length;
 
   return (

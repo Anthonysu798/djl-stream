@@ -36,6 +36,17 @@ export function useStickToBottom() {
     }, wait);
   }, []);
 
+  // When rows leave, the browser moves the list up at once but only tells it on
+  // the next frame. Until then it would show nothing, so tell it right away.
+  const holdAtBottom = useCallback(() => {
+    queueMicrotask(() => {
+      const element = scroller.current;
+      if (!element || !following.current) return;
+      element.scrollTop = element.scrollHeight;
+      element.dispatchEvent(new Event('scroll'));
+    });
+  }, []);
+
   const jumpToLatest = useCallback(() => {
     setFollowing(true);
     smoothUntil.current = 0;
@@ -96,5 +107,14 @@ export function useStickToBottom() {
     return 'smooth';
   }, []);
 
-  return { list, scrollerRef, following, isFollowing, followOutput, settle, jumpToLatest };
+  return {
+    list,
+    scrollerRef,
+    following,
+    isFollowing,
+    followOutput,
+    settle,
+    holdAtBottom,
+    jumpToLatest,
+  };
 }

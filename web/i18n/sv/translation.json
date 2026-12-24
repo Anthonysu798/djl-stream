@@ -175,6 +175,10 @@
 			"timestamp": "Tidsstämpel",
 			"warning": "Varning"
 		},
+		"Offline": {
+			"checkPassword": "Byt ut administratörens standardlösenord",
+			"checkPasswordHint": "Alla som känner till standardlösenordet kan logga in här och ändra allt."
+		},
 		"PlaybackClients": {
 			"description": "Varje klient spelar för närvarande din video, med den senaste uppspelning hälsa mätt för det. Klienter som rapporterar sin egen uppspelning ger mer detaljer än de som servern bara kan observera. Kvalitet är den bitrate annonseras i din ström spellista, som innehåller ljud, så det sitter nära men inte exakt på video bitrate du konfigurerat.",
 			"errors": "Fel",

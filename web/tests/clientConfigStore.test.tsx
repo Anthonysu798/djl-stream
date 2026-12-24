@@ -12,6 +12,9 @@ import {
   appStateAtom,
   websocketServiceAtom,
   fatalErrorStateAtom,
+  isReadingBackAtom,
+  MESSAGE_LIMIT,
+  MESSAGE_LIMIT_SLACK,
 } from '../components/stores/ClientConfigStore';
 import { ClientConfigServiceContext } from '../services/client-config-service';
 import { ChatServiceContext } from '../services/chat-service';
@@ -84,11 +87,11 @@ const renderStore = (services: Services) => {
   return store;
 };
 
-const chatEvent = (id: string, body: string): SocketEvent =>
+const chatEvent = (id: string, body: string, timestamp = new Date()): SocketEvent =>
   ({
     type: MessageType.CHAT,
     id,
-    timestamp: new Date(),
+    timestamp,
     body,
     user: { id: 'u2', displayName: 'someone', displayColor: 1 },
   }) as unknown as SocketEvent;
@@ -274,5 +277,157 @@ describe('ClientConfigStore', () => {
 
     await waitFor(() => expect(store.get(fatalErrorStateAtom)).not.toBeNull());
     expect(store.get(fatalErrorStateAtom).title).toBe('Unable to reach the server');
+  });
+
+  it('recovers on the next poll after the first requests failed', async () => {
+    jest.useFakeTimers();
+    try {
+      const services = makeServices();
+      services.configService.getConfig.mockRejectedValueOnce(new Error('down'));
+      services.statusService.getStatus.mockRejectedValueOnce(new Error('down'));
+      services.chatService.registerUser.mockRejectedValueOnce(new Error('down'));
+      const store = renderStore(services);
+
+      await act(() => jest.advanceTimersByTimeAsync(0));
+      expect(store.get(fatalErrorStateAtom)).not.toBeNull();
+      expect(store.get(appStateAtom).videoAvailable).toBeFalsy();
+
+      await act(() => jest.advanceTimersByTimeAsync(5000));
+      expect(store.get(fatalErrorStateAtom)).toBeNull();
+      expect(store.get(appStateAtom).videoAvailable).toBe(true);
+      expect(store.get(clientConfigStateAtom).summary).toBe('from api');
+      expect(store.get(accessTokenAtom)).toBe('new-token');
+      expect(mockSockets).toHaveLength(1);
+
+      // What went well is not asked for again.
+      await act(() => jest.advanceTimersByTimeAsync(5000));
+      expect(services.chatService.registerUser).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps a limited number of messages, and waits while somebody reads further up', async () => {
+    const store = renderStore(makeServices());
+    await waitFor(() => expect(mockSockets).toHaveLength(1));
+    const full = MESSAGE_LIMIT + MESSAGE_LIMIT_SLACK;
+    const send = (id: number) => mockSockets[0].handleMessage(chatEvent(`msg-${id}`, 'hello'));
+
+    act(() => {
+      store.set(isReadingBackAtom, true);
+      for (let id = 1; id <= full + 1; id += 1) send(id);
+    });
+    await act(() => new Promise(resolve => setTimeout(resolve, 600)));
+    expect(store.get(chatMessagesAtom)).toHaveLength(full + 1);
+
+    act(() => store.set(isReadingBackAtom, false));
+    await waitFor(() => expect(store.get(chatMessagesAtom)).toHaveLength(MESSAGE_LIMIT));
+    expect(store.get(chatMessagesAtom).at(-1).id).toBe(`msg-${full + 1}`);
+  });
+
+  describe('after a reconnect', () => {
+    const second = (value: number) => new Date(value * 1000);
+    const history = (...seconds: number[]) =>
+      seconds.map(value => chatEvent(`msg-${value}`, `${value}`, second(value)));
+    const connected = {
+      type: MessageType.CONNECTED_USER_INFO,
+      id: 'info',
+      timestamp: second(0),
+      user: { id: 'u1', displayName: 'rando', displayColor: 2 },
+    } as unknown as SocketEvent;
+    const visibility = (id: string, visible: boolean) =>
+      ({
+        type: MessageType.VISIBILITY_UPDATE,
+        id: 'vis',
+        visible,
+        ids: [id],
+      }) as unknown as SocketEvent;
+
+    // A chat with messages 1 to 3 on screen.
+    const openChat = async () => {
+      const services = makeServices();
+      services.chatService.getChatHistory.mockResolvedValue(history(1, 2, 3));
+      const store = renderStore(services);
+      await waitFor(() => expect(mockSockets).toHaveLength(1));
+      await waitFor(() => expect(store.get(chatMessagesAtom)).toHaveLength(3));
+      const [socket] = mockSockets;
+      act(() => socket.handleMessage(connected));
+      expect(services.chatService.getChatHistory).toHaveBeenCalledTimes(1);
+
+      // Answers are given by hand, to choose what happens before they arrive.
+      const answers: ((messages: SocketEvent[]) => Promise<void>)[] = [];
+      services.chatService.getChatHistory.mockImplementation(
+        () =>
+          new Promise(resolve => {
+            answers.push(messages => act(async () => resolve(messages)));
+          }),
+      );
+      const reconnect = () =>
+        act(() => {
+          socket.socketDisconnected();
+          socket.handleMessage(connected);
+        });
+      const visible = () => store.get(visibleChatMessagesSelector).map(({ id }) => id);
+      return { services, store, socket, answers, reconnect, visible };
+    };
+
+    it('adds what was missed, in order and once', async () => {
+      const { socket, answers, reconnect, visible } = await openChat();
+      reconnect();
+      act(() => socket.handleMessage(chatEvent('msg-6', '6', second(6))));
+      await answers[0](history(1, 2, 3, 4, 5));
+      expect(visible()).toEqual(['msg-1', 'msg-2', 'msg-3', 'msg-4', 'msg-5', 'msg-6']);
+    });
+
+    it('hides what a moderator hid and shows what came back', async () => {
+      const { socket, answers, reconnect, visible } = await openChat();
+      act(() => socket.handleMessage(visibility('msg-1', false)));
+      reconnect();
+      await answers[0](history(1, 3));
+      expect(visible()).toEqual(['msg-1', 'msg-3']);
+    });
+
+    it('trusts the socket over an answer that was already on its way', async () => {
+      const { socket, answers, reconnect, visible } = await openChat();
+      reconnect();
+      act(() => socket.handleMessage(visibility('msg-2', false)));
+      await answers[0](history(1, 2, 3));
+      expect(visible()).toEqual(['msg-1', 'msg-3']);
+    });
+
+    it('ignores an answer that a newer connection has overtaken', async () => {
+      const { answers, reconnect, visible } = await openChat();
+      reconnect();
+      reconnect();
+      await answers[1](history(1, 3, 4));
+      await answers[0]([]);
+      expect(visible()).toEqual(['msg-1', 'msg-3', 'msg-4']);
+    });
+
+    it('keeps the chat when the history cannot be loaded, and asks again next time', async () => {
+      const { services, socket, answers, reconnect, visible } = await openChat();
+      services.chatService.getChatHistory.mockRejectedValueOnce(new Error('down'));
+      reconnect();
+      await act(async () => {});
+      expect(visible()).toEqual(['msg-1', 'msg-2', 'msg-3']);
+
+      act(() => socket.handleMessage(connected));
+      await answers[0](history(1, 2, 3, 4));
+      expect(visible()).toEqual(['msg-1', 'msg-2', 'msg-3', 'msg-4']);
+    });
+
+    it('respects the limit on messages', async () => {
+      const { store, socket, answers, reconnect } = await openChat();
+      act(() => {
+        for (let id = 4; id <= MESSAGE_LIMIT + MESSAGE_LIMIT_SLACK; id += 1) {
+          socket.handleMessage(chatEvent(`msg-${id}`, `${id}`, second(id)));
+        }
+      });
+      reconnect();
+      const last = MESSAGE_LIMIT + MESSAGE_LIMIT_SLACK;
+      await answers[0](history(...Array.from({ length: 50 }, (_, index) => last - 40 + index)));
+      await waitFor(() => expect(store.get(chatMessagesAtom)).toHaveLength(MESSAGE_LIMIT));
+      expect(store.get(chatMessagesAtom).at(-1).id).toBe(`msg-${last + 9}`);
+    });
   });
 });

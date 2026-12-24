@@ -175,6 +175,10 @@
 			"timestamp": "ਤਾਰੀਖ ਅਤੇ ਸਮਾਂ",
 			"warning": "ਚਿਤਾਵਨੀ"
 		},
+		"Offline": {
+			"checkPassword": "ਡਿਫੌਲਟ ਐਡਮਿਨ ਪਾਸਵਰਡ ਬਦਲੋ",
+			"checkPasswordHint": "ਜਿਸ ਨੂੰ ਵੀ ਡਿਫੌਲਟ ਪਾਸਵਰਡ ਪਤਾ ਹੈ, ਉਹ ਇੱਥੇ ਸਾਈਨ ਇਨ ਕਰਕੇ ਸਭ ਕੁਝ ਬਦਲ ਸਕਦਾ ਹੈ।"
+		},
 		"PlaybackClients": {
 			"description": "",
 			"errors": "",

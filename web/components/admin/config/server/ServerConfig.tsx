@@ -67,7 +67,8 @@ export default function ServerConfig() {
     setMessage(t(Localization.Admin.Server.restartNeeded));
   };
 
-  const showPasswordChangeMessage = () => {
+  const handlePasswordChange = () => {
+    serverStatusData.setFieldInConfigState({ fieldName: 'adminPasswordIsDefault', value: false });
     setMessage(t(Localization.Admin.Server.passwordChangedHere));
   };
 
@@ -89,7 +90,7 @@ export default function ServerConfig() {
           value={formDataValues.adminPassword}
           type={TEXTFIELD_TYPE_PASSWORD}
           onChange={handleFieldChange}
-          onSubmit={showPasswordChangeMessage}
+          onSubmit={handlePasswordChange}
         />
       </Panel>
       <Panel

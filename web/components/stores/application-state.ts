@@ -139,8 +139,13 @@ const appStateModel =
           },
         },
       },
+      // The next answer from the server leads out of here.
       serverFailure: {
-        type: 'final',
+        on: {
+          LOADED: {
+            target: 'ready',
+          },
+        },
       },
     },
   });
