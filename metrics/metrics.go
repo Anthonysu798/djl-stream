@@ -16,6 +16,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/recordings"
 	"github.com/Anthonysu798/djl-stream/services/stream"
 )
 
@@ -62,6 +63,7 @@ type CollectedMetrics struct {
 // Deps lists the explicit dependencies of the metrics Service.
 type Deps struct {
 	Stream                *stream.Service
+	Recordings            *recordings.Service
 	Chat                  *chat.Service
 	ConfigRepository      configrepository.ConfigRepository
 	ChatMessageRepository chatmessagerepository.ChatMessageRepository
@@ -74,6 +76,7 @@ type Deps struct {
 // launch the collection goroutines.
 type Service struct {
 	stream                *stream.Service
+	recordings            *recordings.Service
 	chat                  *chat.Service
 	configRepository      configrepository.ConfigRepository
 	chatMessageRepository chatmessagerepository.ChatMessageRepository
@@ -119,18 +122,23 @@ type Service struct {
 	// the same client.
 	viewerPlaybackClients map[string]string
 
-	// Alerting state: whether we've already logged a threshold-exceeded
-	// warning for the given resource (debounced by errorResetDuration).
-	inCPUAlertingState  bool
-	inRAMAlertingState  bool
-	inDiskAlertingState bool
+	// wasInterrupted tells whether players have run out of video through no
+	// fault of theirs or of this server.
+	wasInterrupted func() bool
+
+	// lastAlerts is when the log last had a warning about a resource.
+	lastAlerts map[string]time.Time
 }
 
 // New constructs an idle metrics Service. Call Start to launch the
 // collection goroutines and register the Prometheus collectors.
 func New(deps Deps) *Service {
 	return &Service{
+		metrics:                       new(CollectedMetrics),
+		lastAlerts:                    map[string]time.Time{},
+		wasInterrupted:                deps.Stream.WasInterrupted,
 		stream:                        deps.Stream,
+		recordings:                    deps.Recordings,
 		chat:                          deps.Chat,
 		configRepository:              deps.ConfigRepository,
 		chatMessageRepository:         deps.ChatMessageRepository,
@@ -159,7 +167,6 @@ func (s *Service) Start() {
 
 	s.setupPrometheusCollectors()
 
-	s.metrics = new(CollectedMetrics)
 	go s.startViewerCollectionMetrics()
 
 	go func() {

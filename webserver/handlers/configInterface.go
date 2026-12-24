@@ -148,6 +148,14 @@ func (s *ServerInterfaceImpl) SetStreamLatencyLevelOptions(w http.ResponseWriter
 	s.h.middleware.RequireAdminAuth(s.h.admin.SetStreamLatencyLevel)(w, r)
 }
 
+func (s *ServerInterfaceImpl) SetReconnectWait(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.SetReconnectWait)(w, r)
+}
+
+func (s *ServerInterfaceImpl) SetReconnectWaitOptions(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.SetReconnectWait)(w, r)
+}
+
 func (s *ServerInterfaceImpl) SetStreamOutputVariants(w http.ResponseWriter, r *http.Request) {
 	s.h.middleware.RequireAdminAuth(s.h.admin.SetStreamOutputVariants)(w, r)
 }

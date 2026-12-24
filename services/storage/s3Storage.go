@@ -98,6 +98,15 @@ func (s *S3Storage) Setup() error {
 	return nil
 }
 
+// CheckSettings reports storage settings that no broadcast can go live with.
+func CheckSettings(configRepository models.EngineConfig) error {
+	s3Config := configRepository.GetS3Config()
+	if !s3Config.Enabled {
+		return nil
+	}
+	return validateS3Config(s3Config)
+}
+
 // validateS3Config reports settings that no upload can succeed with.
 func validateS3Config(s3Config models.S3) error {
 	switch {

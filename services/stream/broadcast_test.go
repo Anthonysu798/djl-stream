@@ -124,6 +124,11 @@ func installFfmpeg(t *testing.T, script string) {
 	}
 }
 
+// connect is a connection of the broadcasting software that sends reader.
+func (ts *testStream) connect(reader *io.PipeReader) error {
+	return ts.setStreamAsConnected(&rtmp.Broadcast{Video: reader, HasAudio: true})
+}
+
 func (ts *testStream) isLive() bool {
 	ts.statsMu.RLock()
 	defer ts.statsMu.RUnlock()
@@ -149,7 +154,7 @@ func TestBroadcastIsRefusedUntilFfmpegIsInstalled(t *testing.T) {
 	ts := newTestStream(t)
 
 	reader, writer := io.Pipe()
-	if err := ts.setStreamAsConnected(reader); err == nil {
+	if err := ts.connect(reader); err == nil {
 		t.Fatal("a broadcast was accepted without ffmpeg")
 	}
 	if ts.isLive() || ts.count(models.StreamStarted) != 0 {
@@ -157,7 +162,7 @@ func TestBroadcastIsRefusedUntilFfmpegIsInstalled(t *testing.T) {
 	}
 
 	installFfmpeg(t, quickFfmpeg)
-	if err := ts.setStreamAsConnected(reader); err != nil {
+	if err := ts.connect(reader); err != nil {
 		t.Fatal("the broadcast is still refused:", err)
 	}
 	if !ts.isLive() {
@@ -182,7 +187,7 @@ func TestBroadcastIsRefusedUntilStorageIsCorrected(t *testing.T) {
 	}
 
 	reader, writer := io.Pipe()
-	if err := ts.setStreamAsConnected(reader); err == nil {
+	if err := ts.connect(reader); err == nil {
 		t.Fatal("a broadcast was accepted with incomplete storage settings")
 	}
 	if ts.isLive() || ts.count(models.StreamStarted) != 0 {
@@ -192,7 +197,7 @@ func TestBroadcastIsRefusedUntilStorageIsCorrected(t *testing.T) {
 	if err := ts.config.SetS3Config(models.S3{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := ts.setStreamAsConnected(reader); err != nil {
+	if err := ts.connect(reader); err != nil {
 		t.Fatal("the broadcast is still refused:", err)
 	}
 	_ = writer.Close()
@@ -206,7 +211,7 @@ func TestReconnectWhileOldTranscoderIsFinishing(t *testing.T) {
 
 	installFfmpeg(t, slowFfmpeg)
 	oldReader, oldWriter := io.Pipe()
-	if err := ts.setStreamAsConnected(oldReader); err != nil {
+	if err := ts.connect(oldReader); err != nil {
 		t.Fatal(err)
 	}
 	old := ts.localBroadcast
@@ -214,7 +219,7 @@ func TestReconnectWhileOldTranscoderIsFinishing(t *testing.T) {
 
 	installFfmpeg(t, quickFfmpeg)
 	reader, writer := io.Pipe()
-	if err := ts.setStreamAsConnected(reader); err != nil {
+	if err := ts.connect(reader); err != nil {
 		t.Fatal(err)
 	}
 
@@ -242,7 +247,7 @@ func TestTeardownFinishesWithoutOfflineClip(t *testing.T) {
 	installFfmpeg(t, quickFfmpeg)
 
 	reader, writer := io.Pipe()
-	if err := ts.setStreamAsConnected(reader); err != nil {
+	if err := ts.connect(reader); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.RemoveAll("tmp"); err != nil {
@@ -275,7 +280,7 @@ func TestStopEndsBroadcastAndRefusesNewOnes(t *testing.T) {
 	installFfmpeg(t, slowFfmpeg)
 
 	reader, writer := io.Pipe()
-	if err := ts.setStreamAsConnected(reader); err != nil {
+	if err := ts.connect(reader); err != nil {
 		t.Fatal(err)
 	}
 	// What the RTMP service does when it is stopped.
@@ -291,7 +296,7 @@ func TestStopEndsBroadcastAndRefusesNewOnes(t *testing.T) {
 	if ctx.Err() != nil {
 		t.Error("a transcoder that does not finish was not killed")
 	}
-	if err := ts.setStreamAsConnected(reader); err == nil {
+	if err := ts.connect(reader); err == nil {
 		t.Error("a broadcast was accepted after Stop")
 	}
 }
@@ -311,7 +316,7 @@ func TestStopDoesNotWaitForHangingTeardown(t *testing.T) {
 	}
 
 	oldReader, oldWriter := io.Pipe()
-	if err := ts.setStreamAsConnected(oldReader); err != nil {
+	if err := ts.connect(oldReader); err != nil {
 		t.Fatal(err)
 	}
 	_ = oldWriter.Close()
@@ -319,7 +324,7 @@ func TestStopDoesNotWaitForHangingTeardown(t *testing.T) {
 
 	reader, _ := io.Pipe()
 	reconnected := make(chan error, 1)
-	go func() { reconnected <- ts.setStreamAsConnected(reader) }()
+	go func() { reconnected <- ts.connect(reader) }()
 	for ts.connectMu.TryLock() {
 		ts.connectMu.Unlock()
 		runtime.Gosched()

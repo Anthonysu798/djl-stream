@@ -6,6 +6,7 @@ import {
   BubbleChatIcon,
   CpuIcon,
   CursorMagicSelection01Icon,
+  Film01Icon,
   Globe02Icon,
   HelpCircleIcon,
   Home01Icon,
@@ -95,6 +96,9 @@ export const buildNavigation = ({
         page('/admin/viewer-info', Nav.viewers, Analytics01Icon, { keywords: ['audience'] }),
         page('/admin/stream-health', Nav.streamHealth, Activity01Icon, {
           keywords: ['performance', 'latency', 'buffering', 'errors'],
+        }),
+        page('/admin/recordings', Nav.recordings, Film01Icon, {
+          keywords: ['record', 'video', 'download', 'archive', 'vod'],
         }),
       ],
     },

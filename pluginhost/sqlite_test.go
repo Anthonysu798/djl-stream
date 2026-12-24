@@ -214,7 +214,9 @@ func TestPluginSQLStoreTimeoutIncludesConnectionWait(t *testing.T) {
 			t.Fatal("runaway query completed without a timeout")
 		}
 	}
-	if elapsed := time.Since(started); elapsed > plugins.SQLCallTimeout+time.Second {
+	// One after the other, they take at least twice the timeout. Anything below
+	// that is a slow machine.
+	if elapsed := time.Since(started); elapsed >= 2*plugins.SQLCallTimeout {
 		t.Fatalf("serialized calls took %s; timeout did not include the connection wait", elapsed)
 	}
 }

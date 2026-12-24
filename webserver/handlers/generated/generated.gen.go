@@ -321,6 +321,18 @@ type ServerInterface interface {
 	// (POST /admin/config/privatestream/guestlink)
 	MakeGuestLink(w http.ResponseWriter, r *http.Request)
 
+	// (OPTIONS /admin/config/recordings/enabled)
+	SetRecordingsEnabledOptions(w http.ResponseWriter, r *http.Request)
+	// SetRecordingsEnabled Turn the recording of streams on or off
+	// (POST /admin/config/recordings/enabled)
+	SetRecordingsEnabled(w http.ResponseWriter, r *http.Request)
+
+	// (OPTIONS /admin/config/recordings/limit)
+	SetRecordingsLimitOptions(w http.ResponseWriter, r *http.Request)
+	// SetRecordingsLimit Set how much space recordings may take
+	// (POST /admin/config/recordings/limit)
+	SetRecordingsLimit(w http.ResponseWriter, r *http.Request)
+
 	// (OPTIONS /admin/config/rtmpserverbindaddress)
 	SetRTMPServerBindAddressOptions(w http.ResponseWriter, r *http.Request)
 	// SetRTMPServerBindAddress Update RTMP server bind address
@@ -386,6 +398,12 @@ type ServerInterface interface {
 	// SetVideoCodec Set video codec
 	// (POST /admin/config/video/codec)
 	SetVideoCodec(w http.ResponseWriter, r *http.Request)
+
+	// (OPTIONS /admin/config/video/reconnectwait)
+	SetReconnectWaitOptions(w http.ResponseWriter, r *http.Request)
+	// SetReconnectWait Set how long a stream waits for a lost broadcaster
+	// (POST /admin/config/video/reconnectwait)
+	SetReconnectWait(w http.ResponseWriter, r *http.Request)
 
 	// (OPTIONS /admin/config/video/streamlatencylevel)
 	SetStreamLatencyLevelOptions(w http.ResponseWriter, r *http.Request)
@@ -569,6 +587,21 @@ type ServerInterface interface {
 	// PutPrometheusAPI Endpoint to interface with Prometheus
 	// (PUT /admin/prometheus)
 	PutPrometheusAPI(w http.ResponseWriter, r *http.Request)
+	// GetRecordings Get the recordings of streams and the space on their disk
+	// (GET /admin/recordings)
+	GetRecordings(w http.ResponseWriter, r *http.Request)
+
+	// (OPTIONS /admin/recordings)
+	GetRecordingsOptions(w http.ResponseWriter, r *http.Request)
+	// DeleteRecording Delete a recording
+	// (DELETE /admin/recordings/{recordingId})
+	DeleteRecording(w http.ResponseWriter, r *http.Request, recordingId RecordingID)
+	// DownloadRecording Download a recording
+	// (GET /admin/recordings/{recordingId})
+	DownloadRecording(w http.ResponseWriter, r *http.Request, recordingId RecordingID)
+
+	// (OPTIONS /admin/recordings/{recordingId})
+	RecordingOptions(w http.ResponseWriter, r *http.Request, recordingId RecordingID)
 	// GetServerConfig Get the current server config
 	// (GET /admin/serverconfig)
 	GetServerConfig(w http.ResponseWriter, r *http.Request)
@@ -581,6 +614,18 @@ type ServerInterface interface {
 
 	// (OPTIONS /admin/status)
 	StatusAdminOptions(w http.ResponseWriter, r *http.Request)
+
+	// (OPTIONS /admin/stream/allow)
+	AllowStreamOptions(w http.ResponseWriter, r *http.Request)
+	// AllowStream Let a stream that was ended come back
+	// (POST /admin/stream/allow)
+	AllowStream(w http.ResponseWriter, r *http.Request)
+
+	// (OPTIONS /admin/stream/end)
+	EndStreamOptions(w http.ResponseWriter, r *http.Request)
+	// EndStream End the stream
+	// (POST /admin/stream/end)
+	EndStream(w http.ResponseWriter, r *http.Request)
 	// GetUsers Get a paginated list of all users
 	// (GET /admin/users)
 	GetUsers(w http.ResponseWriter, r *http.Request, params GetUsersParams)
@@ -738,6 +783,12 @@ type ServerInterface interface {
 	// ExternalGetStatus Get the server's status
 	// (GET /integrations/status)
 	ExternalGetStatus(w http.ResponseWriter, r *http.Request)
+
+	// (OPTIONS /integrations/stream/end)
+	ExternalEndStreamOptions(w http.ResponseWriter, r *http.Request)
+	// ExternalEndStream End the stream
+	// (POST /integrations/stream/end)
+	ExternalEndStream(w http.ResponseWriter, r *http.Request)
 
 	// (OPTIONS /integrations/streamtitle)
 	ExternalSetStreamTitleOptions(w http.ResponseWriter, r *http.Request)
@@ -1351,6 +1402,28 @@ func (_ Unimplemented) MakeGuestLink(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// (OPTIONS /admin/config/recordings/enabled)
+func (_ Unimplemented) SetRecordingsEnabledOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetRecordingsEnabled Turn the recording of streams on or off
+// (POST /admin/config/recordings/enabled)
+func (_ Unimplemented) SetRecordingsEnabled(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/config/recordings/limit)
+func (_ Unimplemented) SetRecordingsLimitOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetRecordingsLimit Set how much space recordings may take
+// (POST /admin/config/recordings/limit)
+func (_ Unimplemented) SetRecordingsLimit(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // (OPTIONS /admin/config/rtmpserverbindaddress)
 func (_ Unimplemented) SetRTMPServerBindAddressOptions(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -1469,6 +1542,17 @@ func (_ Unimplemented) SetVideoCodecOptions(w http.ResponseWriter, r *http.Reque
 // SetVideoCodec Set video codec
 // (POST /admin/config/video/codec)
 func (_ Unimplemented) SetVideoCodec(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/config/video/reconnectwait)
+func (_ Unimplemented) SetReconnectWaitOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetReconnectWait Set how long a stream waits for a lost broadcaster
+// (POST /admin/config/video/reconnectwait)
+func (_ Unimplemented) SetReconnectWait(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1811,6 +1895,34 @@ func (_ Unimplemented) PutPrometheusAPI(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetRecordings Get the recordings of streams and the space on their disk
+// (GET /admin/recordings)
+func (_ Unimplemented) GetRecordings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/recordings)
+func (_ Unimplemented) GetRecordingsOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteRecording Delete a recording
+// (DELETE /admin/recordings/{recordingId})
+func (_ Unimplemented) DeleteRecording(w http.ResponseWriter, r *http.Request, recordingId RecordingID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DownloadRecording Download a recording
+// (GET /admin/recordings/{recordingId})
+func (_ Unimplemented) DownloadRecording(w http.ResponseWriter, r *http.Request, recordingId RecordingID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/recordings/{recordingId})
+func (_ Unimplemented) RecordingOptions(w http.ResponseWriter, r *http.Request, recordingId RecordingID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetServerConfig Get the current server config
 // (GET /admin/serverconfig)
 func (_ Unimplemented) GetServerConfig(w http.ResponseWriter, r *http.Request) {
@@ -1830,6 +1942,28 @@ func (_ Unimplemented) StatusAdmin(w http.ResponseWriter, r *http.Request) {
 
 // (OPTIONS /admin/status)
 func (_ Unimplemented) StatusAdminOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/stream/allow)
+func (_ Unimplemented) AllowStreamOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AllowStream Let a stream that was ended come back
+// (POST /admin/stream/allow)
+func (_ Unimplemented) AllowStream(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/stream/end)
+func (_ Unimplemented) EndStreamOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EndStream End the stream
+// (POST /admin/stream/end)
+func (_ Unimplemented) EndStream(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2122,6 +2256,17 @@ func (_ Unimplemented) ExternalGetUserDetails(w http.ResponseWriter, r *http.Req
 // ExternalGetStatus Get the server's status
 // (GET /integrations/status)
 func (_ Unimplemented) ExternalGetStatus(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /integrations/stream/end)
+func (_ Unimplemented) ExternalEndStreamOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExternalEndStream End the stream
+// (POST /integrations/stream/end)
+func (_ Unimplemented) ExternalEndStream(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3646,6 +3791,62 @@ func (siw *ServerInterfaceWrapper) MakeGuestLink(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// SetRecordingsEnabledOptions operation middleware
+func (siw *ServerInterfaceWrapper) SetRecordingsEnabledOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetRecordingsEnabledOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetRecordingsEnabled operation middleware
+func (siw *ServerInterfaceWrapper) SetRecordingsEnabled(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetRecordingsEnabled(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetRecordingsLimitOptions operation middleware
+func (siw *ServerInterfaceWrapper) SetRecordingsLimitOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetRecordingsLimitOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetRecordingsLimit operation middleware
+func (siw *ServerInterfaceWrapper) SetRecordingsLimit(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetRecordingsLimit(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SetRTMPServerBindAddressOptions operation middleware
 func (siw *ServerInterfaceWrapper) SetRTMPServerBindAddressOptions(w http.ResponseWriter, r *http.Request) {
 
@@ -3945,6 +4146,34 @@ func (siw *ServerInterfaceWrapper) SetVideoCodec(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetVideoCodec(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetReconnectWaitOptions operation middleware
+func (siw *ServerInterfaceWrapper) SetReconnectWaitOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetReconnectWaitOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetReconnectWait operation middleware
+func (siw *ServerInterfaceWrapper) SetReconnectWait(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetReconnectWait(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4920,6 +5149,112 @@ func (siw *ServerInterfaceWrapper) PutPrometheusAPI(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// GetRecordings operation middleware
+func (siw *ServerInterfaceWrapper) GetRecordings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRecordings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRecordingsOptions operation middleware
+func (siw *ServerInterfaceWrapper) GetRecordingsOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRecordingsOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteRecording operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRecording(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "recordingId" -------------
+	var recordingId RecordingID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordingId", chi.URLParam(r, "recordingId"), &recordingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteRecording(w, r, recordingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadRecording operation middleware
+func (siw *ServerInterfaceWrapper) DownloadRecording(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "recordingId" -------------
+	var recordingId RecordingID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordingId", chi.URLParam(r, "recordingId"), &recordingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadRecording(w, r, recordingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordingOptions operation middleware
+func (siw *ServerInterfaceWrapper) RecordingOptions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "recordingId" -------------
+	var recordingId RecordingID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordingId", chi.URLParam(r, "recordingId"), &recordingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordingOptions(w, r, recordingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetServerConfig operation middleware
 func (siw *ServerInterfaceWrapper) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 
@@ -4967,6 +5302,62 @@ func (siw *ServerInterfaceWrapper) StatusAdminOptions(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StatusAdminOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AllowStreamOptions operation middleware
+func (siw *ServerInterfaceWrapper) AllowStreamOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AllowStreamOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AllowStream operation middleware
+func (siw *ServerInterfaceWrapper) AllowStream(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AllowStream(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EndStreamOptions operation middleware
+func (siw *ServerInterfaceWrapper) EndStreamOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EndStreamOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EndStream operation middleware
+func (siw *ServerInterfaceWrapper) EndStream(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EndStream(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6047,6 +6438,34 @@ func (siw *ServerInterfaceWrapper) ExternalGetStatus(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ExternalEndStreamOptions operation middleware
+func (siw *ServerInterfaceWrapper) ExternalEndStreamOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExternalEndStreamOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExternalEndStream operation middleware
+func (siw *ServerInterfaceWrapper) ExternalEndStream(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExternalEndStream(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ExternalSetStreamTitleOptions operation middleware
 func (siw *ServerInterfaceWrapper) ExternalSetStreamTitleOptions(w http.ResponseWriter, r *http.Request) {
 
@@ -6516,6 +6935,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/admin/disconnect", wrapper.DisconnectInboundConnection)
 	})
 	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/stream/end", wrapper.EndStreamOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/stream/end", wrapper.EndStream)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/stream/allow", wrapper.AllowStreamOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/stream/allow", wrapper.AllowStream)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/admin/serverconfig", wrapper.GetServerConfig)
 	})
 	r.Group(func(r chi.Router) {
@@ -6784,6 +7215,39 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/admin/config/video/streamlatencylevel", wrapper.SetStreamLatencyLevel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/config/video/reconnectwait", wrapper.SetReconnectWaitOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/config/video/reconnectwait", wrapper.SetReconnectWait)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/config/recordings/enabled", wrapper.SetRecordingsEnabledOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/config/recordings/enabled", wrapper.SetRecordingsEnabled)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/config/recordings/limit", wrapper.SetRecordingsLimitOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/config/recordings/limit", wrapper.SetRecordingsLimit)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/recordings", wrapper.GetRecordings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/recordings", wrapper.GetRecordingsOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/admin/recordings/{recordingId}", wrapper.DeleteRecording)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/recordings/{recordingId}", wrapper.DownloadRecording)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/recordings/{recordingId}", wrapper.RecordingOptions)
 	})
 	r.Group(func(r chi.Router) {
 		r.Options(options.BaseURL+"/admin/config/video/streamoutputvariants", wrapper.SetStreamOutputVariantsOptions)
@@ -7147,6 +7611,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/integrations/streamtitle", wrapper.ExternalSetStreamTitle)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/integrations/stream/end", wrapper.ExternalEndStreamOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/integrations/stream/end", wrapper.ExternalEndStream)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/integrations/chat", wrapper.ExternalGetChatMessages)

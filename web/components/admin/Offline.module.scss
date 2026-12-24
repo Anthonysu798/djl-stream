@@ -70,6 +70,15 @@
   }
 }
 
+.refused {
+  margin: 0;
+  padding: 0 1.375rem 1.375rem;
+
+  &:empty {
+    display: none;
+  }
+}
+
 .fieldRow {
   margin: 0;
 }

@@ -417,7 +417,8 @@
 		"Shell": {
 			"useDarkTheme": "Przełącz na ciemny motyw",
 			"useLightTheme": "Przełącz na jasny motyw",
-			"viewPage": "Zobacz stronę na żywo"
+			"viewPage": "Zobacz stronę na żywo",
+			"reconnecting": "Ponowne łączenie"
 		},
 		"SignIn": {
 			"capsLock": "Caps Lock jest włączony",
@@ -499,7 +500,103 @@
 		"emojiPageDescription": "Tutaj możesz przesłać nowe niestandardowe emotikony do użycia na czacie. Podczas przesyłania nowych emoji, nazwa pliku bez rozszerzenia będzie używana jako nazwa emoji. Dodatkowo, nazwy emoji nie mają znaczenia wielkość liter. Aby uzyskać najlepsze wyniki, upewnij się, że wszystkie emoji mają unikalne nazwy.",
 		"emojiUploadBulkGuide": "Chcesz przesłać niestandardowe emotikony? Sprawdź nasz przewodnik <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">Emoji</a>.",
 		"emojis": "Emojis",
-		"uploadNewEmoji": "Prześlij nowe emoji"
+		"uploadNewEmoji": "Prześlij nowe emoji",
+		"EndStream": {
+			"action": "Zakończ transmisję",
+			"title": "Zakończyć transmisję?",
+			"viewers": "Widzowie od razu zobaczą koniec.",
+			"software": "Twój program do nadawania się o tym nie dowie. To, co dalej wysyła, nie jest pokazywane ani zapisywane, i nie może przywrócić transmisji, łącząc się ponownie.",
+			"again": "Aby znów nadawać, zatrzymaj i uruchom transmisję w swoim programie.",
+			"cancel": "Nadawaj dalej",
+			"done": "Transmisja zakończona",
+			"doneHint": "Teraz zatrzymaj ją też w programie do nadawania.",
+			"failed": "Nie udało się zakończyć transmisji",
+			"allow": "Nadawaj ponownie",
+			"allowDone": "Następna transmisja wejdzie na żywo",
+			"allowDoneHint": "Większość programów łączy się ponownie w kilka sekund. Jeśli nie, uruchom transmisję w programie.",
+			"allowFailed": "Nie udało się"
+		},
+		"Health": {
+			"reconnectingTitle": "Czekamy na twój program",
+			"reconnecting": "Połączenie zostało zerwane. Transmisja będzie trwać, jeśli program wróci w ciągu {{count}} sekund. Widzowie widzą, że trwa ponowne łączenie.",
+			"reconnectingBack": "Twój program wrócił. Widzowie zobaczą obraz ponownie za kilka sekund."
+		},
+		"Video": {
+			"reconnectTitle": "Utrata połączenia",
+			"reconnectDescription": "Gdy połączenie z twoim programem się zerwie, transmisja czeka na jego powrót. Widzowie widzą krótką informację, a obserwujący nie dostają wiadomości o końcu ani o nowym początku. Zatrzymanie transmisji w programie kończy ją od razu.",
+			"reconnectLabel": "Czas oczekiwania",
+			"reconnectSeconds": "{{count}} sekund",
+			"reconnectNever": "Nie czekaj",
+			"reconnectNote": "Większość programów w tym czasie sama połączy się ponownie.",
+			"reconnectNeverNote": "Transmisja kończy się, gdy tylko połączenie się zerwie."
+		},
+		"Warnings": {
+			"title": "Wymaga uwagi",
+			"more": "Jeszcze {{count}}",
+			"ffmpegMissing": "Transmisje są odrzucane: brakuje ffmpeg",
+			"ffmpegMissingFix": "Zainstaluj ffmpeg na serwerze lub podaj ścieżkę do niego. Serwera nie trzeba uruchamiać ponownie.",
+			"setFfmpegPath": "Podaj ścieżkę",
+			"storageSettings": "Transmisje są odrzucane: ustawienia magazynu są niepełne",
+			"storageSettingsFix": "Wypełnij wszystkie pola lub wyłącz magazyn zewnętrzny.",
+			"openStorage": "Otwórz ustawienia magazynu",
+			"refusedStreamKey": "Odrzucono transmisję: zły klucz transmisji",
+			"refusedStreamKeyFix": "Nadeszła z {{address}} o {{time}}. Jeśli to ty, skopiuj klucz do swojego programu jeszcze raz.",
+			"refusedVideo": "Odrzucono transmisję: brak wideo H.264",
+			"refusedVideoFix": "Nadeszła z {{address}} o {{time}}. Ustaw w programie koder wideo H.264.",
+			"streamHeld": "Twój program nadal wysyła",
+			"streamHeldFix": "Ta transmisja została przez ciebie zakończona, więc nikt jej nie widzi. Zatrzymaj ją też w programie lub nadawaj ponownie.",
+			"lowDiskSpace": "Kończy się miejsce na dysku",
+			"lowDiskSpaceFix": "Na dysku z danymi serwera zostało {{free}}. Usuń to, czego już nie potrzebujesz. Bez miejsca transmisja się zatrzyma.",
+			"playbackTroubleFix": "Tylko {{percent}}% odtwarzaczy działa bez błędów. Często pomaga niższa jakość lub wyższy poziom opóźnienia.",
+			"highCpu": "Procesor jest obciążony w {{percent}}%",
+			"highCpuFix": "Obraz może się zacinać u widzów. Usuń jedno wyjście lub zmniejsz jego użycie sprzętu. Zadziała od następnej transmisji.",
+			"highMemory": "Pamięć jest zajęta w {{percent}}%",
+			"highMemoryFix": "Obraz może się zacinać u widzów. Zamknij inne programy na serwerze lub usuń jedno wyjście.",
+			"recordingDiskFull": "Nagrywanie zostało zatrzymane",
+			"recordingDiskFullFix": "Dysk jest prawie pełny, zostało {{free}}. Transmisja trwa dalej. Usuń nagrania lub inne pliki, a nagrywanie samo ruszy ponownie.",
+			"recordingFailed": "Nagrywanie się nie powiodło",
+			"recordingFailedFix": "Transmisja trwa dalej. Przyczyna jest w dziennikach. Jeśli serwer nie mógł zapisać na dysku, sam spróbuje ponownie.",
+			"recordingGap": "Brakuje części nagrania",
+			"recordingGapFix": "Dysk był zbyt wolny, by zapisać cały obraz. Transmisja na tym nie ucierpiała. Sprawdź, co jeszcze korzysta z dysku.",
+			"openRecordings": "Otwórz nagrania"
+		},
+		"Nav": {
+			"recordings": "Nagrania"
+		},
+		"Recordings": {
+			"title": "Nagrania",
+			"description": "Zachowuj transmisje jako pliki wideo na tym serwerze. Tylko ty masz do nich dostęp.",
+			"record": "Nagrywaj transmisje",
+			"recordTip": "Zapisuje obraz tak, jak przychodzi, bez ponownego kodowania, więc prawie nie obciąża procesora. Możesz to włączać i wyłączać także w trakcie transmisji.",
+			"limit": "Miejsce na nagrania",
+			"limitTip": "Gdy zaczyna się nagranie, a wcześniejsze zajmują razem więcej, najstarsze są usuwane. To, co jest właśnie nagrywane, dochodzi do tego, a ostatnia transmisja przed nim zawsze zostaje. 0 zachowuje wszystko.",
+			"limitOver": "Twoje nagrania zajmują teraz {{size}}, czyli więcej niż ten limit. Następne usunie najstarsze z nich.",
+			"spaceLeft": "Wolne miejsce na dysku",
+			"spaceHours": "Wystarczy na około {{hours}} godz. nagrywania",
+			"spaceReserve": "Nagrywanie zatrzymuje się poniżej {{size}}",
+			"used": "Zajęte przez nagrania",
+			"stream": "Transmisja",
+			"started": "Początek",
+			"length": "Długość",
+			"size": "Rozmiar",
+			"unknown": "Nieznana",
+			"untitled": "Transmisja bez tytułu",
+			"part": "Część {{number}}",
+			"stateRecording": "Trwa nagrywanie",
+			"stateRepairing": "W naprawie",
+			"stateUnfinished": "Niedokończone",
+			"unfinishedHint": "Serwer nie mógł dokończyć tego pliku. Większość odtwarzaczy i tak go odtworzy.",
+			"download": "Pobierz {{name}}",
+			"delete": "Usuń {{name}}",
+			"deleteTitle": "Usunąć {{name}}?",
+			"deleteBody": "Nagranie z {{date}} ({{size}}) zostanie usunięte z serwera. Nie da się go odzyskać.",
+			"deleteConfirm": "Usuń nagranie",
+			"deleted": "Usunięto {{name}}",
+			"deleteFailed": "Nie udało się usunąć nagrania",
+			"empty": "Nie ma jeszcze nagrań",
+			"emptyOn": "Twoje transmisje są nagrywane i pojawiają się tutaj.",
+			"emptyOff": "Włącz „Nagrywaj transmisje”, aby zachować następną transmisję."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Wspierane przez <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>",
@@ -769,7 +866,9 @@
 			"playingInPictureInPicture": "Odtwarzanie w trybie obrazu w obrazie",
 			"qualityAuto": "Automatyczna",
 			"settings": "Ustawienia",
-			"volume": "Głośność"
+			"volume": "Głośność",
+			"reconnecting": "Ponowne łączenie",
+			"reconnectingHint": "Transmisja straciła połączenie. Gdy wróci, wznowi się tutaj sama."
 		},
 		"UserMenu": {
 			"authenticate": "Zaloguj się",

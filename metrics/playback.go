@@ -20,6 +20,8 @@ func (s *Service) handlePlaybackPolling() {
 	// Make sure this is fired first before all the values get cleared below.
 	if s.stream.GetStatus().Online {
 		s.generateStreamHealthOverview()
+	} else {
+		s.metrics.streamHealthOverview = nil
 	}
 
 	s.collectPlaybackErrorCount()
@@ -105,6 +107,10 @@ func (s *Service) RegisterUnmeasurableServerSample(clientID, viewerID, status st
 // (CMCD request mode and server-side observation); avoid adding per-field
 // lock round-trips here.
 func (s *Service) RegisterPlaybackReport(report PlaybackReport) {
+	if report.ErrorCount > 0 && s.wasInterrupted() {
+		report.ErrorCount = 0
+	}
+
 	s.metrics.m.Lock()
 	defer s.metrics.m.Unlock()
 

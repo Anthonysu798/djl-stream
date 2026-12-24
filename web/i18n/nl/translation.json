@@ -417,7 +417,8 @@
 		"Shell": {
 			"useDarkTheme": "Donker thema gebruiken",
 			"useLightTheme": "Licht thema gebruiken",
-			"viewPage": "Livepagina bekijken"
+			"viewPage": "Livepagina bekijken",
+			"reconnecting": "Opnieuw verbinden"
 		},
 		"SignIn": {
 			"capsLock": "Caps Lock staat aan",
@@ -499,7 +500,103 @@
 		"emojiPageDescription": "Hier kun je aangepaste emoji's uploaden voor gebruik in de chat. De bestandsnaam zonder extensie wordt de naam van de emoji. Hoofdletters maken hierbij geen verschil. Zorg voor het beste resultaat dat iedere emoji een unieke naam heeft.",
 		"emojiUploadBulkGuide": "Wil je meerdere aangepaste emoji's tegelijk uploaden? Bekijk dan onze <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">emojihandleiding</a>.",
 		"emojis": "Emoji's",
-		"uploadNewEmoji": "Nieuwe emoji uploaden"
+		"uploadNewEmoji": "Nieuwe emoji uploaden",
+		"EndStream": {
+			"action": "Stream beëindigen",
+			"title": "De stream beëindigen?",
+			"viewers": "Kijkers zien het einde meteen.",
+			"software": "Je uitzendsoftware krijgt hiervan geen bericht. Wat die nog verstuurt, wordt niet getoond of bewaard, en die kan de stream niet terughalen door opnieuw te verbinden.",
+			"again": "Stop en start de stream in je software om weer live te gaan.",
+			"cancel": "Doorgaan met streamen",
+			"done": "De stream is beëindigd",
+			"doneHint": "Stop hem nu ook in je uitzendsoftware.",
+			"failed": "De stream kon niet worden beëindigd",
+			"allow": "Weer live gaan",
+			"allowDone": "De volgende uitzending gaat live",
+			"allowDoneHint": "De meeste software verbindt binnen enkele seconden opnieuw. Start de stream anders daar.",
+			"allowFailed": "Dat is niet gelukt"
+		},
+		"Health": {
+			"reconnectingTitle": "Wachten op je software",
+			"reconnecting": "De verbinding is weggevallen. De stream gaat door als je software binnen {{count}} seconden terug is. Kijkers zien dat er opnieuw verbinding wordt gemaakt.",
+			"reconnectingBack": "Je software is terug. Kijkers zien binnen enkele seconden weer beeld."
+		},
+		"Video": {
+			"reconnectTitle": "Verbinding weg",
+			"reconnectDescription": "Als de verbinding met je software wegvalt, wacht de stream tot die terug is. Kijkers zien een korte melding, en volgers krijgen geen bericht van een einde of een nieuwe start. Stop je de stream in je software, dan eindigt hij meteen.",
+			"reconnectLabel": "Wachttijd",
+			"reconnectSeconds": "{{count}} seconden",
+			"reconnectNever": "Niet wachten",
+			"reconnectNote": "De meeste software verbindt binnen deze tijd vanzelf opnieuw.",
+			"reconnectNeverNote": "De stream eindigt zodra de verbinding wegvalt."
+		},
+		"Warnings": {
+			"title": "Vraagt je aandacht",
+			"more": "Nog {{count}}",
+			"ffmpegMissing": "Uitzendingen worden geweigerd: ffmpeg ontbreekt",
+			"ffmpegMissingFix": "Installeer ffmpeg op de server of stel het pad in. De server hoeft niet opnieuw te starten.",
+			"setFfmpegPath": "Pad instellen",
+			"storageSettings": "Uitzendingen worden geweigerd: de opslaginstellingen zijn onvolledig",
+			"storageSettingsFix": "Vul alle velden in of zet externe opslag uit.",
+			"openStorage": "Opslaginstellingen openen",
+			"refusedStreamKey": "Een uitzending is geweigerd: verkeerde streamsleutel",
+			"refusedStreamKeyFix": "Die kwam om {{time}} van {{address}}. Was jij dat, kopieer de streamsleutel dan opnieuw naar je software.",
+			"refusedVideo": "Een uitzending is geweigerd: geen H.264-video",
+			"refusedVideoFix": "Die kwam om {{time}} van {{address}}. Zet de video-encoder in je software op H.264.",
+			"streamHeld": "Je software zendt nog uit",
+			"streamHeldFix": "Je hebt deze stream beëindigd, dus niemand ziet hem. Stop hem ook in je software, of ga weer live.",
+			"lowDiskSpace": "De schijfruimte raakt op",
+			"lowDiskSpaceFix": "Nog {{free}} vrij op de schijf met de gegevens van je server. Verwijder wat je daar niet meer nodig hebt. Zonder ruimte stopt de stream.",
+			"playbackTroubleFix": "Slechts {{percent}}% van de spelers speelt zonder fouten. Een lagere kwaliteit of een hoger latentieniveau helpt vaak.",
+			"highCpu": "De processor zit op {{percent}}%",
+			"highCpuFix": "Video kan haperen voor kijkers. Verwijder een uitvoer of verlaag het hardwaregebruik ervan. Dat geldt vanaf je volgende stream.",
+			"highMemory": "Het geheugen is {{percent}}% vol",
+			"highMemoryFix": "Video kan haperen voor kijkers. Sluit andere programma's op de server of verwijder een uitvoer.",
+			"recordingDiskFull": "De opname is gestopt",
+			"recordingDiskFullFix": "De schijf is bijna vol, er is nog {{free}} vrij. Je stream gaat door. Verwijder opnames of andere bestanden, dan gaat de opname vanzelf verder.",
+			"recordingFailed": "De opname is mislukt",
+			"recordingFailedFix": "Je stream gaat door. De reden staat in de logboeken. Als de server niet naar de schijf kon schrijven, probeert hij het vanzelf opnieuw.",
+			"recordingGap": "Een deel van de opname ontbreekt",
+			"recordingGapFix": "De schijf was te traag om alle video te schrijven. Je stream had er geen last van. Kijk wat de schijf nog meer gebruikt.",
+			"openRecordings": "Opnames openen"
+		},
+		"Nav": {
+			"recordings": "Opnames"
+		},
+		"Recordings": {
+			"title": "Opnames",
+			"description": "Bewaar je streams als videobestanden op deze server. Alleen jij kunt erbij.",
+			"record": "Streams opnemen",
+			"recordTip": "Slaat de video op zoals die binnenkomt, zonder opnieuw te coderen. Dat kost bijna geen rekenkracht. Je kunt dit ook tijdens een stream aan- en uitzetten.",
+			"limit": "Ruimte voor opnames",
+			"limitTip": "Als een opname begint en de eerdere samen meer innemen, worden de oudste verwijderd. Wat nu wordt opgenomen komt daar bovenop, en de laatste stream ervoor blijft altijd bewaard. Met 0 blijft alles bewaard.",
+			"limitOver": "Je opnames nemen nu {{size}} in, meer dan deze limiet. De volgende verwijdert de oudste.",
+			"spaceLeft": "Vrije ruimte op de schijf",
+			"spaceHours": "Genoeg voor ongeveer {{hours}} uur opname",
+			"spaceReserve": "Onder {{size}} stopt de opname",
+			"used": "Gebruikt door opnames",
+			"stream": "Stream",
+			"started": "Begin",
+			"length": "Lengte",
+			"size": "Grootte",
+			"unknown": "Onbekend",
+			"untitled": "Stream zonder titel",
+			"part": "Deel {{number}}",
+			"stateRecording": "Neemt nu op",
+			"stateRepairing": "Wordt hersteld",
+			"stateUnfinished": "Onvolledig",
+			"unfinishedHint": "De server kon dit bestand niet afmaken. De meeste spelers kunnen het toch afspelen.",
+			"download": "{{name}} downloaden",
+			"delete": "{{name}} verwijderen",
+			"deleteTitle": "{{name}} verwijderen?",
+			"deleteBody": "De opname van {{date}} ({{size}}) wordt van de server verwijderd. Je kunt die niet terughalen.",
+			"deleteConfirm": "Opname verwijderen",
+			"deleted": "{{name}} verwijderd",
+			"deleteFailed": "De opname kon niet worden verwijderd",
+			"empty": "Nog geen opnames",
+			"emptyOn": "Je streams worden opgenomen en verschijnen hier.",
+			"emptyOff": "Zet ‘Streams opnemen’ aan om je volgende stream te bewaren."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Mogelijk gemaakt door <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>",
@@ -769,7 +866,9 @@
 			"playingInPictureInPicture": "Wordt afgespeeld in beeld-in-beeld",
 			"qualityAuto": "Automatisch",
 			"settings": "Instellingen",
-			"volume": "Volume"
+			"volume": "Volume",
+			"reconnecting": "Opnieuw verbinden",
+			"reconnectingHint": "De stream is de verbinding kwijt. Zodra hij terug is, gaat hij hier vanzelf verder."
 		},
 		"UserMenu": {
 			"authenticate": "Aanmelden",

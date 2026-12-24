@@ -417,7 +417,8 @@
 		"Shell": {
 			"useDarkTheme": "ダークテーマに切り替え",
 			"useLightTheme": "ライトテーマに切り替え",
-			"viewPage": "ライブページを見る"
+			"viewPage": "ライブページを見る",
+			"reconnecting": "再接続中"
 		},
 		"SignIn": {
 			"capsLock": "Caps Lock がオンになっています",
@@ -499,7 +500,103 @@
 		"emojiPageDescription": "ここでは、チャットで使用するための新しいカスタム絵文字をアップロードできます。 新しい絵文字をアップロードする場合、拡張子のないファイル名が絵文字名として使用されます。 さらに、絵文字名は大文字小文字を区別しません。最良の結果を得るには、すべての絵文字に固有の名前があることを確認してください。",
 		"emojiUploadBulkGuide": "カスタム絵文字を一括アップロードしたいですか？ <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">絵文字ガイド</a>をご覧ください。",
 		"emojis": "Emojis",
-		"uploadNewEmoji": "新しい絵文字をアップロード"
+		"uploadNewEmoji": "新しい絵文字をアップロード",
+		"EndStream": {
+			"action": "配信を終了",
+			"title": "配信を終了しますか?",
+			"viewers": "視聴者にはすぐに終了が表示されます。",
+			"software": "配信ソフトには通知されません。その後に送られる映像は表示も保存もされず、再接続しても配信は再開しません。",
+			"again": "もう一度配信するには、配信ソフトで配信を停止してから開始してください。",
+			"cancel": "配信を続ける",
+			"done": "配信を終了しました",
+			"doneHint": "配信ソフトでも停止してください。",
+			"failed": "配信を終了できませんでした",
+			"allow": "もう一度配信する",
+			"allowDone": "次の配信は公開されます",
+			"allowDoneHint": "ほとんどのソフトは数秒で再接続します。しない場合はソフトで配信を開始してください。",
+			"allowFailed": "うまくいきませんでした"
+		},
+		"Health": {
+			"reconnectingTitle": "配信ソフトを待っています",
+			"reconnecting": "接続が切れました。{{count}}秒以内に配信ソフトが戻れば配信は続きます。視聴者には再接続中と表示されます。",
+			"reconnectingBack": "配信ソフトが戻りました。数秒で視聴者に映像が再び表示されます。"
+		},
+		"Video": {
+			"reconnectTitle": "接続が切れたとき",
+			"reconnectDescription": "配信ソフトとの接続が切れると、戻るまで配信は待機します。視聴者には短いお知らせが表示され、フォロワーに終了や新しい開始は通知されません。ソフトで配信を停止すると、すぐに終了します。",
+			"reconnectLabel": "待機時間",
+			"reconnectSeconds": "{{count}}秒",
+			"reconnectNever": "待機しない",
+			"reconnectNote": "ほとんどのソフトはこの時間内に自動で再接続します。",
+			"reconnectNeverNote": "接続が切れるとすぐに配信が終了します。"
+		},
+		"Warnings": {
+			"title": "確認が必要です",
+			"more": "ほか{{count}}件",
+			"ffmpegMissing": "配信を受け付けられません: ffmpegがありません",
+			"ffmpegMissingFix": "サーバーにffmpegをインストールするか、パスを設定してください。サーバーの再起動は不要です。",
+			"setFfmpegPath": "パスを設定",
+			"storageSettings": "配信を受け付けられません: ストレージ設定が不完全です",
+			"storageSettingsFix": "すべての項目を入力するか、外部ストレージをオフにしてください。",
+			"openStorage": "ストレージ設定を開く",
+			"refusedStreamKey": "配信を拒否しました: ストリームキーが違います",
+			"refusedStreamKeyFix": "{{time}}に{{address}}から届きました。ご自身の配信なら、ストリームキーをもう一度ソフトにコピーしてください。",
+			"refusedVideo": "配信を拒否しました: H.264の映像がありません",
+			"refusedVideoFix": "{{time}}に{{address}}から届きました。ソフトの映像エンコーダーをH.264にしてください。",
+			"streamHeld": "配信ソフトがまだ送信しています",
+			"streamHeldFix": "この配信は終了したため、誰にも見えていません。ソフトでも停止するか、もう一度配信してください。",
+			"lowDiskSpace": "ディスクの空き容量が少なくなっています",
+			"lowDiskSpaceFix": "サーバーのデータがあるディスクの空きは残り{{free}}です。不要なものを削除してください。空きがなくなると配信が止まります。",
+			"playbackTroubleFix": "エラーなく再生できているプレーヤーは{{percent}}%だけです。画質を下げるか、遅延レベルを上げると改善することがよくあります。",
+			"highCpu": "プロセッサの使用率は{{percent}}%です",
+			"highCpuFix": "視聴者の映像が途切れることがあります。出力を減らすか、ハードウェア使用を下げてください。次の配信から反映されます。",
+			"highMemory": "メモリの使用率は{{percent}}%です",
+			"highMemoryFix": "視聴者の映像が途切れることがあります。サーバーのほかのプログラムを閉じるか、出力を減らしてください。",
+			"recordingDiskFull": "録画が止まりました",
+			"recordingDiskFullFix": "ディスクがほぼいっぱいで、残りは{{free}}です。配信は続いています。録画やほかのファイルを削除すると、録画は自動的に再開します。",
+			"recordingFailed": "録画に失敗しました",
+			"recordingFailedFix": "配信は続いています。理由はログにあります。サーバーがディスクに書き込めなかった場合は、自動的に再試行します。",
+			"recordingGap": "録画の一部が欠けています",
+			"recordingGapFix": "ディスクが遅く、映像をすべて書き込めませんでした。配信に影響はありません。ほかに何がディスクを使っているか確認してください。",
+			"openRecordings": "録画を開く"
+		},
+		"Nav": {
+			"recordings": "録画"
+		},
+		"Recordings": {
+			"title": "録画",
+			"description": "配信を動画ファイルとしてこのサーバーに残します。アクセスできるのはあなただけです。",
+			"record": "配信を録画する",
+			"recordTip": "届いた映像を再エンコードせずそのまま保存するので、処理の負荷はほとんどありません。配信中にオンやオフにすることもできます。",
+			"limit": "録画に使う容量",
+			"limitTip": "録画の開始時に、それまでの録画の合計がこれを超えていると、古いものから削除されます。録画中のものはこれとは別に容量を使い、その直前の配信は必ず残ります。0にするとすべて残します。",
+			"limitOver": "現在の録画は{{size}}で、この上限を超えています。次の録画で古いものから削除されます。",
+			"spaceLeft": "ディスクの空き容量",
+			"spaceHours": "約{{hours}}時間分の録画ができます",
+			"spaceReserve": "{{size}}を下回ると録画が止まります",
+			"used": "録画の使用量",
+			"stream": "配信",
+			"started": "開始",
+			"length": "長さ",
+			"size": "サイズ",
+			"unknown": "不明",
+			"untitled": "タイトルのない配信",
+			"part": "パート{{number}}",
+			"stateRecording": "録画中",
+			"stateRepairing": "修復中",
+			"stateUnfinished": "未完了",
+			"unfinishedHint": "サーバーはこのファイルを完成できませんでした。ほとんどのプレーヤーでは再生できます。",
+			"download": "{{name}}をダウンロード",
+			"delete": "{{name}}を削除",
+			"deleteTitle": "{{name}}を削除しますか？",
+			"deleteBody": "{{date}}の録画（{{size}}）をサーバーから削除します。元に戻すことはできません。",
+			"deleteConfirm": "録画を削除",
+			"deleted": "{{name}}を削除しました",
+			"deleteFailed": "録画を削除できませんでした",
+			"empty": "録画はまだありません",
+			"emptyOn": "配信は録画され、ここに表示されます。",
+			"emptyOff": "次の配信を残すには「配信を録画する」をオンにしてください。"
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Powered by <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>",
@@ -769,7 +866,9 @@
 			"playingInPictureInPicture": "ピクチャーインピクチャーで再生中",
 			"qualityAuto": "自動",
 			"settings": "設定",
-			"volume": "音量"
+			"volume": "音量",
+			"reconnecting": "再接続中",
+			"reconnectingHint": "配信の接続が切れました。接続が戻ると、この画面で自動的に再開します。"
 		},
 		"UserMenu": {
 			"authenticate": "ログイン",

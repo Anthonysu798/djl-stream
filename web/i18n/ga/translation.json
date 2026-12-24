@@ -452,7 +452,106 @@
 		"emojiPageDescription": "Anseo is féidir leat emojis saincheaptha nua a uaslódáil le húsáid sa chomhrá. Nuair a bhíonn emoji nua á uaslódáil, úsáidfear ainm an chomhoibrithe gan comhoiriúnacht mar ainm an emoji. Ina theannta sin, tá ainmneacha emoji indéanta. Le haghaidh na torthaí is fearr, déan cinnte go bhfuil na hainmneacha emoji go hiomlán difriúil.",
 		"emojiUploadBulkGuide": "Ba mhaith leat emojis saincheaptha a uaslódáil i mór? Féach ar ár <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">Treoir emoji</a>.",
 		"emojis": "Emojis",
-		"uploadNewEmoji": "Uaslódáil emoji nua"
+		"uploadNewEmoji": "Uaslódáil emoji nua",
+		"EndStream": {
+			"action": "Cuir deireadh leis an sruth",
+			"title": "Deireadh a chur leis an sruth?",
+			"viewers": "Feiceann lucht féachana an deireadh láithreach.",
+			"software": "Ní chuirtear do bhogearra craolta ar an eolas. Ní thaispeántar ná ní stóráiltear an méid a leanann sé de sheoladh, agus ní féidir leis an sruth a thabhairt ar ais trí athcheangal.",
+			"again": "Le dul beo arís, stop agus tosaigh an sruth i do bhogearra.",
+			"cancel": "Lean den sruthú",
+			"done": "Tá deireadh leis an sruth",
+			"doneHint": "Stop anois é i do bhogearra craolta freisin.",
+			"failed": "Níorbh fhéidir deireadh a chur leis an sruth",
+			"allow": "Téigh beo arís",
+			"allowDone": "Rachaidh an chéad chraoladh eile beo",
+			"allowDoneHint": "Athcheanglaíonn formhór na mbogearraí laistigh de shoicindí. Mura ndéanann, tosaigh an sruth ansin.",
+			"allowFailed": "Níor oibrigh sé sin"
+		},
+		"Health": {
+			"reconnectingTitle": "Ag fanacht le do bhogearra",
+			"reconnecting": "Cailleadh an ceangal. Leanann an sruth má fhilleann do bhogearra laistigh de {{count}} soicind. Feiceann lucht féachana go bhfuil sé ag athcheangal.",
+			"reconnectingBack": "Tá do bhogearra ar ais. Feicfidh lucht féachana an pictiúr arís i gceann cúpla soicind."
+		},
+		"Shell": {
+			"reconnecting": "Ag athcheangal"
+		},
+		"Video": {
+			"reconnectTitle": "Ceangal caillte",
+			"reconnectDescription": "Nuair a thiteann an ceangal le do bhogearra, fanann an sruth go bhfillfidh sé. Feiceann lucht féachana nóta gearr, agus ní chloiseann leantóirí faoi dheireadh ná faoi thús nua. Má stopann tú an sruth i do bhogearra, críochnaíonn sé láithreach.",
+			"reconnectLabel": "Am feithimh",
+			"reconnectSeconds": "{{count}} soicind",
+			"reconnectNever": "Ná fan",
+			"reconnectNote": "Athcheanglaíonn formhór na mbogearraí as a stuaim féin san am seo.",
+			"reconnectNeverNote": "Críochnaíonn an sruth a luaithe a thiteann an ceangal."
+		},
+		"Warnings": {
+			"title": "Tá aird uait anseo",
+			"more": "{{count}} eile",
+			"ffmpegMissing": "Diúltaítear craoltaí: tá ffmpeg ar iarraidh",
+			"ffmpegMissingFix": "Suiteáil ffmpeg ar an bhfreastalaí nó socraigh an cosán chuige. Ní gá an freastalaí a atosú.",
+			"setFfmpegPath": "Socraigh an cosán",
+			"storageSettings": "Diúltaítear craoltaí: tá na socruithe stórála neamhiomlán",
+			"storageSettingsFix": "Líon gach réimse nó múch an stóráil sheachtrach.",
+			"openStorage": "Oscail na socruithe stórála",
+			"refusedStreamKey": "Diúltaíodh do chraoladh: eochair srutha mhícheart",
+			"refusedStreamKeyFix": "Tháinig sé ó {{address}} ag {{time}}. Más tusa a bhí ann, cóipeáil an eochair chuig do bhogearra arís.",
+			"refusedVideo": "Diúltaíodh do chraoladh: gan físeán H.264",
+			"refusedVideoFix": "Tháinig sé ó {{address}} ag {{time}}. Socraigh ionchódóir físe do bhogearra go H.264.",
+			"streamHeld": "Tá do bhogearra fós ag seoladh",
+			"streamHeldFix": "Chuir tú deireadh leis an sruth seo, mar sin ní fheiceann aon duine é. Stop é i do bhogearra freisin, nó téigh beo arís.",
+			"lowDiskSpace": "Tá spás an diosca ag éirí gann",
+			"lowDiskSpaceFix": "{{free}} fágtha ar an diosca ina bhfuil sonraí do fhreastalaí. Scrios an méid nach bhfuil uait a thuilleadh. Gan spás stopann an sruth.",
+			"playbackTroubleFix": "Níl ach {{percent}}% de na seinnteoirí ag seinm gan earráidí. Is minic a chabhraíonn cáilíocht níos ísle nó leibhéal moille níos airde.",
+			"highCpu": "Tá an próiseálaí ag {{percent}}%",
+			"highCpuFix": "D'fhéadfadh an físeán stadaireacht. Bain aschur nó laghdaigh a úsáid crua-earraí. Beidh feidhm leis ón gcéad sruth eile.",
+			"highMemory": "Tá an chuimhne {{percent}}% lán",
+			"highMemoryFix": "D'fhéadfadh an físeán stadaireacht. Dún cláir eile ar an bhfreastalaí, nó bain aschur.",
+			"recordingDiskFull": "Stop an taifeadadh",
+			"recordingDiskFullFix": "Tá an diosca beagnach lán, {{free}} fágtha. Leanann do shruth ar aghaidh. Scrios taifeadtaí nó comhaid eile agus tosóidh an taifeadadh arís leis féin.",
+			"recordingFailed": "Theip ar an taifeadadh",
+			"recordingFailedFix": "Leanann do shruth ar aghaidh. Tá an chúis sna logaí. Mura raibh an freastalaí in ann scríobh ar a dhiosca, déanann sé iarracht eile leis féin.",
+			"recordingGap": "Tá cuid den taifeadadh ar iarraidh",
+			"recordingGapFix": "Bhí an diosca rómhall chun an físeán ar fad a scríobh. Níor cuireadh isteach ar do shruth. Féach cad eile atá ag úsáid an diosca.",
+			"openRecordings": "Oscail na taifeadtaí"
+		},
+		"Nav": {
+			"recordings": "Taifeadtaí"
+		},
+		"Recordings": {
+			"title": "Taifeadtaí",
+			"description": "Coinnigh do shruthanna mar chomhaid físe ar an bhfreastalaí seo. Níl rochtain orthu ach agatsa.",
+			"record": "Taifead sruthanna",
+			"recordTip": "Sábhálann sé an físeán mar a thagann sé isteach, gan é a ionchódú arís, agus mar sin is beag cumhacht phróiseála a úsáideann sé. Is féidir é a chasadh air agus as le linn srutha freisin.",
+			"limit": "Spás do thaifeadtaí",
+			"limitTip": "Nuair a thosaíonn taifeadadh agus níos mó ná seo in úsáid ag na cinn roimhe le chéile, scriostar na cinn is sine. Is breis air sin an méid atá á thaifeadadh anois, agus fanann an sruth deireanach roimhe i gcónaí. Coinníonn 0 gach rud.",
+			"limitOver": "Tá {{size}} in úsáid ag do thaifeadtaí anois, níos mó ná an teorainn seo. Scriosfaidh an chéad cheann eile na cinn is sine.",
+			"spaceLeft": "Spás saor ar an diosca",
+			"spaceHours": "Leor do thart ar {{hours}} uair an chloig de thaifeadadh",
+			"spaceReserve": "Stopann an taifeadadh faoi bhun {{size}}",
+			"used": "In úsáid ag taifeadtaí",
+			"stream": "Sruth",
+			"started": "Tús",
+			"length": "Fad",
+			"size": "Méid",
+			"unknown": "Anaithnid",
+			"untitled": "Sruth gan teideal",
+			"part": "Cuid {{number}}",
+			"stateRecording": "Á thaifeadadh anois",
+			"stateRepairing": "Á dheisiú",
+			"stateUnfinished": "Neamhchríochnaithe",
+			"unfinishedHint": "Níorbh fhéidir leis an bhfreastalaí an comhad seo a chríochnú. Is féidir le formhór na seinnteoirí é a sheinm mar sin féin.",
+			"download": "Íoslódáil {{name}}",
+			"delete": "Scrios {{name}}",
+			"deleteTitle": "Scrios {{name}}?",
+			"deleteBody": "Scriosfar an taifeadadh ó {{date}} ({{size}}) ón bhfreastalaí. Ní féidir é a fháil ar ais.",
+			"deleteConfirm": "Scrios an taifeadadh",
+			"deleted": "Scriosadh {{name}}",
+			"deleteFailed": "Níorbh fhéidir an taifeadadh a scriosadh",
+			"empty": "Níl aon taifeadtaí ann fós",
+			"emptyOn": "Déantar do shruthanna a thaifeadadh agus feictear anseo iad.",
+			"emptyOff": "Cas air “Taifead sruthanna” chun do chéad sruth eile a choinneáil."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Fuarthas ó <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>"
@@ -559,7 +658,11 @@
 		"offlineNotifyAndFediverse": "Tá an sruth seo as líne. Is féidir leat <span class='notify-link'>a bheith rabhaidh</span> an uair a bhíonn {{streamer}} ar líne nó <span class='follow-link'>lean</span> {{fediverseAccount}} ar an Fediverse.",
 		"offlineNotifyOnly": "Tá an sruth seo as líne. <span class='notify-link'>Bí rabhaidh</span> an uair a bhíonn {{streamer}} ar líne.",
 		"showAllTabs": "Taispeáin na foirinn go léir",
-		"unmute": "Díghníomh"
+		"unmute": "Díghníomh",
+		"Player": {
+			"reconnecting": "Ag athcheangal",
+			"reconnectingHint": "Chaill an sruth a cheangal. Nuair a fhillfidh sé, leanfaidh sé ar aghaidh anseo as féin."
+		}
 	},
 	"Testing": {
 		"itemCount": "Tá {{count}} réadanna agat",

@@ -117,17 +117,13 @@ func (t *Transcoder) handleTranscoderMessage(message string) {
 
 func (t *Transcoder) createVariantDirectories() error {
 	// Create private hls data dirs
-	if err := utils.CleanupDirectory(config.HLSStoragePath); err != nil {
-		return err
-	}
-	if len(t.configRepository.GetStreamOutputVariants()) != 0 {
-		for index := range t.configRepository.GetStreamOutputVariants() {
-			if err := os.MkdirAll(path.Join(config.HLSStoragePath, strconv.Itoa(index)), 0o750); err != nil {
-				return err
-			}
+	if !t.continues {
+		if err := utils.CleanupDirectory(config.HLSStoragePath); err != nil {
+			return err
 		}
-	} else {
-		dir := path.Join(config.HLSStoragePath, strconv.Itoa(0))
+	}
+	for index := range max(len(t.currentStreamOutputSettings), 1) {
+		dir := path.Join(config.HLSStoragePath, strconv.Itoa(index))
 		log.Traceln("Creating", dir)
 		if err := os.MkdirAll(dir, 0o750); err != nil {
 			return err

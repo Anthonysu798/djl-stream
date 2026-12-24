@@ -417,7 +417,8 @@
 		"Shell": {
 			"useDarkTheme": "Passer au thème sombre",
 			"useLightTheme": "Passer au thème clair",
-			"viewPage": "Voir la page du direct"
+			"viewPage": "Voir la page du direct",
+			"reconnecting": "Reconnexion"
 		},
 		"SignIn": {
 			"capsLock": "Verr. Maj est activé",
@@ -499,7 +500,103 @@
 		"emojiPageDescription": "Ajoutez ici des émotes personnalisées pour votre chat. Le nom de l'émote sera généré à partir du nom de fichier (sans l'extension). Les noms d'émotes sont insensibles à la casse : assurez-vous que toutes les émotes ont un nom de fichier unique.",
 		"emojiUploadBulkGuide": "Si vous souhaitez ajouter plusieurs émotes en une fois, consultez notre <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">doc sur les émotes</a>.",
 		"emojis": "Émotes",
-		"uploadNewEmoji": "Ajouter une émote"
+		"uploadNewEmoji": "Ajouter une émote",
+		"EndStream": {
+			"action": "Terminer le direct",
+			"title": "Terminer le direct ?",
+			"viewers": "Les spectateurs voient la fin tout de suite.",
+			"software": "Votre logiciel de diffusion n'en est pas averti. Ce qu'il continue d'envoyer n'est ni montré ni conservé, et il ne peut pas relancer le direct en se reconnectant.",
+			"again": "Pour revenir en direct, arrêtez puis relancez la diffusion dans votre logiciel.",
+			"cancel": "Continuer le direct",
+			"done": "Le direct est terminé",
+			"doneHint": "Arrêtez-le maintenant aussi dans votre logiciel de diffusion.",
+			"failed": "Impossible de terminer le direct",
+			"allow": "Reprendre le direct",
+			"allowDone": "La prochaine diffusion passera en direct",
+			"allowDoneHint": "La plupart des logiciels se reconnectent en quelques secondes. Sinon, lancez la diffusion depuis le logiciel.",
+			"allowFailed": "Cela n'a pas fonctionné"
+		},
+		"Health": {
+			"reconnectingTitle": "En attente de votre logiciel",
+			"reconnecting": "La connexion a été perdue. Le direct continue si votre logiciel revient dans les {{count}} secondes. Les spectateurs voient que la reconnexion est en cours.",
+			"reconnectingBack": "Votre logiciel est de retour. Les spectateurs revoient l'image dans quelques secondes."
+		},
+		"Video": {
+			"reconnectTitle": "Connexion perdue",
+			"reconnectDescription": "Quand la connexion à votre logiciel est coupée, le direct attend son retour. Les spectateurs voient un court message, et vos abonnés ne sont avertis ni d'une fin ni d'un nouveau début. Arrêter la diffusion dans votre logiciel termine le direct aussitôt.",
+			"reconnectLabel": "Durée d'attente",
+			"reconnectSeconds": "{{count}} secondes",
+			"reconnectNever": "Ne pas attendre",
+			"reconnectNote": "La plupart des logiciels se reconnectent tout seuls dans ce délai.",
+			"reconnectNeverNote": "Le direct se termine dès que la connexion est coupée."
+		},
+		"Warnings": {
+			"title": "À vérifier",
+			"more": "{{count}} de plus",
+			"ffmpegMissing": "Les diffusions sont refusées : ffmpeg est absent",
+			"ffmpegMissingFix": "Installez ffmpeg sur le serveur ou indiquez son chemin. Le serveur n'a pas besoin de redémarrer.",
+			"setFfmpegPath": "Indiquer le chemin",
+			"storageSettings": "Les diffusions sont refusées : les réglages de stockage sont incomplets",
+			"storageSettingsFix": "Remplissez tous les champs ou désactivez le stockage externe.",
+			"openStorage": "Ouvrir les réglages de stockage",
+			"refusedStreamKey": "Une diffusion a été refusée : mauvaise clé de stream",
+			"refusedStreamKeyFix": "Elle venait de {{address}} à {{time}}. Si c'était vous, copiez à nouveau la clé de stream dans votre logiciel.",
+			"refusedVideo": "Une diffusion a été refusée : pas de vidéo H.264",
+			"refusedVideoFix": "Elle venait de {{address}} à {{time}}. Réglez l'encodeur vidéo de votre logiciel sur H.264.",
+			"streamHeld": "Votre logiciel envoie encore",
+			"streamHeldFix": "Vous avez terminé ce direct, donc personne ne le voit. Arrêtez-le aussi dans votre logiciel, ou reprenez le direct.",
+			"lowDiskSpace": "L'espace disque s'épuise",
+			"lowDiskSpaceFix": "Il reste {{free}} sur le disque qui contient les données du serveur. Supprimez ce dont vous n'avez plus besoin. Sans espace, le direct s'arrête.",
+			"playbackTroubleFix": "Seuls {{percent}} % des lecteurs fonctionnent sans erreur. Une qualité plus basse ou une latence plus élevée aide souvent.",
+			"highCpu": "Le processeur est à {{percent}} %",
+			"highCpuFix": "La vidéo peut saccader chez les spectateurs. Supprimez une sortie ou réduisez son usage du matériel. Cela s'applique dès le prochain direct.",
+			"highMemory": "La mémoire est pleine à {{percent}} %",
+			"highMemoryFix": "La vidéo peut saccader chez les spectateurs. Fermez d'autres programmes sur le serveur ou supprimez une sortie.",
+			"recordingDiskFull": "L'enregistrement s'est arrêté",
+			"recordingDiskFullFix": "Le disque est presque plein, il reste {{free}}. Votre direct continue. Supprimez des enregistrements ou d'autres fichiers, et l'enregistrement reprendra tout seul.",
+			"recordingFailed": "L'enregistrement a échoué",
+			"recordingFailedFix": "Votre direct continue. La raison se trouve dans les journaux. Si le serveur n'a pas pu écrire sur son disque, il réessaie tout seul.",
+			"recordingGap": "Il manque une partie de l'enregistrement",
+			"recordingGapFix": "Le disque était trop lent pour écrire toute la vidéo. Votre direct n'a pas été affecté. Vérifiez ce qui utilise le disque par ailleurs.",
+			"openRecordings": "Ouvrir les enregistrements"
+		},
+		"Nav": {
+			"recordings": "Enregistrements"
+		},
+		"Recordings": {
+			"title": "Enregistrements",
+			"description": "Gardez vos directs sous forme de fichiers vidéo sur ce serveur. Vous seul y avez accès.",
+			"record": "Enregistrer les directs",
+			"recordTip": "Enregistre la vidéo telle qu'elle arrive, sans la réencoder, ce qui ne demande presque aucune puissance de calcul. Vous pouvez aussi l'activer ou le désactiver pendant un direct.",
+			"limit": "Espace pour les enregistrements",
+			"limitTip": "Quand un enregistrement commence et que les précédents dépassent ensemble cette taille, les plus anciens sont supprimés. Ce qui est en cours d'enregistrement s'y ajoute, et le dernier direct avant lui est toujours conservé. Avec 0, tout est conservé.",
+			"limitOver": "Vos enregistrements occupent maintenant {{size}}, ce qui dépasse cette limite. Le prochain supprimera les plus anciens.",
+			"spaceLeft": "Espace libre sur le disque",
+			"spaceHours": "Suffit pour environ {{hours}} h d'enregistrement",
+			"spaceReserve": "L'enregistrement s'arrête en dessous de {{size}}",
+			"used": "Occupé par les enregistrements",
+			"stream": "Direct",
+			"started": "Début",
+			"length": "Durée",
+			"size": "Taille",
+			"unknown": "Inconnue",
+			"untitled": "Direct sans titre",
+			"part": "Partie {{number}}",
+			"stateRecording": "Enregistrement en cours",
+			"stateRepairing": "Réparation en cours",
+			"stateUnfinished": "Incomplet",
+			"unfinishedHint": "Le serveur n'a pas pu terminer ce fichier. La plupart des lecteurs peuvent quand même le lire.",
+			"download": "Télécharger {{name}}",
+			"delete": "Supprimer {{name}}",
+			"deleteTitle": "Supprimer {{name}} ?",
+			"deleteBody": "L'enregistrement du {{date}} ({{size}}) sera supprimé du serveur. Vous ne pourrez pas le récupérer.",
+			"deleteConfirm": "Supprimer l'enregistrement",
+			"deleted": "{{name}} supprimé",
+			"deleteFailed": "L'enregistrement n'a pas pu être supprimé",
+			"empty": "Aucun enregistrement pour l'instant",
+			"emptyOn": "Vos directs sont enregistrés et apparaissent ici.",
+			"emptyOff": "Activez « Enregistrer les directs » pour garder votre prochain direct."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Ce site utilise <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>",
@@ -769,7 +866,9 @@
 			"playingInPictureInPicture": "Lecture en mode image dans l'image",
 			"qualityAuto": "Auto",
 			"settings": "Paramètres",
-			"volume": "Volume"
+			"volume": "Volume",
+			"reconnecting": "Reconnexion",
+			"reconnectingHint": "Le direct a perdu sa connexion. À son retour, il reprendra ici tout seul."
 		},
 		"UserMenu": {
 			"authenticate": "Se connecter",

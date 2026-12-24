@@ -3,6 +3,7 @@ import { useTranslation } from 'next-export-i18n';
 import { CodecSelector } from '../../components/admin/CodecSelector';
 import { VideoLatency } from '../../components/admin/VideoLatency';
 import { CurrentVariantsTable } from '../../components/admin/CurrentVariantsTable';
+import { ReconnectWait } from '../../components/admin/ReconnectWait';
 import { AutoplaySelector } from '../../components/admin/AutoplaySelector';
 import { PageHeader } from '../../components/admin/ui/AdminPage';
 import { Disclosure } from '../../components/admin/ui/Disclosure';
@@ -27,6 +28,7 @@ export default function ConfigVideoSettings() {
       />
       <CurrentVariantsTable />
       <VideoLatency />
+      <ReconnectWait />
       <AutoplaySelector />
       <Disclosure title={t(Text.advanced)} description={t(Text.advancedDescription)}>
         <CodecSelector />

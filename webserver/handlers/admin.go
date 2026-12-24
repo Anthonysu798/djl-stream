@@ -48,6 +48,22 @@ func (s *ServerInterfaceImpl) DisconnectInboundConnectionOptions(w http.Response
 	s.h.middleware.RequireAdminAuth(s.h.admin.DisconnectInboundConnection)(w, r)
 }
 
+func (s *ServerInterfaceImpl) EndStream(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.EndStream)(w, r)
+}
+
+func (s *ServerInterfaceImpl) EndStreamOptions(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.EndStream)(w, r)
+}
+
+func (s *ServerInterfaceImpl) AllowStream(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.AllowStream)(w, r)
+}
+
+func (s *ServerInterfaceImpl) AllowStreamOptions(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.AllowStream)(w, r)
+}
+
 func (s *ServerInterfaceImpl) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 	s.h.middleware.RequireAdminAuth(s.h.admin.GetServerConfig)(w, r)
 }

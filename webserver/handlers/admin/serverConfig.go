@@ -87,6 +87,11 @@ func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 		VideoSettings: videoSettings{
 			VideoQualityVariants: videoQualityVariants,
 			LatencyLevel:         configRepository.GetStreamLatencyLevel().Level,
+			ReconnectWait:        int(configRepository.GetReconnectWait().Seconds()),
+		},
+		Recordings: recordingSettings{
+			Enabled:        configRepository.GetRecordingsEnabled(),
+			LimitGigabytes: configRepository.GetRecordingsLimit() >> 30,
 		},
 		YP: yp{
 			Enabled:     configRepository.GetDirectoryEnabled(),
@@ -158,6 +163,7 @@ type serverConfigAdminResponse struct {
 	StreamKeys                []models.StreamKey          `json:"streamKeys"`
 	PrivateStream             privatestream.Settings      `json:"privateStream"`
 	VideoSettings             videoSettings               `json:"videoSettings"`
+	Recordings                recordingSettings           `json:"recordings"`
 	RTMPServerPort            int                         `json:"rtmpServerPort"`
 	RTMPServerAddress         string                      `json:"rtmpServerAddress"`
 	WebServerPort             int                         `json:"webServerPort"`
@@ -177,6 +183,12 @@ type serverConfigAdminResponse struct {
 type videoSettings struct {
 	VideoQualityVariants []models.StreamOutputVariant `json:"videoQualityVariants"`
 	LatencyLevel         int                          `json:"latencyLevel"`
+	ReconnectWait        int                          `json:"reconnectWait"`
+}
+
+type recordingSettings struct {
+	Enabled        bool  `json:"enabled"`
+	LimitGigabytes int64 `json:"limitGigabytes"`
 }
 
 type webConfigResponse struct {

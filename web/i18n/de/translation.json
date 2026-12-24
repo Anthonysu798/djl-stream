@@ -417,7 +417,8 @@
 		"Shell": {
 			"useDarkTheme": "Zum dunklen Design wechseln",
 			"useLightTheme": "Zum hellen Design wechseln",
-			"viewPage": "Live-Seite ansehen"
+			"viewPage": "Live-Seite ansehen",
+			"reconnecting": "Verbindet neu"
 		},
 		"SignIn": {
 			"capsLock": "Die Feststelltaste ist aktiv",
@@ -499,7 +500,103 @@
 		"emojiPageDescription": "Hier kannst du neue benutzerdefinierte Emojis für den Chat hochladen. Beim Hochladen eines neuen Emojis wird der Dateiname ohne Erweiterung als Emoji-Name verwendet. Darüber hinaus sind Emoji-Namen ohne Groß- und Kleinschreibung zu beachten. Für beste Ergebnisse stellen Sie sicher, dass alle Emoji-Namen eindeutige Namen haben.",
 		"emojiUploadBulkGuide": "Willst du benutzerdefinierte Emojis in großen Mengen hochladen? Schau dir unsere <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">Emoji-Anleitung</a> an.",
 		"emojis": "Emojis",
-		"uploadNewEmoji": "Neue Emoji hochladen"
+		"uploadNewEmoji": "Neue Emoji hochladen",
+		"EndStream": {
+			"action": "Stream beenden",
+			"title": "Den Stream beenden?",
+			"viewers": "Die Zuschauer sehen das Ende sofort.",
+			"software": "Deine Streaming-Software erfährt davon nichts. Was sie weiter sendet, wird weder gezeigt noch gespeichert, und sie kann den Stream nicht durch erneutes Verbinden zurückholen.",
+			"again": "Um wieder live zu gehen, stoppe und starte den Stream in deiner Software.",
+			"cancel": "Weiter streamen",
+			"done": "Der Stream ist beendet",
+			"doneHint": "Stoppe ihn jetzt auch in deiner Streaming-Software.",
+			"failed": "Der Stream konnte nicht beendet werden",
+			"allow": "Wieder live gehen",
+			"allowDone": "Die nächste Übertragung geht live",
+			"allowDoneHint": "Die meiste Software verbindet sich in Sekunden neu. Sonst starte den Stream dort.",
+			"allowFailed": "Das hat nicht geklappt"
+		},
+		"Health": {
+			"reconnectingTitle": "Warten auf deine Software",
+			"reconnecting": "Die Verbindung ist abgebrochen. Der Stream geht weiter, wenn deine Software innerhalb von {{count}} Sekunden zurück ist. Zuschauer sehen, dass die Verbindung wiederhergestellt wird.",
+			"reconnectingBack": "Deine Software ist zurück. In wenigen Sekunden sehen die Zuschauer wieder ein Bild."
+		},
+		"Video": {
+			"reconnectTitle": "Verbindungsabbruch",
+			"reconnectDescription": "Wenn die Verbindung zu deiner Software abbricht, wartet der Stream auf ihre Rückkehr. Zuschauer sehen einen kurzen Hinweis, und Follower hören weder von einem Ende noch von einem neuen Start. Stoppst du den Stream in deiner Software, endet er sofort.",
+			"reconnectLabel": "Wartezeit",
+			"reconnectSeconds": "{{count}} Sekunden",
+			"reconnectNever": "Nicht warten",
+			"reconnectNote": "Die meiste Software verbindet sich in dieser Zeit von selbst neu.",
+			"reconnectNeverNote": "Der Stream endet, sobald die Verbindung abbricht."
+		},
+		"Warnings": {
+			"title": "Braucht deine Aufmerksamkeit",
+			"more": "{{count}} weitere",
+			"ffmpegMissing": "Übertragungen werden abgelehnt: ffmpeg fehlt",
+			"ffmpegMissingFix": "Installiere ffmpeg auf dem Server oder gib den Pfad dazu an. Der Server muss nicht neu starten.",
+			"setFfmpegPath": "Pfad angeben",
+			"storageSettings": "Übertragungen werden abgelehnt: Die Speichereinstellungen sind unvollständig",
+			"storageSettingsFix": "Fülle alle Felder aus oder schalte den externen Speicher aus.",
+			"openStorage": "Speichereinstellungen öffnen",
+			"refusedStreamKey": "Eine Übertragung wurde abgelehnt: falscher Stream-Schlüssel",
+			"refusedStreamKeyFix": "Sie kam um {{time}} von {{address}}. Falls du das warst, kopiere den Stream-Schlüssel erneut in deine Software.",
+			"refusedVideo": "Eine Übertragung wurde abgelehnt: kein H.264-Video",
+			"refusedVideoFix": "Sie kam um {{time}} von {{address}}. Stelle den Video-Encoder in deiner Software auf H.264.",
+			"streamHeld": "Deine Software sendet noch",
+			"streamHeldFix": "Du hast diesen Stream beendet, also sieht ihn niemand. Stoppe ihn auch in deiner Software oder gehe wieder live.",
+			"lowDiskSpace": "Der Speicherplatz wird knapp",
+			"lowDiskSpaceFix": "Noch {{free}} frei auf dem Laufwerk mit den Daten deines Servers. Lösche, was du dort nicht mehr brauchst. Ohne Platz bricht der Stream ab.",
+			"playbackTroubleFix": "Nur {{percent}} % der Player spielen fehlerfrei. Eine niedrigere Qualität oder eine höhere Latenzstufe hilft oft.",
+			"highCpu": "Der Prozessor ist zu {{percent}} % ausgelastet",
+			"highCpuFix": "Das Video kann bei Zuschauern ruckeln. Entferne eine Ausgabe oder senke ihre Hardwarenutzung. Das gilt ab dem nächsten Stream.",
+			"highMemory": "Der Arbeitsspeicher ist zu {{percent}} % voll",
+			"highMemoryFix": "Das Video kann bei Zuschauern ruckeln. Schließe andere Programme auf dem Server oder entferne eine Ausgabe.",
+			"recordingDiskFull": "Die Aufnahme wurde gestoppt",
+			"recordingDiskFullFix": "Das Laufwerk ist fast voll, nur noch {{free}} sind frei. Dein Stream läuft weiter. Lösche Aufnahmen oder andere Dateien, dann geht die Aufnahme von selbst weiter.",
+			"recordingFailed": "Die Aufnahme ist fehlgeschlagen",
+			"recordingFailedFix": "Dein Stream läuft weiter. Der Grund steht in den Logs. Wenn der Server nicht auf sein Laufwerk schreiben konnte, versucht er es von selbst erneut.",
+			"recordingGap": "Ein Teil der Aufnahme fehlt",
+			"recordingGapFix": "Das Laufwerk war zu langsam, um das ganze Video zu schreiben. Dein Stream war nicht betroffen. Prüfe, was das Laufwerk sonst noch beansprucht.",
+			"openRecordings": "Aufnahmen öffnen"
+		},
+		"Nav": {
+			"recordings": "Aufnahmen"
+		},
+		"Recordings": {
+			"title": "Aufnahmen",
+			"description": "Behalte deine Streams als Videodateien auf diesem Server. Nur du kommst an sie heran.",
+			"record": "Streams aufnehmen",
+			"recordTip": "Speichert das Video so, wie es ankommt, ohne es neu zu kodieren. Das kostet kaum Rechenleistung. Du kannst es auch während eines Streams ein- und ausschalten.",
+			"limit": "Platz für Aufnahmen",
+			"limitTip": "Wenn eine Aufnahme beginnt und die früheren zusammen mehr brauchen, werden die ältesten gelöscht. Was gerade aufgenommen wird, kommt hinzu, und der letzte Stream davor bleibt immer. Bei 0 bleibt alles erhalten.",
+			"limitOver": "Deine Aufnahmen brauchen jetzt {{size}}, also mehr als das. Die nächste löscht die ältesten davon.",
+			"spaceLeft": "Freier Speicherplatz",
+			"spaceHours": "Reicht für etwa {{hours}} Std. Aufnahme",
+			"spaceReserve": "Unter {{size}} stoppt die Aufnahme",
+			"used": "Von Aufnahmen belegt",
+			"stream": "Stream",
+			"started": "Beginn",
+			"length": "Länge",
+			"size": "Größe",
+			"unknown": "Unbekannt",
+			"untitled": "Stream ohne Titel",
+			"part": "Teil {{number}}",
+			"stateRecording": "Nimmt gerade auf",
+			"stateRepairing": "Wird repariert",
+			"stateUnfinished": "Unvollständig",
+			"unfinishedHint": "Der Server konnte diese Datei nicht abschließen. Die meisten Player können sie trotzdem abspielen.",
+			"download": "{{name}} herunterladen",
+			"delete": "{{name}} löschen",
+			"deleteTitle": "{{name}} löschen?",
+			"deleteBody": "Die Aufnahme vom {{date}} ({{size}}) wird vom Server gelöscht. Du kannst sie nicht zurückholen.",
+			"deleteConfirm": "Aufnahme löschen",
+			"deleted": "{{name}} gelöscht",
+			"deleteFailed": "Die Aufnahme konnte nicht gelöscht werden",
+			"empty": "Noch keine Aufnahmen",
+			"emptyOn": "Deine Streams werden aufgenommen und erscheinen hier.",
+			"emptyOff": "Schalte „Streams aufnehmen“ ein, um deinen nächsten Stream zu behalten."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Unterstützt von <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>",
@@ -769,7 +866,9 @@
 			"playingInPictureInPicture": "Wird als Bild-in-Bild wiedergegeben",
 			"qualityAuto": "Automatisch",
 			"settings": "Einstellungen",
-			"volume": "Lautstärke"
+			"volume": "Lautstärke",
+			"reconnecting": "Verbindung wird wiederhergestellt",
+			"reconnectingHint": "Der Stream hat die Verbindung verloren. Sobald er zurück ist, geht er hier von selbst weiter."
 		},
 		"UserMenu": {
 			"authenticate": "Anmelden",

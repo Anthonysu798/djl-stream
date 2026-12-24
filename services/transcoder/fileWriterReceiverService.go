@@ -10,6 +10,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	log "github.com/sirupsen/logrus"
 
@@ -34,6 +35,11 @@ type FileWriterReceiverService struct {
 	// the same field when it spins up its ffmpeg child.
 	cfg       *config.Config
 	callbacks FileWriterReceiverServiceCallback
+
+	// updates carries playlists on from one transcoder to the next. updatesMu
+	// guards it.
+	updatesMu sync.Mutex
+	updates   playlistUpdates
 }
 
 // NewFileWriterReceiverService constructs an idle receiver. Call
@@ -93,21 +99,32 @@ func (s *FileWriterReceiverService) uploadHandler(w http.ResponseWriter, r *http
 	}
 	defer root.Close()
 
-	f, err := root.Create(relativePath)
+	written := true
+	if isVariantPlaylist(relativePath) {
+		written, err = s.writeVariantPlaylist(root, relativePath, r.Body)
+	} else {
+		err = writeUpload(root, relativePath, r.Body)
+	}
 	if err != nil {
 		returnError(err, w)
 		return
 	}
 
+	if written {
+		s.fileWritten(writePath)
+	}
+	w.WriteHeader(http.StatusOK)
+}
+
+func writeUpload(root *os.Root, relativePath string, body io.Reader) error {
+	f, err := root.Create(relativePath)
+	if err != nil {
+		return err
+	}
 	defer f.Close()
 
-	if _, err := io.Copy(f, r.Body); err != nil {
-		returnError(err, w)
-		return
-	}
-
-	s.fileWritten(writePath)
-	w.WriteHeader(http.StatusOK)
+	_, err = io.Copy(f, body)
+	return err
 }
 
 func (s *FileWriterReceiverService) fileWritten(path string) {
