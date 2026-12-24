@@ -10,6 +10,9 @@ setup();
 
 filterTests(['desktop', 'mobile'], () => {
 	describe('Admin sign-in', () => {
+		// Requests other specs make with Basic Auth leave a session behind.
+		beforeEach(() => cy.clearCookies());
+
 		it('Leads from an admin page to the sign-in page and back', () => {
 			cy.visit('http://localhost:8080/admin/logs/');
 			cy.location('pathname').should('eq', '/admin/login/');
@@ -26,7 +29,6 @@ filterTests(['desktop', 'mobile'], () => {
 		});
 
 		it('Asks for the password over the page when the session ends', () => {
-			cy.clearCookies();
 			cy.visit('http://localhost:8080/admin/login/');
 			cy.get('input[name="password"]').type('abc123{enter}');
 			cy.location('pathname').should('eq', '/admin/');
@@ -41,7 +43,6 @@ filterTests(['desktop', 'mobile'], () => {
 		});
 
 		it('Signs out', () => {
-			cy.clearCookies();
 			cy.visit('http://localhost:8080/admin/login/');
 			cy.get('input[name="password"]').type('abc123{enter}');
 			cy.location('pathname').should('eq', '/admin/');
