@@ -10,7 +10,7 @@ const answerWith = (status: number) => {
 describe('adminDestination', () => {
   test.each([
     ['/admin/logs/?level=1', '/admin/logs/?level=1'],
-    ['/api/auth/provider/indieauth?client_id=a', '/api/auth/provider/indieauth?client_id=a'],
+    ['/admin/authorize/?client_id=a', '/admin/authorize/?client_id=a'],
     ['/api/admin/status', '/admin/'],
     ['https://', '/admin/'],
     [null, '/admin/'],

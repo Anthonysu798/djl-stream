@@ -1171,6 +1171,16 @@ type RemoveFollowerJSONBody struct {
 	ActorIRI string `json:"actorIRI"`
 }
 
+// AnswerIndieAuthRequestJSONBody defines parameters for AnswerIndieAuthRequest.
+type AnswerIndieAuthRequestJSONBody struct {
+	Allow         bool    `json:"allow"`
+	ClientId      string  `json:"clientId"`
+	CodeChallenge string  `json:"codeChallenge"`
+	Me            *string `json:"me,omitempty"`
+	RedirectUri   string  `json:"redirectUri"`
+	State         string  `json:"state"`
+}
+
 // AdminLoginJSONBody defines parameters for AdminLogin.
 type AdminLoginJSONBody struct {
 	Password string `json:"password"`
@@ -1532,6 +1542,9 @@ type ApproveFollowerJSONRequestBody ApproveFollowerJSONBody
 
 // RemoveFollowerJSONRequestBody defines body for RemoveFollower for application/json ContentType.
 type RemoveFollowerJSONRequestBody RemoveFollowerJSONBody
+
+// AnswerIndieAuthRequestJSONRequestBody defines body for AnswerIndieAuthRequest for application/json ContentType.
+type AnswerIndieAuthRequestJSONRequestBody AnswerIndieAuthRequestJSONBody
 
 // AdminLoginJSONRequestBody defines body for AdminLogin for application/json ContentType.
 type AdminLoginJSONRequestBody AdminLoginJSONBody

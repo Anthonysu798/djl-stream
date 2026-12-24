@@ -2,8 +2,6 @@ import { ADMIN_CSRF_HEADER } from './apis';
 
 export const ADMIN_HOME = '/admin/';
 const SIGN_IN_PAGE = '/admin/login';
-// Where other websites send the admin to confirm that they own this server.
-const INDIEAUTH_PAGE = '/api/auth/provider/indieauth';
 
 export type SignInResult = { type: 'ok' } | { type: 'wrongPassword' } | { type: 'unreachable' };
 
@@ -35,7 +33,7 @@ export async function signOut(): Promise<boolean> {
   }
 }
 
-// Where to go after signing in. Anything but a page only the admin can open leads home,
+// Where to go after signing in. Anything but a page of this admin leads home,
 // so a prepared link cannot send someone to another site with this one's name
 // on the sign-in page.
 export function adminDestination(next: unknown): string {
@@ -48,7 +46,7 @@ export function adminDestination(next: unknown): string {
   }
   const stays =
     url.origin === window.location.origin &&
-    (url.pathname.startsWith(ADMIN_HOME) || url.pathname === INDIEAUTH_PAGE) &&
+    url.pathname.startsWith(ADMIN_HOME) &&
     !url.pathname.startsWith(SIGN_IN_PAGE);
   return stays ? url.pathname + url.search : ADMIN_HOME;
 }

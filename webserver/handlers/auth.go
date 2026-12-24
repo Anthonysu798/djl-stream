@@ -15,7 +15,7 @@ func (s *ServerInterfaceImpl) HandleIndieAuthRedirect(w http.ResponseWriter, r *
 }
 
 func (s *ServerInterfaceImpl) HandleIndieAuthEndpointGet(w http.ResponseWriter, r *http.Request, params generated.HandleIndieAuthEndpointGetParams) {
-	s.h.middleware.RequireAdminAuth(s.h.indieauth.HandleAuthEndpointGet)(w, r)
+	s.h.indieauth.HandleAuthEndpointGet(w, r)
 }
 
 func (s *ServerInterfaceImpl) HandleIndieAuthEndpointPost(w http.ResponseWriter, r *http.Request) {

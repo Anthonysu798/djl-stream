@@ -19,10 +19,6 @@ const (
 	adminHomePath   = "/admin/"
 	adminSignInPath = "/admin/login/"
 
-	// indieAuthPath is where other websites send the admin to confirm that
-	// they own this server.
-	indieAuthPath = "/api/auth/provider/indieauth"
-
 	// wrongPasswordDelay slows down guessing. It is not a limit on attempts:
 	// behind a proxy, anyone could use one up and lock the admin out.
 	wrongPasswordDelay = time.Second
@@ -137,14 +133,14 @@ func (m *Middleware) AdminSignInPage(page http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// adminDestination returns next when it is a page of this server that only the
-// admin can open, and the admin's home for anything else.
+// adminDestination returns next when it is a page of this server's admin, and
+// the admin's home for anything else.
 func adminDestination(next string) string {
 	target, err := url.Parse(next)
 	if err != nil || target.Scheme != "" || target.Host != "" || target.User != nil ||
 		strings.Contains(next, `\`) ||
 		strings.Contains(target.Path, "..") ||
-		!isAdminPage(target.Path) ||
+		!strings.HasPrefix(target.Path, adminHomePath) ||
 		strings.HasPrefix(target.Path, strings.TrimSuffix(adminSignInPath, "/")) {
 		return adminHomePath
 	}
@@ -174,13 +170,9 @@ func rejectAdminRequest(w http.ResponseWriter, r *http.Request) {
 	http.Error(w, "Unauthorized", http.StatusUnauthorized)
 }
 
-func isAdminPage(path string) bool {
-	return strings.HasPrefix(path, adminHomePath) || path == indieAuthPath
-}
-
 func isAdminPageVisit(r *http.Request) bool {
 	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
-		isAdminPage(r.URL.Path) &&
+		strings.HasPrefix(r.URL.Path, adminHomePath) &&
 		strings.Contains(r.Header.Get("Accept"), "text/html")
 }
 

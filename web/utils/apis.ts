@@ -27,6 +27,9 @@ export const FETCH_INTERVAL = 15000;
 // Current inbound broadcaster info
 export const STATUS = `${API_LOCATION}status`;
 
+// Allow or turn down a sign-in request from another website
+export const INDIEAUTH_ANSWER = `${API_LOCATION}indieauth/answer`;
+
 // Current server config
 export const SERVER_CONFIG = `${API_LOCATION}serverconfig`;
 

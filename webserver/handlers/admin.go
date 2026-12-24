@@ -32,6 +32,14 @@ func (s *ServerInterfaceImpl) AdminLogoutOptions(w http.ResponseWriter, r *http.
 	s.h.middleware.SignOutAdmin(w, r)
 }
 
+func (s *ServerInterfaceImpl) AnswerIndieAuthRequest(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.indieauth.AnswerAuthRequest)(w, r)
+}
+
+func (s *ServerInterfaceImpl) AnswerIndieAuthRequestOptions(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.indieauth.AnswerAuthRequest)(w, r)
+}
+
 func (s *ServerInterfaceImpl) DisconnectInboundConnection(w http.ResponseWriter, r *http.Request) {
 	s.h.middleware.RequireAdminAuth(s.h.admin.DisconnectInboundConnection)(w, r)
 }

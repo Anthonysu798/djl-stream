@@ -1,0 +1,135 @@
+.screen {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 1.25rem;
+  background: var(--ui-bg);
+}
+
+.brand {
+  position: relative;
+  justify-self: start;
+}
+
+.panel {
+  position: relative;
+  width: 100%;
+  max-width: 28rem;
+  margin: auto;
+  padding: 1.75rem;
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow:
+    var(--ui-edge-light),
+    inset 0 0 0 1px var(--ui-line),
+    var(--ui-shadow-raised);
+  animation: var(--ui-rise) 420ms var(--ui-ease-out) backwards;
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.875rem;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+
+.lead {
+  margin: 0.625rem 0 1.25rem;
+  color: var(--ui-text-2);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+
+.facts {
+  margin: 0;
+  border-block: 1px solid var(--ui-line);
+  font-size: 0.875rem;
+
+  > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    min-height: 3rem;
+    margin: 0;
+
+    + div {
+      border-top: 1px solid var(--ui-line);
+    }
+  }
+
+  dt {
+    flex: none;
+    color: var(--ui-text-2);
+    font-weight: 400;
+  }
+
+  dd {
+    min-width: 0;
+    margin: 0;
+    padding-block: 0.5rem;
+    overflow-wrap: anywhere;
+    text-align: end;
+  }
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  img {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 6px;
+    object-fit: contain;
+  }
+}
+
+.note {
+  margin: 1.25rem 0 0;
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.problem {
+  margin: 0.75rem 0 0;
+  color: var(--ui-error);
+  font-size: 0.8125rem;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  margin: 1.5rem 0 0;
+}
+
+@media (width <= 480px) {
+  .panel {
+    padding: 1.25rem;
+  }
+
+  .actions > * {
+    flex: 1 1 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

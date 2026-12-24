@@ -51,6 +51,11 @@ func (s *Service) StartAuthFlow(authHost, userID, accessToken, displayName strin
 	return r.Redirect, nil
 }
 
+// CancelAuthFlow forgets a request that was turned down on the other server.
+func (s *Service) CancelAuthFlow(state string) {
+	s.takePendingAuthRequest(state)
+}
+
 // HandleCallbackCode will handle the callback from the IndieAuth server
 // to continue the next step of the auth flow.
 func (s *Service) HandleCallbackCode(code, state string) (*Request, *Response, error) {

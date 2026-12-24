@@ -230,7 +230,6 @@ func TestSignedOutRequests(t *testing.T) {
 	}{
 		{"admin home", "/admin/", testBrowser, "text/html", http.StatusFound, "/admin/login/", false},
 		{"admin page", "/admin/logs/?level=1", testBrowser, "text/html", http.StatusFound, "/admin/login/?next=%2Fadmin%2Flogs%2F%3Flevel%3D1", false},
-		{"IndieAuth approval", indieAuthPath + "?client_id=a", testBrowser, "text/html", http.StatusFound, "/admin/login/?next=%2Fapi%2Fauth%2Fprovider%2Findieauth%3Fclient_id%3Da", false},
 		{"browser API call", "/api/admin/status", testBrowser, "*/*", http.StatusUnauthorized, "", false},
 		{"plugin page in a frame", "/plugins/demo/admin/", testBrowser, "text/html", http.StatusUnauthorized, "", false},
 		{"API client", "/api/admin/status", "curl/8.0", "*/*", http.StatusUnauthorized, "", true},
@@ -259,7 +258,6 @@ func TestAdminDestinationStaysInTheAdmin(t *testing.T) {
 		"/admin/logs/?level=1":          "/admin/logs/?level=1",
 		"":                              adminHomePath,
 		"/":                             adminHomePath,
-		indieAuthPath + "?client_id=a":  indieAuthPath + "?client_id=a",
 		"/api/admin/status":             adminHomePath,
 		"/administrator/":               adminHomePath,
 		"/admin/login/?next=/admin/":    adminHomePath,

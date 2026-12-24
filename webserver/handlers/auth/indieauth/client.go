@@ -14,7 +14,6 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat"
 	"github.com/Anthonysu798/djl-stream/utils"
-	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
@@ -23,7 +22,6 @@ type Handler struct {
 	chat           *chat.Service
 	userRepository userrepository.UserRepository
 	indieAuth      *ia.Service
-	middleware     *middleware.Middleware
 }
 
 // Deps lists the dependencies of the IndieAuth Handler.
@@ -31,7 +29,6 @@ type Deps struct {
 	Chat           *chat.Service
 	UserRepository userrepository.UserRepository
 	IndieAuth      *ia.Service
-	Middleware     *middleware.Middleware
 }
 
 // New constructs the Handler.
@@ -40,7 +37,6 @@ func New(deps Deps) *Handler {
 		chat:           deps.Chat,
 		userRepository: deps.UserRepository,
 		indieAuth:      deps.IndieAuth,
-		middleware:     deps.Middleware,
 	}
 }
 
@@ -84,6 +80,12 @@ func (h *Handler) StartAuthFlow(u models.User, w http.ResponseWriter, r *http.Re
 // continue the auth flow.
 func (h *Handler) HandleRedirect(w http.ResponseWriter, r *http.Request) {
 	state := r.URL.Query().Get("state")
+	if r.URL.Query().Get("error") == "access_denied" {
+		// Turned down on the other server, by choice. Back to the stream.
+		h.indieAuth.CancelAuthFlow(state)
+		http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
+		return
+	}
 	code := r.URL.Query().Get("code")
 	request, response, err := h.indieAuth.HandleCallbackCode(code, state)
 	if err != nil {

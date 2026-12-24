@@ -1,65 +1,64 @@
 package indieauth
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/url"
 
 	ia "github.com/Anthonysu798/djl-stream/auth/indieauth"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
-// HandleAuthEndpoint will handle the IndieAuth auth endpoint.
-func (h *Handler) HandleAuthEndpoint(w http.ResponseWriter, r *http.Request) {
-	switch r.Method {
-	case http.MethodGet:
-		// Require the GET request for IndieAuth to be behind admin login.
-		f := h.middleware.RequireAdminAuth(h.HandleAuthEndpointGet)
-		f(w, r)
-		return
-	case http.MethodPost:
-		h.HandleAuthEndpointPost(w, r)
-	default:
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		return
-	}
+// consentPage is where the admin answers a request. It is part of the admin, so
+// it asks for the password first when needed.
+const consentPage = "/admin/authorize/"
+
+// HandleAuthEndpointGet passes a request from another website on to the
+// consent page. Nothing is approved here, whoever the visitor is.
+func (h *Handler) HandleAuthEndpointGet(w http.ResponseWriter, r *http.Request) {
+	middleware.DisableCache(w)
+	http.Redirect(w, r, consentPage+"?"+r.URL.RawQuery, http.StatusFound) //nolint:gosec // G710: always a page of this server
 }
 
-func (h *Handler) HandleAuthEndpointGet(w http.ResponseWriter, r *http.Request) {
-	clientID := r.URL.Query().Get("client_id")
-	redirectURI := r.URL.Query().Get("redirect_uri")
-	codeChallenge := r.URL.Query().Get("code_challenge")
-	state := r.URL.Query().Get("state")
-	me := r.URL.Query().Get("me")
-
-	request, err := h.indieAuth.StartServerAuth(clientID, redirectURI, codeChallenge, state, me)
-	if err != nil {
-		_ = webutils.WriteString(w, err.Error(), http.StatusInternalServerError)
+// AnswerAuthRequest takes the admin's answer from the consent page and returns
+// where to send them next. It must stay behind RequireAdminAuth, which turns
+// away requests made by other websites.
+func (h *Handler) AnswerAuthRequest(w http.ResponseWriter, r *http.Request) {
+	var answer struct {
+		ClientID      string `json:"clientId"`
+		RedirectURI   string `json:"redirectUri"`
+		CodeChallenge string `json:"codeChallenge"`
+		State         string `json:"state"`
+		Me            string `json:"me"`
+		Allow         bool   `json:"allow"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&answer); err != nil {
+		webutils.WriteSimpleResponse(w, false, "unable to read the answer")
+		return
+	}
+	if answer.CodeChallenge == "" || answer.State == "" {
+		webutils.WriteSimpleResponse(w, false, "code_challenge and state are required")
 		return
 	}
 
-	// Redirect the client browser with the values we generated to continue
-	// the IndieAuth flow.
-	// If the URL is invalid then return with specific "invalid_request" error.
-	u, err := url.Parse(redirectURI)
-	if err != nil {
-		webutils.WriteResponse(w, ia.Response{
-			Error:            "invalid_request",
-			ErrorDescription: err.Error(),
-		})
-		return
+	result := url.Values{"error": {"access_denied"}}
+	if answer.Allow {
+		request, err := h.indieAuth.StartServerAuth(answer.ClientID, answer.RedirectURI, answer.CodeChallenge, answer.State, answer.Me)
+		if err != nil {
+			webutils.WriteSimpleResponse(w, false, err.Error())
+			return
+		}
+		result = url.Values{"code": {request.Code}}
 	}
 
-	redirectParams := u.Query()
-	redirectParams.Set("code", request.Code)
-	redirectParams.Set("state", request.State)
-	u.RawQuery = redirectParams.Encode()
-
-	// The redirect target is the client's redirect_uri, which
-	// ia.StartServerAuth above validated to be an http(s) URL whose host
-	// matches the client_id host. The endpoint is also gated behind
-	// RequireAdminAuth. gosec's taint analysis can't see the cross-function
-	// validation, so the open-redirect warning here is a false positive.
-	http.Redirect(w, r, u.String(), http.StatusTemporaryRedirect) //nolint:gosec // G710: redirect_uri validated against client_id in StartServerAuth
+	redirect, err := ia.ServerAuthRedirect(answer.ClientID, answer.RedirectURI, answer.State, result)
+	if err != nil {
+		webutils.WriteSimpleResponse(w, false, err.Error())
+		return
+	}
+	middleware.DisableCache(w)
+	webutils.WriteResponse(w, map[string]string{"redirect": redirect})
 }
 
 func (h *Handler) HandleAuthEndpointPost(w http.ResponseWriter, r *http.Request) {

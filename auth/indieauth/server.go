@@ -47,7 +47,7 @@ const (
 )
 
 // StartServerAuth will handle the authentication for the admin user of this
-// DJL Stream server. Initiated via a GET of the auth endpoint.
+// DJL Stream server, once the admin has allowed the request.
 // https://indieweb.org/authorization-endpoint
 func (s *Service) StartServerAuth(clientID, redirectURI, codeChallenge, state, me string) (*ServerAuthRequest, error) {
 	// Validate the redirect URI against the client ID before the auth
@@ -80,6 +80,25 @@ func (s *Service) StartServerAuth(clientID, redirectURI, codeChallenge, state, m
 	s.pendingServerAuthRequests[code] = r
 
 	return &r, nil
+}
+
+// ServerAuthRedirect returns the address on the requesting website that takes
+// the admin's answer: the code when allowed, or an OAuth error when not.
+func ServerAuthRedirect(clientID, redirectURI, state string, answer url.Values) (string, error) {
+	if err := validateClientRedirect(clientID, redirectURI); err != nil {
+		return "", err
+	}
+	u, err := url.Parse(redirectURI)
+	if err != nil {
+		return "", errors.New("invalid redirect_uri")
+	}
+	query := u.Query()
+	for name, values := range answer {
+		query[name] = values
+	}
+	query.Set("state", state)
+	u.RawQuery = query.Encode()
+	return u.String(), nil
 }
 
 // validateClientRedirect enforces the IndieAuth requirement that the

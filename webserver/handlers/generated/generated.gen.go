@@ -498,6 +498,12 @@ type ServerInterface interface {
 	// (OPTIONS /admin/hardwarestats)
 	GetHardwareStatsOptions(w http.ResponseWriter, r *http.Request)
 
+	// (OPTIONS /admin/indieauth/answer)
+	AnswerIndieAuthRequestOptions(w http.ResponseWriter, r *http.Request)
+	// AnswerIndieAuthRequest Allow or turn down a sign-in request from another website
+	// (POST /admin/indieauth/answer)
+	AnswerIndieAuthRequest(w http.ResponseWriter, r *http.Request)
+
 	// (OPTIONS /admin/login)
 	AdminLoginOptions(w http.ResponseWriter, r *http.Request)
 	// AdminLogin Sign in to the admin
@@ -620,7 +626,7 @@ type ServerInterface interface {
 	// HandleIndieAuthRedirect Handle the redirect from an IndieAuth server to continue the auth flow
 	// (GET /auth/indieauth/callback)
 	HandleIndieAuthRedirect(w http.ResponseWriter, r *http.Request, params HandleIndieAuthRedirectParams)
-	// HandleIndieAuthEndpointGet Handles the IndieAuth auth endpoint
+	// HandleIndieAuthEndpointGet Passes a sign-in request from another website on to the consent page
 	// (GET /auth/provider/indieauth)
 	HandleIndieAuthEndpointGet(w http.ResponseWriter, r *http.Request, params HandleIndieAuthEndpointGetParams)
 	// HandleIndieAuthEndpointPost Handles IndieAuth from form submission
@@ -1648,6 +1654,17 @@ func (_ Unimplemented) GetHardwareStatsOptions(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// (OPTIONS /admin/indieauth/answer)
+func (_ Unimplemented) AnswerIndieAuthRequestOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AnswerIndieAuthRequest Allow or turn down a sign-in request from another website
+// (POST /admin/indieauth/answer)
+func (_ Unimplemented) AnswerIndieAuthRequest(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // (OPTIONS /admin/login)
 func (_ Unimplemented) AdminLoginOptions(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -1878,7 +1895,7 @@ func (_ Unimplemented) HandleIndieAuthRedirect(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// HandleIndieAuthEndpointGet Handles the IndieAuth auth endpoint
+// HandleIndieAuthEndpointGet Passes a sign-in request from another website on to the consent page
 // (GET /auth/provider/indieauth)
 func (_ Unimplemented) HandleIndieAuthEndpointGet(w http.ResponseWriter, r *http.Request, params HandleIndieAuthEndpointGetParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -4506,6 +4523,34 @@ func (siw *ServerInterfaceWrapper) GetHardwareStatsOptions(w http.ResponseWriter
 	handler.ServeHTTP(w, r)
 }
 
+// AnswerIndieAuthRequestOptions operation middleware
+func (siw *ServerInterfaceWrapper) AnswerIndieAuthRequestOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AnswerIndieAuthRequestOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AnswerIndieAuthRequest operation middleware
+func (siw *ServerInterfaceWrapper) AnswerIndieAuthRequest(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AnswerIndieAuthRequest(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // AdminLoginOptions operation middleware
 func (siw *ServerInterfaceWrapper) AdminLoginOptions(w http.ResponseWriter, r *http.Request) {
 
@@ -6292,6 +6337,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/admin/logout", wrapper.AdminLogout)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/indieauth/answer", wrapper.AnswerIndieAuthRequestOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/indieauth/answer", wrapper.AnswerIndieAuthRequest)
 	})
 	r.Group(func(r chi.Router) {
 		r.Options(options.BaseURL+"/admin/disconnect", wrapper.DisconnectInboundConnectionOptions)

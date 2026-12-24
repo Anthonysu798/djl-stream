@@ -458,6 +458,61 @@ paths:
       responses:
         '204':
           $ref: '#/components/responses/204'
+  /admin/indieauth/answer:
+    post:
+      summary: Allow or turn down a sign-in request from another website
+      operationId: AnswerIndieAuthRequest
+      tags: ['Internal', 'Admin', 'Auth']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - clientId
+                - redirectUri
+                - codeChallenge
+                - state
+                - allow
+              properties:
+                clientId:
+                  type: string
+                redirectUri:
+                  type: string
+                codeChallenge:
+                  type: string
+                state:
+                  type: string
+                me:
+                  type: string
+                allow:
+                  type: boolean
+      responses:
+        '200':
+          description: Where to send the admin next
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  redirect:
+                    type: string
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: AnswerIndieAuthRequestOptions
+      x-internal: true
+      tags: ['Objects']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
   /admin/disconnect:
     post:
       summary: Disconnect inbound stream
@@ -3945,29 +4000,19 @@ paths:
           $ref: '#/components/responses/400'
   /auth/provider/indieauth:
     get:
-      summary: Handles the IndieAuth auth endpoint
+      summary: Passes a sign-in request from another website on to the consent page
       operationId: HandleIndieAuthEndpointGet
       tags: ['Internal', 'Auth', 'Chat']
-      security:
-        - BasicAuth: []
       parameters:
         - $ref: '#/components/parameters/IndieAuthClientId'
         - $ref: '#/components/parameters/IndieAuthRedirectURI'
         - $ref: '#/components/parameters/IndieAuthCodeChallenge'
         - $ref: '#/components/parameters/IndieAuthState'
       responses:
-        '200':
-          description: IndieAuth flow concluded
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/IndieAuthResponse'
-        '307':
-          description: Redirected to redirect URI
+        '302':
+          description: Redirected to the consent page in the admin
         '400':
           $ref: '#/components/responses/400'
-        '500':
-          $ref: '#/components/responses/500'
     post:
       summary: Handles IndieAuth from form submission
       operationId: HandleIndieAuthEndpointPost

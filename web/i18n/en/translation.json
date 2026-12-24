@@ -140,6 +140,21 @@
 			"textOnLight": "Page text",
 			"title": "Colors"
 		},
+		"Authorize": {
+			"address": "Server address",
+			"allow": "Allow",
+			"backToAdmin": "Go to the admin",
+			"cancel": "Cancel",
+			"failed": "Could not send your answer",
+			"invalidLead": "The website sent an incomplete or mismatched request. Go back to it and try again.",
+			"invalidTitle": "This request cannot be used",
+			"lead": "This website wants to know who you are. If you allow it, it can see:",
+			"limits": "It gets no access to your admin, your chat or your stream.",
+			"name": "Name and logo",
+			"noAddress": "Set your server address first. Other websites recognize you by it.",
+			"openSettings": "Open settings",
+			"title": "Sign in to {{site}} as this server?"
+		},
 		"Autoplay": {
 			"description": "Choose whether the stream starts playing on its own when a viewer opens your page.",
 			"optionAlwaysDescription": "The stream always starts on its own the moment someone opens the page. It plays with sound where the browser allows it, and starts muted everywhere else.",

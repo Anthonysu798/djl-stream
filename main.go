@@ -390,7 +390,6 @@ func main() {
 		Chat:           chatSvc,
 		UserRepository: userRepository,
 		IndieAuth:      indieauthSvc,
-		Middleware:     mw,
 	})
 
 	moderationHandler := moderation.New(moderation.Deps{
