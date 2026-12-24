@@ -35,36 +35,57 @@ test('only API clients are asked for basic auth', async () => {
 	expect(browser.headers['www-authenticate']).toBeUndefined();
 });
 
-test('signing in starts a session and signing out ends it', async () => {
-	const post = (path, body) =>
-		request.post(path).set('X-DJL-Stream-CSRF-Protection', '1').send(body);
+// Checking a password is slow by design, more so on a busy machine.
+const PASSWORD_TIMEOUT = 30000;
 
-	const wrong = await post('/api/admin/login', { password: 'wrong' });
-	expect(wrong.status).toBe(401);
-	expect(wrong.headers['set-cookie']).toBeUndefined();
+const post = (path, body) =>
+	request.post(path).set('X-DJL-Stream-CSRF-Protection', '1').send(body);
 
-	const right = await post('/api/admin/login', { password: 'abc123' });
-	expect(right.status).toBe(200);
-	const cookie = right.headers['set-cookie'][0].split(';')[0];
-	await request.get('/api/admin/status').set('Cookie', cookie).expect(200);
+const signIn = async () => {
+	const r = await post('/api/admin/login', { password: 'abc123' });
+	expect(r.status).toBe(200);
+	return r.headers['set-cookie'][0].split(';')[0];
+};
 
-	await post('/api/admin/logout').set('Cookie', cookie).expect(200);
-	await request.get('/api/admin/status').set('Cookie', cookie).expect(401);
-});
+test(
+	'signing in starts a session and signing out ends it',
+	async () => {
+		const wrong = await post('/api/admin/login', { password: 'wrong' });
+		expect(wrong.status).toBe(401);
+		expect(wrong.headers['set-cookie']).toBeUndefined();
 
-test('no admin page can be shown inside another website', async () => {
-	for (const path of [
-		'/admin/',
-		'/admin/login/',
-		'/admin/authorize/',
-		'/admin/authorize/index.html',
-		'/admin/%61uthorize/',
-		'/%61dmin/authorize/',
-	]) {
-		const r = await request.get(path).auth('admin', 'abc123').redirects(2);
-		expect([path, r.headers['x-frame-options']]).toEqual([path, 'DENY']);
-	}
-});
+		const cookie = await signIn();
+		await request.get('/api/admin/status').set('Cookie', cookie).expect(200);
+
+		await post('/api/admin/logout').set('Cookie', cookie).expect(200);
+		await request.get('/api/admin/status').set('Cookie', cookie).expect(401);
+	},
+	PASSWORD_TIMEOUT,
+);
+
+test(
+	'no admin page can be shown inside another website',
+	async () => {
+		const cookie = await signIn();
+		for (const path of [
+			'/admin/',
+			'/admin/authorize/',
+			'/admin/authorize/index.html',
+			'/admin/%61uthorize/',
+			'/%61dmin/authorize/',
+		]) {
+			const r = await request.get(path).set('Cookie', cookie).redirects(2);
+			expect([path, r.status, r.headers['x-frame-options']]).toEqual([
+				path,
+				200,
+				'DENY',
+			]);
+		}
+		const signInPage = await request.get('/admin/login/').expect(200);
+		expect(signInPage.headers['x-frame-options']).toBe('DENY');
+	},
+	PASSWORD_TIMEOUT,
+);
 
 const paths = [
 	'/admin/config/general/',
