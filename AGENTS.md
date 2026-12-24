@@ -49,7 +49,7 @@ Run the backend and the frontend dev server together: `go run main.go` in the re
 
 Do not test against `http://localhost:8080`. That serves the web bundle embedded in the binary at compile time, not your working tree, so changes appear to have no effect.
 
-`./test/ocTestStream.sh` starts a real stream against the local server when live-stream state is needed. Admin dev credentials are `admin` / `abc123` over HTTP Basic Auth; the admin UI is at `/admin`.
+`./test/ocTestStream.sh` starts a real stream against the local server when live-stream state is needed. The admin UI is at `/admin`, and its password is `abc123`. Scripts can use HTTP Basic Auth as `admin` / `abc123` instead of signing in.
 
 ## Repository Structure
 
@@ -66,7 +66,7 @@ Do not test against `http://localhost:8080`. That serves the web bundle embedded
 - `webserver/router/`: Chi (v5) HTTP router with HTTP/2 support. Routes under `/api/`, `/api/admin/`, federation endpoints, `/hls/`, and `/ws`.
 - `webserver/handlers/`: request handlers for web, admin, static files, HLS, moderation, auth.
 - `webserver/handlers/generated/`: auto-generated API types and Chi server stubs from the OpenAPI spec. Do not hand-edit.
-- `webserver/router/middleware/`: authentication (`RequireAdminAuth()` for admin endpoints via HTTP Basic Auth) and ActivityPub content negotiation.
+- `webserver/router/middleware/`: authentication (`RequireAdminAuth()` for admin endpoints, via the session cookie the sign-in page sets or HTTP Basic Auth) and ActivityPub content negotiation.
 - `persistence/`: repository implementations (config, user, chat message, webhook, auth, federated servers, notifications) plus goose migrations. All database access goes through these.
 - `db/`: sqlc-generated type-safe database code. Queries in `db/query.sql`; the schema comes from the migrations, there is no `schema.sql`. Run `make sqlc` after changes.
 - `services/`: constructor-injected services (stream, chat, transcoder, storage, rtmp, activitypub, plugins, webhooks, notifications, geoip, cache, datastore, dispatcher).

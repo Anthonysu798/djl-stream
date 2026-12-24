@@ -16,6 +16,22 @@ func (s *ServerInterfaceImpl) StatusAdminOptions(w http.ResponseWriter, r *http.
 	s.h.middleware.RequireAdminAuth(s.h.admin.Status)(w, r)
 }
 
+func (s *ServerInterfaceImpl) AdminLogin(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.SignInAdmin(w, r)
+}
+
+func (s *ServerInterfaceImpl) AdminLoginOptions(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.SignInAdmin(w, r)
+}
+
+func (s *ServerInterfaceImpl) AdminLogout(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.SignOutAdmin(w, r)
+}
+
+func (s *ServerInterfaceImpl) AdminLogoutOptions(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.SignOutAdmin(w, r)
+}
+
 func (s *ServerInterfaceImpl) DisconnectInboundConnection(w http.ResponseWriter, r *http.Request) {
 	s.h.middleware.RequireAdminAuth(s.h.admin.DisconnectInboundConnection)(w, r)
 }

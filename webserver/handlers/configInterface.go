@@ -5,11 +5,11 @@ import (
 )
 
 func (s *ServerInterfaceImpl) SetAdminPassword(w http.ResponseWriter, r *http.Request) {
-	s.h.middleware.RequireAdminAuth(s.h.admin.SetAdminPassword)(w, r)
+	s.h.middleware.RequireAdminAuth(s.h.middleware.EndOtherSessionsOnPasswordChange(s.h.admin.SetAdminPassword))(w, r)
 }
 
 func (s *ServerInterfaceImpl) SetAdminPasswordOptions(w http.ResponseWriter, r *http.Request) {
-	s.h.middleware.RequireAdminAuth(s.h.admin.SetAdminPassword)(w, r)
+	s.h.middleware.RequireAdminAuth(s.h.middleware.EndOtherSessionsOnPasswordChange(s.h.admin.SetAdminPassword))(w, r)
 }
 
 func (s *ServerInterfaceImpl) SetStreamKeys(w http.ResponseWriter, r *http.Request) {

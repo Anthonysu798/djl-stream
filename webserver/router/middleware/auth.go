@@ -41,31 +41,25 @@ const (
 	developmentAdminOrigin = "http://localhost:3000"
 )
 
-// IsAdminRequest reports whether r carries valid admin credentials. The
-// DJL Stream admin UI sends Basic Auth on every API call; embedded contexts
-// that cannot inject a custom Authorization header (notably plugin admin
-// iframes) authenticate via the admin session cookie instead. Shared by
+// IsAdminRequest reports whether r carries valid admin credentials: the
+// session cookie the sign-in page sets, or Basic Auth from an API client.
+// Shared by
 // RequireAdminAuth and any caller that needs the same check without
 // rejecting the request (e.g. a handler filling an "authenticated"
 // boolean on a downstream payload).
 func (m *Middleware) IsAdminRequest(r *http.Request) bool {
 	if user, pass, ok := r.BasicAuth(); ok {
-		if subtle.ConstantTimeCompare([]byte(user), []byte("admin")) == 1 &&
-			utils.CompareHash(m.configRepository.GetAdminPassword(), pass) == nil {
+		if subtle.ConstantTimeCompare([]byte(user), []byte("admin")) == 1 && m.isAdminPassword(pass) {
 			return true
 		}
 	}
 	return m.hasValidAdminSessionCookie(r)
 }
 
-// RequireAdminAuth wraps a handler requiring HTTP basic auth for it using
-// the admin password as the password and a hardcoded "admin" for username.
-//
-// As a side effect, a valid Basic Auth request also primes an admin
-// session cookie. Embedded contexts that can't inject the Authorization
-// header (notably plugin admin iframes) authenticate via that cookie on
-// their next same-origin request, so the user isn't prompted by the
-// browser's native Basic Auth dialog.
+func (m *Middleware) isAdminPassword(password string) bool {
+	return utils.CompareHash(m.configRepository.GetAdminPassword(), password) == nil
+}
+
 func isAdminOriginAllowed(r *http.Request) bool {
 	originValue := r.Header.Get("Origin")
 	if originValue == "" {
@@ -112,7 +106,9 @@ func requiresCSRFHeader(r *http.Request) bool {
 		r.Header.Get("Origin") == "" && r.Header.Get("Authorization") == ""
 }
 
-func (m *Middleware) RequireAdminAuth(handler http.HandlerFunc) http.HandlerFunc {
+// requireAdminOrigin answers preflight requests and turns away requests that
+// another website made a browser send.
+func requireAdminOrigin(handler http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if isDevelopmentAdminOrigin(r) {
 			w.Header().Set("Access-Control-Allow-Origin", developmentAdminOrigin)
@@ -131,10 +127,18 @@ func (m *Middleware) RequireAdminAuth(handler http.HandlerFunc) http.HandlerFunc
 			return
 		}
 
+		handler(w, r)
+	}
+}
+
+// RequireAdminAuth wraps a handler that only the admin may use, signed in
+// through the sign-in page or with Basic Auth as "admin" and the admin
+// password.
+func (m *Middleware) RequireAdminAuth(handler http.HandlerFunc) http.HandlerFunc {
+	return requireAdminOrigin(func(w http.ResponseWriter, r *http.Request) {
 		if !m.IsAdminRequest(r) {
-			w.Header().Set("WWW-Authenticate", `Basic realm="`+adminAuthRealm+`"`)
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			log.Debugln("Failed admin authentication")
+			rejectAdminRequest(w, r)
 			return
 		}
 
@@ -143,14 +147,10 @@ func (m *Middleware) RequireAdminAuth(handler http.HandlerFunc) http.HandlerFunc
 			return
 		}
 
-		// Prime the admin session cookie if the request authenticated via
-		// Basic Auth and doesn't already carry a valid cookie. No-op when
-		// the cookie is already fresh, so most admin API calls don't pay
-		// for it (and don't rotate the token unnecessarily).
 		m.ensureAdminSessionCookie(w, r)
 
 		handler(w, r)
-	}
+	})
 }
 
 func accessDenied(w http.ResponseWriter) {

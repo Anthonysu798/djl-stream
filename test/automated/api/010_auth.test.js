@@ -13,6 +13,45 @@ test('admin with trailing slash requires auth', async () => {
 	await request.get('/admin/').expect(401);
 });
 
+const BROWSER = 'Mozilla/5.0 (X11; Linux x86_64)';
+
+test('a browser is sent to the sign-in page and back', async () => {
+	const visit = await request
+		.get('/admin/logs/')
+		.set('User-Agent', BROWSER)
+		.set('Accept', 'text/html')
+		.expect(302);
+	expect(visit.headers.location).toBe('/admin/login/?next=%2Fadmin%2Flogs%2F');
+	await request.get('/admin/login/').expect(200);
+});
+
+test('only API clients are asked for basic auth', async () => {
+	const client = await request.get('/api/admin/status').expect(401);
+	expect(client.headers['www-authenticate']).toContain('Basic');
+	const browser = await request
+		.get('/api/admin/status')
+		.set('User-Agent', BROWSER)
+		.expect(401);
+	expect(browser.headers['www-authenticate']).toBeUndefined();
+});
+
+test('signing in starts a session and signing out ends it', async () => {
+	const post = (path, body) =>
+		request.post(path).set('X-DJL-Stream-CSRF-Protection', '1').send(body);
+
+	const wrong = await post('/api/admin/login', { password: 'wrong' });
+	expect(wrong.status).toBe(401);
+	expect(wrong.headers['set-cookie']).toBeUndefined();
+
+	const right = await post('/api/admin/login', { password: 'abc123' });
+	expect(right.status).toBe(200);
+	const cookie = right.headers['set-cookie'][0].split(';')[0];
+	await request.get('/api/admin/status').set('Cookie', cookie).expect(200);
+
+	await post('/api/admin/logout').set('Cookie', cookie).expect(200);
+	await request.get('/api/admin/status').set('Cookie', cookie).expect(401);
+});
+
 const paths = [
 	'/admin/config/general/',
 	'/admin/config/server/',

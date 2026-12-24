@@ -389,6 +389,75 @@ paths:
       responses:
         '204':
           $ref: '#/components/responses/204'
+  /admin/login:
+    post:
+      summary: Sign in to the admin
+      description: Starts a browser session and sets its cookie. API clients can use basic authentication on each request instead.
+      operationId: AdminLogin
+      tags: ['Internal', 'Admin']
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - password
+              properties:
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: Signed in
+          headers:
+            'Set-Cookie':
+              description: The admin session cookie
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '401':
+          $ref: '#/components/responses/401'
+        '403':
+          $ref: '#/components/responses/403'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: AdminLoginOptions
+      x-internal: true
+      tags: ['Objects']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
+  /admin/logout:
+    post:
+      summary: Sign out of the admin
+      description: Ends the admin session of this browser and removes its cookie.
+      operationId: AdminLogout
+      tags: ['Internal', 'Admin']
+      security: []
+      responses:
+        '200':
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '403':
+          $ref: '#/components/responses/403'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: AdminLogoutOptions
+      x-internal: true
+      tags: ['Objects']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
   /admin/disconnect:
     post:
       summary: Disconnect inbound stream

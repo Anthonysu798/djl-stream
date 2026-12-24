@@ -31,7 +31,7 @@ The web interface is compiled into the binary. If you skip `bundleWeb.sh` you ge
 
 Then:
 
-1. Open `http://localhost:8080` for the public page and `http://localhost:8080/admin` for the admin. The username is `admin` and the first password is `abc123`.
+1. Open `http://localhost:8080` for the public page and `http://localhost:8080/admin` for the admin. Its first password is `abc123`.
 2. Change the admin password and the stream key before you put the server on the internet.
 3. In OBS or any other software that streams over RTMP, set the server to `rtmp://localhost:1935/live` and the stream key to the one from the admin (`abc123` until you change it).
 

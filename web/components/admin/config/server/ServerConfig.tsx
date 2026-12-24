@@ -67,8 +67,8 @@ export default function ServerConfig() {
     setMessage(t(Localization.Admin.Server.restartNeeded));
   };
 
-  const showStreamKeyChangeMessage = () => {
-    setMessage(t(Localization.Admin.Server.passwordChanged));
+  const showPasswordChangeMessage = () => {
+    setMessage(t(Localization.Admin.Server.passwordChangedHere));
   };
 
   const showFfmpegChangeMessage = () => {
@@ -89,7 +89,7 @@ export default function ServerConfig() {
           value={formDataValues.adminPassword}
           type={TEXTFIELD_TYPE_PASSWORD}
           onChange={handleFieldChange}
-          onSubmit={showStreamKeyChangeMessage}
+          onSubmit={showPasswordChangeMessage}
         />
       </Panel>
       <Panel

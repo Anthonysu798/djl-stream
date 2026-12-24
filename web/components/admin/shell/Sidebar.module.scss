@@ -205,6 +205,7 @@
 
 .foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
   flex: none;
@@ -215,6 +216,21 @@
   .item {
     flex: 1 1 auto;
     height: 2.25rem;
+  }
+
+  // A row of its own.
+  .signOut {
+    flex-basis: 100%;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 0.875rem;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ui-wash);
+    }
   }
 }
 
@@ -252,7 +268,7 @@
   }
 
   .foot {
-    flex-direction: column;
+    flex-flow: column nowrap;
     align-items: stretch;
 
     .item {

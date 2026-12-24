@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 const semverGt = require('semver/functions/gt');
 
 /* eslint-disable prefer-destructuring */
@@ -8,6 +9,18 @@ export const NEXT_PUBLIC_API_HOST = process.env.NEXT_PUBLIC_API_HOST;
 const API_LOCATION = `${NEXT_PUBLIC_API_HOST}api/admin/`;
 
 export const ADMIN_CSRF_HEADER = 'X-DJL-Stream-CSRF-Protection';
+
+// Sent to the window when the server no longer accepts the admin session.
+export const SIGNED_OUT_EVENT = 'djl-admin-signed-out';
+
+// The admin session has ended. The page asks for the password on its own.
+export class SignedOutError extends Error {}
+
+const checkSignedIn = (response: Response) => {
+  if (response.status !== 401) return;
+  window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+  throw new SignedOutError('Signed out');
+};
 
 export const FETCH_INTERVAL = 15000;
 
@@ -195,6 +208,7 @@ export async function fetchData<T = any>(url: string, options?: FetchOptions): P
   }
 
   const response = await fetch(url, requestOptions);
+  if (auth) checkSignedIn(response);
   const text = await response.text();
   let json: T = {} as T;
   if (text) {
@@ -238,6 +252,7 @@ export async function fetchText(url: string, options?: FetchOptions) {
   }
 
   const response = await fetch(url, requestOptions);
+  if (auth) checkSignedIn(response);
   if (!response.ok) {
     throw new Error(`An error has occurred: ${response.status}`);
   }

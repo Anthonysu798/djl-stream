@@ -70,7 +70,9 @@ func Start(cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, 
 	// Return HLS video
 	r.HandleFunc("/hls/*", h.HandleHLSRequest)
 
-	// The admin web app.
+	// The admin web app. Its sign-in page is the one part open to everyone.
+	r.HandleFunc("/admin/login", mw.AdminSignInPage(h.IndexHandler))
+	r.HandleFunc("/admin/login/", mw.AdminSignInPage(h.IndexHandler))
 	r.HandleFunc("/admin/*", mw.RequireAdminAuth(h.IndexHandler))
 
 	// Single ActivityPub Actor

@@ -24,7 +24,7 @@ func TestAdminSessionStore_MintValidateExpire(t *testing.T) {
 	// Force expiry by rewriting the recorded time, then confirm validate
 	// returns false and the entry is pruned.
 	s.mu.Lock()
-	s.sessions[token] = time.Now().Add(-1 * time.Minute)
+	s.sessions[token] = adminSession{expires: time.Now().Add(-1 * time.Minute)}
 	s.mu.Unlock()
 
 	if s.valid(token) {
@@ -53,6 +53,12 @@ func TestEnsureAdminSessionCookie_SetsWhenAbsent(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/api/admin/anything", nil)
+	m.ensureAdminSessionCookie(rec, req)
+	if cookie := rec.Header().Get("Set-Cookie"); cookie != "" {
+		t.Errorf("an API client should not get a session, got %q", cookie)
+	}
+
+	req.Header.Set("User-Agent", testBrowser)
 	m.ensureAdminSessionCookie(rec, req)
 
 	res := rec.Result()
@@ -126,5 +132,26 @@ func TestHasValidAdminSessionCookie(t *testing.T) {
 	req.AddCookie(&http.Cookie{Name: adminSessionCookieName, Value: token})
 	if !m.hasValidAdminSessionCookie(req) {
 		t.Error("minted cookie should validate")
+	}
+}
+
+func TestAdminSessionStore_ExtendsWhileInUse(t *testing.T) {
+	s := newAdminSessionStore()
+	token, _ := s.mint()
+
+	if _, extended := s.extend(token); extended {
+		t.Error("a fresh session should not be rewritten on every request")
+	}
+
+	now := time.Now()
+	s.sessions[token] = adminSession{started: now.Add(-6 * time.Hour), expires: now.Add(2 * time.Hour)}
+	left, extended := s.extend(token)
+	if !extended || left < adminSessionTTL-time.Minute {
+		t.Errorf("session in use should get a full lifetime, got %v (%v)", left, extended)
+	}
+
+	s.sessions[token] = adminSession{started: now.Add(-adminSessionMaxAge + time.Hour), expires: now.Add(time.Minute)}
+	if left, _ := s.extend(token); left > time.Hour {
+		t.Errorf("session should end at its maximum age, got %v more", left)
 	}
 }

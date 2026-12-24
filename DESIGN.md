@@ -60,6 +60,7 @@ The border beam marks one thing: the player frame while the stream is live, or a
 | Nothing here yet      | `EmptyState`                                                   |
 | Chart over time       | `TimeSeriesChart`                                              |
 | On-air state          | `LiveBadge`                                                    |
+| Sign-in               | `SignInScreen`, `SignedOutDialog` over a page in use           |
 | Wait of unknown shape | `Loader`                                                       |
 | Filters and views     | `arc/segmented-control`, counts in `accessory`                 |
 | Result of an action   | `useToastStack()`                                              |

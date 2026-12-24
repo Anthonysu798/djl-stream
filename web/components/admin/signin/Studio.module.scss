@@ -1,0 +1,286 @@
+.studio {
+  // Paper white with a little tungsten. Ember stays for what is on air.
+  --lamp: color-mix(in oklab, var(--ui-text), #ffd9a6 42%);
+  --lamp-y: 9%;
+  --lamp-width: 9rem;
+  --level: 0.62;
+
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1rem, 4vw, 4rem);
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-tray);
+  box-shadow:
+    var(--ui-edge-light),
+    inset 0 0 0 1px var(--ui-line);
+  overflow: hidden;
+  isolation: isolate;
+
+  &[data-mood='ready'] {
+    --level: 0.84;
+  }
+
+  &[data-mood='checking'],
+  &[data-mood='done'] {
+    --level: 1;
+  }
+}
+
+:global([data-theme='light']) .studio {
+  --lamp: #fff;
+}
+
+// Light falls down only: everything above the lamp is cut off here. It passes
+// in front of the monitor, so the frame and the dark screen catch some of it.
+.light {
+  position: absolute;
+  inset: var(--lamp-y) 0 0;
+  z-index: 1;
+  margin: 0;
+  overflow: hidden;
+  opacity: var(--level);
+  pointer-events: none;
+  transition: opacity 420ms var(--ui-ease-out);
+}
+
+.beam {
+  position: absolute;
+  inset: -1.5rem -10% -10%;
+  margin: 0;
+  filter: blur(34px);
+
+  // Its own box, because a filter is applied before a clip on the same one.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      color-mix(in oklab, var(--lamp) 30%, transparent),
+      color-mix(in oklab, var(--lamp) 13%, transparent) 26%,
+      color-mix(in oklab, var(--lamp) 5%, transparent) 62%,
+      transparent
+    );
+    clip-path: polygon(
+      calc(50% - var(--lamp-width) / 2) 0,
+      calc(50% + var(--lamp-width) / 2) 0,
+      100% 100%,
+      0% 100%
+    );
+  }
+}
+
+// Where the light is strongest, right under the lamp.
+.pool {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(var(--lamp-width) * 2.6);
+  height: 11rem;
+  margin: 0;
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 0,
+    color-mix(in oklab, var(--lamp) 34%, transparent),
+    color-mix(in oklab, var(--lamp) 10%, transparent) 46%,
+    transparent
+  );
+  transform: translateX(-50%);
+}
+
+.studio .dots {
+  top: var(--lamp-y);
+  z-index: -1;
+  mask-image: radial-gradient(ellipse 52% 80% at 50% 0, #000, transparent);
+}
+
+// The edge facing the lamp.
+.monitor::before {
+  content: '';
+  position: absolute;
+  inset: 0 18% auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--lamp), transparent);
+  opacity: calc(var(--level) * 0.9);
+  transition: opacity 420ms var(--ui-ease-out);
+}
+
+.lamp {
+  position: absolute;
+  top: var(--lamp-y);
+  left: 50%;
+  width: var(--lamp-width);
+  height: 3px;
+  margin: 0;
+  border-radius: var(--ui-radius-pill);
+  background: var(--lamp);
+  box-shadow: 0 1px 2px var(--ui-line-strong);
+  opacity: calc(0.35 + var(--level) * 0.65);
+  transform: translate(-50%, -50%);
+  transition: opacity 420ms var(--ui-ease-out);
+}
+
+.studio[data-mood='wrong'] {
+  .light,
+  .lamp {
+    animation: flicker 380ms linear;
+  }
+}
+
+.stand {
+  position: relative;
+  width: min(100%, 44rem);
+  margin: 0;
+}
+
+.monitor {
+  position: relative;
+  margin: 0;
+  padding: 0.5rem;
+  border-radius: calc(var(--ui-radius) + 0.5rem);
+  background: var(--ui-surface);
+  box-shadow:
+    var(--ui-edge-light),
+    inset 0 0 0 1px var(--ui-line),
+    var(--ui-shadow-overlay);
+
+  > * {
+    border-radius: var(--ui-radius);
+  }
+}
+
+// The picture itself lights the wall behind the monitor.
+.spill {
+  position: absolute;
+  inset: -7% -6% 6%;
+  z-index: -1;
+  width: 112%;
+  height: 101%;
+  border-radius: 50%;
+  object-fit: cover;
+  opacity: 0.42;
+  filter: blur(56px) saturate(1.2);
+  animation: fade 900ms var(--ui-ease-out);
+}
+
+.screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  background: linear-gradient(#1d1b18, #0b0a09 58%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 9%);
+  overflow: hidden;
+}
+
+.logo {
+  width: clamp(3.5rem, 17%, 6rem);
+  aspect-ratio: 1;
+  border-radius: 22%;
+  object-fit: contain;
+  opacity: calc(0.3 + var(--level) * 0.7);
+  transition: opacity 420ms var(--ui-ease-out);
+}
+
+.badge {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+}
+
+.caption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  min-height: 1.375rem;
+  margin: 0;
+  padding: 1rem 0.5rem 0;
+  font-size: 0.875rem;
+  line-height: 1.375rem;
+}
+
+.name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ui-text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  color: var(--ui-text-2);
+  font-family: var(--ui-mono);
+  font-size: 0.8125rem;
+}
+
+// On air the monitor is the light, so the lamp is off.
+.studio[data-online] {
+  .dots,
+  .light,
+  .lamp,
+  .monitor::before {
+    opacity: 0;
+    animation: none;
+  }
+}
+
+@media (width <= 900px) {
+  .studio {
+    --lamp-width: 5rem;
+    --lamp-y: 1rem;
+
+    padding: 2.5rem 1rem 1rem;
+
+    &[data-online] {
+      padding-top: 1rem;
+    }
+  }
+
+  .caption {
+    padding-top: 0.75rem;
+  }
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: var(--level);
+  }
+
+  18% {
+    opacity: 0.12;
+  }
+
+  34% {
+    opacity: 0.5;
+  }
+
+  52% {
+    opacity: 0.08;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio[data-mood='wrong'] .light,
+  .studio[data-mood='wrong'] .lamp,
+  .spill {
+    animation: none;
+  }
+}

@@ -10,30 +10,36 @@ import (
 )
 
 // adminSessionCookieName is the cookie carrying an opaque admin session
-// token. It's sent on every request to the DJL Stream origin, so the host's
-// admin auth check accepts it as an alternative to a Basic Auth header
-// for clients that cannot inject one (notably plugin admin iframes).
+// token. The sign-in page sets it, and every browser request to the DJL
+// Stream origin carries it. API clients can use Basic Auth instead.
 const adminSessionCookieName = "djl_stream_admin_session"
 
-// adminSessionTTL is how long a minted session is good for. The admin UI
-// re-mints lazily, so an idle admin tab will silently get a fresh cookie
-// on its next plugin-iframe navigation.
+// adminSessionTTL is how long a session lasts without a request. Using the
+// admin extends it, up to adminSessionMaxAge.
 const adminSessionTTL = 8 * time.Hour
+
+// adminSessionMaxAge is when a session ends however much it is used, because
+// an open admin tab polls the server and would otherwise never expire.
+const adminSessionMaxAge = 7 * 24 * time.Hour
 
 // adminSessionTokenBytes is the entropy of a minted session token before
 // hex encoding. 32 bytes → 64 hex chars, comfortably resistant to guessing.
 const adminSessionTokenBytes = 32
 
-// adminSessionStore is an in-memory map of opaque session tokens to their
-// expiry. Sessions are not persisted across restarts — the admin re-mints
-// on the next request when the cookie no longer validates.
+type adminSession struct {
+	started time.Time
+	expires time.Time
+}
+
+// adminSessionStore is an in-memory map of opaque session tokens. Sessions
+// are not persisted, so a server restart asks everyone to sign in again.
 type adminSessionStore struct {
 	mu       sync.Mutex
-	sessions map[string]time.Time
+	sessions map[string]adminSession
 }
 
 func newAdminSessionStore() *adminSessionStore {
-	return &adminSessionStore{sessions: make(map[string]time.Time)}
+	return &adminSessionStore{sessions: make(map[string]adminSession)}
 }
 
 // mint generates a fresh token, records it with TTL adminSessionTTL, and
@@ -48,8 +54,9 @@ func (s *adminSessionStore) mint() (string, error) {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.sessions[token] = time.Now().Add(adminSessionTTL)
-	s.gcLocked(time.Now())
+	now := time.Now()
+	s.sessions[token] = adminSession{started: now, expires: now.Add(adminSessionTTL)}
+	s.gcLocked(now)
 	return token, nil
 }
 
@@ -62,23 +69,62 @@ func (s *adminSessionStore) valid(token string) bool {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	expiry, ok := s.sessions[token]
+	session, ok := s.sessions[token]
 	if !ok {
 		return false
 	}
-	if time.Now().After(expiry) {
+	if time.Now().After(session.expires) {
 		delete(s.sessions, token)
 		return false
 	}
 	return true
 }
 
+// extend renews a session that is past the middle of its life and reports
+// how long it now has left. It returns false when nothing changed.
+func (s *adminSessionStore) extend(token string) (time.Duration, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	session, ok := s.sessions[token]
+	now := time.Now()
+	if !ok || session.expires.Sub(now) > adminSessionTTL/2 {
+		return 0, false
+	}
+	expires := now.Add(adminSessionTTL)
+	if end := session.started.Add(adminSessionMaxAge); expires.After(end) {
+		expires = end
+	}
+	if !expires.After(session.expires) {
+		return 0, false
+	}
+	session.expires = expires
+	s.sessions[token] = session
+	return expires.Sub(now), true
+}
+
+func (s *adminSessionStore) end(token string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.sessions, token)
+}
+
+// endOthers ends every session except the given one.
+func (s *adminSessionStore) endOthers(token string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for other := range s.sessions {
+		if other != token {
+			delete(s.sessions, other)
+		}
+	}
+}
+
 // gcLocked drops any sessions whose expiry has passed. Called under mu
 // from mint() so the cost is amortized over new sessions; the map size
 // is bounded by concurrent admins, which is small.
 func (s *adminSessionStore) gcLocked(now time.Time) {
-	for token, expiry := range s.sessions {
-		if now.After(expiry) {
+	for token, session := range s.sessions {
+		if now.After(session.expires) {
 			delete(s.sessions, token)
 		}
 	}
@@ -88,31 +134,53 @@ func (s *adminSessionStore) gcLocked(now time.Time) {
 // cookie that is currently active. Used as an alternative auth path in
 // IsAdminRequest for clients that cannot inject the Authorization header.
 func (m *Middleware) hasValidAdminSessionCookie(r *http.Request) bool {
-	c, err := r.Cookie(adminSessionCookieName)
-	if err != nil {
-		return false
-	}
-	return m.adminSessions.valid(c.Value)
+	return m.adminSessions.valid(adminSessionToken(r))
 }
 
-// ensureAdminSessionCookie mints an admin session and sets the cookie
-// on w when r doesn't already carry a valid one. Called from
-// RequireAdminAuth after Basic Auth succeeds, so every authenticated
-// admin API call keeps the cookie fresh as a side effect — there is no
-// explicit "log in" endpoint the client must remember to call.
+// ensureAdminSessionCookie keeps a signed-in browser signed in. A valid
+// session is extended while it is in use, and a browser that authenticated
+// with Basic Auth, like the development build, gets a session of its own:
+// plugin admin iframes cannot send the Authorization header. API clients get
+// none, as they would leave one behind with every request.
 //
-// A mint failure is silently swallowed; the admin API call itself still
-// succeeds, and the next authenticated call will retry. The cookie is
-// best-effort: if it's missing or expired, callers that can fall back
-// to Basic Auth (the admin UI itself) keep working, and only contexts
-// that can't (iframes) will get a one-time browser prompt.
+// A mint failure is swallowed: the request itself is authenticated and still
+// succeeds, and the next one tries again.
 func (m *Middleware) ensureAdminSessionCookie(w http.ResponseWriter, r *http.Request) {
 	if m.hasValidAdminSessionCookie(r) {
+		token := adminSessionToken(r)
+		if left, extended := m.adminSessions.extend(token); extended {
+			setAdminSessionCookie(w, r, token, left)
+		}
 		return
 	}
+	if isBrowser(r) {
+		_ = m.startAdminSession(w, r)
+	}
+}
+
+func (m *Middleware) startAdminSession(w http.ResponseWriter, r *http.Request) error {
 	token, err := m.adminSessions.mint()
 	if err != nil {
-		return
+		return err
+	}
+	setAdminSessionCookie(w, r, token, adminSessionTTL)
+	return nil
+}
+
+func adminSessionToken(r *http.Request) string {
+	c, err := r.Cookie(adminSessionCookieName)
+	if err != nil {
+		return ""
+	}
+	return c.Value
+}
+
+// setAdminSessionCookie writes the session cookie. A zero or negative
+// lifetime removes it from the browser.
+func setAdminSessionCookie(w http.ResponseWriter, r *http.Request, token string, lifetime time.Duration) {
+	maxAge := int(lifetime.Seconds())
+	if maxAge <= 0 {
+		maxAge = -1
 	}
 	// Secure mirrors whether the request itself came in over TLS:
 	// always-on would silently break DJL Stream admin deployments running
@@ -129,7 +197,7 @@ func (m *Middleware) ensureAdminSessionCookie(w http.ResponseWriter, r *http.Req
 		Name:     adminSessionCookieName,
 		Value:    token,
 		Path:     "/",
-		MaxAge:   int(adminSessionTTL.Seconds()),
+		MaxAge:   maxAge,
 		HttpOnly: true,
 		Secure:   secure,
 		// SameSite=Lax so the cookie reaches same-origin iframe loads and

@@ -2,7 +2,7 @@ import { FC, useLayoutEffect, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import cn from 'classnames';
 import { Tooltip } from 'antd';
-import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import { ArrowUpRight01Icon, Logout01Icon } from '@hugeicons/core-free-icons';
 import { useTranslation } from 'next-export-i18n';
 import { Localization } from '../../../types/localization';
 import { BrandMark } from '../../common/BrandMark/BrandMark';
@@ -17,6 +17,7 @@ export type SidebarProps = {
   // Icons only, with the labels moved into tooltips.
   rail?: boolean;
   onNavigate?: () => void;
+  onSignOut?: () => void;
   testId?: string;
 };
 
@@ -29,9 +30,11 @@ export const Sidebar: FC<SidebarProps> = ({
   activeKey,
   rail = false,
   onNavigate,
+  onSignOut,
   testId = 'admin-nav',
 }) => {
   const { t } = useTranslation();
+  const signOut = t(Localization.Admin.SignIn.signOut);
   // The mobile menu holds a second sidebar, so ids are per instance.
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
@@ -145,6 +148,16 @@ export const Sidebar: FC<SidebarProps> = ({
           </a>
         </Tooltip>
         <ThemeToggle placement={rail ? 'right' : 'top'} />
+        {onSignOut && (
+          <Tooltip title={rail ? signOut : null} placement="right" mouseEnterDelay={0.05}>
+            <button type="button" className={cn(styles.item, styles.signOut)} onClick={onSignOut}>
+              <span className={styles.icon}>
+                <Icon icon={Logout01Icon} />
+              </span>
+              <span className={styles.label}>{signOut}</span>
+            </button>
+          </Tooltip>
+        )}
       </div>
     </div>
   );

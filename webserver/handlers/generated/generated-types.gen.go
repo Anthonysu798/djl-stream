@@ -1171,6 +1171,11 @@ type RemoveFollowerJSONBody struct {
 	ActorIRI string `json:"actorIRI"`
 }
 
+// AdminLoginJSONBody defines parameters for AdminLogin.
+type AdminLoginJSONBody struct {
+	Password string `json:"password"`
+}
+
 // GetUsersParams defines parameters for GetUsers.
 type GetUsersParams struct {
 	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty"`
@@ -1527,6 +1532,9 @@ type ApproveFollowerJSONRequestBody ApproveFollowerJSONBody
 
 // RemoveFollowerJSONRequestBody defines body for RemoveFollower for application/json ContentType.
 type RemoveFollowerJSONRequestBody RemoveFollowerJSONBody
+
+// AdminLoginJSONRequestBody defines body for AdminLogin for application/json ContentType.
+type AdminLoginJSONRequestBody AdminLoginJSONBody
 
 // DeleteUserJSONRequestBody defines body for DeleteUser for application/json ContentType.
 type DeleteUserJSONRequestBody DeleteUserJSONBody

@@ -5,6 +5,7 @@ import { Alert, Drawer } from 'antd';
 import {
   ArrowUpRight01Icon,
   Copy01Icon,
+  Logout01Icon,
   Moon02Icon,
   PencilEdit02Icon,
   SidebarLeftIcon,
@@ -14,6 +15,7 @@ import {
 import classNames from 'classnames';
 import { useTranslation } from '../../utils/useTranslation';
 import { upgradeVersionAvailable } from '../../utils/apis';
+import { signOut } from '../../utils/adminSession';
 import { PluginsContext } from '../../utils/plugins-context';
 import { Localization } from '../../types/localization';
 import { ServerStatusContext } from '../../utils/server-status-context';
@@ -32,13 +34,14 @@ import { streamUrl } from './shell/streamUrl';
 import { TopBar } from './shell/TopBar';
 import { useLeaveGuard } from './shell/useLeaveGuard';
 import { useSidebarRail } from './shell/useSidebarRail';
+import { SignedOutDialog } from './signin/SignedOutDialog';
 import styles from './MainLayout.module.scss';
 
 export type MainLayoutProps = {
   children: ReactNode;
 };
 
-const { Nav, Shell } = Localization.Admin;
+const { Nav, Shell, SignIn } = Localization.Admin;
 
 export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
   const { t } = useTranslation();
@@ -107,6 +110,12 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
       });
     }
   };
+
+  const leaveAdmin = () =>
+    guardLeave(async () => {
+      if (await signOut()) window.location.assign('/admin/login/');
+      else toast({ type: 'error', title: t(SignIn.signOutFailed) });
+    });
 
   const commands = useMemo<Command[]>(() => {
     if (!searchOpen) return [];
@@ -181,6 +190,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
       action('open-page', Shell.viewPage, ArrowUpRight01Icon, () => {
         window.open('/', '_blank', 'noopener');
       }),
+      action('sign-out', SignIn.signOut, Logout01Icon, leaveAdmin, ['log out', 'leave']),
     ];
     // The list is a snapshot taken when the palette opens, so results do not
     // shift under the pointer when a poll lands.
@@ -203,7 +213,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
       )}
 
       <aside className={styles.aside}>
-        <Sidebar groups={groups} activeKey={activeKey} rail={rail} />
+        <Sidebar groups={groups} activeKey={activeKey} rail={rail} onSignOut={leaveAdmin} />
       </aside>
 
       <Drawer
@@ -219,6 +229,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
           groups={groups}
           activeKey={activeKey}
           onNavigate={() => setMenuOpen(false)}
+          onSignOut={leaveAdmin}
           testId="admin-nav-menu"
         />
       </Drawer>
@@ -260,6 +271,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
         </footer>
       </div>
 
+      <SignedOutDialog />
       <CommandMenu open={searchOpen} onClose={() => setSearchOpen(false)} commands={commands} />
       <ComposeFederatedPost open={composeOpen} handleClose={() => setComposeOpen(false)} />
     </div>

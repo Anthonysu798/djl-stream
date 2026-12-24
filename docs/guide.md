@@ -22,7 +22,7 @@ How to set up a DJL Stream server, go live and make it your own. Settings mentio
 ## Quick start
 
 1. Build and start the server as described in the [README](../README.md#run-it).
-2. Open `http://localhost:8080/admin`. The username is `admin` and the first password is `abc123`.
+2. Open `http://localhost:8080/admin`. Sign in with the first password, `abc123`.
 3. Under **Configure, Server**, change the admin password on the **General** tab and replace the default stream key on the **Stream keys** tab. Do this before the server can be reached from the internet.
 4. Under **Configure, General**, set the server's name, logo and page content.
 5. [Go live](#going-live).

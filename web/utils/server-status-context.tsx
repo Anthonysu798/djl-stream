@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, FC, ReactElement } from 'react';
 import { AutoplaySetting } from './autoplay';
-import { STATUS, fetchData, FETCH_INTERVAL, SERVER_CONFIG } from './apis';
+import { STATUS, fetchData, FETCH_INTERVAL, SERVER_CONFIG, SignedOutError } from './apis';
 import { ConfigDetails, UpdateArgs } from '../types/config-section';
 import { DEFAULT_VARIANT_STATE } from './config-constants';
 
@@ -133,6 +133,8 @@ const ServerStatusProvider: FC<ServerStatusProviderProps> = ({ children }) => {
 
       setStatus({ ...result, error: { type: null, msg: null } });
     } catch (error) {
+      // The server is there, it only wants the password.
+      if (error instanceof SignedOutError) return;
       console.error('Failed to fetch server status:', error);
       setStatus(initialStatus => ({
         ...initialStatus,
