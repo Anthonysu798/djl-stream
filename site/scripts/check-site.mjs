@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse as parseHtml } from 'parse5';
 
 const siteDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoDir = resolve(siteDir, '..');
@@ -33,48 +34,30 @@ const repo = file => readFileSync(join(repoDir, file), 'utf8');
 
 // ---------------------------------------------------------------- HTML
 
-const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
-const decode = text =>
-  text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name) => {
-    if (name[0] !== '#') return entities[name] ?? whole;
-    const code = name[1].toLowerCase() === 'x' ? parseInt(name.slice(2), 16) : +name.slice(1);
-    return String.fromCodePoint(code);
-  });
-
-const attributesOf = source => {
-  const attributes = {};
-  for (const [, name, quoted, single, bare] of source.matchAll(
-    /([^\s=>"'/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g,
-  )) {
-    attributes[name.toLowerCase()] = decode(quoted ?? single ?? bare ?? '');
-  }
-  return attributes;
-};
-
-const strip = html =>
-  decode(html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '').replace(/<[^>]*>/g, ' '))
-    .replace(/\s+/g, ' ')
-    .trim();
-
-const contents = (html, tag) =>
-  [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'gi'))].map(
-    match => match[1],
+// Every element inside a node, in order.
+const elementsIn = node =>
+  (node.childNodes ?? []).flatMap(child =>
+    child.tagName ? [child, ...elementsIn(child)] : elementsIn(child),
   );
+
+// What a node says, without scripts and styles. The text of neighbors is joined
+// with `gap`.
+const textIn = (node, gap = '') => {
+  if (node.nodeName === '#text') return node.value;
+  if (node.tagName === 'script' || node.tagName === 'style') return '';
+  return (node.childNodes ?? []).map(child => textIn(child, gap)).join(gap);
+};
+const textOf = node => textIn(node, ' ').replace(/\s+/g, ' ').trim();
 
 const parse = html => {
-  const scripts = [];
-  // Scripts, styles and comments can hold text that looks like tags.
-  const markup = html.replace(
-    /<!--[\s\S]*?-->|<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi,
-    (whole, tag, attributes, body) => {
-      if (tag?.toLowerCase() === 'script') scripts.push({ ...attributesOf(attributes), body });
-      return tag ? `<${tag}${attributes}></${tag}>` : '';
-    },
-  );
-  const tags = [...markup.matchAll(/<([a-z][\w-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/gi)].map(
-    ([, tag, attributes]) => ({ ...attributesOf(attributes), tag: tag.toLowerCase() }),
-  );
-  return { markup, tags, scripts };
+  // Without scripting, the content of <noscript> counts as elements too.
+  const elements = elementsIn(parseHtml(html, { scriptingEnabled: false }));
+  const tags = elements.map(node => ({
+    ...Object.fromEntries(node.attrs.map(({ name, value }) => [name, value])),
+    tag: node.tagName,
+    node,
+  }));
+  return { tags, named: name => tags.filter(({ tag }) => tag === name).map(({ node }) => node) };
 };
 
 const pages = new Map(
@@ -172,7 +155,7 @@ const checkData = (file, value) => {
         problem(file, `JSON-LD has the type ${item}`);
       checkData(file, item);
     });
-  } else if (typeof value === 'string' && value.startsWith(origin)) {
+  } else if (URL.canParse(value) && new URL(value).origin === new URL(origin).origin) {
     checkAddress(file, value, 'JSON-LD link');
   }
 };
@@ -185,10 +168,11 @@ pages.forEach((page, file) => {
   const missing = isMissingPage(file);
 
   if (!missing) {
-    const head = page.markup.slice(0, page.markup.indexOf('</head>'));
-    unique(file, 'title', contents(head, 'title').map(strip));
+    // Drawings can have titles too.
+    const titles = page.named('title').filter(node => node.parentNode.tagName === 'head');
+    unique(file, 'title', titles.map(textOf));
     unique(file, 'description', meta('name', 'description'));
-    unique(file, 'H1', contents(page.markup, 'h1').map(strip));
+    unique(file, 'H1', page.named('h1').map(textOf));
     const canonical = canonicalOf(page);
     unique(file, 'canonical', canonical);
     canonicals.add(canonical[0]);
@@ -231,11 +215,10 @@ pages.forEach((page, file) => {
     );
   });
 
-  page.scripts.forEach(script => {
-    if (script.src) checkAddress(file, script.src, 'script');
-    if (script.type !== 'application/ld+json') return;
+  page.tags.forEach(({ tag, type, node }) => {
+    if (tag !== 'script' || type !== 'application/ld+json') return;
     try {
-      const data = JSON.parse(script.body);
+      const data = JSON.parse(node.childNodes[0]?.value ?? '');
       const roots = [data].flat();
       if (roots.some(root => !/^https?:\/\/schema\.org\/?$/.test(root['@context']))) {
         problem(file, 'JSON-LD has no schema.org @context');
@@ -263,7 +246,9 @@ files
 // ---------------------------------------------------------------- sitemap, robots, assistants
 
 if (files.includes('sitemap.xml')) {
-  const listed = [...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => decode(m[1]));
+  const listed = [...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map(m =>
+    m[1].replace(/&amp;/g, '&'),
+  );
   listed.forEach(url => {
     if (!canonicals.has(url)) problem('sitemap.xml', `lists ${url}, which is no page's canonical`);
   });
@@ -360,15 +345,21 @@ const knownNumbers = numbers(readme + guide);
     return;
   }
   if (!source.trim()) problem(file, 'has no source section in the README or the guide');
-  const [article = ''] = contents(page.markup, 'article');
-  const shown = contents(article, 'code').map(code => squash(decode(code.replace(/<[^>]*>/g, ''))));
+  const [article] = page.named('article');
+  if (!article) {
+    problem(file, 'has no <article>');
+    return;
+  }
+  const shown = elementsIn(article)
+    .filter(node => node.tagName === 'code')
+    .map(node => squash(textIn(node)));
   shown
     .filter(code => !known.has(code))
     .forEach(code => problem(file, `shows "${code}", which is not in the README or the guide`));
   codeIn(source)
     .filter(code => !shown.includes(code))
     .forEach(code => problem(file, `lacks "${code}" from the README or the guide`));
-  numbers(strip(article)).forEach(number => {
+  numbers(textOf(article)).forEach(number => {
     if (!knownNumbers.has(number)) {
       problem(file, `mentions ${number}, which is not in the README or the guide`);
     }
