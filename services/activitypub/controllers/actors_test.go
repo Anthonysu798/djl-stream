@@ -65,7 +65,14 @@ func TestActorWhilePrivate(t *testing.T) {
 		}
 	}
 
-	if err := cfg.SetFederationEnabled(false); err != nil {
+	if err := cfg.SetServerURL(""); err != nil {
+		t.Fatal(err)
+	}
+	if w := get("/federation/user/live"); w.Code == http.StatusOK {
+		t.Error("an actor without an address answers")
+	}
+
+	if err := errors.Join(cfg.SetServerURL("https://live.example.com"), cfg.SetFederationEnabled(false)); err != nil {
 		t.Fatal(err)
 	}
 	if w := get("/federation/user/live"); w.Code == http.StatusOK {

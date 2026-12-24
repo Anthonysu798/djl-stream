@@ -12,7 +12,7 @@ import (
 
 // ActorHandler handles requests for a single actor.
 func (c *Controllers) ActorHandler(w http.ResponseWriter, r *http.Request) {
-	isPaused := c.configRepository.GetFederationSetting() && c.configRepository.IsStreamPrivate()
+	isPaused := c.isPaused()
 	if !c.configRepository.GetFederationEnabled() && !isPaused {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
@@ -56,6 +56,12 @@ func (c *Controllers) ActorHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	c.writeActor(w, accountName, c.builder.MakeServiceForAccount(accountName))
+}
+
+// isPaused reports whether this server only takes no part in the fediverse for as
+// long as its stream is private.
+func (c *Controllers) isPaused() bool {
+	return c.configRepository.GetFederationSetting() && c.configRepository.GetServerURL() != "" && c.configRepository.IsStreamPrivate()
 }
 
 func (c *Controllers) writeActor(w http.ResponseWriter, accountName string, person vocab.ActivityStreamsService) {

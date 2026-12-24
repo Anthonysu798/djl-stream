@@ -864,9 +864,10 @@ func (r *SqlConfigRepository) SetFederationEnabled(enabled bool) error {
 
 // GetFederationEnabled returns whether this server takes part in the fediverse.
 // It does not while the stream is private: whatever is sent there, such as a
-// post about going live with a picture of the stream, is for everyone to see.
+// post about going live with a picture of the stream, is for everyone to see. Nor
+// does it without a server URL, which every address there begins with.
 func (r *SqlConfigRepository) GetFederationEnabled() bool {
-	return r.GetFederationSetting() && !r.IsStreamPrivate()
+	return r.GetFederationSetting() && r.GetServerURL() != "" && !r.IsStreamPrivate()
 }
 
 // GetFederationSetting returns what the owner chose for federation, which a

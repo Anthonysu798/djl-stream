@@ -196,9 +196,12 @@ describe('without the password', () => {
 
 	// They fetch it to check the message that the stream has left their lists.
 	test('other servers get the key of the fediverse account, and no more', async () => {
+		const { federation, yp } = (await getAdminResponse('serverconfig')).body;
+		await sendAdminPayload('config/serverurl', {
+			value: 'https://live.example.com',
+		});
 		await sendAdminPayload('config/federation/enable', { value: true });
-		const { username } = (await getAdminResponse('serverconfig')).body
-			.federation;
+		const { username } = federation;
 		const actor = `/federation/user/${username}`;
 		const headers = { Accept: 'application/activity+json' };
 
@@ -222,6 +225,12 @@ describe('without the password', () => {
 			expect((await ask(closed, { headers })).status).toBe(401);
 		}
 		expect((await ask(actor, { method: 'POST', headers })).status).toBe(401);
+
+		await sendAdminPayload('config/federation/enable', { value: false });
+		await sendAdminPayload('config/serverurl', { value: yp.instanceUrl });
+		if (federation.enabled && yp.instanceUrl) {
+			await sendAdminPayload('config/federation/enable', { value: true });
+		}
 	});
 
 	test('opening a page leads to the password and back', async () => {
