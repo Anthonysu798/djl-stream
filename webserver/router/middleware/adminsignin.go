@@ -1,7 +1,9 @@
 package middleware
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -94,9 +96,28 @@ func (m *Middleware) SignOutAdmin(w http.ResponseWriter, r *http.Request) {
 // KeepSessionOnPasswordChange wraps the handler that changes the admin
 // password. A new password ends every session, except that of the browser that
 // made the change.
+//
+// Changes run one at a time, and the credentials are checked again once it is
+// a request's turn. Otherwise a request held open with an old session could
+// carry that session over to a password someone else has just set.
 func (m *Middleware) KeepSessionOnPasswordChange(handler http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		before := m.configRepository.GetAdminPassword()
+		// Read before waiting in line, so a slow request holds nobody up.
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, signInMaxBodyBytes))
+		if err != nil {
+			http.Error(w, "Bad request", http.StatusBadRequest)
+			return
+		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
+
+		m.passwordChange.Lock()
+		defer m.passwordChange.Unlock()
+
+		before, ok := m.authenticateAdmin(r)
+		if !ok {
+			rejectAdminRequest(w, r)
+			return
+		}
 		handler(w, r)
 		m.adminSessions.keep(adminSessionToken(r), before, m.configRepository.GetAdminPassword())
 	}

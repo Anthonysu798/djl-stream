@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -143,6 +144,37 @@ func TestSessionStartedWithTheOldPasswordIsOver(t *testing.T) {
 	_ = m.startAdminSession(rec, httptest.NewRequest(http.MethodPost, "/", nil), checked)
 	if code := adminStatus(m, sessionCookie(t, rec)); code != http.StatusUnauthorized {
 		t.Errorf("got %d", code)
+	}
+}
+
+// slowBody lets another password change happen while a request is still being
+// read.
+type slowBody struct{ meanwhile func() }
+
+func (b slowBody) Read([]byte) (int, error) {
+	b.meanwhile()
+	return 0, io.EOF
+}
+
+func TestOldSessionCannotOutliveAPasswordChangeByWaiting(t *testing.T) {
+	m := newSignInMiddleware(t)
+	old := sessionCookie(t, signIn(m, "right"))
+
+	req := httptest.NewRequest(http.MethodPost, "http://stream.example/api/admin/config/adminpass", slowBody{func() {
+		_ = m.configRepository.SetAdminPassword("new")
+	}})
+	req.Header.Set("Origin", "http://stream.example")
+	req.AddCookie(old)
+	rec := httptest.NewRecorder()
+	m.RequireAdminAuth(m.KeepSessionOnPasswordChange(func(http.ResponseWriter, *http.Request) {
+		t.Error("the old session changed the password")
+	}))(rec, req)
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Errorf("got %d", rec.Code)
+	}
+	if code := adminStatus(m, old); code != http.StatusUnauthorized {
+		t.Errorf("the old session is still accepted: %d", code)
 	}
 }
 

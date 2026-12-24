@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"sync"
+
 	"github.com/Anthonysu798/djl-stream/persistence/authrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
@@ -16,6 +18,8 @@ type Middleware struct {
 	userRepository   userrepository.UserRepository
 	// adminSessions holds the sessions of browsers signed in to the admin.
 	adminSessions *adminSessionStore
+	// passwordChange is held while the admin password is being changed.
+	passwordChange sync.Mutex
 }
 
 // Deps lists the services *Middleware consumes.
