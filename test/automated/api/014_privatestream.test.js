@@ -194,6 +194,36 @@ describe('without the password', () => {
 		expect((await ask(path)).status).toBe(200);
 	});
 
+	// They fetch it to check the message that the stream has left their lists.
+	test('other servers get the key of the fediverse account, and no more', async () => {
+		await sendAdminPayload('config/federation/enable', { value: true });
+		const { username } = (await getAdminResponse('serverconfig')).body
+			.federation;
+		const actor = `/federation/user/${username}`;
+		const headers = { Accept: 'application/activity+json' };
+
+		const { status, body } = await ask(actor, { headers });
+		expect(status).toBe(200);
+		const { publicKey, ...rest } = JSON.parse(body);
+		expect(publicKey.publicKeyPem).toContain('PUBLIC KEY');
+		expect(Object.keys(rest).sort()).toEqual([
+			'@context',
+			'id',
+			'inbox',
+			'preferredUsername',
+			'type',
+		]);
+
+		for (const closed of [
+			`${actor}/outbox`,
+			`${actor}/inbox`,
+			'/federation/x',
+		]) {
+			expect((await ask(closed, { headers })).status).toBe(401);
+		}
+		expect((await ask(actor, { method: 'POST', headers })).status).toBe(401);
+	});
+
 	test('opening a page leads to the password and back', async () => {
 		const home = await request.get('/').set(PAGE).redirects(0).expect(302);
 		expect(home.headers.location).toBe('/private/');
