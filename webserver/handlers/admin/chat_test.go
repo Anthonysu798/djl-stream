@@ -2,6 +2,7 @@ package admin
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -55,6 +56,15 @@ func (r *usersByID) SetModerator(id string, isModerator bool) error {
 	return nil
 }
 
+func (r *usersByID) SetTimeout(id string, until *time.Time) error {
+	minutes := 0.0
+	if until != nil {
+		minutes = math.Round(time.Until(*until).Minutes())
+	}
+	r.changed = append(r.changed, fmt.Sprintf("%s timeout=%g", id, minutes))
+	return nil
+}
+
 func (r *usersByID) GetUserByToken(string) *models.User { return r.users["moderator"] }
 
 type noMessages struct {
@@ -70,6 +80,7 @@ func newUserAdmin() (*Admin, *usersByID, *middleware.Middleware) {
 		"colleague": {ID: "colleague", Scopes: []string{models.ModeratorScopeKey}},
 		"visitor":   {ID: "visitor"},
 		"banned":    {ID: "banned", DisabledAt: &disabled},
+		"bot":       {ID: "bot", IsBot: true},
 	}}
 	handler := &Admin{
 		userRepository:        users,
@@ -100,6 +111,50 @@ func TestWhatModeratorsMayDoToUsers(t *testing.T) {
 			serve := handler.UpdateUserEnabled
 			if test.byModerator {
 				serve = mw.RequireUserModerationScopeAccesstoken(handler.UpdateUserEnabled)
+			}
+
+			rec := httptest.NewRecorder()
+			serve(rec, httptest.NewRequest(http.MethodPost, "/?accessToken=token", strings.NewReader(test.body)))
+
+			if got := strings.Join(users.changed, ", "); got != test.want {
+				t.Errorf("changed %q, want %q (%d %s)", got, test.want, rec.Code, rec.Body)
+			}
+			if ok := rec.Code == http.StatusOK; ok != (test.want != "") {
+				t.Errorf("status = %d: %s", rec.Code, rec.Body)
+			}
+		})
+	}
+}
+
+func TestWhoCanBeTimedOut(t *testing.T) {
+	tests := []struct {
+		name        string
+		body        string
+		byModerator bool
+		want        string
+	}{
+		{"moderator times out a visitor", `{"userId":"visitor","minutes":10}`, true, "visitor timeout=10"},
+		{"moderator ends a timeout", `{"userId":"visitor","minutes":0}`, true, "visitor timeout=0"},
+		{"moderator times out another moderator", `{"userId":"colleague","minutes":1}`, true, ""},
+		{"moderator ends their own timeout", `{"userId":"moderator","minutes":0}`, true, ""},
+		{"moderator times out a bot", `{"userId":"bot","minutes":1}`, true, ""},
+		{"admin times out a visitor", `{"userId":"visitor","minutes":60}`, false, "visitor timeout=60"},
+		{"admin times out a moderator", `{"userId":"colleague","minutes":1}`, false, "colleague timeout=1"},
+		{"admin times out a bot", `{"userId":"bot","minutes":1}`, false, ""},
+		{"nobody has this id", `{"userId":"missing","minutes":1}`, false, ""},
+		{"any other length", `{"userId":"visitor","minutes":525600}`, true, ""},
+		{"a negative length", `{"userId":"visitor","minutes":-1}`, false, ""},
+		{"no length", `{"userId":"visitor"}`, false, ""},
+		{"no user", `{"minutes":1}`, false, ""},
+		{"not JSON", `minutes`, false, ""},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			handler, users, mw := newUserAdmin()
+			serve := handler.UpdateUserTimeout
+			if test.byModerator {
+				serve = mw.RequireUserModerationScopeAccesstoken(handler.UpdateUserTimeout)
 			}
 
 			rec := httptest.NewRecorder()

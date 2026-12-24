@@ -1,6 +1,7 @@
 import { FC, useContext, useEffect, useRef } from 'react';
 import { atom, useAtom, useAtomValue, useSetAtom, useStore } from 'jotai';
 import { useMachine } from '@xstate/react';
+import escapeHtml from 'lodash/escape';
 import { makeEmptyClientConfig, ClientConfig } from '../../interfaces/client-config.model';
 import { ClientConfigServiceContext } from '../../services/client-config-service';
 import { ChatServiceContext } from '../../services/chat-service';
@@ -14,6 +15,7 @@ import appStateModel, {
   makeEmptyAppState,
   metaForSnapshot,
 } from './application-state';
+import { watchTimeLeft } from '../../utils/chatTimeout';
 import { setLocalStorage, getLocalStorage } from '../../utils/localStorage';
 import { getDisplayNameFromQuery } from '../../utils/displayNameValidation';
 import {
@@ -106,6 +108,10 @@ export const chatMessagesAtom = atom<ChatMessage[]>([]);
 
 export const chatAuthenticatedAtom = atom<boolean>(false);
 
+// When this viewer can write in chat again, on this device's clock. Null unless
+// a moderator has timed them out.
+export const chatTimeoutEndAtom = atom<number | null>(null as number | null);
+
 // Stores chat input draft to preserve text across mobile/desktop mode switches
 export const chatInputDraftAtom = atom<string>('');
 
@@ -190,6 +196,7 @@ export const ClientConfigStore: FC = () => {
   const setServerStatus = useSetAtom(serverStatusState);
   const setClockSkew = useSetAtom(clockSkewAtom);
   const setChatMessages = useSetAtom(chatMessagesAtom);
+  const [chatTimeoutEnd, setChatTimeoutEnd] = useAtom(chatTimeoutEndAtom);
   const hasTooManyMessages = useAtomValue(hasTooManyMessagesAtom);
   const [accessToken, setAccessToken] = useAtom(accessTokenAtom);
   const setAppState = useSetAtom(appStateAtom);
@@ -291,7 +298,12 @@ export const ClientConfigStore: FC = () => {
     try {
       sendEvent([AppStateEvent.NeedsRegister]);
       const response = await ChatService.registerUser(optionalDisplayName);
-      const { accessToken: newAccessToken, displayName: newDisplayName, displayColor } = response;
+      const {
+        accessToken: newAccessToken,
+        displayName: newDisplayName,
+        displayColor,
+        message,
+      } = response;
       if (!newAccessToken) {
         return;
       }
@@ -301,6 +313,16 @@ export const ClientConfigStore: FC = () => {
         displayName: newDisplayName,
         displayColor,
       });
+      if (message) {
+        // Shown like the server's other answers to one person.
+        const answer = {
+          id: `registration-${response.id}`,
+          type: MessageType.CHAT_ACTION,
+          timestamp: new Date(Date.now() + Number(store.get(clockSkewAtom))),
+          body: escapeHtml(message),
+        } as ChatEvent;
+        setChatMessages(currentState => [...currentState, answer]);
+      }
       setAccessToken(newAccessToken);
       setLocalStorage(ACCESS_TOKEN_KEY, newAccessToken);
       await updateClientConfig();
@@ -383,6 +405,7 @@ export const ClientConfigStore: FC = () => {
           message as ConnectedClientInfoEvent,
           setChatAuthenticated,
           setCurrentUser,
+          setChatTimeoutEnd,
         );
         // The server sends this first, once the connection receives messages.
         if (hasMissedMessages.current) getChatHistory();
@@ -524,6 +547,14 @@ export const ClientConfigStore: FC = () => {
 
     startChat();
   }, [hasLoadedConfig, accessToken]);
+
+  // A timeout ends by itself: nothing arrives from the server then.
+  useEffect(() => {
+    if (!chatTimeoutEnd) return undefined;
+    return watchTimeLeft(chatTimeoutEnd, left => {
+      if (left === 0) setChatTimeoutEnd(null);
+    });
+  }, [chatTimeoutEnd]);
 
   useEffect(() => () => clearTimeout(historyRetry.current.timer), []);
 

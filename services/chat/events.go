@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -76,10 +77,23 @@ func (s *Service) userNameChanged(eventData chatClientEvent) {
 		log.Errorln("unable to look up the user that is changing their name")
 		return
 	}
+
+	// Everybody gets to see a new name, so changing it is a way of writing.
+	if s.refusesDuringTimeout(eventData.client, savedUser) {
+		return
+	}
 	oldName := savedUser.DisplayName
 
 	// Check that the new name is different from old.
 	if proposedUsername == oldName {
+		eventData.client.sendConnectedClientInfo()
+		return
+	}
+
+	if !savedUser.IsModerator() && s.UsesBlockedWord(proposedUsername) {
+		s.sendActionToClient(eventData.client, fmt.Sprintf("You cannot change your name to **%s**.", events.EscapeMarkdown(proposedUsername)))
+
+		// Resend the client's user so their username is in sync.
 		eventData.client.sendConnectedClientInfo()
 		return
 	}
@@ -173,6 +187,12 @@ func (s *Service) userMessageSent(eventData chatClientEvent) {
 		return
 	}
 
+	// This user was just read from the database, so a timeout holds in every tab
+	// and after a restart.
+	if s.refusesDuringTimeout(eventData.client, event.User) {
+		return
+	}
+
 	// Run inbound-message filters (plugin filterChatMessage handlers) before
 	// broadcast. A filter may rewrite event.Body in place or drop the message.
 	if s.events != nil && !s.events.ApplyFilters(context.Background(), dispatcher.Event{Type: models.MessageSent, Payload: &event}) {
@@ -190,6 +210,26 @@ func (s *Service) userMessageSent(eventData chatClientEvent) {
 	s.chatMessagesSentCounter.Inc()
 	s.chatMessageRepository.SaveUserMessage(event)
 	eventData.client.MessageCount++
+}
+
+// refusesDuringTimeout tells a user who is timed out how long it still takes,
+// and reports whether they are.
+func (s *Service) refusesDuringTimeout(client *Client, user *models.User) bool {
+	until := user.ActiveTimeout()
+	if until == nil {
+		return false
+	}
+
+	left := "less than a minute"
+	if minutes := int(math.Ceil(time.Until(*until).Minutes())); minutes > 1 {
+		left = fmt.Sprintf("%d minutes", minutes)
+	}
+	s.sendActionToClient(client, fmt.Sprintf("You are timed out. You can write again in %s.", left))
+
+	// The client may have missed the start of it.
+	client.User = user
+	client.sendConnectedClientInfo()
+	return true
 }
 
 func logSanitize(userValue string) string {

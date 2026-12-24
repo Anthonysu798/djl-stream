@@ -61,6 +61,7 @@ const meta = {
         component: `This should be a modal that gives the moderator more details about the user such as:
 - When the user was created
 - Other names they've used
+- Whether they are timed out, with a way to change it
 - If they're authenticated, and using what method (IndieAuth, FediAuth)
 `,
       },
@@ -78,4 +79,26 @@ const Template: StoryFn<typeof ChatModerationDetailsModal> = () => (
 
 export const Example = {
   render: Template,
+};
+
+export const TimedOutVisitor = {
+  render: Template,
+  parameters: {
+    // Counts down.
+    chromatic: { disableSnapshot: true },
+    msw: {
+      handlers: [
+        http.get('/api/moderation/chat/user/*', () =>
+          HttpResponse.json({
+            ...mockUserData,
+            user: {
+              ...mockUserData.user,
+              scopes: undefined,
+              timeoutUntil: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+            },
+          }),
+        ),
+      ],
+    },
+  },
 };

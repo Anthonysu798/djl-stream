@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "শুধুমাত্র যদি শব্দ উপলব্ধ হয়",
 			"title": "স্বয়ংক্রিয় প্লে"
 		},
+		"ChatSettings": {
+			"blockedDescription": "দর্শকরা এই শব্দগুলোর কোনোটি দিয়ে বার্তা পাঠাতে পারবেন না। শুধু প্রেরককেই জানানো হয়। সম্পূর্ণ শব্দ মেলানো হয়: * যেকোনো অক্ষরের জায়গায় বসে, তাই stream* এর মধ্যে streaming-ও পড়ে। দর্শক ও মডারেটররা কখনও এই তালিকা দেখতে পান না।",
+			"blockedPlaceholder": "নিষিদ্ধ করতে একটি শব্দ যোগ করুন",
+			"blockedTitle": "নিষিদ্ধ শব্দ"
+		},
 		"EditFavicon": {
 			"label": "ফেভিকন",
 			"resetButton": "রিসেট",
@@ -463,6 +468,9 @@
 			"authenticateToChat": "চ্যাটে প্রমাণীকরণ করুন",
 			"moderatorNotification": "আপনি এখন একজন পরিচালকের।",
 			"nameChangeText": "এখন পরিচিত হিসাবে",
+			"timeoutNotice": "আপনি সাময়িক বিরতিতে আছেন। আপনি পড়তে পারবেন এবং {{time}} পরে আবার লিখতে পারবেন।",
+			"timeoutOver": "আপনি আবার লিখতে পারবেন।",
+			"timeoutPlaceholder": "লেখা সাময়িকভাবে বন্ধ",
 			"userJoined": "চ্যাটে যোগদান করেছে।",
 			"userLeft": "চ্যাট ত্যাগ করেছে।"
 		},
@@ -490,6 +498,16 @@
 			"skipToFooter": "ফুটারে স্কিপ করুন",
 			"skipToOfflineMessage": "অফলাইন বার্তার জন্য স্কিপ করুন",
 			"skipToPlayer": "প্লেয়ার পর্যন্ত স্কিপ করুন"
+		},
+		"Moderation": {
+			"canWriteAgain": "{{name}} আবার লিখতে পারবেন",
+			"endTimeout": "বিরতি শেষ করুন",
+			"oneHour": "১ ঘণ্টা",
+			"oneMinute": "১ মিনিট",
+			"tenMinutes": "১০ মিনিট",
+			"timeOut": "সাময়িক বিরতি দিন",
+			"timedOut": "{{name}} সাময়িক বিরতিতে আছেন",
+			"timedOutLeft": "বিরতিতে, বাকি {{time}}"
 		},
 		"NameChangeModal": {
 			"authInfo": "আপনি \"প্রমাণিত করুন\" মেনু ব্যবহার করে একটি IndieAuth বা Fediverse অ্যাকাউন্টও প্রমাণীকৃত করতে পারেন।",

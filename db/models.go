@@ -139,6 +139,7 @@ type User struct {
 	Type            sql.NullString
 	LastUsed        sql.NullTime
 	DisabledReason  sql.NullString
+	TimeoutUntil    sql.NullTime
 }
 
 type UserAccessToken struct {

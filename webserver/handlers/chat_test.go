@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/services/chat"
 	plugins "github.com/Anthonysu798/djl-stream/services/plugins"
 	"github.com/Anthonysu798/djl-stream/utils"
 )
@@ -64,6 +66,39 @@ func TestRegisterAnonymousChatUserEmptyAfterSanitizationFallsBack(t *testing.T) 
 				t.Error("expected a non-empty access token")
 			}
 		})
+	}
+}
+
+// Whoever asks for a name with a blocked or forbidden word gets another one, and
+// is told so.
+func TestRegisterWithARefusedName(t *testing.T) {
+	if err := testHandlers.configRepository.SetChatBlockedWords([]string{"turnip"}); err != nil {
+		t.Fatal(err)
+	}
+	service := chat.New(chat.Deps{ConfigRepository: testHandlers.configRepository})
+	service.ReloadBlockedWords()
+	handlers := &Handlers{
+		chat:             service,
+		registrations:    utils.NewRateLimiter(registrationsPerAddress, 0, registrationPeriod),
+		configRepository: testHandlers.configRepository,
+		userRepository:   testHandlers.userRepository,
+	}
+
+	for name, refused := range map[string]bool{"Big Turnip": true, "admin": true, "turnips": false, "": false} {
+		w := httptest.NewRecorder()
+		body, _ := json.Marshal(map[string]string{"displayName": name})
+		handlers.RegisterAnonymousChatUser(w, httptest.NewRequest(http.MethodPost, "/api/chat/register", bytes.NewReader(body)))
+
+		var response struct{ DisplayName, Message string }
+		if err := json.NewDecoder(w.Body).Decode(&response); err != nil {
+			t.Fatal(err)
+		}
+		if name != "" && refused == (response.DisplayName == name) {
+			t.Errorf("%q was registered as %q", name, response.DisplayName)
+		}
+		if refused != strings.Contains(response.Message, "is not allowed") {
+			t.Errorf("%q was answered with %q", name, response.Message)
+		}
 	}
 }
 

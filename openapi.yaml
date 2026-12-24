@@ -177,6 +177,35 @@ paths:
           $ref: '#/components/responses/401'
         default:
           $ref: '#/components/responses/Default'
+  /chat/users/settimeout:
+    post:
+      summary: Time out a user, or end their timeout
+      operationId: UpdateUserTimeout
+      description: |
+        For moderators. The user can read but not write until the timeout is
+        over. Moderators can be timed out by the admin only, and bots not at
+        all.
+      tags: ['Internal', 'Chat']
+      parameters:
+        - $ref: '#/components/parameters/AccessToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserTimeoutUpdate'
+      responses:
+        '200':
+          description: The timeout has been set or ended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401'
+        default:
+          $ref: '#/components/responses/Default'
   /config:
     get:
       summary: Get the web config
@@ -737,7 +766,7 @@ paths:
         - BasicAuth: []
       responses:
         '200':
-          description: List of chat messages for the admin
+          description: List of chat messages for the admin. The user of a message also has `timeoutUntil` while they are timed out.
           content:
             application/json:
               schema:
@@ -819,6 +848,38 @@ paths:
           $ref: '#/components/responses/Default'
     options:
       operationId: UpdateUserEnabledAdminOptions
+      x-internal: true
+      tags: ['Objects', 'Chat']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
+  /admin/chat/users/settimeout:
+    post:
+      summary: Time out a user, or end their timeout
+      operationId: UpdateUserTimeoutAdmin
+      tags: ['Internal', 'Admin', 'Chat']
+      security:
+        - BasicAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserTimeoutUpdate'
+      responses:
+        '200':
+          description: The timeout has been set or ended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: UpdateUserTimeoutAdminOptions
       x-internal: true
       tags: ['Objects', 'Chat']
       responses:
@@ -1778,6 +1839,47 @@ paths:
           $ref: '#/components/responses/Default'
     options:
       operationId: SetForbiddenUsernameListOptions
+      x-internal: true
+      tags: ['Objects', 'Internal', 'Admin', 'Chat']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
+  /admin/config/chat/blockedwords:
+    post:
+      summary: Set the words that visitors cannot use in chat
+      operationId: SetBlockedWordList
+      description: |
+        Replaces the whole list: at most 500 entries of at most 50 characters.
+        An entry matches whole words and ignores case. `*` stands for any
+        letters within a word.
+      tags: ['Internal', 'Admin', 'Chat']
+      security:
+        - BasicAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                value:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Blocked words updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: SetBlockedWordListOptions
       x-internal: true
       tags: ['Objects', 'Internal', 'Admin', 'Chat']
       responses:
@@ -3981,6 +4083,37 @@ paths:
           $ref: '#/components/responses/404'
         default:
           $ref: '#/components/responses/Default'
+  /moderation/chat/user/{userId}/timeout:
+    get:
+      summary: Get until when a user is timed out
+      operationId: GetUserTimeout
+      tags: ['Chat']
+      parameters:
+        - in: path
+          name: userId
+          schema:
+            type: string
+          description: The ID of the user to find
+          required: true
+        - $ref: '#/components/parameters/AccessToken'
+      responses:
+        '200':
+          description: The user's timeout
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  timeoutUntil:
+                    type: string
+                    format: date-time
+                    description: Absent without a running timeout.
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        default:
+          $ref: '#/components/responses/Default'
   /auth/indieauth:
     post:
       summary: Begins auth flow
@@ -4171,6 +4304,9 @@ components:
           type: string
         displayName:
           type: string
+        message:
+          type: string
+          description: Says why the user did not get the name they asked for. Absent if they did.
     User:
       type: object
       properties:
@@ -4211,6 +4347,10 @@ components:
             disabledReason:
               type: string
               description: Reason provided when the user was disabled.
+            timeoutUntil:
+              type: string
+              format: date-time
+              description: Until when the user can read but not write in chat. Absent without a running timeout.
     Users:
       type: array
       items:
@@ -4901,7 +5041,7 @@ components:
           type: string
           format: date-time
         user:
-          $ref: '#/components/schemas/User'
+          $ref: '#/components/schemas/UserWithDisabledReason'
         geo:
           anyOf:
             - $ref: '#/components/schemas/GeoDetails'
@@ -4991,6 +5131,15 @@ components:
             type: string
         visible:
           type: boolean
+    UserTimeoutUpdate:
+      type: object
+      properties:
+        userId:
+          type: string
+        minutes:
+          type: integer
+          enum: [0, 1, 10, 60]
+          description: How long the timeout lasts, counted from now. 0 ends it.
     ModerationUserDetails:
       type: object
       properties:
@@ -5002,8 +5151,11 @@ components:
             $ref: '#/components/schemas/ModerationConnectedClient'
         messages:
           type: array
+          description: What the user wrote. Their details are not repeated, so `user` is null.
           items:
-            $ref: '#/components/schemas/UserMessage'
+            allOf:
+              - $ref: '#/components/schemas/Event'
+              - $ref: '#/components/schemas/MessageEvent'
     ModerationConnectedClient:
       type: object
       properties:
@@ -5101,6 +5253,10 @@ components:
           items:
             $ref: '#/components/schemas/ExternalAction'
         forbiddenUsernames:
+          type: array
+          items:
+            type: string
+        blockedWords:
           type: array
           items:
             type: string

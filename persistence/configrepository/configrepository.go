@@ -70,6 +70,8 @@ type ConfigRepository interface {
 	GetChatSpamProtectionEnabled() bool
 	SetChatSlurFilterEnabled(enabled bool) error
 	GetChatSlurFilterEnabled() bool
+	GetChatBlockedWords() []string
+	SetChatBlockedWords(words []string) error
 	SetChatRequireAuthentication(enabled bool) error
 	GetChatRequireAuthentication() bool
 	GetExternalActions() []models.ExternalAction

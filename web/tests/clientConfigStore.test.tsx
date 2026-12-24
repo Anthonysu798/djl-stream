@@ -8,6 +8,7 @@ import {
   accessTokenAtom,
   currentUserAtom,
   chatMessagesAtom,
+  chatTimeoutEndAtom,
   visibleChatMessagesSelector,
   appStateAtom,
   websocketServiceAtom,
@@ -243,6 +244,79 @@ describe('ClientConfigStore', () => {
 
     act(() => socket.handleMessage(visibility(true)));
     expect(store.get(visibleChatMessagesSelector).map(m => m.id)).toEqual(['msg-1', 'msg-2']);
+  });
+
+  it('keeps a timeout until it is over or ended, whatever this clock says', async () => {
+    const store = renderStore(makeServices());
+    await waitFor(() => expect(mockSockets).toHaveLength(1));
+
+    // The server's clock is an hour ahead.
+    const sent = Date.now() + 60 * 60 * 1000;
+    const connectedInfo = (left?: number) =>
+      act(() =>
+        mockSockets[0].handleMessage({
+          type: MessageType.CONNECTED_USER_INFO,
+          id: 'info',
+          timestamp: new Date(sent),
+          user: { id: 'u1', displayName: 'rando' },
+          timeoutUntil: left && new Date(sent + left).toISOString(),
+        } as unknown as SocketEvent),
+      );
+
+    connectedInfo(60 * 1000);
+    const left = store.get(chatTimeoutEndAtom) - Date.now();
+    expect(left).toBeGreaterThan(55 * 1000);
+    expect(left).toBeLessThanOrEqual(60 * 1000);
+
+    connectedInfo();
+    expect(store.get(chatTimeoutEndAtom)).toBeNull();
+
+    connectedInfo(100);
+    expect(store.get(chatTimeoutEndAtom)).not.toBeNull();
+    await waitFor(() => expect(store.get(chatTimeoutEndAtom)).toBeNull());
+  });
+
+  it('ends a timeout that ran out while the computer slept', async () => {
+    const store = renderStore(makeServices());
+    await waitFor(() => expect(mockSockets).toHaveLength(1));
+    const start = Date.now();
+    const now = jest.spyOn(Date, 'now').mockReturnValue(start);
+    act(() =>
+      mockSockets[0].handleMessage({
+        type: MessageType.CONNECTED_USER_INFO,
+        id: 'info',
+        timestamp: new Date(start),
+        user: { id: 'u1', displayName: 'rando' },
+        timeoutUntil: new Date(start + 10 * 60 * 1000).toISOString(),
+      } as unknown as SocketEvent),
+    );
+    expect(store.get(chatTimeoutEndAtom)).not.toBeNull();
+
+    // Timers stand still during sleep, the clock does not.
+    now.mockReturnValue(start + 11 * 60 * 1000);
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(store.get(chatTimeoutEndAtom)).toBeNull();
+    now.mockRestore();
+  });
+
+  it('says why somebody got another name than they asked for', async () => {
+    const services = makeServices();
+    services.chatService.registerUser.mockResolvedValue({
+      id: 'u1',
+      accessToken: 'new-token',
+      displayName: 'rando',
+      displayColor: 2,
+      message: 'The name <b> is not allowed in this chat, so you got another one.',
+    });
+    const store = renderStore(services);
+
+    await waitFor(() => expect(store.get(chatMessagesAtom)).toHaveLength(1));
+    expect(store.get(chatMessagesAtom)[0]).toMatchObject({
+      type: MessageType.CHAT_ACTION,
+      body: 'The name &lt;b&gt; is not allowed in this chat, so you got another one.',
+    });
   });
 
   it('re-registers when the server rejects the saved token', async () => {

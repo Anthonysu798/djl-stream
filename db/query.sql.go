@@ -1213,6 +1213,38 @@ func (q *Queries) GetRejectedAndBlockedFollowers(ctx context.Context) ([]GetReje
 	return items, nil
 }
 
+const getRunningTimeouts = `-- name: GetRunningTimeouts :many
+SELECT id, timeout_until FROM users WHERE timeout_until > ?
+`
+
+type GetRunningTimeoutsRow struct {
+	ID           string
+	TimeoutUntil sql.NullTime
+}
+
+func (q *Queries) GetRunningTimeouts(ctx context.Context, timeoutUntil sql.NullTime) ([]GetRunningTimeoutsRow, error) {
+	rows, err := q.db.QueryContext(ctx, getRunningTimeouts, timeoutUntil)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetRunningTimeoutsRow
+	for rows.Next() {
+		var i GetRunningTimeoutsRow
+		if err := rows.Scan(&i.ID, &i.TimeoutUntil); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getUniqueDeliveryInboxes = `-- name: GetUniqueDeliveryInboxes :many
 SELECT COALESCE(shared_inbox, inbox) as delivery_inbox FROM ap_followers WHERE approved_at is not null GROUP BY delivery_inbox
 `
@@ -1270,7 +1302,7 @@ func (q *Queries) GetUniqueDirectoryDeliveryInboxes(ctx context.Context) ([]stri
 }
 
 const getUserByAccessToken = `-- name: GetUserByAccessToken :one
-SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, users.type = 'API' AS is_bot FROM users, user_access_tokens WHERE token = ? AND users.id = user_id
+SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, users.type = 'API' AS is_bot FROM users, user_access_tokens WHERE token = ? AND users.id = user_id
 `
 
 type GetUserByAccessTokenRow struct {
@@ -1284,6 +1316,7 @@ type GetUserByAccessTokenRow struct {
 	NamechangedAt   sql.NullTime
 	AuthenticatedAt sql.NullTime
 	Scopes          sql.NullString
+	TimeoutUntil    sql.NullTime
 	IsBot           bool
 }
 
@@ -1301,13 +1334,14 @@ func (q *Queries) GetUserByAccessToken(ctx context.Context, token string) (GetUs
 		&i.NamechangedAt,
 		&i.AuthenticatedAt,
 		&i.Scopes,
+		&i.TimeoutUntil,
 		&i.IsBot,
 	)
 	return i, err
 }
 
 const getUserByAuth = `-- name: GetUserByAuth :one
-SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes FROM auth, users WHERE auth_key = ? AND auth.type = ? AND users.id = auth.user_id
+SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until FROM auth, users WHERE auth_key = ? AND auth.type = ? AND users.id = auth.user_id
 `
 
 type GetUserByAuthParams struct {
@@ -1326,6 +1360,7 @@ type GetUserByAuthRow struct {
 	NamechangedAt   sql.NullTime
 	AuthenticatedAt sql.NullTime
 	Scopes          sql.NullString
+	TimeoutUntil    sql.NullTime
 }
 
 func (q *Queries) GetUserByAuth(ctx context.Context, arg GetUserByAuthParams) (GetUserByAuthRow, error) {
@@ -1342,12 +1377,13 @@ func (q *Queries) GetUserByAuth(ctx context.Context, arg GetUserByAuthParams) (G
 		&i.NamechangedAt,
 		&i.AuthenticatedAt,
 		&i.Scopes,
+		&i.TimeoutUntil,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, type = 'API' AS is_bot FROM users WHERE id = ?
+SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot FROM users WHERE id = ?
 `
 
 type GetUserByIDRow struct {
@@ -1361,6 +1397,7 @@ type GetUserByIDRow struct {
 	NamechangedAt   sql.NullTime
 	AuthenticatedAt sql.NullTime
 	Scopes          sql.NullString
+	TimeoutUntil    sql.NullTime
 	IsBot           bool
 }
 
@@ -1378,13 +1415,14 @@ func (q *Queries) GetUserByID(ctx context.Context, id string) (GetUserByIDRow, e
 		&i.NamechangedAt,
 		&i.AuthenticatedAt,
 		&i.Scopes,
+		&i.TimeoutUntil,
 		&i.IsBot,
 	)
 	return i, err
 }
 
 const getUserByPluginAuth = `-- name: GetUserByPluginAuth :one
-SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes FROM auth, users WHERE auth.type = 'plugin.auth' AND auth.provider = ? AND auth.auth_key = ? AND users.id = auth.user_id
+SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until FROM auth, users WHERE auth.type = 'plugin.auth' AND auth.provider = ? AND auth.auth_key = ? AND users.id = auth.user_id
 `
 
 type GetUserByPluginAuthParams struct {
@@ -1403,6 +1441,7 @@ type GetUserByPluginAuthRow struct {
 	NamechangedAt   sql.NullTime
 	AuthenticatedAt sql.NullTime
 	Scopes          sql.NullString
+	TimeoutUntil    sql.NullTime
 }
 
 // Plugin-auth lookup keyed on (provider, auth_key). The type literal mirrors
@@ -1422,6 +1461,7 @@ func (q *Queries) GetUserByPluginAuth(ctx context.Context, arg GetUserByPluginAu
 		&i.NamechangedAt,
 		&i.AuthenticatedAt,
 		&i.Scopes,
+		&i.TimeoutUntil,
 	)
 	return i, err
 }
@@ -1438,7 +1478,7 @@ func (q *Queries) GetUserDisplayNameByToken(ctx context.Context, token string) (
 }
 
 const getUsers = `-- name: GetUsers :many
-SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, type = 'API' AS is_bot FROM users ORDER BY created_at DESC
+SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot FROM users ORDER BY julianday(created_at) DESC, rowid DESC
 `
 
 type GetUsersRow struct {
@@ -1452,6 +1492,7 @@ type GetUsersRow struct {
 	NamechangedAt   sql.NullTime
 	AuthenticatedAt sql.NullTime
 	Scopes          sql.NullString
+	TimeoutUntil    sql.NullTime
 	IsBot           bool
 }
 
@@ -1475,6 +1516,7 @@ func (q *Queries) GetUsers(ctx context.Context) ([]GetUsersRow, error) {
 			&i.NamechangedAt,
 			&i.AuthenticatedAt,
 			&i.Scopes,
+			&i.TimeoutUntil,
 			&i.IsBot,
 		); err != nil {
 			return nil, err
@@ -1491,7 +1533,7 @@ func (q *Queries) GetUsers(ctx context.Context) ([]GetUsersRow, error) {
 }
 
 const getUsersPaginated = `-- name: GetUsersPaginated :many
-SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, type = 'API' AS is_bot
+SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot
 FROM users
 WHERE display_name LIKE '%' || ?1 || '%'
   AND (
@@ -1499,7 +1541,7 @@ WHERE display_name LIKE '%' || ?1 || '%'
     OR (?2 = 'active' AND disabled_at IS NULL)
     OR (?2 = 'bots' AND type = 'API')
   )
-ORDER BY created_at DESC
+ORDER BY julianday(created_at) DESC, rowid DESC
 LIMIT ?4 OFFSET ?3
 `
 
@@ -1521,6 +1563,7 @@ type GetUsersPaginatedRow struct {
 	NamechangedAt   sql.NullTime
 	AuthenticatedAt sql.NullTime
 	Scopes          sql.NullString
+	TimeoutUntil    sql.NullTime
 	IsBot           bool
 }
 
@@ -1532,7 +1575,8 @@ type GetUsersPaginatedRow struct {
 // GetDisabledUsers and GetModeratorUsers instead, since those need every match
 // rather than a page. GetUsersPaginatedAsc is the oldest-first counterpart;
 // the two exist as separate queries because sqlc can't bind a sort direction
-// into ORDER BY.
+// into ORDER BY. created_at is in the server's time zone for people and in UTC
+// for API integrations, so it has to be read as a time and not as text.
 func (q *Queries) GetUsersPaginated(ctx context.Context, arg GetUsersPaginatedParams) ([]GetUsersPaginatedRow, error) {
 	rows, err := q.db.QueryContext(ctx, getUsersPaginated,
 		arg.Search,
@@ -1558,6 +1602,7 @@ func (q *Queries) GetUsersPaginated(ctx context.Context, arg GetUsersPaginatedPa
 			&i.NamechangedAt,
 			&i.AuthenticatedAt,
 			&i.Scopes,
+			&i.TimeoutUntil,
 			&i.IsBot,
 		); err != nil {
 			return nil, err
@@ -1574,7 +1619,7 @@ func (q *Queries) GetUsersPaginated(ctx context.Context, arg GetUsersPaginatedPa
 }
 
 const getUsersPaginatedAsc = `-- name: GetUsersPaginatedAsc :many
-SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, type = 'API' AS is_bot
+SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot
 FROM users
 WHERE display_name LIKE '%' || ?1 || '%'
   AND (
@@ -1582,7 +1627,7 @@ WHERE display_name LIKE '%' || ?1 || '%'
     OR (?2 = 'active' AND disabled_at IS NULL)
     OR (?2 = 'bots' AND type = 'API')
   )
-ORDER BY created_at ASC
+ORDER BY julianday(created_at) ASC, rowid ASC
 LIMIT ?4 OFFSET ?3
 `
 
@@ -1604,6 +1649,7 @@ type GetUsersPaginatedAscRow struct {
 	NamechangedAt   sql.NullTime
 	AuthenticatedAt sql.NullTime
 	Scopes          sql.NullString
+	TimeoutUntil    sql.NullTime
 	IsBot           bool
 }
 
@@ -1634,6 +1680,7 @@ func (q *Queries) GetUsersPaginatedAsc(ctx context.Context, arg GetUsersPaginate
 			&i.NamechangedAt,
 			&i.AuthenticatedAt,
 			&i.Scopes,
+			&i.TimeoutUntil,
 			&i.IsBot,
 		); err != nil {
 			return nil, err
@@ -1846,6 +1893,20 @@ UPDATE users SET authenticated_at = CURRENT_TIMESTAMP WHERE id = ?
 
 func (q *Queries) SetUserAsAuthenticated(ctx context.Context, id string) error {
 	_, err := q.db.ExecContext(ctx, setUserAsAuthenticated, id)
+	return err
+}
+
+const setUserTimeout = `-- name: SetUserTimeout :exec
+UPDATE users SET timeout_until = ? WHERE id = ?
+`
+
+type SetUserTimeoutParams struct {
+	TimeoutUntil sql.NullTime
+	ID           string
+}
+
+func (q *Queries) SetUserTimeout(ctx context.Context, arg SetUserTimeoutParams) error {
+	_, err := q.db.ExecContext(ctx, setUserTimeout, arg.TimeoutUntil, arg.ID)
 	return err
 }
 

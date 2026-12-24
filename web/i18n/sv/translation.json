@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "Endast om ljud är tillgängligt",
 			"title": "Autospela"
 		},
+		"ChatSettings": {
+			"blockedDescription": "Besökare kan inte skicka meddelanden med något av de här orden. Bara avsändaren får veta det. Hela ord räknas: * står för vilka bokstäver som helst, så stream* omfattar även streaming. Besökare och moderatorer ser aldrig listan.",
+			"blockedPlaceholder": "Lägg till ett ord att blockera",
+			"blockedTitle": "Blockerade ord"
+		},
 		"EditFavicon": {
 			"label": "Favicon",
 			"resetButton": "Reset",
@@ -463,6 +468,9 @@
 			"authenticateToChat": "Autentisera till chatt",
 			"moderatorNotification": "Du är nu moderator.",
 			"nameChangeText": "är nu känd som",
+			"timeoutNotice": "Du har fått en paus. Du kan läsa, och skriva igen om {{time}}.",
+			"timeoutOver": "Du kan skriva igen.",
+			"timeoutPlaceholder": "Skrivandet är pausat",
 			"userJoined": "gick med i chatten.",
 			"userLeft": "lämnade chatten."
 		},
@@ -490,6 +498,16 @@
 			"skipToFooter": "Hoppa till sidfot",
 			"skipToOfflineMessage": "Hoppa till offline-meddelande",
 			"skipToPlayer": "Hoppa till spelare"
+		},
+		"Moderation": {
+			"canWriteAgain": "{{name}} kan skriva igen",
+			"endTimeout": "Avsluta pausen",
+			"oneHour": "1 timme",
+			"oneMinute": "1 minut",
+			"tenMinutes": "10 minuter",
+			"timeOut": "Ge paus",
+			"timedOut": "{{name}} har fått en paus",
+			"timedOutLeft": "Paus, {{time}} kvar"
 		},
 		"NameChangeModal": {
 			"authInfo": "Du kan också autentisera ett IndieAuth- eller Fedivers-konto via \"Authenticate\"-menyn.",

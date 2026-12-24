@@ -16,6 +16,7 @@ import (
 
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/chat/wordfilter"
 	"github.com/Anthonysu798/djl-stream/utils"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
 	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
@@ -869,6 +870,29 @@ func (a *Admin) SetForbiddenUsernameList(w http.ResponseWriter, r *http.Request)
 	}
 
 	webutils.WriteSimpleResponse(w, true, "forbidden username list updated")
+}
+
+// SetBlockedWordList will set the words that visitors cannot use in chat.
+func (a *Admin) SetBlockedWordList(w http.ResponseWriter, r *http.Request) {
+	var request generated.SetBlockedWordListJSONBody
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil || request.Value == nil {
+		webutils.WriteSimpleResponse(w, false, "unable to update blocked words with provided values")
+		return
+	}
+
+	words, err := wordfilter.Clean(*request.Value)
+	if err != nil {
+		webutils.WriteSimpleResponse(w, false, err.Error())
+		return
+	}
+
+	if err := a.configRepository.SetChatBlockedWords(words); err != nil {
+		webutils.WriteSimpleResponse(w, false, err.Error())
+		return
+	}
+	a.chat.ReloadBlockedWords()
+
+	webutils.WriteSimpleResponse(w, true, "blocked word list updated")
 }
 
 // SetSuggestedUsernameList will set the list of suggested usernames that newly registered users are assigned if it isn't inferred otherwise (i.e. through a proxy).

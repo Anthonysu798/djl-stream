@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "Μόνο αν ο ήχος είναι διαθέσιμος",
 			"title": "Αυτόματο Μηχάνημα"
 		},
+		"ChatSettings": {
+			"blockedDescription": "Οι επισκέπτες δεν μπορούν να στείλουν μηνύματα με κάποια από αυτές τις λέξεις. Ενημερώνεται μόνο ο αποστολέας. Μετρούν ολόκληρες λέξεις: το * αντιστοιχεί σε οποιαδήποτε γράμματα, άρα το stream* καλύπτει και το streaming. Οι επισκέπτες και οι συντονιστές δεν βλέπουν ποτέ αυτή τη λίστα.",
+			"blockedPlaceholder": "Προσθέστε λέξη για αποκλεισμό",
+			"blockedTitle": "Αποκλεισμένες λέξεις"
+		},
 		"EditFavicon": {
 			"label": "Αγαπημένο",
 			"resetButton": "Reset",
@@ -463,6 +468,9 @@
 			"authenticateToChat": "Ταυτοποίηση για συνομιλία",
 			"moderatorNotification": "Είστε τώρα ένας συντονιστής.",
 			"nameChangeText": "είναι τώρα γνωστό ως",
+			"timeoutNotice": "Είστε σε προσωρινή σίγαση. Μπορείτε να διαβάζετε και να γράψετε ξανά σε {{time}}.",
+			"timeoutOver": "Μπορείτε να γράψετε ξανά.",
+			"timeoutPlaceholder": "Η γραφή είναι σε παύση",
 			"userJoined": "μπήκε στη συνομιλία.",
 			"userLeft": "άφησε τη συνομιλία."
 		},
@@ -490,6 +498,16 @@
 			"skipToFooter": "Μετάβαση στο υποσέλιδο",
 			"skipToOfflineMessage": "Μετάβαση στο μήνυμα εκτός σύνδεσης",
 			"skipToPlayer": "Μετάβαση στον παίκτη"
+		},
+		"Moderation": {
+			"canWriteAgain": "{{name}}: μπορεί να γράψει ξανά",
+			"endTimeout": "Λήξη σίγασης",
+			"oneHour": "1 ώρα",
+			"oneMinute": "1 λεπτό",
+			"tenMinutes": "10 λεπτά",
+			"timeOut": "Προσωρινή σίγαση",
+			"timedOut": "Προσωρινή σίγαση για {{name}}",
+			"timedOutLeft": "Σε σίγαση, απομένουν {{time}}"
 		},
 		"NameChangeModal": {
 			"authInfo": "Μπορείτε επίσης να πιστοποιήσετε έναν λογαριασμό IndieAuth ή Fediverse μέσω του μενού \"Authenticate\".",

@@ -11,6 +11,7 @@ import { useListSetting } from '../../utils/useListSetting';
 import { UpdateArgs } from '../../types/config-section';
 import { Localization } from '../../types/localization';
 import {
+  API_CHAT_BLOCKED_WORDS,
   API_CHAT_FORBIDDEN_USERNAMES,
   API_CHAT_SUGGESTED_USERNAMES,
   FIELD_PROPS_CHAT_JOIN_MESSAGES_ENABLED,
@@ -37,6 +38,7 @@ export default function ConfigChat() {
     chatDisabled,
     chatJoinMessagesEnabled,
     forbiddenUsernames,
+    blockedWords,
     instanceDetails,
     suggestedUsernames,
     chatEstablishedUserMode,
@@ -59,6 +61,11 @@ export default function ConfigChat() {
     apiPath: API_CHAT_FORBIDDEN_USERNAMES,
     fieldName: 'forbiddenUsernames',
     values: forbiddenUsernames,
+  });
+  const blocked = useListSetting({
+    apiPath: API_CHAT_BLOCKED_WORDS,
+    fieldName: 'blockedWords',
+    values: blockedWords,
   });
   const suggested = useListSetting({
     apiPath: API_CHAT_SUGGESTED_USERNAMES,
@@ -151,6 +158,12 @@ export default function ConfigChat() {
           onChange={handleChatRequireAuthenticationChange}
         />
       </Panel>
+      <EditValueArray
+        title={t(Text.blockedTitle)}
+        description={t(Text.blockedDescription)}
+        placeholder={t(Text.blockedPlaceholder)}
+        {...blocked}
+      />
       <EditValueArray
         title={t(Text.forbiddenTitle)}
         description={t(Text.forbiddenDescription)}

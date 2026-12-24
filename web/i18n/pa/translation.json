@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "ਸਿਰਫ ਜੇ ਆਵਾਜ਼ ਉਪਲਬਧ ਹੋਵੇ",
 			"title": "ਆਟੋਪਲੇ"
 		},
+		"ChatSettings": {
+			"blockedDescription": "ਦਰਸ਼ਕ ਇਹਨਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਸ਼ਬਦ ਵਾਲਾ ਸੁਨੇਹਾ ਨਹੀਂ ਭੇਜ ਸਕਦੇ। ਸਿਰਫ਼ ਭੇਜਣ ਵਾਲੇ ਨੂੰ ਦੱਸਿਆ ਜਾਂਦਾ ਹੈ। ਪੂਰੇ ਸ਼ਬਦ ਗਿਣੇ ਜਾਂਦੇ ਹਨ: * ਕਿਸੇ ਵੀ ਅੱਖਰ ਦੀ ਥਾਂ ਲੈਂਦਾ ਹੈ, ਇਸ ਲਈ stream* ਵਿੱਚ streaming ਵੀ ਸ਼ਾਮਲ ਹੈ। ਦਰਸ਼ਕ ਅਤੇ ਸੰਚਾਲਕ ਇਹ ਸੂਚੀ ਕਦੇ ਨਹੀਂ ਦੇਖਦੇ।",
+			"blockedPlaceholder": "ਰੋਕਣ ਲਈ ਸ਼ਬਦ ਸ਼ਾਮਲ ਕਰੋ",
+			"blockedTitle": "ਰੋਕੇ ਗਏ ਸ਼ਬਦ"
+		},
 		"EditFavicon": {
 			"label": "ਫੇਵਿਕਨ",
 			"resetButton": "ਰੀਸੈਟ",
@@ -463,6 +468,9 @@
 			"authenticateToChat": "ਚੈਟ ਕਰਨ ਲਈ ਪ੍ਰਮਾਣਿਤ ਕਰੋ",
 			"moderatorNotification": "ਤੁਸੀਂ ਹੁਣ ਮੋਡਰੇਟਰ ਹੋ।",
 			"nameChangeText": "ਹੁਣ ਇਸਨੂੰ ਕਿਹਾ ਜਾਂਦਾ ਹੈ",
+			"timeoutNotice": "ਤੁਹਾਨੂੰ ਕੁਝ ਸਮੇਂ ਲਈ ਰੋਕਿਆ ਗਿਆ ਹੈ। ਤੁਸੀਂ ਪੜ੍ਹ ਸਕਦੇ ਹੋ ਅਤੇ {{time}} ਵਿੱਚ ਦੁਬਾਰਾ ਲਿਖ ਸਕਦੇ ਹੋ।",
+			"timeoutOver": "ਤੁਸੀਂ ਦੁਬਾਰਾ ਲਿਖ ਸਕਦੇ ਹੋ।",
+			"timeoutPlaceholder": "ਲਿਖਣਾ ਹਾਲੇ ਰੁਕਿਆ ਹੋਇਆ ਹੈ",
 			"userJoined": "ਚੈਟ ਵਿੱਚ ਸ਼ਾਮਿਲ ਹੋਇਆ।",
 			"userLeft": "ਚੈਟ ਛੱਡ ਦਿੱਤਾ।"
 		},
@@ -490,6 +498,16 @@
 			"skipToFooter": "ਫੁਟਰ ਤੇ ਜਾਓ",
 			"skipToOfflineMessage": "ਆਫਲਾਈਨ ਸੰਦੇਸ਼ ਤੇ ਜਾਓ",
 			"skipToPlayer": "ਪਲੇਰ ਤੇ ਜਾਓ"
+		},
+		"Moderation": {
+			"canWriteAgain": "{{name}} ਦੁਬਾਰਾ ਲਿਖ ਸਕਦੇ ਹਨ",
+			"endTimeout": "ਰੋਕ ਹਟਾਓ",
+			"oneHour": "1 ਘੰਟਾ",
+			"oneMinute": "1 ਮਿੰਟ",
+			"tenMinutes": "10 ਮਿੰਟ",
+			"timeOut": "ਕੁਝ ਸਮੇਂ ਲਈ ਰੋਕੋ",
+			"timedOut": "{{name}} ਨੂੰ ਕੁਝ ਸਮੇਂ ਲਈ ਰੋਕਿਆ ਗਿਆ ਹੈ",
+			"timedOutLeft": "ਰੋਕ ਜਾਰੀ, {{time}} ਬਾਕੀ"
 		},
 		"NameChangeModal": {
 			"authInfo": "ਤੁਸੀਂ \"ਪਛਾਣ\" ਮੀਨੂ ਰਾਹੀਂ ਇੱਕ IndieAuth ਜਾਂ Fediverse ਖਾਤਾ ਵੀ ਪ੍ਰਮਾਣਤ ਕਰ ਸਕਦੇ ਹੋ।",

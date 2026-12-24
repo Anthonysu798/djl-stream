@@ -98,6 +98,19 @@ func (h *Handler) GetUserDetails(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// GetUserTimeout returns until when a chat user is timed out, without the rest
+// of their details.
+func (h *Handler) GetUserTimeout(userID string, w http.ResponseWriter) {
+	user := h.userRepository.GetUserByID(userID)
+	if user == nil {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	utils.WriteResponse(w, struct {
+		TimeoutUntil *time.Time `json:"timeoutUntil,omitempty"`
+	}{TimeoutUntil: user.ActiveTimeout()})
+}
+
 // ExternalGetUserDetails is the externally-authenticated entry point that
 // delegates to GetUserDetails.
 func (h *Handler) ExternalGetUserDetails(integration models.ExternalAPIUser, w http.ResponseWriter, r *http.Request) {

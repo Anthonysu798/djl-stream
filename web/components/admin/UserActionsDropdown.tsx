@@ -1,12 +1,15 @@
 import { FC } from 'react';
-import { Button, Dropdown } from 'antd';
+import { Button, Dropdown, MenuProps } from 'antd';
 import {
+  Clock01Icon,
   Delete02Icon,
   MoreHorizontalIcon,
   Shield01Icon,
+  UndoIcon,
   UserBlock01Icon,
   UserCheck01Icon,
 } from '@hugeicons/core-free-icons';
+import { TIMEOUTS } from '../../utils/chatTimeout';
 import { returnMenuFocus } from '../../utils/returnMenuFocus';
 import { useTranslation } from '../../utils/useTranslation';
 import { User } from '../../types/chat';
@@ -24,7 +27,32 @@ export type UserActionsDropdownProps = {
 export const UserActionsDropdown: FC<UserActionsDropdownProps> = ({ user, onChanged }) => {
   const { t } = useTranslation();
   const { Users } = Localization.Admin;
-  const { toggleBan, toggleModerator, remove } = useUserActions(user, onChanged);
+  const { Moderation } = Localization.Frontend;
+  const { toggleBan, toggleModerator, timeOut, remove } = useUserActions(user, onChanged);
+
+  const timeoutItems: MenuProps['items'] = [
+    { type: 'divider' },
+    {
+      key: 'timeout',
+      type: 'group',
+      label: t(Moderation.timeOut),
+      children: [
+        ...TIMEOUTS.map(({ minutes, label }) => ({
+          key: `timeout-${minutes}`,
+          icon: <Icon icon={Clock01Icon} size={16} />,
+          label: t(label),
+          onClick: () => timeOut(minutes),
+        })),
+        {
+          key: 'timeout-0',
+          icon: <Icon icon={UndoIcon} size={16} />,
+          label: t(Moderation.endTimeout),
+          disabled: !user.timeoutUntil,
+          onClick: () => timeOut(0),
+        },
+      ],
+    },
+  ];
 
   return (
     <RowActions>
@@ -47,6 +75,7 @@ export const UserActionsDropdown: FC<UserActionsDropdownProps> = ({ user, onChan
               label: t(user.disabledAt ? Users.unban : Users.ban),
               onClick: toggleBan,
             },
+            ...(user.isBot || user.disabledAt ? [] : timeoutItems),
             { type: 'divider' },
             {
               key: 'delete',

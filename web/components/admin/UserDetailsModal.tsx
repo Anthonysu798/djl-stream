@@ -5,10 +5,13 @@ import { uniq } from 'lodash';
 import { useTranslation } from '../../utils/useTranslation';
 import { User, UserConnectionInfo } from '../../types/chat';
 import { Localization } from '../../types/localization';
+import { useClockSkew } from '../../utils/serverClock';
 import { formatUAstring } from '../../utils/format';
+import { TimeoutControl } from '../chat/TimeoutControl/TimeoutControl';
 import { BanUserButton } from './BanUserButton';
 import { UserAvatar } from './data/UserAvatar';
 import { UserPills } from './data/UserPills';
+import { useUserActions } from './data/useUserActions';
 import { ModeratorUserButton } from './ModeratorUserButton';
 import styles from './UserDetailsModal.module.scss';
 
@@ -17,13 +20,13 @@ export type UserDetailsModalProps = {
   open: boolean;
   onClose: () => void;
   connectionInfo?: UserConnectionInfo | null;
-  // Called after a ban or role change, once the dialog has closed.
+  // Called after a ban, a timeout or a role change, once the dialog has closed.
   onChanged?: () => void;
 };
 
 const { Users } = Localization.Admin;
 
-// Everything known about one user, with the two actions a moderator needs.
+// Everything known about one user, with the actions a moderator needs.
 export const UserDetailsModal: FC<UserDetailsModalProps> = ({
   user,
   open,
@@ -76,6 +79,10 @@ export const UserDetailsModal: FC<UserDetailsModalProps> = ({
       : []),
   ];
 
+  const { timeOut } = useUserActions(user);
+  const clockSkew = useClockSkew(open && !!user.timeoutUntil);
+  const canBeTimedOut = !user.isBot && !disabledAt;
+
   const changed = () => {
     onClose();
     onChanged?.();
@@ -112,6 +119,15 @@ export const UserDetailsModal: FC<UserDetailsModalProps> = ({
           </div>
         ))}
       </dl>
+      {canBeTimedOut && (
+        <TimeoutControl
+          timeoutUntil={user.timeoutUntil}
+          clockSkew={clockSkew}
+          onChange={async minutes => {
+            if (await timeOut(minutes)) changed();
+          }}
+        />
+      )}
     </Modal>
   );
 };

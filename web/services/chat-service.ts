@@ -10,6 +10,8 @@ export interface UserRegistrationResponse {
   accessToken: string;
   displayName: string;
   displayColor: number;
+  // Says why the name is not the one that was asked for.
+  message?: string;
 }
 
 export interface ChatStaticService {

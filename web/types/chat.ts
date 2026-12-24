@@ -15,6 +15,8 @@ export interface User {
   createdAt: Date;
   disabledAt: Date;
   disabledReason?: string;
+  // When they can write in chat again. Missing unless they are timed out.
+  timeoutUntil?: string;
   previousNames: [string];
   nameChangedAt: Date;
   scopes?: [string];

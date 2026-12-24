@@ -120,6 +120,14 @@ func (s *ServerInterfaceImpl) UpdateUserEnabledAdminOptions(w http.ResponseWrite
 	s.h.middleware.RequireAdminAuth(s.h.admin.UpdateUserEnabled)(w, r)
 }
 
+func (s *ServerInterfaceImpl) UpdateUserTimeoutAdmin(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.UpdateUserTimeout)(w, r)
+}
+
+func (s *ServerInterfaceImpl) UpdateUserTimeoutAdminOptions(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.UpdateUserTimeout)(w, r)
+}
+
 func (s *ServerInterfaceImpl) GetDisabledUsers(w http.ResponseWriter, r *http.Request) {
 	s.h.middleware.RequireAdminAuth(s.h.admin.GetDisabledUsers)(w, r)
 }

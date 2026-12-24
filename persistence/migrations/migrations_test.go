@@ -74,14 +74,17 @@ func TestRun_FreshDatabase(t *testing.T) {
 	if !columnExists(t, db, "users", "disabled_reason") {
 		t.Error("users table is missing disabled_reason column")
 	}
+	if !columnExists(t, db, "users", "timeout_until") {
+		t.Error("users table is missing timeout_until column")
+	}
 
 	// Fresh installs should not have the legacy config table.
 	if tableExists(t, db, "config") {
 		t.Error("fresh install should not have legacy config table")
 	}
 
-	if v := gooseVersion(t, db); v != 8 {
-		t.Errorf("goose version = %d, want 8", v)
+	if v := gooseVersion(t, db); v != 9 {
+		t.Errorf("goose version = %d, want 9", v)
 	}
 
 	if !columnExists(t, db, "federated_servers", "priority") {
@@ -109,8 +112,8 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// Goose should record the latest migration.
-	if v := gooseVersion(t, db); v != 8 {
-		t.Errorf("goose version = %d, want 8", v)
+	if v := gooseVersion(t, db); v != 9 {
+		t.Errorf("goose version = %d, want 9", v)
 	}
 
 	// Config version should still be 9, the legacy bridge was not invoked.
@@ -130,6 +133,9 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 
 	if !columnExists(t, db, "users", "disabled_reason") {
 		t.Error("legacy users table is missing disabled_reason column")
+	}
+	if !columnExists(t, db, "users", "timeout_until") {
+		t.Error("legacy users table is missing timeout_until column")
 	}
 }
 
@@ -160,8 +166,8 @@ func TestRun_LegacyDatabasePreV9(t *testing.T) {
 	}
 
 	// Goose should have recorded the latest migration.
-	if v := gooseVersion(t, db); v != 8 {
-		t.Errorf("goose version = %d, want 8", v)
+	if v := gooseVersion(t, db); v != 9 {
+		t.Errorf("goose version = %d, want 9", v)
 	}
 }
 

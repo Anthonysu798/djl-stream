@@ -128,6 +128,7 @@ const Message: FC<ChatUserMessageProps> = ({
             accessToken={accessToken}
             userID={userId}
             userDisplayName={displayName}
+            canTimeOut={!isAuthorModerator && !isAuthorBot}
           />
         )}
       </div>

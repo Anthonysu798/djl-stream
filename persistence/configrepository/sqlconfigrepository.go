@@ -580,6 +580,20 @@ func (r *SqlConfigRepository) GetChatSlurFilterEnabled() bool {
 	return false
 }
 
+// GetChatBlockedWords returns the words that visitors cannot use in chat.
+func (r *SqlConfigRepository) GetChatBlockedWords() []string {
+	words, err := r.datastore.GetStringSlice(chatBlockedWordsKey)
+	if err != nil || len(words) == 0 {
+		return []string{}
+	}
+	return words
+}
+
+// SetChatBlockedWords saves the words that visitors cannot use in chat.
+func (r *SqlConfigRepository) SetChatBlockedWords(words []string) error {
+	return r.datastore.SetStringSlice(chatBlockedWordsKey, words)
+}
+
 // SetChatRequireAuthentication will set if authentication is required for chat.
 func (r *SqlConfigRepository) SetChatRequireAuthentication(enabled bool) error {
 	return r.datastore.SetBool(chatRequireAuthenticationKey, enabled)

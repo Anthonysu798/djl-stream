@@ -21,6 +21,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/chat/wordfilter"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 	"github.com/Anthonysu798/djl-stream/services/webhooks"
@@ -70,6 +71,7 @@ func (s *Service) SetGetStatus(fn func() models.Status) {
 // registers the Prometheus counter. Safe to call once.
 func (s *Service) Start() error {
 	s.setupPersistence()
+	s.ReloadBlockedWords()
 
 	go s.Run()
 
@@ -85,6 +87,11 @@ func (s *Service) Start() error {
 	})
 
 	return nil
+}
+
+// ReloadBlockedWords reads the list of blocked words again after a change.
+func (s *Service) ReloadBlockedWords() {
+	s.blockedWords.Store(wordfilter.New(s.configRepository.GetChatBlockedWords()))
 }
 
 // GetClientsForUser will return chat connections that are owned by a specific user.

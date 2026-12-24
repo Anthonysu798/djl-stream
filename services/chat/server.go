@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -18,6 +19,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/services/chat/wordfilter"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 	"github.com/Anthonysu798/djl-stream/services/geoip"
@@ -52,6 +54,10 @@ type Service struct {
 	// datastore is the database handle the chat pruner uses to
 	// trim aged messages on a recurring timer.
 	datastore *datastore.Datastore
+
+	// blockedWords is the streamer's word list, prepared for matching. nil
+	// until ReloadBlockedWords has read it.
+	blockedWords atomic.Pointer[wordfilter.Filter]
 
 	// getStatus returns the current stream status; used by the
 	// inbound-message path to make stream-state-aware decisions

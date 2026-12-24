@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "Только при наличии звука",
 			"title": "Автозапуск"
 		},
+		"ChatSettings": {
+			"blockedDescription": "Посетители не могут отправлять сообщения с этими словами. Об этом узнаёт только отправитель. Учитываются слова целиком: * заменяет любые буквы, поэтому stream* включает и streaming. Посетители и модераторы никогда не видят этот список.",
+			"blockedPlaceholder": "Добавить слово для запрета",
+			"blockedTitle": "Запрещённые слова"
+		},
 		"EditFavicon": {
 			"label": "Иконка",
 			"resetButton": "Reset",
@@ -463,6 +468,9 @@
 			"authenticateToChat": "Аутентифицироваться в чате",
 			"moderatorNotification": "Теперь вы модератор.",
 			"nameChangeText": "теперь известен как",
+			"timeoutNotice": "Вы временно не можете писать. Вы можете читать чат, а писать снова сможете через {{time}}.",
+			"timeoutOver": "Вы снова можете писать.",
+			"timeoutPlaceholder": "Отправка приостановлена",
 			"userJoined": "присоединился к чату.",
 			"userLeft": "покинул чат."
 		},
@@ -490,6 +498,16 @@
 			"skipToFooter": "Перейти к нижнему колонтитулу",
 			"skipToOfflineMessage": "Перейти к сообщению оффлайн",
 			"skipToPlayer": "Перейти к игроку"
+		},
+		"Moderation": {
+			"canWriteAgain": "{{name}} снова может писать",
+			"endTimeout": "Вернуть возможность писать",
+			"oneHour": "1 час",
+			"oneMinute": "1 минута",
+			"tenMinutes": "10 минут",
+			"timeOut": "Отключить на время",
+			"timedOut": "{{name}} временно не может писать",
+			"timedOutLeft": "Без права писать ещё {{time}}"
 		},
 		"NameChangeModal": {
 			"authInfo": "Вы также можете аутентифицировать аккаунт IndieAuth или Fediverse через меню \"Authenticate\".",

@@ -51,6 +51,7 @@ const meta = {
   parameters: {
     msw: {
       handlers: [
+        http.get('/api/moderation/chat/user/*/timeout', () => HttpResponse.json({})),
         http.get('/api/moderation/chat/user/*', () => {
           return HttpResponse.json(mockUserData);
         }),
@@ -60,6 +61,7 @@ const meta = {
       description: {
         component: `This should be a popup that is activated from a user's chat message. It should have actions to:
 - Remove single message
+- Time the user out for 1, 10 or 60 minutes, or end a timeout
 - Ban user completely
 - Open modal to see user details
         `,

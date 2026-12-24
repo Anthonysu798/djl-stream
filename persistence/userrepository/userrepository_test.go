@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
@@ -50,6 +51,114 @@ func TestGetExternalAPIUserForAccessTokenAndScope_OnlyAPIUsers(t *testing.T) {
 	// that no authorized user comes back for a non-API token.
 	if u, _ := r.GetExternalAPIUserForAccessTokenAndScope(stdToken, models.ScopeHasAdminAccess); u != nil {
 		t.Fatalf("non-API user must NOT be authorized to the scoped external API: got %v", u)
+	}
+}
+
+// Every way to read a user has to know about the timeout: the ones used in chat
+// enforce it, and the lists show it.
+func TestTimeoutIsPartOfTheUser(t *testing.T) {
+	r := newTestRepo(t)
+	user, token, err := r.CreateAnonymousUser("visitor")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.SetModerator(user.ID, true); err != nil {
+		t.Fatal(err)
+	}
+
+	read := func() map[string]*models.User {
+		page, _, err := r.GetUsersPaginated(0, 10, "visitor", "", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		oldest, _, err := r.GetUsersPaginated(0, 10, "visitor", "", "asc")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return map[string]*models.User{
+			"by id": r.GetUserByID(user.ID), "by token": r.GetUserByToken(token),
+			"page": page[0], "oldest first": oldest[0], "moderators": r.GetModeratorUsers()[0],
+		}
+	}
+
+	until := time.Now().Add(10 * time.Minute)
+	if err := r.SetTimeout(user.ID, &until); err != nil {
+		t.Fatal(err)
+	}
+	for how, found := range read() {
+		if end := found.ActiveTimeout(); end == nil || !end.Equal(until) {
+			t.Errorf("%s: timeout until %v, want %v", how, end, until)
+		}
+	}
+
+	if running, err := r.GetRunningTimeouts(); err != nil || len(running) != 1 || !running[user.ID].Equal(until) {
+		t.Errorf("running timeouts = %v, %v", running, err)
+	}
+
+	past := time.Now().Add(-time.Second)
+	if err := r.SetTimeout(user.ID, &past); err != nil {
+		t.Fatal(err)
+	}
+	if running, err := r.GetRunningTimeouts(); err != nil || len(running) != 0 {
+		t.Errorf("a timeout that is over still runs: %v, %v", running, err)
+	}
+
+	if err := r.SetTimeout(user.ID, nil); err != nil {
+		t.Fatal(err)
+	}
+	for how, found := range read() {
+		if end := found.ActiveTimeout(); end != nil {
+			t.Errorf("%s: still timed out until %v", how, end)
+		}
+	}
+}
+
+// The database fills in when a bot was created, in another format and time zone
+// than the server does for people.
+func TestUsersAreSortedByWhenTheyWereCreated(t *testing.T) {
+	r := newTestRepo(t)
+	zone := time.FixedZone("behind", -5*60*60)
+	start := time.Date(2026, 1, 2, 3, 0, 0, 0, time.UTC)
+
+	created := map[string]any{
+		"1 person": start.In(zone),
+		"2 bot":    "2026-01-02 03:00:30",
+		"3 person": start.Add(time.Minute + time.Millisecond).In(time.FixedZone("ahead", 9*60*60)),
+		"4 bot":    "2026-01-02 03:02:00",
+		"5 person": start.Add(3 * time.Minute).UTC(),
+	}
+	for name, at := range created {
+		if err := r.InsertExternalAPIUser("token "+name, name, 0, nil); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.datastore.DB.Exec("UPDATE users SET created_at = ? WHERE display_name = ?", at, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	names := func(users []*models.User) string {
+		var names string
+		for _, user := range users {
+			names += user.DisplayName[:1]
+		}
+		return names
+	}
+	oldest, _, err := r.GetUsersPaginated(0, 10, "", "", "asc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	newest, _, err := r.GetUsersPaginated(0, 10, "", "", "desc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := names(oldest); got != "12345" {
+		t.Errorf("oldest first = %s", got)
+	}
+	if got := names(newest); got != "54321" {
+		t.Errorf("newest first = %s", got)
+	}
+	if got := names(r.GetUsers()); got != "54321" {
+		t.Errorf("all users = %s", got)
 	}
 }
 

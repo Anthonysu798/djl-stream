@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "Soinua bakarrik erabilgarri denean",
 			"title": "Autoplay"
 		},
+		"ChatSettings": {
+			"blockedDescription": "Bisitariek ezin dute hitz hauetako bat duen mezurik bidali. Bidaltzaileari bakarrik jakinarazten zaio. Hitz osoek balio dute: * edozein letraren ordezkoa da, beraz stream* hitzak streaming ere hartzen du. Bisitariek eta moderatzaileek ez dute inoiz zerrenda hau ikusten.",
+			"blockedPlaceholder": "Gehitu blokeatzeko hitz bat",
+			"blockedTitle": "Blokeatutako hitzak"
+		},
 		"EditFavicon": {
 			"label": "Favicon",
 			"resetButton": "Birsortu",
@@ -463,6 +468,9 @@
 			"authenticateToChat": "Saioa hasi txateatzeko",
 			"moderatorNotification": "Orain moderatzailea zara.",
 			"nameChangeText": "orain ezagutzen da",
+			"timeoutNotice": "Aldi batez isilarazita zaude. Irakur dezakezu, eta berriro idatzi {{time}} barru.",
+			"timeoutOver": "Berriro idatz dezakezu.",
+			"timeoutPlaceholder": "Idaztea etenda dago",
 			"userJoined": "txat-ean batzen",
 			"userLeft": "txat-a utzi du"
 		},
@@ -490,6 +498,16 @@
 			"skipToFooter": "Joan orriaren oinera",
 			"skipToOfflineMessage": "Joan lineaz kanpoko mezura",
 			"skipToPlayer": "Joan erreproduktorera"
+		},
+		"Moderation": {
+			"canWriteAgain": "{{name}} berriro idatz dezake",
+			"endTimeout": "Amaitu isilaldia",
+			"oneHour": "Ordu 1",
+			"oneMinute": "Minutu 1",
+			"tenMinutes": "10 minutu",
+			"timeOut": "Isilarazi aldi batez",
+			"timedOut": "{{name}} isilarazita dago aldi batez",
+			"timedOutLeft": "Isilarazita, {{time}} falta"
 		},
 		"NameChangeModal": {
 			"authInfo": "IndieAuth edo Fediverse kontu bat ere autentikatu dezakezu \"Autentifikatu\" menua erabiliz.",

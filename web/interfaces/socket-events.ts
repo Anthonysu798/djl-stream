@@ -28,6 +28,8 @@ export interface SocketEvent {
 
 export interface ConnectedClientInfoEvent extends SocketEvent {
   user: User;
+  // When the user can write again. Missing unless they are timed out.
+  timeoutUntil?: string;
 }
 export class ChatEvent implements SocketEvent {
   constructor(message) {

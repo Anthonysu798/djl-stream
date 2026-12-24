@@ -78,9 +78,28 @@ The **Appearance** tab on the same page changes colors and the roundness of corn
 
 ## Chat
 
-Visitors get a name when they first open chat and can change it. Under **Configure, Chat settings** you can turn chat off, require people to sign in, limit it to established visitors, filter spam and slurs, block names, and suggest names.
+Visitors get a name when they first open chat and can change it. Under **Configure, Chat settings** you can turn chat off, require people to sign in, limit it to established visitors, filter spam and slurs, block words and names, and suggest names.
 
-Moderators are regular chat users you have given that role under **Users**. They can hide messages and block people from the public page.
+Moderators are regular chat users you have given that role under **Users**. On the public page they can hide messages, time people out, and block them.
+
+### Timeouts
+
+A timeout keeps someone from writing for 1, 10 or 60 minutes. They can still read the chat, see how long it takes, and write again by themselves when it is over. Set one from the menu beside a message, from someone's details, or under **Users** in the admin. The same places end it early or replace it with another length.
+
+A timeout belongs to the person's chat name: it holds in every tab, after a reconnect and after you restart the server, and they can't change their name until it is over. Someone who clears their browser's data gets a new name and can write again, so use a ban for people who keep coming back.
+
+Moderators can time out visitors. Only you can time out a moderator, and bots can't be timed out.
+
+### Blocked words
+
+Under **Configure, Chat settings, Blocked words** you list what visitors can't write. A message with one of the words isn't sent, and its sender is told so without naming the word. The list doesn't apply to you, your moderators, plugins and integrations. Nobody but you can see it.
+
+- **Whole words** count, in upper or lower case. `ass` doesn't block "class".
+- **`*`** stands for any letters or none: `stream*` also covers "streaming", and `*stream*` also covers "livestreams". An entry can be several words.
+- **Disguises** are recognized as long as they can't be another word: "sh1t", "$hit", "s.h.i.t", "s - h - i - t", "shiiiit" and letters from other alphabets that look the same. Accented letters are different letters, so list both spellings if you need them.
+- **Japanese, Chinese, Thai** and other languages without spaces have no whole words to go by, so an entry counts wherever it appears. Choose longer entries if a short one is part of harmless words. In Korean, add `*` to include endings.
+
+The list holds up to 500 entries of up to 50 characters. A name with one of the words is refused too, and its owner is told so. Names that people already have stay. **Forbidden usernames** on the same page is stricter: it also refuses names that only contain a word, and it holds for moderators as well.
 
 ## Custom emoji
 

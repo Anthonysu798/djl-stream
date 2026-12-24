@@ -96,6 +96,7 @@ func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 		SupportedCodecs:    supportedCodecs,
 		VideoCodec:         configRepository.GetVideoCodec(),
 		ForbiddenUsernames: usernameBlocklist,
+		BlockedWords:       configRepository.GetChatBlockedWords(),
 		SuggestedUsernames: usernameSuggestions,
 		Federation: federationConfigResponse{
 			Enabled:          configRepository.GetFederationEnabled(),
@@ -152,6 +153,7 @@ type serverConfigAdminResponse struct {
 	ExternalActions           []models.ExternalAction     `json:"externalActions"`
 	StyleContributors         []models.PluginStyleInfo    `json:"styleContributors"`
 	ForbiddenUsernames        []string                    `json:"forbiddenUsernames"`
+	BlockedWords              []string                    `json:"blockedWords"`
 	SuggestedUsernames        []string                    `json:"suggestedUsernames"`
 	StreamKeys                []models.StreamKey          `json:"streamKeys"`
 	VideoSettings             videoSettings               `json:"videoSettings"`

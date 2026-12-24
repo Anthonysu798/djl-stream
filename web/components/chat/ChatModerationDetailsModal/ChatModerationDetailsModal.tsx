@@ -2,6 +2,7 @@ import { Avatar, Button, Skeleton, message as toast } from 'antd';
 import { FC, ReactNode, useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import cn from 'classnames';
+import { useAtomValue } from 'jotai';
 import { Interweave } from 'interweave';
 import {
   ComputerIcon,
@@ -13,12 +14,20 @@ import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { useTranslation } from '../../../utils/useTranslation';
 import styles from './ChatModerationDetailsModal.module.scss';
 import { formatUAstring } from '../../../utils/format';
+import { clockSkewAtom } from '../../stores/ClientConfigStore';
 import { ComponentError } from '../../ui/ComponentError/ComponentError';
 import { Icon } from '../../ui/Icon/Icon';
 import { AuthedUserBadge } from '../ChatUserBadge/AuthedUserBadge';
 import { BotUserBadge } from '../ChatUserBadge/BotUserBadge';
 import { ModerationBadge } from '../ChatUserBadge/ModerationBadge';
-import { setMessageVisibility } from '../moderationActions';
+import {
+  getUserDetails,
+  Message,
+  setMessageVisibility,
+  timeOutUser,
+  UserDetails,
+} from '../moderationActions';
+import { TimeoutControl } from '../TimeoutControl/TimeoutControl';
 import { authorStyle, useAuthorGround } from '../useAuthorGround';
 import { Localization } from '../../../types/localization';
 
@@ -29,38 +38,6 @@ export type ChatModerationDetailsModalProps = {
   userId: string;
   accessToken: string;
 };
-
-export interface UserDetails {
-  user: User;
-  connectedClients: Client[];
-  messages: Message[];
-}
-
-export interface Client {
-  messageCount: number;
-  userAgent: string;
-  connectedAt: Date;
-  geo: string;
-  id: number;
-}
-
-export interface Message {
-  id: string;
-  timestamp: Date;
-  user: null;
-  body: string;
-}
-
-export interface User {
-  id: string;
-  displayName: string;
-  displayColor: number;
-  createdAt: Date;
-  previousNames: string[];
-  scopes: string[];
-  isBot: boolean;
-  authenticated: boolean;
-}
 
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className={styles.fact}>
@@ -108,15 +85,34 @@ const HistoryRow = ({ message, accessToken }: { message: Message; accessToken: s
   );
 };
 
-const Details = ({ details, accessToken }: { details: UserDetails; accessToken: string }) => {
+type DetailsProps = {
+  details: UserDetails;
+  accessToken: string;
+  // Called after the user was timed out, or a timeout ended.
+  onChanged: () => Promise<void>;
+};
+
+const Details = ({ details, accessToken, onChanged }: DetailsProps) => {
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const ground = useAuthorGround(ref);
+  const clockSkew = useAtomValue(clockSkewAtom);
   const { user, connectedClients, messages } = details;
   const { displayName, displayColor, createdAt, previousNames, scopes, isBot, authenticated } =
     user;
 
   const totalMessagesSent = connectedClients.reduce((acc, client) => acc + client.messageCount, 0);
+  const canBeTimedOut = !scopes?.includes('MODERATOR') && !isBot && !user.disabledAt;
+  const timeOut = async (minutes: number) => {
+    try {
+      await timeOutUser(user.id, minutes, accessToken);
+      await onChanged();
+    } catch (error) {
+      console.error(error);
+      toast.error(t(copy.failed));
+    }
+  };
+
   const otherNames = (previousNames ?? []).filter(name => name && name !== displayName);
 
   return (
@@ -144,6 +140,14 @@ const Details = ({ details, accessToken }: { details: UserDetails; accessToken: 
         </Fact>
         {otherNames.length > 0 && <Fact label={t(copy.knownAs)}>{otherNames.join(', ')}</Fact>}
       </dl>
+
+      {canBeTimedOut && (
+        <TimeoutControl
+          timeoutUntil={user.timeoutUntil}
+          clockSkew={Number(clockSkew)}
+          onChange={timeOut}
+        />
+      )}
 
       <h3 className={styles.heading}>{t(copy.connections)}</h3>
       {connectedClients.length === 0 && <p className={styles.none}>{t(copy.noConnections)}</p>}
@@ -189,18 +193,7 @@ export const ChatModerationDetailsModal: FC<ChatModerationDetailsModalProps> = (
   const getDetails = async () => {
     setFailed(false);
     try {
-      const response = await fetch(
-        `/api/moderation/chat/user/${userId}?accessToken=${accessToken}`,
-      );
-      const details = await response.json();
-      if (!response.ok || !details?.user) {
-        throw new Error(details?.message || `User details responded with ${response.status}`);
-      }
-      setUserDetails({
-        ...details,
-        connectedClients: details.connectedClients ?? [],
-        messages: details.messages ?? [],
-      });
+      setUserDetails(await getUserDetails(userId, accessToken));
     } catch (e) {
       console.error(e);
       setFailed(true);
@@ -239,7 +232,7 @@ export const ChatModerationDetailsModal: FC<ChatModerationDetailsModalProps> = (
         />
       )}
     >
-      <Details details={userDetails} accessToken={accessToken} />
+      <Details details={userDetails} accessToken={accessToken} onChanged={getDetails} />
     </ErrorBoundary>
   );
 };

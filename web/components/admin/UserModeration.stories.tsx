@@ -42,6 +42,18 @@ export const Details: Story = {
   ),
 };
 
+const timedOut: User = {
+  ...user,
+  scopes: undefined,
+  timeoutUntil: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+};
+
+// Counts down, so there is no picture of it to compare.
+export const TimedOut: Story = {
+  render: () => <UserDetailsModal open user={timedOut} onClose={() => {}} />,
+  parameters: { chromatic: { disableSnapshot: true } },
+};
+
 export const Row: Story = {
   render: () => (
     <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>

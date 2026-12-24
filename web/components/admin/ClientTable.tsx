@@ -9,6 +9,7 @@ import { Localization } from '../../types/localization';
 import { Client } from '../../types/chat';
 import { UserPopover } from './UserPopover';
 import { BanUserButton } from './BanUserButton';
+import { UserPills } from './data/UserPills';
 import { formatUAstring } from '../../utils/format';
 import { Icon } from '../ui/Icon/Icon';
 import { EmptyState } from './ui/AdminPage';
@@ -34,9 +35,12 @@ export const ClientTable: FC<ClientTableProps> = ({ data, onChanged }) => {
         const { user, connectedAt, messageCount, userAgent } = client;
         const connectionInfo = { connectedAt, messageCount, userAgent };
         return (
-          <UserPopover user={user} connectionInfo={connectionInfo} onChanged={onChanged}>
-            <span className="display-name">{user.displayName}</span>
-          </UserPopover>
+          <div className={styles.who}>
+            <UserPopover user={user} connectionInfo={connectionInfo} onChanged={onChanged}>
+              <span className="display-name">{user.displayName}</span>
+            </UserPopover>
+            <UserPills user={user} />
+          </div>
         );
       },
       sorter: (a: any, b: any) => a.user.displayName.localeCompare(b.user.displayName),

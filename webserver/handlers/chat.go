@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	log "github.com/sirupsen/logrus"
@@ -67,6 +68,7 @@ func (h *Handlers) RegisterAnonymousChatUser(w http.ResponseWriter, r *http.Requ
 		ID          string `json:"id"`
 		AccessToken string `json:"accessToken"`
 		DisplayName string `json:"displayName"`
+		Message     string `json:"message,omitempty"`
 	}
 	// If the request carries a verified gate session (set by the auth-gate
 	// middleware; empty on servers with no auth.gate plugin), return that
@@ -114,21 +116,8 @@ func (h *Handlers) RegisterAnonymousChatUser(w http.ResponseWriter, r *http.Requ
 		proposedNewDisplayName = *request.DisplayName
 	}
 
-	// Sanitize before the empty check so a proposed name that sanitizes to
-	// nothing (e.g. only HTML tags or whitespace) still falls back to a
-	proposedNewDisplayName = utils.MakeSafeStringOfLength(proposedNewDisplayName, config.MaxChatDisplayNameLength)
-	if _, forbidden := chat.ForbiddenUsername(proposedNewDisplayName, h.configRepository.GetForbiddenUsernameList()); forbidden {
-		proposedNewDisplayName = ""
-	}
-	if proposedNewDisplayName == "" {
-		proposedNewDisplayName = utils.MakeSafeStringOfLength(h.generateDisplayName(), config.MaxChatDisplayNameLength)
-	}
-	if proposedNewDisplayName == "" {
-		// An admin-configured suggested username can itself sanitize to
-		// empty; GeneratePhrase always yields a usable word-word name.
-		proposedNewDisplayName = utils.MakeSafeStringOfLength(utils.GeneratePhrase(), config.MaxChatDisplayNameLength)
-	}
-	newUser, accessToken, err := h.userRepository.CreateAnonymousUser(proposedNewDisplayName)
+	displayName, refusedName := h.chooseDisplayName(proposedNewDisplayName)
+	newUser, accessToken, err := h.userRepository.CreateAnonymousUser(displayName)
 	if err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
@@ -139,6 +128,9 @@ func (h *Handlers) RegisterAnonymousChatUser(w http.ResponseWriter, r *http.Requ
 		AccessToken: accessToken,
 		DisplayName: newUser.DisplayName,
 	}
+	if refusedName != "" {
+		response.Message = fmt.Sprintf("The name %s is not allowed in this chat, so you got another one.", refusedName)
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	middleware.DisableCache(w)
@@ -148,6 +140,28 @@ func (h *Handlers) RegisterAnonymousChatUser(w http.ResponseWriter, r *http.Requ
 	utils.SetChatAccessTokenCookie(w, r, accessToken)
 
 	webutils.WriteResponse(w, response)
+}
+
+// chooseDisplayName returns the proposed name if a new user can have it, or else
+// another one. refused is what they asked for and must not have.
+func (h *Handlers) chooseDisplayName(proposed string) (name, refused string) {
+	// Sanitize before the empty check so a proposed name that sanitizes to
+	// nothing (e.g. only HTML tags or whitespace) still falls back to a
+	// generated one.
+	name = utils.MakeSafeStringOfLength(proposed, config.MaxChatDisplayNameLength)
+	_, forbidden := chat.ForbiddenUsername(name, h.configRepository.GetForbiddenUsernameList())
+	if forbidden || h.chat.UsesBlockedWord(name) {
+		name, refused = "", name
+	}
+	if name == "" {
+		name = utils.MakeSafeStringOfLength(h.generateDisplayName(), config.MaxChatDisplayNameLength)
+	}
+	if name == "" {
+		// An admin-configured suggested username can itself sanitize to
+		// empty; GeneratePhrase always yields a usable word-word name.
+		name = utils.MakeSafeStringOfLength(utils.GeneratePhrase(), config.MaxChatDisplayNameLength)
+	}
+	return name, refused
 }
 
 func (h *Handlers) generateDisplayName() string {

@@ -22,7 +22,8 @@
   unicode-bidi: plaintext;
 }
 
-.raised {
+.raised,
+.warning {
   margin: 0.375rem 0.625rem;
   padding: 0.5rem 0.75rem;
   color: var(--ui-text);
@@ -32,5 +33,14 @@
 
   .icon {
     color: var(--ui-ok);
+  }
+}
+
+.warning {
+  // It can hold a countdown, which must not make the text move.
+  font-variant-numeric: tabular-nums;
+
+  .icon {
+    color: var(--ui-warning);
   }
 }

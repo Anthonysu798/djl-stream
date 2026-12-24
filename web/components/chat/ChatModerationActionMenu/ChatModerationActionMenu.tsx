@@ -1,17 +1,22 @@
-import { Button, Dropdown, MenuProps, message } from 'antd';
+import { Button, Dropdown, DropdownProps, MenuProps, message } from 'antd';
+import { useAtomValue } from 'jotai';
 import { FC, useState } from 'react';
 import {
+  Clock01Icon,
   InformationCircleIcon,
   MoreHorizontalIcon,
+  UndoIcon,
   UserBlock01Icon,
   ViewOffSlashIcon,
 } from '@hugeicons/core-free-icons';
+import { formatTimeLeft, timeoutEnd, TIMEOUTS, useTimeLeft } from '../../../utils/chatTimeout';
 import { returnMenuFocus } from '../../../utils/returnMenuFocus';
 import { useTranslation } from '../../../utils/useTranslation';
+import { clockSkewAtom } from '../../stores/ClientConfigStore';
 import { Icon } from '../../ui/Icon/Icon';
 import { Modal } from '../../ui/Modal/Modal';
 import { ChatModerationDetailsModal } from '../ChatModerationDetailsModal/ChatModerationDetailsModal';
-import { banUser, setMessageVisibility } from '../moderationActions';
+import { banUser, getUserTimeout, setMessageVisibility, timeOutUser } from '../moderationActions';
 import { Localization } from '../../../types/localization';
 import styles from './ChatModerationActionMenu.module.scss';
 
@@ -23,6 +28,8 @@ export type ChatModerationActionMenuProps = {
   messageID: string;
   userID: string;
   userDisplayName: string;
+  // Only the admin can time out moderators, and nobody a bot.
+  canTimeOut?: boolean;
 };
 
 export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
@@ -30,11 +37,16 @@ export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
   userID,
   userDisplayName,
   accessToken,
+  canTimeOut = true,
 }) => {
   const { t } = useTranslation();
+  const clockSkew = useAtomValue(clockSkewAtom);
   const [showDetails, setShowDetails] = useState(false);
   const [showBan, setShowBan] = useState(false);
   const [banning, setBanning] = useState(false);
+  // Asked for when the menu opens: undefined until the answer is here.
+  const [timeout, setTimeoutState] = useState<{ until?: string }>();
+  const timeoutLeft = useTimeLeft(timeoutEnd(timeout?.until, Number(clockSkew)));
 
   const reportFailure = (error: Error) => {
     console.error(error);
@@ -84,6 +96,83 @@ export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
     setBanning(false);
   };
 
+  const onOpenChange: DropdownProps['onOpenChange'] = async (open, info) => {
+    returnMenuFocus(open, info);
+    if (!open || !canTimeOut) return;
+    setTimeoutState(undefined);
+    try {
+      setTimeoutState({ until: await getUserTimeout(userID, accessToken) });
+    } catch (error) {
+      // The menu works without knowing.
+      console.error(error);
+    }
+  };
+
+  // Like hiding, this can be taken back, so it happens at once.
+  const timeOut = async (minutes: number) => {
+    const key = `timeout-${userID}`;
+    const end = async () => {
+      try {
+        await timeOutUser(userID, 0, accessToken);
+        message.success({ key, content: t(copy.canWriteAgain, { name: userDisplayName }) });
+      } catch (error) {
+        reportFailure(error);
+      }
+    };
+    if (minutes === 0) {
+      await end();
+      return;
+    }
+    try {
+      await timeOutUser(userID, minutes, accessToken);
+      message.success({
+        key,
+        duration: UNDO_SECONDS,
+        content: (
+          <span className={styles.toast}>
+            {t(copy.timedOut, { name: userDisplayName })}
+            <Button size="small" onClick={end}>
+              {t(copy.undo)}
+            </Button>
+          </span>
+        ),
+      });
+    } catch (error) {
+      reportFailure(error);
+    }
+  };
+
+  const timeoutItems: MenuProps['items'] = [
+    { type: 'divider' },
+    {
+      key: 'timeout',
+      type: 'group',
+      label: (
+        <span className={styles.timeout}>
+          {timeoutLeft > 0
+            ? t(copy.timedOutLeft, { time: formatTimeLeft(timeoutLeft) })
+            : t(copy.timeOut)}
+        </span>
+      ),
+      children: [
+        ...TIMEOUTS.map(({ minutes, label }) => ({
+          key: `timeout-${minutes}`,
+          icon: <Icon icon={Clock01Icon} size={16} />,
+          label: t(label),
+          onClick: () => timeOut(minutes),
+        })),
+        {
+          key: 'timeout-0',
+          icon: <Icon icon={UndoIcon} size={16} />,
+          label: t(copy.endTimeout),
+          // Always in its place, so that nothing moves when the answer comes.
+          disabled: timeout && !timeout.until,
+          onClick: () => timeOut(0),
+        },
+      ],
+    },
+  ];
+
   const items: MenuProps['items'] = [
     {
       key: 'hide-message',
@@ -97,6 +186,7 @@ export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
       label: t(copy.userDetails),
       onClick: () => setShowDetails(true),
     },
+    ...(canTimeOut ? timeoutItems : []),
     { type: 'divider' },
     {
       key: 'ban-user',
@@ -111,7 +201,7 @@ export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
     <>
       <Dropdown
         autoFocus
-        onOpenChange={returnMenuFocus}
+        onOpenChange={onOpenChange}
         menu={{ items }}
         trigger={['click']}
         placement="bottomRight"

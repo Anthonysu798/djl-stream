@@ -92,6 +92,30 @@ func (e PlaybackClientHealthSource) Valid() bool {
 	}
 }
 
+// Defines values for UserTimeoutUpdateMinutes.
+const (
+	N0  UserTimeoutUpdateMinutes = 0
+	N1  UserTimeoutUpdateMinutes = 1
+	N10 UserTimeoutUpdateMinutes = 10
+	N60 UserTimeoutUpdateMinutes = 60
+)
+
+// Valid indicates whether the value is a known member of the UserTimeoutUpdateMinutes enum.
+func (e UserTimeoutUpdateMinutes) Valid() bool {
+	switch e {
+	case N0:
+		return true
+	case N1:
+		return true
+	case N10:
+		return true
+	case N60:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WebhookEventType.
 const (
 	CHAT                      WebhookEventType = "CHAT"
@@ -261,6 +285,7 @@ type AdminServerConfig struct {
 
 	// AdminPasswordIsDefault Whether the admin password is still the one that older versions started with.
 	AdminPasswordIsDefault  *bool                  `json:"adminPasswordIsDefault,omitempty"`
+	BlockedWords            *[]string              `json:"blockedWords,omitempty"`
 	ChatDisabled            *bool                  `json:"chatDisabled,omitempty"`
 	ChatEstablishedUserMode *bool                  `json:"chatEstablishedUserMode,omitempty"`
 	ChatJoinMessagesEnabled *bool                  `json:"chatJoinMessagesEnabled,omitempty"`
@@ -342,6 +367,9 @@ type AnonymousUser struct {
 	AccessToken *string `json:"accessToken,omitempty"`
 	DisplayName *string `json:"displayName,omitempty"`
 	Id          *string `json:"id,omitempty"`
+
+	// Message Says why the user did not get the name they asked for. Absent if they did.
+	Message *string `json:"message,omitempty"`
 }
 
 // AuthenticationConfig defines model for AuthenticationConfig.
@@ -379,11 +407,11 @@ type BrowserNotificationConfiguration struct {
 
 // ChatClient defines model for ChatClient.
 type ChatClient struct {
-	ConnectedAt  *time.Time  `json:"connectedAt,omitempty"`
-	Geo          *GeoDetails `json:"geo,omitempty"`
-	MessageCount *int        `json:"messageCount,omitempty"`
-	User         *User       `json:"user,omitempty"`
-	UserAgent    *string     `json:"userAgent,omitempty"`
+	ConnectedAt  *time.Time              `json:"connectedAt,omitempty"`
+	Geo          *GeoDetails             `json:"geo,omitempty"`
+	MessageCount *int                    `json:"messageCount,omitempty"`
+	User         *UserWithDisabledReason `json:"user,omitempty"`
+	UserAgent    *string                 `json:"userAgent,omitempty"`
 }
 
 // ChatClients defines model for ChatClients.
@@ -698,8 +726,15 @@ type ModerationConnectedClient struct {
 // ModerationUserDetails defines model for ModerationUserDetails.
 type ModerationUserDetails struct {
 	ConnectedClients *[]ModerationConnectedClient `json:"connectedClients,omitempty"`
-	Messages         *[]UserMessage               `json:"messages,omitempty"`
-	User             *UserWithDisabledReason      `json:"user,omitempty"`
+
+	// Messages What the user wrote. Their details are not repeated, so `user` is null.
+	Messages *[]struct {
+		Body      *string `json:"body,omitempty"`
+		Id        *string `json:"id,omitempty"`
+		Timestamp *string `json:"timestamp,omitempty"`
+		Type      *string `json:"type,omitempty"`
+	} `json:"messages,omitempty"`
+	User *UserWithDisabledReason `json:"user,omitempty"`
 }
 
 // NotificationConfig defines model for NotificationConfig.
@@ -925,6 +960,16 @@ type UserMessage struct {
 	User      *User   `json:"user,omitempty"`
 }
 
+// UserTimeoutUpdate defines model for UserTimeoutUpdate.
+type UserTimeoutUpdate struct {
+	// Minutes How long the timeout lasts, counted from now. 0 ends it.
+	Minutes *UserTimeoutUpdateMinutes `json:"minutes,omitempty"`
+	UserId  *string                   `json:"userId,omitempty"`
+}
+
+// UserTimeoutUpdateMinutes How long the timeout lasts, counted from now. 0 ends it.
+type UserTimeoutUpdateMinutes int
+
 // UserWithDisabledReason defines model for UserWithDisabledReason.
 type UserWithDisabledReason struct {
 	// AuthProviders Friendly names of the external auth methods this user signed in with (e.g. IndieAuth, Fediverse, or a plugin slug). Absent for anonymous users.
@@ -942,6 +987,9 @@ type UserWithDisabledReason struct {
 	NameChangedAt  *string   `json:"nameChangedAt,omitempty"`
 	PreviousNames  *[]string `json:"previousNames,omitempty"`
 	Scopes         *[]string `json:"scopes,omitempty"`
+
+	// TimeoutUntil Until when the user can read but not write in chat. Absent without a running timeout.
+	TimeoutUntil *time.Time `json:"timeoutUntil,omitempty"`
 }
 
 // Users defines model for Users.
@@ -1082,6 +1130,11 @@ type UpdateUserModeratorJSONBody struct {
 // SetCustomColorVariableValuesJSONBody defines parameters for SetCustomColorVariableValues.
 type SetCustomColorVariableValuesJSONBody struct {
 	Value *map[string]string `json:"value,omitempty"`
+}
+
+// SetBlockedWordListJSONBody defines parameters for SetBlockedWordList.
+type SetBlockedWordListJSONBody struct {
+	Value *[]string `json:"value,omitempty"`
 }
 
 // SetForbiddenUsernameListJSONBody defines parameters for SetForbiddenUsernameList.
@@ -1321,6 +1374,11 @@ type UpdateUserEnabledParams struct {
 	AccessToken AccessToken `form:"accessToken" json:"accessToken"`
 }
 
+// UpdateUserTimeoutParams defines parameters for UpdateUserTimeout.
+type UpdateUserTimeoutParams struct {
+	AccessToken AccessToken `form:"accessToken" json:"accessToken"`
+}
+
 // GetFollowersParams defines parameters for GetFollowers.
 type GetFollowersParams struct {
 	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty"`
@@ -1335,6 +1393,11 @@ type ReportCmcdQueryParams struct {
 
 // GetUserDetailsParams defines parameters for GetUserDetails.
 type GetUserDetailsParams struct {
+	AccessToken AccessToken `form:"accessToken" json:"accessToken"`
+}
+
+// GetUserTimeoutParams defines parameters for GetUserTimeout.
+type GetUserTimeoutParams struct {
 	AccessToken AccessToken `form:"accessToken" json:"accessToken"`
 }
 
@@ -1378,6 +1441,9 @@ type UpdateUserEnabledAdminJSONRequestBody UpdateUserEnabledAdminJSONBody
 // UpdateUserModeratorJSONRequestBody defines body for UpdateUserModerator for application/json ContentType.
 type UpdateUserModeratorJSONRequestBody UpdateUserModeratorJSONBody
 
+// UpdateUserTimeoutAdminJSONRequestBody defines body for UpdateUserTimeoutAdmin for application/json ContentType.
+type UpdateUserTimeoutAdminJSONRequestBody = UserTimeoutUpdate
+
 // SetAdminPasswordJSONRequestBody defines body for SetAdminPassword for application/json ContentType.
 type SetAdminPasswordJSONRequestBody = AdminConfigValue
 
@@ -1386,6 +1452,9 @@ type SetCustomColorVariableValuesJSONRequestBody SetCustomColorVariableValuesJSO
 
 // SetAutoplayJSONRequestBody defines body for SetAutoplay for application/json ContentType.
 type SetAutoplayJSONRequestBody = AdminConfigValue
+
+// SetBlockedWordListJSONRequestBody defines body for SetBlockedWordList for application/json ContentType.
+type SetBlockedWordListJSONRequestBody SetBlockedWordListJSONBody
 
 // SetChatDisabledJSONRequestBody defines body for SetChatDisabled for application/json ContentType.
 type SetChatDisabledJSONRequestBody = AdminConfigValue
@@ -1587,6 +1656,9 @@ type RegisterAnonymousChatUserJSONRequestBody RegisterAnonymousChatUserJSONBody
 
 // UpdateUserEnabledJSONRequestBody defines body for UpdateUserEnabled for application/json ContentType.
 type UpdateUserEnabledJSONRequestBody UpdateUserEnabledJSONBody
+
+// UpdateUserTimeoutJSONRequestBody defines body for UpdateUserTimeout for application/json ContentType.
+type UpdateUserTimeoutJSONRequestBody = UserTimeoutUpdate
 
 // SendChatActionJSONRequestBody defines body for SendChatAction for application/json ContentType.
 type SendChatActionJSONRequestBody = MessageEvent
