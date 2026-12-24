@@ -20,6 +20,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"strings"
 	"time"
 
@@ -197,12 +198,22 @@ func exemptStreamStatus(r *http.Request, _ string, settings AuthGateSettings) bo
 // gateExemptionFor returns the name of the first exemption that applies, or ""
 // if the request is subject to the gate.
 func gateExemptionFor(r *http.Request, gateSlug string, settings AuthGateSettings) string {
+	if !hasCleanPath(r) {
+		return ""
+	}
 	for _, e := range gateExemptions {
 		if e.allow(r, gateSlug, settings) {
 			return e.name
 		}
 	}
 	return ""
+}
+
+// hasCleanPath reports whether r's path means what it says. The rules look at
+// how a path starts, and "/admin/%2e%2e/index.html" starts like the admin but
+// is the page. Nothing that is exempt needs such a path.
+func hasCleanPath(r *http.Request) bool {
+	return strings.TrimSuffix(r.URL.Path, "/") == strings.TrimSuffix(path.Clean("/"+r.URL.Path), "/")
 }
 
 // decideGate is the pure gate decision. secretConfigured reports whether a

@@ -100,6 +100,16 @@ func TestGateExemptions(t *testing.T) {
 		{"HLS segment is an external-player exemption", req("/hls/stream/0.ts", ""), "g", "third-party-player"},
 		{"plain viewer path is an external-player exemption", req("/hls/0.ts", ""), "g", "third-party-player"},
 		{"plugin path with no active gate is gated", req("/plugins/g", ""), "", ""},
+		// Dots written as %2e reach the page behind the prefix they start with.
+		{"page behind an admin path is gated", req("/%61dmin/%2e%2e/index.html", ""), "g", ""},
+		{"page behind the gate plugin's path is gated", req("/plugins/g/%2e%2e/%2e%2e/index.html", ""), "g", ""},
+		{"page behind the external API is gated", req("/api/integrations/%2e%2e/config", ""), "g", ""},
+		{"page behind an HLS path is gated", req("/hls/%2e%2e/index.html", ""), "g", ""},
+		{"admin path behind another path is gated", req("/x/%2e%2e/admin/index.html", ""), "g", ""},
+		{"asset behind another path is gated", req("/index.html/%2e%2e/sw.js", ""), "g", ""},
+		{"doubled slash is gated", req("/admin//config", ""), "g", ""},
+		{"admin home is exempt", req("/admin/", ""), "g", "admin"},
+		{"encoded admin path is still the admin", req("/%61dmin/config/", ""), "g", "admin"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
