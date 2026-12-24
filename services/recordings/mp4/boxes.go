@@ -75,7 +75,7 @@ func (w *builder) times(created time.Time) {
 
 // size32 converts a length. What this package builds in memory is far smaller.
 func size32(n int) uint32 {
-	return uint32(min(max(n, 0), math.MaxUint32)) //nolint:gosec // G115: limited right here
+	return uint32(min(uint64(max(n, 0)), math.MaxUint32)) //nolint:gosec // G115: limited right here
 }
 
 func size16(n int) uint16 {
