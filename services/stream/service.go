@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nareix/joy5/av"
+
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
@@ -39,6 +41,14 @@ type Service struct {
 	stats   *models.Stats
 	statsMu sync.RWMutex
 
+	// reconnecting is true from the moment the connection of the broadcaster is
+	// lost until there is new video or the stream ends. Under statsMu.
+	reconnecting reconnecting
+
+	// lastInterruption is when a stream last had video again after a lost
+	// connection. Under statsMu.
+	lastInterruption time.Time
+
 	// storage is the active HLS storage provider (local filesystem or S3).
 	storage models.StorageProvider
 
@@ -46,7 +56,8 @@ type Service struct {
 	// an earlier one ends, which can take long.
 	connectMu sync.Mutex
 
-	// localMu guards localBroadcast and stopping. It is never held for long.
+	// localMu guards localBroadcast, what its fields say about waiting, and
+	// stopping. It is never held for long.
 	localMu sync.Mutex
 
 	// localBroadcast is the latest broadcast of the in-process engine. It can
@@ -126,6 +137,9 @@ type Service struct {
 	// the stream lifecycle.
 	cfg *config.Config
 
+	// recorder keeps the stream as a file. Nil when nothing does.
+	recorder Recorder
+
 	// engine drives broadcaster ingest + transcoding. The local engine runs
 	// it in-process; lifecycle is reported back via the StreamEvents methods.
 	engine StreamEngine
@@ -142,14 +156,18 @@ type Deps struct {
 	Datastore        *datastore.Datastore
 	ConfigRepository configrepository.ConfigRepository
 	Config           *config.Config
+	// Recorder is optional.
+	Recorder Recorder
 }
 
-// localBroadcast is one broadcast that the in-process engine transcodes.
-type localBroadcast struct {
-	transcoder *transcoder.Transcoder
-
-	// ended is closed when the broadcast has been taken offline.
-	ended chan struct{}
+// Recorder gets the video of a stream as it arrives. None of its methods may
+// wait for anything.
+type Recorder interface {
+	// Connect reports a broadcaster, for a new stream or for one that goes on
+	// after a lost connection. The function it returns gets the packets.
+	Connect(continues, hasAudio bool) func(av.Packet)
+	// End reports that the stream has ended.
+	End()
 }
 
 // New constructs an idle stream Service. Call Start(ctx) to bring up the
@@ -166,6 +184,7 @@ func New(deps Deps) *Service {
 		datastore:        deps.Datastore,
 		configRepository: deps.ConfigRepository,
 		cfg:              deps.Config,
+		recorder:         deps.Recorder,
 	}
 	// The local engine binds the in-process RTMP listener and routes inbound
 	// connections back through the service's StreamEvents handlers.

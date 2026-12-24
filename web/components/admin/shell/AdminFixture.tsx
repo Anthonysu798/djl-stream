@@ -1,4 +1,5 @@
 import { ContextType, FC, ReactNode } from 'react';
+import { ServerWarning } from '../../../types/server-warning';
 import { ServerStatusContext } from '../../../utils/server-status-context';
 import { ToastStackProvider } from '../../arc/toast-stack/toast-stack';
 
@@ -40,7 +41,11 @@ type AdminFixtureProps = {
   online?: boolean;
   federation?: boolean;
   health?: object | null;
+  reconnecting?: boolean;
+  reconnectSecondsLeft?: number;
+  warnings?: ServerWarning[];
   adminPasswordIsDefault?: boolean;
+  recordings?: { enabled: boolean; limitGigabytes: number };
   children: ReactNode;
 };
 
@@ -50,7 +55,11 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
   online = false,
   federation = false,
   health,
+  reconnecting = false,
+  reconnectSecondsLeft = 12,
+  warnings = [],
   adminPasswordIsDefault,
+  recordings = { enabled: false, limitGigabytes: 0 },
   children,
 }) => (
   <ToastStackProvider>
@@ -61,10 +70,14 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
           versionNumber: '0.4.0',
           ...(online ? live : { streamTitle: live.streamTitle }),
           ...(health === undefined ? {} : { health }),
+          reconnecting,
+          reconnectSecondsLeft: reconnecting ? reconnectSecondsLeft : 0,
+          warnings,
           serverConfig: {
             ...defaults.serverConfig,
             rtmpServerPort: 1935,
             adminPasswordIsDefault,
+            recordings,
             logoIsDefault: true,
             streamKeys: [{ key: 'abc123', comment: 'Default' }],
             instanceDetails: {

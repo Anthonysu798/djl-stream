@@ -28,6 +28,9 @@ export type TextFieldProps = {
   disabled?: boolean;
   label?: string;
   maxLength?: number;
+  // The least a number can be, and what it counts.
+  min?: number;
+  unit?: string;
   pattern?: string;
   placeholder?: string;
   required?: boolean;
@@ -57,6 +60,8 @@ export const TextField: FC<TextFieldProps> = ({
   fieldName,
   label = '',
   maxLength = 255,
+  min = 1,
+  unit,
   onBlur = () => {},
   onChange = () => {},
   onPressEnter = () => {},
@@ -114,7 +119,8 @@ export const TextField: FC<TextFieldProps> = ({
     Field = InputNumber;
     fieldProps = {
       type: 'number',
-      min: 1,
+      min,
+      suffix: unit,
       max: 10 ** maxLength - 1,
     };
   } else if (type === TEXTFIELD_TYPE_URL) {

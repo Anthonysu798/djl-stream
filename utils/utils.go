@@ -252,6 +252,22 @@ func ValidatedFfmpegPath(ffmpegPath string) (string, error) {
 		log.Warnln(ffmpegPath, "is an invalid path to ffmpeg will try to use a copy in your path, if possible")
 	}
 
+	return findFfmpeg()
+}
+
+// HasUsableFfmpeg reports whether ValidatedFfmpegPath would find a copy of
+// ffmpeg.
+func HasUsableFfmpeg(ffmpegPath string) bool {
+	if ffmpegPath != "" && VerifyFFMpegPath(ffmpegPath) == nil {
+		return true
+	}
+	_, err := findFfmpeg()
+	return err == nil
+}
+
+func findFfmpeg() (string, error) {
+	var ffmpegPath string
+
 	// First, check for ffmpeg in the current working directory.
 	if err := VerifyFFMpegPath("./ffmpeg"); err == nil {
 		ffmpegPath = "./ffmpeg"

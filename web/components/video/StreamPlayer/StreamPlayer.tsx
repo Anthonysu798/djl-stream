@@ -1,5 +1,5 @@
 /* eslint-disable max-classes-per-file */
-import React, { FC, useContext, useEffect } from 'react';
+import React, { FC, useContext, useEffect, useState } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import { useHotkeys } from 'react-hotkeys-hook';
 import classNames from 'classnames';
@@ -8,9 +8,14 @@ import { activatesControl, hotkeysPaused } from '../../../utils/hotkeys';
 import { VideoJS } from '../VideoJS/VideoJS';
 import ViewerPing from '../viewer-ping';
 import { VideoPoster } from '../VideoPoster/VideoPoster';
+import { ReconnectingNotice } from '../ReconnectingNotice/ReconnectingNotice';
 import { getLocalStorage, setLocalStorage } from '../../../utils/localStorage';
 import { AutoplaySetting, autoplayModeForSetting } from '../../../utils/autoplay';
-import { isVideoPlayingAtom, clockSkewAtom } from '../../stores/ClientConfigStore';
+import {
+  isVideoPlayingAtom,
+  clockSkewAtom,
+  serverStatusState,
+} from '../../stores/ClientConfigStore';
 import PlaybackMetrics from '../metrics/playback';
 import { createVideoSettingsMenuButton, LATENCY_COMPENSATION_ENABLED } from '../settings-menu';
 import LatencyCompensator from '../latencyCompensator';
@@ -55,6 +60,12 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
   const playerRef = React.useRef(null);
   const [videoPlaying, setVideoPlaying] = useAtom(isVideoPlayingAtom);
   const clockSkew = useAtomValue(clockSkewAtom);
+  const { reconnecting = false } = useAtomValue(serverStatusState);
+  const reconnectingRef = React.useRef(reconnecting);
+  reconnectingRef.current = reconnecting;
+  // The player has run out of video.
+  const [stalled, setStalled] = useState(false);
+  const [interrupted, setInterrupted] = useState(false);
 
   // A persisted volume of 0 is a mute the viewer chose on a previous visit
   // (handleVolume stores muted as 0). Restoring it is a manual mute, not an
@@ -370,6 +381,13 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
     // You can handle player events here, for example:
     player.on('waiting', () => {
       console.debug('player is waiting');
+      setStalled(true);
+    });
+
+    player.on(['playing', 'timeupdate', 'pause', 'ended', 'dispose'], event => {
+      // A stalled player also reports its time, without having moved.
+      if (event.type === 'timeupdate' && player.readyState() < 3) return;
+      setStalled(false);
     });
 
     player.on('dispose', () => {
@@ -395,13 +413,17 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
       setVideoPlaying(false);
     });
 
-    const watchdog = new StallWatchdog(player, () => {
-      console.debug('player is stalled, loading the stream again');
-      player.src(videoJsOptions.sources);
-      // The browser may refuse to start with sound; the play button is then
-      // back on screen, which is better than a frozen picture.
-      player.play()?.catch(() => {});
-    });
+    const watchdog = new StallWatchdog(
+      player,
+      () => {
+        console.debug('player is stalled, loading the stream again');
+        player.src(videoJsOptions.sources);
+        // The browser may refuse to start with sound; the play button is then
+        // back on screen, which is better than a frozen picture.
+        player.play()?.catch(() => {});
+      },
+      () => reconnectingRef.current,
+    );
     watchdog.start();
     player.on('dispose', () => watchdog.stop());
 
@@ -414,6 +436,13 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
 
     createSettings(player, videojs);
   };
+
+  // Viewers still have a few seconds of video when the broadcaster drops out, so
+  // they are only told once the picture stops, and until it moves again.
+  useEffect(() => {
+    if (!stalled) setInterrupted(false);
+    else if (reconnecting) setInterrupted(true);
+  }, [stalled, reconnecting]);
 
   useEffect(() => {
     if (playbackMetrics) {
@@ -443,12 +472,17 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
         />
       )}
     >
-      <div className={classNames(styles.container, className)} id="player">
+      <div
+        className={classNames(styles.container, className)}
+        id="player"
+        data-interrupted={(online && interrupted) || undefined}
+      >
         {online && (
           <div className={styles.player}>
             <VideoJS options={videoJsOptions} onReady={handlePlayerReady} aria-label={title} />
           </div>
         )}
+        {online && interrupted && <ReconnectingNotice className={styles.notice} />}
         <div className={styles.poster}>
           {!videoPlaying && (
             <VideoPoster online={online} initialSrc="/thumbnail.jpg" src="/thumbnail.jpg" />

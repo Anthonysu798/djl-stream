@@ -398,7 +398,8 @@
 		"Shell": {
 			"useDarkTheme": "Passa al tema scuro",
 			"useLightTheme": "Passa al tema chiaro",
-			"viewPage": "Vedi la pagina in diretta"
+			"viewPage": "Vedi la pagina in diretta",
+			"reconnecting": "Riconnessione"
 		},
 		"SignIn": {
 			"capsLock": "Il blocco maiuscole è attivo",
@@ -480,7 +481,103 @@
 		"emojiPageDescription": "Qui puoi caricare nuove emoji personalizzate per l'utilizzo nella chat. Quando si carica una nuova emoji, il nome del file senza estensione verrà usato come nome emoji. Inoltre, i nomi delle emoji sono caso-insensibili. Per i migliori risultati, assicurati che tutte le emoji abbiano nomi unici.",
 		"emojiUploadBulkGuide": "Vuoi caricare emoji personalizzate in blocco? Dai un'occhiata alla nostra guida <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">Emoji</a>.",
 		"emojis": "Emojis",
-		"uploadNewEmoji": "Carica nuove emoji"
+		"uploadNewEmoji": "Carica nuove emoji",
+		"EndStream": {
+			"action": "Termina diretta",
+			"title": "Terminare la diretta?",
+			"viewers": "Gli spettatori vedono subito la fine.",
+			"software": "Il tuo programma di trasmissione non viene avvisato. Quello che continua a inviare non viene mostrato né salvato, e non può riportare in onda la diretta riconnettendosi.",
+			"again": "Per tornare in diretta, ferma e riavvia la trasmissione nel tuo programma.",
+			"cancel": "Continua la diretta",
+			"done": "La diretta è terminata",
+			"doneHint": "Ora fermala anche nel tuo programma di trasmissione.",
+			"failed": "Impossibile terminare la diretta",
+			"allow": "Torna in diretta",
+			"allowDone": "La prossima trasmissione andrà in diretta",
+			"allowDoneHint": "La maggior parte dei programmi si riconnette in pochi secondi. Altrimenti avvia la trasmissione da lì.",
+			"allowFailed": "Non ha funzionato"
+		},
+		"Health": {
+			"reconnectingTitle": "In attesa del tuo programma",
+			"reconnecting": "La connessione è caduta. La diretta continua se il tuo programma torna entro {{count}} secondi. Gli spettatori vedono che è in corso la riconnessione.",
+			"reconnectingBack": "Il tuo programma è tornato. Gli spettatori rivedono l'immagine tra pochi secondi."
+		},
+		"Video": {
+			"reconnectTitle": "Connessione persa",
+			"reconnectDescription": "Quando cade la connessione con il tuo programma, la diretta aspetta il suo ritorno. Gli spettatori vedono un breve avviso, e i follower non ricevono né una fine né un nuovo inizio. Fermare la trasmissione nel programma la termina subito.",
+			"reconnectLabel": "Tempo di attesa",
+			"reconnectSeconds": "{{count}} secondi",
+			"reconnectNever": "Non aspettare",
+			"reconnectNote": "La maggior parte dei programmi si riconnette da sola in questo tempo.",
+			"reconnectNeverNote": "La diretta termina appena cade la connessione."
+		},
+		"Warnings": {
+			"title": "Richiede la tua attenzione",
+			"more": "Altri {{count}}",
+			"ffmpegMissing": "Le trasmissioni vengono rifiutate: manca ffmpeg",
+			"ffmpegMissingFix": "Installa ffmpeg sul server o indica il suo percorso. Il server non va riavviato.",
+			"setFfmpegPath": "Indica il percorso",
+			"storageSettings": "Le trasmissioni vengono rifiutate: le impostazioni di archiviazione sono incomplete",
+			"storageSettingsFix": "Compila tutti i campi o disattiva l'archiviazione esterna.",
+			"openStorage": "Apri le impostazioni di archiviazione",
+			"refusedStreamKey": "Una trasmissione è stata rifiutata: chiave di streaming errata",
+			"refusedStreamKeyFix": "Veniva da {{address}} alle {{time}}. Se eri tu, copia di nuovo la chiave nel tuo programma.",
+			"refusedVideo": "Una trasmissione è stata rifiutata: nessun video H.264",
+			"refusedVideoFix": "Veniva da {{address}} alle {{time}}. Imposta il codificatore video del tuo programma su H.264.",
+			"streamHeld": "Il tuo programma sta ancora inviando",
+			"streamHeldFix": "Hai terminato questa diretta, quindi nessuno la vede. Fermala anche nel programma o torna in diretta.",
+			"lowDiskSpace": "Lo spazio su disco sta finendo",
+			"lowDiskSpaceFix": "Restano {{free}} sul disco con i dati del server. Elimina ciò che non ti serve più. Senza spazio la diretta si ferma.",
+			"playbackTroubleFix": "Solo il {{percent}}% dei lettori funziona senza errori. Spesso aiuta una qualità più bassa o una latenza più alta.",
+			"highCpu": "Il processore è al {{percent}}%",
+			"highCpuFix": "Il video può andare a scatti. Rimuovi un'uscita o riduci il suo uso dell'hardware. Vale dalla prossima diretta.",
+			"highMemory": "La memoria è piena al {{percent}}%",
+			"highMemoryFix": "Il video può andare a scatti. Chiudi altri programmi sul server o rimuovi un'uscita.",
+			"recordingDiskFull": "La registrazione si è fermata",
+			"recordingDiskFullFix": "Il disco è quasi pieno, restano {{free}}. La diretta continua. Elimina registrazioni o altri file e la registrazione riprenderà da sola.",
+			"recordingFailed": "La registrazione non è riuscita",
+			"recordingFailedFix": "La diretta continua. Il motivo è nei log. Se il server non ha potuto scrivere sul disco, riprova da solo.",
+			"recordingGap": "Manca una parte della registrazione",
+			"recordingGapFix": "Il disco era troppo lento per scrivere tutto il video. La diretta non ne ha risentito. Controlla cos'altro usa il disco.",
+			"openRecordings": "Apri le registrazioni"
+		},
+		"Nav": {
+			"recordings": "Registrazioni"
+		},
+		"Recordings": {
+			"title": "Registrazioni",
+			"description": "Conserva le tue dirette come file video su questo server. Solo tu puoi accedervi.",
+			"record": "Registra le dirette",
+			"recordTip": "Salva il video così come arriva, senza codificarlo di nuovo, quindi non richiede quasi potenza di calcolo. Puoi attivarlo e disattivarlo anche durante una diretta.",
+			"limit": "Spazio per le registrazioni",
+			"limitTip": "Quando inizia una registrazione e le precedenti occupano insieme più di così, le più vecchie vengono eliminate. Ciò che si sta registrando si aggiunge a parte, e l'ultima diretta prima resta sempre. Con 0 si conserva tutto.",
+			"limitOver": "Le tue registrazioni occupano ora {{size}}, più di questo limite. La prossima eliminerà le più vecchie.",
+			"spaceLeft": "Spazio libero sul disco",
+			"spaceHours": "Basta per circa {{hours}} h di registrazione",
+			"spaceReserve": "La registrazione si ferma sotto {{size}}",
+			"used": "Occupato dalle registrazioni",
+			"stream": "Diretta",
+			"started": "Inizio",
+			"length": "Durata",
+			"size": "Dimensione",
+			"unknown": "Sconosciuta",
+			"untitled": "Diretta senza titolo",
+			"part": "Parte {{number}}",
+			"stateRecording": "In registrazione",
+			"stateRepairing": "In riparazione",
+			"stateUnfinished": "Incompleta",
+			"unfinishedHint": "Il server non ha potuto completare questo file. La maggior parte dei lettori può riprodurlo comunque.",
+			"download": "Scarica {{name}}",
+			"delete": "Elimina {{name}}",
+			"deleteTitle": "Eliminare {{name}}?",
+			"deleteBody": "La registrazione del {{date}} ({{size}}) verrà eliminata dal server. Non potrai recuperarla.",
+			"deleteConfirm": "Elimina registrazione",
+			"deleted": "{{name}} eliminata",
+			"deleteFailed": "Impossibile eliminare la registrazione",
+			"empty": "Ancora nessuna registrazione",
+			"emptyOn": "Le tue dirette vengono registrate e compaiono qui.",
+			"emptyOff": "Attiva «Registra le dirette» per conservare la prossima."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Powered by <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>",
@@ -746,7 +843,9 @@
 			"playingInPictureInPicture": "In riproduzione in picture in picture",
 			"qualityAuto": "Automatica",
 			"settings": "Impostazioni",
-			"volume": "Volume"
+			"volume": "Volume",
+			"reconnecting": "Riconnessione",
+			"reconnectingHint": "La diretta ha perso la connessione. Quando torna, riprende qui da sola."
 		},
 		"UserMenu": {
 			"authenticate": "Accedi",

@@ -4,6 +4,7 @@ import "testing"
 
 func newTestService() *Service {
 	s := New(Deps{})
+	s.wasInterrupted = func() bool { return false }
 	s.metrics = new(CollectedMetrics)
 	return s
 }

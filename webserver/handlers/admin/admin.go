@@ -14,7 +14,7 @@ import (
 	apcrypto "github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
 	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat"
-	"github.com/Anthonysu798/djl-stream/services/rtmp"
+	"github.com/Anthonysu798/djl-stream/services/recordings"
 	"github.com/Anthonysu798/djl-stream/services/stream"
 	"github.com/Anthonysu798/djl-stream/services/webhooks"
 )
@@ -29,7 +29,7 @@ import (
 // need to consume move to services/<domain>/.
 type Admin struct {
 	stream                *stream.Service
-	rtmp                  *rtmp.Service
+	recordings            *recordings.Service
 	activitypub           *activitypub.Service
 	webhooks              *webhooks.Service
 	chat                  *chat.Service
@@ -58,7 +58,7 @@ type Admin struct {
 // more admin handlers migrate.
 type Deps struct {
 	Stream                *stream.Service
-	Rtmp                  *rtmp.Service
+	Recordings            *recordings.Service
 	Activitypub           *activitypub.Service
 	Webhooks              *webhooks.Service
 	Chat                  *chat.Service
@@ -83,7 +83,7 @@ type Deps struct {
 func New(deps Deps) *Admin {
 	return &Admin{
 		stream:                  deps.Stream,
-		rtmp:                    deps.Rtmp,
+		recordings:              deps.Recordings,
 		activitypub:             deps.Activitypub,
 		webhooks:                deps.Webhooks,
 		chat:                    deps.Chat,

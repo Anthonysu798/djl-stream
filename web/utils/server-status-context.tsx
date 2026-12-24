@@ -1,9 +1,17 @@
 // TODO: add a notication after updating info that changes will take place either on a new stream or server restart. may be different for each field.
 
-import React, { useState, useEffect, FC, ReactElement } from 'react';
+import React, { useState, useEffect, useCallback, FC, ReactElement } from 'react';
 import { AutoplaySetting } from './autoplay';
-import { STATUS, fetchData, FETCH_INTERVAL, SERVER_CONFIG, SignedOutError } from './apis';
+import {
+  STATUS,
+  fetchData,
+  FETCH_INTERVAL,
+  LIVE_FETCH_INTERVAL,
+  SERVER_CONFIG,
+  SignedOutError,
+} from './apis';
 import { ConfigDetails, UpdateArgs } from '../types/config-section';
+import { ServerWarning } from '../types/server-warning';
 import { DEFAULT_VARIANT_STATE } from './config-constants';
 
 const initialServerConfigState: ConfigDetails = {
@@ -50,8 +58,13 @@ const initialServerConfigState: ConfigDetails = {
   },
   videoSettings: {
     latencyLevel: 4,
+    reconnectWait: 20,
     cpuUsageLevel: 3,
     videoQualityVariants: [DEFAULT_VARIANT_STATE],
+  },
+  recordings: {
+    enabled: false,
+    limitGigabytes: 0,
   },
   federation: {
     enabled: false,
@@ -89,6 +102,9 @@ const initialServerStatusState = {
   broadcaster: null,
   currentBroadcast: null,
   online: false,
+  reconnecting: false,
+  reconnectSecondsLeft: 0,
+  warnings: [] as ServerWarning[],
   viewerCount: 0,
   sessionMaxViewerCount: 0,
   sessionPeakViewerCount: 0,
@@ -114,6 +130,9 @@ export const ServerStatusContext = React.createContext({
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   setFieldInConfigState: (_args: UpdateArgs) => null,
+
+  // Asks the server for its state now instead of at the next interval.
+  refreshStatus: async () => {},
 });
 
 export type ServerStatusProviderProps = {
@@ -124,7 +143,7 @@ const ServerStatusProvider: FC<ServerStatusProviderProps> = ({ children }) => {
   const [status, setStatus] = useState(initialServerStatusState);
   const [config, setConfig] = useState(initialServerConfigState);
 
-  const getStatus = async () => {
+  const getStatus = useCallback(async () => {
     try {
       const result = await fetchData(STATUS);
 
@@ -145,7 +164,7 @@ const ServerStatusProvider: FC<ServerStatusProviderProps> = ({ children }) => {
         },
       }));
     }
-  };
+  }, []);
   const getConfig = async () => {
     try {
       const result = await fetchData(SERVER_CONFIG);
@@ -170,18 +189,16 @@ const ServerStatusProvider: FC<ServerStatusProviderProps> = ({ children }) => {
   };
 
   useEffect(() => {
-    let getStatusIntervalId = null;
-
     getStatus();
-    getStatusIntervalId = setInterval(getStatus, FETCH_INTERVAL);
-
     getConfig();
+  }, [getStatus]);
 
-    // returned function will be called on component unmount
-    return () => {
-      clearInterval(getStatusIntervalId);
-    };
-  }, []);
+  const interval =
+    status.broadcaster || status.warnings?.length ? LIVE_FETCH_INTERVAL : FETCH_INTERVAL;
+  useEffect(() => {
+    const id = setInterval(getStatus, interval);
+    return () => clearInterval(id);
+  }, [getStatus, interval]);
 
   // eslint-disable-next-line react/jsx-no-constructed-context-values
   const providerValue = {
@@ -189,6 +206,7 @@ const ServerStatusProvider: FC<ServerStatusProviderProps> = ({ children }) => {
     serverConfig: config,
 
     setFieldInConfigState,
+    refreshStatus: getStatus,
   };
   return (
     <ServerStatusContext.Provider value={providerValue}>{children}</ServerStatusContext.Provider>

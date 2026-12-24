@@ -36,7 +36,24 @@ export const readVerdict = (
   online: boolean,
   t: Translate,
   viewers = 0,
+  // How long the stream still waits for a lost connection. Zero once there is one
+  // again and only the picture is missing, undefined when nothing was lost.
+  secondsLeft?: number,
 ): Verdict => {
+  if (secondsLeft === 0) {
+    return {
+      tone: 'warning',
+      title: t(Localization.Admin.Shell.reconnecting),
+      reason: t(H.reconnectingBack),
+    };
+  }
+  if (secondsLeft) {
+    return {
+      tone: 'warning',
+      title: t(H.reconnectingTitle),
+      reason: t(H.reconnecting, { count: secondsLeft }),
+    };
+  }
   if (!online) return { tone: 'quiet', title: t(H.offAirTitle), reason: t(H.offAir) };
   if (!health && viewers > 0) {
     return { tone: 'quiet', title: t(H.measuringTitle), reason: t(H.measuring) };

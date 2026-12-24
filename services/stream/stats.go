@@ -50,6 +50,11 @@ func (s *Service) isStreamConnectedLocked(waitTime float64) bool {
 		return false
 	}
 
+	// The connection was lost before anything could be played.
+	if s.reconnecting.active && !s.reconnecting.hasVideo {
+		return false
+	}
+
 	// Kind of a hack. It takes a handful of seconds between an RTMP
 	// connection and when HLS data is available. Account for that with
 	// an artificial buffer of a few segments.

@@ -433,7 +433,106 @@
 		"emojiPageDescription": "Ovdje možete prenijeti nove prilagođene emojije za korištenje u chatu. Kada prenesete novi emoji, naziv datoteke bez ekstenzije će se koristiti kao naziv emojija. Također, nazivi emojija su neosjetljivi na velika i mala slova. Kako biste postigli najbolje rezultate, osigurajte da svi emojiji imaju jedinstvene nazive.",
 		"emojiUploadBulkGuide": "Želite li prenijeti prilagođene emojije u većim količinama? Pogledajte naš <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">Vodič za emojije</a>.",
 		"emojis": "Emojiji",
-		"uploadNewEmoji": "Prenesi novi emoji"
+		"uploadNewEmoji": "Prenesi novi emoji",
+		"EndStream": {
+			"action": "Završi prijenos",
+			"title": "Završiti prijenos?",
+			"viewers": "Gledatelji odmah vide kraj.",
+			"software": "Tvoj program za prijenos o tome ne dobiva obavijest. Ono što i dalje šalje ne prikazuje se i ne sprema, a ponovnim povezivanjem ne može vratiti prijenos.",
+			"again": "Za novi prijenos uživo zaustavi pa pokreni prijenos u svom programu.",
+			"cancel": "Nastavi prijenos",
+			"done": "Prijenos je završen",
+			"doneHint": "Sada ga zaustavi i u programu za prijenos.",
+			"failed": "Prijenos nije moguće završiti",
+			"allow": "Ponovno uživo",
+			"allowDone": "Sljedeći prijenos ide uživo",
+			"allowDoneHint": "Većina programa ponovno se poveže za nekoliko sekundi. Inače pokreni prijenos u programu.",
+			"allowFailed": "To nije uspjelo"
+		},
+		"Health": {
+			"reconnectingTitle": "Čeka se tvoj program",
+			"reconnecting": "Veza je prekinuta. Prijenos se nastavlja ako se program vrati za {{count}} s. Gledatelji vide da je u tijeku ponovno povezivanje.",
+			"reconnectingBack": "Tvoj program je ponovno tu. Gledatelji će za nekoliko sekundi opet vidjeti sliku."
+		},
+		"Shell": {
+			"reconnecting": "Ponovno povezivanje"
+		},
+		"Video": {
+			"reconnectTitle": "Prekid veze",
+			"reconnectDescription": "Kad se veza s tvojim programom prekine, prijenos čeka njegov povratak. Gledatelji vide kratku poruku, a pratitelji ne dobivaju vijest ni o kraju ni o novom početku. Zaustavljanje prijenosa u programu završava ga odmah.",
+			"reconnectLabel": "Vrijeme čekanja",
+			"reconnectSeconds": "{{count}} s",
+			"reconnectNever": "Ne čekaj",
+			"reconnectNote": "Većina programa u tom se vremenu sama ponovno poveže.",
+			"reconnectNeverNote": "Prijenos završava čim se veza prekine."
+		},
+		"Warnings": {
+			"title": "Treba tvoju pažnju",
+			"more": "Još {{count}}",
+			"ffmpegMissing": "Prijenosi se odbijaju: nedostaje ffmpeg",
+			"ffmpegMissingFix": "Instaliraj ffmpeg na poslužitelj ili postavi putanju do njega. Poslužitelj ne treba ponovno pokrenuti.",
+			"setFfmpegPath": "Postavi putanju",
+			"storageSettings": "Prijenosi se odbijaju: postavke pohrane nisu potpune",
+			"storageSettingsFix": "Ispuni sva polja ili isključi vanjsku pohranu.",
+			"openStorage": "Otvori postavke pohrane",
+			"refusedStreamKey": "Prijenos je odbijen: pogrešan ključ prijenosa",
+			"refusedStreamKeyFix": "Došao je s {{address}} u {{time}}. Ako je to tvoj prijenos, ponovno kopiraj ključ u program.",
+			"refusedVideo": "Prijenos je odbijen: nema videa H.264",
+			"refusedVideoFix": "Došao je s {{address}} u {{time}}. Postavi video koder u programu na H.264.",
+			"streamHeld": "Tvoj program i dalje šalje",
+			"streamHeldFix": "Ovaj je prijenos završen u administraciji, pa ga nitko ne vidi. Zaustavi ga i u programu ili ponovno idi uživo.",
+			"lowDiskSpace": "Ponestaje prostora na disku",
+			"lowDiskSpaceFix": "Na disku s podacima poslužitelja ostalo je {{free}}. Izbriši što ti više ne treba. Bez prostora prijenos staje.",
+			"playbackTroubleFix": "Samo {{percent}} % playera radi bez pogrešaka. Često pomaže niža kvaliteta ili viša razina latencije.",
+			"highCpu": "Procesor je na {{percent}} %",
+			"highCpuFix": "Video gledateljima može zastajkivati. Ukloni jedan izlaz ili smanji njegovu upotrebu hardvera. Vrijedi od sljedećeg prijenosa.",
+			"highMemory": "Memorija je puna {{percent}} %",
+			"highMemoryFix": "Video gledateljima može zastajkivati. Zatvori druge programe na poslužitelju ili ukloni jedan izlaz.",
+			"recordingDiskFull": "Snimanje je stalo",
+			"recordingDiskFullFix": "Disk je gotovo pun, ostalo je {{free}}. Prijenos se nastavlja. Izbriši snimke ili druge datoteke i snimanje će se samo nastaviti.",
+			"recordingFailed": "Snimanje nije uspjelo",
+			"recordingFailedFix": "Prijenos se nastavlja. Razlog je u zapisnicima. Ako poslužitelj nije mogao pisati na disk, sam će pokušati ponovno.",
+			"recordingGap": "Nedostaje dio snimke",
+			"recordingGapFix": "Disk je bio prespor da zapiše cijeli video. Prijenos nije bio pogođen. Provjeri što još koristi disk.",
+			"openRecordings": "Otvori snimke"
+		},
+		"Nav": {
+			"recordings": "Snimke"
+		},
+		"Recordings": {
+			"title": "Snimke",
+			"description": "Sačuvaj svoje prijenose kao videodatoteke na ovom poslužitelju. Samo ti im možeš pristupiti.",
+			"record": "Snimaj prijenose",
+			"recordTip": "Sprema video onako kako stiže, bez ponovnog kodiranja, pa gotovo ne troši procesor. Možeš to uključiti i isključiti i tijekom prijenosa.",
+			"limit": "Prostor za snimke",
+			"limitTip": "Kad snimanje počne, a ranije snimke zajedno zauzimaju više od ovoga, najstarije se brišu. Ono što se upravo snima dolazi povrh toga, a posljednji prijenos prije njega uvijek ostaje. 0 čuva sve.",
+			"limitOver": "Tvoje snimke sada zauzimaju {{size}}, više od ovog ograničenja. Sljedeća će izbrisati najstarije.",
+			"spaceLeft": "Slobodno na disku",
+			"spaceHours": "Dovoljno za oko {{hours}} h snimanja",
+			"spaceReserve": "Snimanje staje ispod {{size}}",
+			"used": "Zauzimaju snimke",
+			"stream": "Prijenos",
+			"started": "Početak",
+			"length": "Trajanje",
+			"size": "Veličina",
+			"unknown": "Nepoznato",
+			"untitled": "Prijenos bez naslova",
+			"part": "Dio {{number}}",
+			"stateRecording": "Snima se",
+			"stateRepairing": "Popravlja se",
+			"stateUnfinished": "Nedovršeno",
+			"unfinishedHint": "Poslužitelj nije mogao dovršiti ovu datoteku. Većina playera ipak je može reproducirati.",
+			"download": "Preuzmi {{name}}",
+			"delete": "Izbriši {{name}}",
+			"deleteTitle": "Izbrisati {{name}}?",
+			"deleteBody": "Snimka od {{date}} ({{size}}) briše se s poslužitelja. Ne možeš je vratiti.",
+			"deleteConfirm": "Izbriši snimku",
+			"deleted": "Izbrisano: {{name}}",
+			"deleteFailed": "Snimka se nije mogla izbrisati",
+			"empty": "Još nema snimki",
+			"emptyOn": "Tvoji se prijenosi snimaju i pojavljuju ovdje.",
+			"emptyOff": "Uključi „Snimaj prijenose” da sačuvaš sljedeći prijenos."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Pokreće <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>"
@@ -538,7 +637,11 @@
 		"offlineNotifyAndFediverse": "Ovaj stream je offline. Možete <span class='notify-link'>biti obaviješteni</span> kada {{streamer}} ponovno ide uživo ili <span class='follow-link'>pratiti</span> {{fediverseAccount}} na Fediversu.",
 		"offlineNotifyOnly": "Ovaj stream je offline. <span class='notify-link'>Budite obaviješteni</span> kada {{streamer}} ponovno ide uživo.",
 		"showAllTabs": "Prikaži sve kartice",
-		"unmute": "Uključi zvuk"
+		"unmute": "Uključi zvuk",
+		"Player": {
+			"reconnecting": "Ponovno povezivanje",
+			"reconnectingHint": "Prijenos je izgubio vezu. Kad se vrati, ovdje će se sam nastaviti."
+		}
 	},
 	"Testing": {
 		"itemCount": "Imate {{count}} stavki",

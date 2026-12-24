@@ -26,6 +26,9 @@ const (
 	// openRequestsLimit is how long a stopping server waits for the requests
 	// that are still open. Event streams never end by themselves.
 	openRequestsLimit = 2 * time.Second
+
+	// recordingPath is where recordings are downloaded, which can take hours.
+	recordingPath = "/api/admin/recordings/"
 )
 
 func withPluginUploadReadTimeout(next http.Handler) http.Handler {
@@ -232,7 +235,9 @@ func newHTTPCompressionAdapter() (func(http.Handler) http.Handler, error) {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// The adapter drops the Range header of every request it handles
 			// and sends the whole file, even for types it does not compress.
-			if r.Header.Get("Range") != "" {
+			// It also hides that ranges are possible, which browsers want to know
+			// before they go on with an interrupted download.
+			if r.Header.Get("Range") != "" || strings.HasPrefix(r.URL.Path, recordingPath) {
 				w.Header().Add("Vary", "Accept-Encoding")
 				next.ServeHTTP(w, r)
 				return

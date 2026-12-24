@@ -5,6 +5,7 @@ import { useTranslation } from '../../utils/useTranslation';
 import { fetchData, FETCH_INTERVAL, API_STREAM_HEALTH_METRICS } from '../../utils/apis';
 import { Localization } from '../../types/localization';
 import { AdminLayout } from '../../components/layouts/AdminLayout';
+import { ServerWarningList } from '../../components/admin/warnings/ServerWarnings';
 import { StreamHealthOverview } from '../../components/admin/StreamHealthOverview';
 import {
   EmptyState,
@@ -99,7 +100,12 @@ const StreamHealth = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const header = <PageHeader title={t(S.title)} description={t(S.description)} />;
+  const header = (
+    <>
+      <PageHeader title={t(S.title)} description={t(S.description)} />
+      <ServerWarningList />
+    </>
+  );
 
   if (!metrics && !failure) {
     return (

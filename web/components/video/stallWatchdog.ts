@@ -40,6 +40,9 @@ export class StallWatchdog {
   constructor(
     private readonly player: WatchedPlayer,
     private readonly reload: () => void,
+    // Nothing new can come while the server waits for the broadcaster. Loading
+    // the source then would only play the last seconds again.
+    private readonly isWaiting: () => boolean = () => false,
   ) {}
 
   start() {
@@ -62,7 +65,7 @@ export class StallWatchdog {
 
     // Ending also pauses the player, which is not the viewer's choice.
     const ended = this.player.ended();
-    if (moved || (this.player.paused() && !ended)) {
+    if (moved || (this.player.paused() && !ended) || this.isWaiting()) {
       this.stalledMs = 0;
       this.retrying = false;
       return;

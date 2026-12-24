@@ -1,29 +1,32 @@
 package stream
 
 import (
-	"io"
 	"testing"
 	"time"
 
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/rtmp"
 )
 
 // fakeRTMP is a stand-in for *rtmp.Service that records how the local engine
 // drives it, without binding a real socket.
 type fakeRTMP struct {
 	started       chan struct{}
-	onConnect     func(*io.PipeReader) error
+	onConnect     func(*rtmp.Broadcast) error
 	onBroadcaster func(models.Broadcaster)
 	stopped       bool
+	held          string
 }
 
-func (f *fakeRTMP) Start(onConnect func(*io.PipeReader) error, onBroadcaster func(models.Broadcaster)) {
+func (f *fakeRTMP) Start(onConnect func(*rtmp.Broadcast) error, onBroadcaster func(models.Broadcaster)) {
 	f.onConnect = onConnect
 	f.onBroadcaster = onBroadcaster
 	close(f.started)
 }
 
 func (f *fakeRTMP) Stop() { f.stopped = true }
+
+func (f *fakeRTMP) Hold(streamKey string) { f.held = streamKey }
 
 var _ rtmpListener = (*fakeRTMP)(nil)
 
@@ -37,7 +40,7 @@ func TestLocalStreamEngineDrivesRTMP(t *testing.T) {
 	broadcasterCalled := false
 	e := &localStreamEngine{
 		rtmp:          f,
-		onConnect:     func(*io.PipeReader) error { connectCalled = true; return nil },
+		onConnect:     func(*rtmp.Broadcast) error { connectCalled = true; return nil },
 		onBroadcaster: func(models.Broadcaster) { broadcasterCalled = true },
 	}
 
@@ -61,6 +64,11 @@ func TestLocalStreamEngineDrivesRTMP(t *testing.T) {
 	}
 	if !broadcasterCalled {
 		t.Error("engine did not wire onBroadcaster through to the listener")
+	}
+
+	e.Hold("key")
+	if f.held != "key" {
+		t.Error("Hold did not reach the RTMP listener")
 	}
 
 	if err := e.Stop(); err != nil {

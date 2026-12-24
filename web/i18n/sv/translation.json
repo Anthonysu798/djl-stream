@@ -433,7 +433,106 @@
 		"emojiPageDescription": "Här kan du ladda upp nya anpassade emojis för användning i chatten. När du laddar upp en ny emoji kommer filnamnet utan tillägg att användas som emoji-namn. Dessutom är emoji namn fall-okänsliga. För bästa resultat, se till att alla emoji har unika namn.",
 		"emojiUploadBulkGuide": "Vill du ladda upp anpassade emojis i bulk? Kolla in vår <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">Emoji guide</a>.",
 		"emojis": "Emojis",
-		"uploadNewEmoji": "Ladda upp ny emoji"
+		"uploadNewEmoji": "Ladda upp ny emoji",
+		"EndStream": {
+			"action": "Avsluta sändningen",
+			"title": "Avsluta sändningen?",
+			"viewers": "Tittarna ser slutet direkt.",
+			"software": "Ditt sändningsprogram får inte veta det. Det som fortfarande skickas visas eller sparas inte, och programmet kan inte få tillbaka sändningen genom att återansluta.",
+			"again": "För att gå live igen, stoppa och starta sändningen i ditt program.",
+			"cancel": "Fortsätt sända",
+			"done": "Sändningen är avslutad",
+			"doneHint": "Stoppa den nu även i ditt sändningsprogram.",
+			"failed": "Det gick inte att avsluta sändningen",
+			"allow": "Gå live igen",
+			"allowDone": "Nästa sändning går live",
+			"allowDoneHint": "De flesta program återansluter inom några sekunder. Starta annars sändningen där.",
+			"allowFailed": "Det gick inte"
+		},
+		"Health": {
+			"reconnectingTitle": "Väntar på ditt program",
+			"reconnecting": "Anslutningen bröts. Sändningen fortsätter om ditt program är tillbaka inom {{count}} sekunder. Tittarna ser att den återansluter.",
+			"reconnectingBack": "Ditt program är tillbaka. Tittarna ser bilden igen om några sekunder."
+		},
+		"Shell": {
+			"reconnecting": "Återansluter"
+		},
+		"Video": {
+			"reconnectTitle": "Tappad anslutning",
+			"reconnectDescription": "När anslutningen till ditt program bryts väntar sändningen på att det kommer tillbaka. Tittarna ser ett kort meddelande, och följare får varken höra om ett slut eller en ny start. Om du stoppar sändningen i programmet avslutas den direkt.",
+			"reconnectLabel": "Väntetid",
+			"reconnectSeconds": "{{count}} sekunder",
+			"reconnectNever": "Vänta inte",
+			"reconnectNote": "De flesta program återansluter av sig själva inom den tiden.",
+			"reconnectNeverNote": "Sändningen avslutas så fort anslutningen bryts."
+		},
+		"Warnings": {
+			"title": "Behöver din uppmärksamhet",
+			"more": "{{count}} till",
+			"ffmpegMissing": "Sändningar nekas: ffmpeg saknas",
+			"ffmpegMissingFix": "Installera ffmpeg på servern eller ange sökvägen. Servern behöver inte startas om.",
+			"setFfmpegPath": "Ange sökvägen",
+			"storageSettings": "Sändningar nekas: lagringsinställningarna är ofullständiga",
+			"storageSettingsFix": "Fyll i alla fält eller stäng av extern lagring.",
+			"openStorage": "Öppna lagringsinställningar",
+			"refusedStreamKey": "En sändning nekades: fel sändningsnyckel",
+			"refusedStreamKeyFix": "Den kom från {{address}} klockan {{time}}. Om det var du, kopiera nyckeln till ditt program igen.",
+			"refusedVideo": "En sändning nekades: ingen H.264-video",
+			"refusedVideoFix": "Den kom från {{address}} klockan {{time}}. Ställ in videokodaren i ditt program på H.264.",
+			"streamHeld": "Ditt program sänder fortfarande",
+			"streamHeldFix": "Du har avslutat sändningen, så ingen ser den. Stoppa den även i programmet, eller gå live igen.",
+			"lowDiskSpace": "Diskutrymmet håller på att ta slut",
+			"lowDiskSpaceFix": "{{free}} kvar på disken med serverns data. Ta bort det du inte längre behöver. Utan utrymme stannar sändningen.",
+			"playbackTroubleFix": "Bara {{percent}} % av spelarna spelar utan fel. En lägre kvalitet eller en högre latensnivå hjälper ofta.",
+			"highCpu": "Processorn ligger på {{percent}} %",
+			"highCpuFix": "Videon kan hacka för tittarna. Ta bort en utgång eller sänk dess hårdvaruanvändning. Det gäller från nästa sändning.",
+			"highMemory": "Minnet är {{percent}} % fullt",
+			"highMemoryFix": "Videon kan hacka för tittarna. Stäng andra program på servern eller ta bort en utgång.",
+			"recordingDiskFull": "Inspelningen har stannat",
+			"recordingDiskFullFix": "Disken är nästan full, {{free}} är kvar. Sändningen fortsätter. Ta bort inspelningar eller andra filer så startar inspelningen igen av sig själv.",
+			"recordingFailed": "Inspelningen misslyckades",
+			"recordingFailedFix": "Sändningen fortsätter. Orsaken finns i loggarna. Om servern inte kunde skriva till disken försöker den igen av sig själv.",
+			"recordingGap": "En del av inspelningen saknas",
+			"recordingGapFix": "Disken var för långsam för att skriva all video. Sändningen påverkades inte. Se vad mer som använder disken.",
+			"openRecordings": "Öppna inspelningar"
+		},
+		"Nav": {
+			"recordings": "Inspelningar"
+		},
+		"Recordings": {
+			"title": "Inspelningar",
+			"description": "Behåll dina sändningar som videofiler på servern. Bara du kommer åt dem.",
+			"record": "Spela in sändningar",
+			"recordTip": "Sparar videon som den kommer in, utan att koda om den, så det kräver nästan ingen processorkraft. Du kan också slå på och av detta under en sändning.",
+			"limit": "Utrymme för inspelningar",
+			"limitTip": "När en inspelning börjar och de tidigare tillsammans tar mer än så här tas de äldsta bort. Det som spelas in just nu tillkommer, och den senaste sändningen före den finns alltid kvar. Med 0 behålls allt.",
+			"limitOver": "Dina inspelningar tar nu {{size}}, vilket är mer än gränsen. Nästa inspelning tar bort de äldsta.",
+			"spaceLeft": "Ledigt på disken",
+			"spaceHours": "Räcker till ungefär {{hours}} tim inspelning",
+			"spaceReserve": "Inspelningen stannar under {{size}}",
+			"used": "Används av inspelningar",
+			"stream": "Sändning",
+			"started": "Början",
+			"length": "Längd",
+			"size": "Storlek",
+			"unknown": "Okänd",
+			"untitled": "Sändning utan titel",
+			"part": "Del {{number}}",
+			"stateRecording": "Spelar in nu",
+			"stateRepairing": "Repareras",
+			"stateUnfinished": "Ofullständig",
+			"unfinishedHint": "Servern kunde inte slutföra filen. De flesta spelare kan ändå spela upp den.",
+			"download": "Ladda ner {{name}}",
+			"delete": "Ta bort {{name}}",
+			"deleteTitle": "Ta bort {{name}}?",
+			"deleteBody": "Inspelningen från {{date}} ({{size}}) tas bort från servern. Du kan inte få tillbaka den.",
+			"deleteConfirm": "Ta bort inspelningen",
+			"deleted": "{{name}} har tagits bort",
+			"deleteFailed": "Inspelningen kunde inte tas bort",
+			"empty": "Inga inspelningar än",
+			"emptyOn": "Dina sändningar spelas in och visas här.",
+			"emptyOff": "Slå på ”Spela in sändningar” för att behålla nästa sändning."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Drivs av <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>"
@@ -538,7 +637,11 @@
 		"offlineNotifyAndFediverse": "Denna ström är offline. Du kan <span class='notify-link'>meddelas</span> nästa gång {{streamer}} går live eller <span class='follow-link'>följ</span> {{fediverseAccount}} på Fediverse.",
 		"offlineNotifyOnly": "Denna ström är offline. <span class='notify-link'>meddelas</span> nästa gång {{streamer}} går live.",
 		"showAllTabs": "Visa alla flikar",
-		"unmute": "Avtysta"
+		"unmute": "Avtysta",
+		"Player": {
+			"reconnecting": "Återansluter",
+			"reconnectingHint": "Sändningen har tappat anslutningen. När den är tillbaka fortsätter den här av sig själv."
+		}
 	},
 	"Testing": {
 		"itemCount": "Du har {{count}} objekt",
