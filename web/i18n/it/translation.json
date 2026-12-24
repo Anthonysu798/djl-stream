@@ -545,7 +545,7 @@
 			"record": "Registra le dirette",
 			"recordTip": "Salva il video così come arriva, senza codificarlo di nuovo, quindi non richiede quasi potenza di calcolo. Puoi attivarlo e disattivarlo anche durante una diretta.",
 			"limit": "Spazio per le registrazioni",
-			"limitTip": "Quando tutte le registrazioni occupano più di così, le più vecchie vengono eliminate mentre si registra una diretta. Con 0 si conserva tutto.",
+			"limitTip": "Quando inizia una registrazione e le precedenti occupano insieme più di così, le più vecchie vengono eliminate. Ciò che si sta registrando si aggiunge a parte, e l'ultima diretta prima resta sempre. Con 0 si conserva tutto.",
 			"limitOver": "Le tue registrazioni occupano ora {{size}}, più di questo limite. La prossima eliminerà le più vecchie.",
 			"spaceLeft": "Spazio libero sul disco",
 			"spaceHours": "Basta per circa {{hours}} h di registrazione",

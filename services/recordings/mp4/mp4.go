@@ -41,6 +41,9 @@ type Audio struct {
 type Info struct {
 	Title   string
 	Created time.Time
+	// Order is higher in a file that was made later, whatever the clock said
+	// then. It also marks a file as one of ours, so it is never 0.
+	Order uint64
 }
 
 // Sample is one encoded frame. Times are in milliseconds for video, and in
@@ -105,6 +108,9 @@ func Create(f file, info Info, video Video, audio *Audio) (*Writer, error) {
 	if audio != nil && (len(audio.Config) == 0 || audio.SampleRate <= 0) {
 		return nil, errors.New("the format of the audio is not known")
 	}
+	if info.Order == 0 {
+		return nil, errors.New("the file needs a number")
+	}
 	w := &Writer{f: f, info: info, video: video, audio: audio}
 
 	var b builder
@@ -149,7 +155,7 @@ func (w *Writer) milliseconds() uint64 {
 // audioShift is when the audio starts, seen from the first picture, in
 // milliseconds.
 func (w *Writer) audioShift() int64 {
-	return w.toMilliseconds(w.audioTable.delay) - int64(w.videoTable.firstOffset)
+	return w.toMilliseconds(w.audioTable.delay) - w.videoTable.firstShown()
 }
 
 func (w *Writer) toMilliseconds(audioUnits uint64) int64 {
@@ -205,6 +211,11 @@ func (w *Writer) Finish(title string) error {
 
 func (w *Writer) trackTables() *tables {
 	return &tables{video: &w.videoTable, audio: &w.audioTable}
+}
+
+// Samples is the number of frames in the file.
+func (w *Writer) Samples() int {
+	return len(w.videoTable.sizes) + len(w.audioTable.sizes)
 }
 
 // IsEmpty reports whether there is no video in the file yet.

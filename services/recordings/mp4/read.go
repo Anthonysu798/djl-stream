@@ -12,6 +12,10 @@ import (
 // in it.
 var ErrNoVideo = errors.New("there is no video in the file")
 
+// ErrNotOurs is returned for a file that this package has not written, or that
+// ends before that can be seen.
+var ErrNotOurs = errors.New("the file is not a recording of this server")
+
 var errDamaged = errors.New("the file is damaged")
 
 const (
@@ -148,6 +152,9 @@ func readInfo(movie []byte) (Info, time.Duration, error) {
 	duration := time.Duration(binary.BigEndian.Uint64(fields[durationAt:])) * time.Second / movieTimescale //nolint:gosec // G115: not that long
 
 	info := Info{Created: time.Unix(created, 0)}
+	if mark, ok := find(movie, "udta", boxMark); ok && len(mark) == 12 {
+		info.Order = binary.BigEndian.Uint64(mark[4:])
+	}
 	if meta, ok := find(movie, "udta", "meta"); ok {
 		if data, ok := find(after(meta, 4), "ilst", "\xa9nam", "data"); ok {
 			info.Title = string(after(data, 8))
@@ -224,19 +231,16 @@ type repairFile interface {
 	io.ReaderAt
 }
 
-// smallFile is less than a fragment with video takes. A file that can't be
-// repaired is only given up when it is smaller.
+// smallFile is less than a fragment with video takes. If more than this can't be
+// read, it may be worth something to somebody.
 const smallFile = 64 << 10
 
 // Repair finishes a file that was cut off. All complete fragments stay, which is
-// everything but the last few seconds. It returns ErrNoVideo when there is
-// nothing worth keeping in it.
+// everything but the last few seconds. It returns ErrNoVideo when the file is
+// certainly ours and there is nothing in it. Files of others are not changed.
 func Repair(f repairFile, size int64) error {
 	w, err := reopen(f)
 	if err != nil {
-		if size < smallFile {
-			return ErrNoVideo
-		}
 		return err
 	}
 	w.f = f
@@ -260,22 +264,25 @@ func Repair(f repairFile, size int64) error {
 func reopen(f io.ReaderAt) (*Writer, error) {
 	placeholder, err := readHeader(f, fileTypeSize)
 	if err != nil {
-		return nil, err
+		return nil, notOursIfShort(err)
 	}
 	movie, err := readHeader(f, fileTypeSize+placeholderSize)
 	if err != nil {
-		return nil, err
+		return nil, notOursIfShort(err)
 	}
 	if placeholder.name != boxPlaceholder || movie.name != boxMovie || movie.end-movie.content > maxIndexSize {
-		return nil, errDamaged
+		return nil, ErrNotOurs
 	}
 	content, err := readContent(f, movie, maxIndexSize)
 	if err != nil {
-		return nil, err
+		return nil, notOursIfShort(err)
 	}
 	w := &Writer{end: movie.end}
 	if w.info, _, err = readInfo(content); err != nil {
 		return nil, err
+	}
+	if w.info.Order == 0 {
+		return nil, ErrNotOurs
 	}
 	if w.video, w.audio, err = readFormats(content); err != nil {
 		return nil, err
@@ -284,6 +291,14 @@ func reopen(f io.ReaderAt) (*Writer, error) {
 		return nil, errDamaged
 	}
 	return w, nil
+}
+
+// notOursIfShort replaces the error for a file that ends too early.
+func notOursIfShort(err error) error {
+	if errors.Is(err, io.EOF) || errors.Is(err, errDamaged) {
+		return ErrNotOurs
+	}
+	return err
 }
 
 // readFragment adds the fragment at the end of what was read so far.

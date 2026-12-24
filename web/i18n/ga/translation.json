@@ -500,7 +500,7 @@
 			"record": "Taifead sruthanna",
 			"recordTip": "Sábhálann sé an físeán mar a thagann sé isteach, gan é a ionchódú arís, agus mar sin is beag cumhacht phróiseála a úsáideann sé. Is féidir é a chasadh air agus as le linn srutha freisin.",
 			"limit": "Spás do thaifeadtaí",
-			"limitTip": "Nuair a thógann na taifeadtaí ar fad níos mó ná seo, scriostar na cinn is sine agus sruth á thaifeadadh. Coinníonn 0 gach rud.",
+			"limitTip": "Nuair a thosaíonn taifeadadh agus níos mó ná seo in úsáid ag na cinn roimhe le chéile, scriostar na cinn is sine. Is breis air sin an méid atá á thaifeadadh anois, agus fanann an sruth deireanach roimhe i gcónaí. Coinníonn 0 gach rud.",
 			"limitOver": "Tá {{size}} in úsáid ag do thaifeadtaí anois, níos mó ná an teorainn seo. Scriosfaidh an chéad cheann eile na cinn is sine.",
 			"spaceLeft": "Spás saor ar an diosca",
 			"spaceHours": "Leor do thart ar {{hours}} uair an chloig de thaifeadadh",

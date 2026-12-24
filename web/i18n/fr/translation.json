@@ -545,7 +545,7 @@
 			"record": "Enregistrer les directs",
 			"recordTip": "Enregistre la vidéo telle qu'elle arrive, sans la réencoder, ce qui ne demande presque aucune puissance de calcul. Vous pouvez aussi l'activer ou le désactiver pendant un direct.",
 			"limit": "Espace pour les enregistrements",
-			"limitTip": "Quand l'ensemble des enregistrements dépasse cette taille, les plus anciens sont supprimés pendant l'enregistrement d'un direct. Avec 0, tout est conservé.",
+			"limitTip": "Quand un enregistrement commence et que les précédents dépassent ensemble cette taille, les plus anciens sont supprimés. Ce qui est en cours d'enregistrement s'y ajoute, et le dernier direct avant lui est toujours conservé. Avec 0, tout est conservé.",
 			"limitOver": "Vos enregistrements occupent maintenant {{size}}, ce qui dépasse cette limite. Le prochain supprimera les plus anciens.",
 			"spaceLeft": "Espace libre sur le disque",
 			"spaceHours": "Suffit pour environ {{hours}} h d'enregistrement",

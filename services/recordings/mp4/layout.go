@@ -60,7 +60,7 @@ func (w *Writer) movie(b *builder, t *tables) {
 			b.zeros(24)
 			b.u32(audioTrack + 1) // The next track
 		})
-		b.title(w.info.Title)
+		b.userData(w.info)
 
 		w.videoTrackBox(b, t)
 		if w.audio != nil && (t == nil || len(t.audio.sizes) > 0) {
@@ -77,12 +77,14 @@ func (w *Writer) movie(b *builder, t *tables) {
 	})
 }
 
-// title writes the title where players and editors look for it.
-func (w *builder) title(title string) {
-	if title == "" {
-		return
-	}
+// userData writes our own mark, and the title where players and editors look for
+// it.
+func (w *builder) userData(info Info) {
 	w.box("udta", func() {
+		w.full(boxMark, 0, 0, func() { w.u64(info.Order) })
+		if info.Title == "" {
+			return
+		}
 		w.full("meta", 0, 0, func() {
 			w.full("hdlr", 0, 0, func() {
 				w.u32(0)
@@ -94,7 +96,7 @@ func (w *builder) title(title string) {
 					w.box("data", func() {
 						w.u32(1) // Text
 						w.u32(0)
-						w.text(title)
+						w.text(info.Title)
 					})
 				})
 			})
@@ -118,7 +120,7 @@ func (w *Writer) videoTrackBox(b *builder, t *tables) {
 		}
 		w.trackHeader(b, videoTrack, duration, w.video.Width, w.video.Height)
 		if t != nil {
-			b.edits(edit{duration: duration, from: int64(t.video.firstOffset)})
+			b.edits(edit{duration: duration, from: t.video.firstShown()})
 		}
 		b.box("mdia", func() {
 			w.mediaHeader(b, movieTimescale, duration)

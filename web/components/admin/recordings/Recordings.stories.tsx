@@ -63,7 +63,7 @@ const page = (
 ): Story => ({
   render: () => (
     <AdminFixture recordings={{ enabled, limitGigabytes }}>
-      <RecordingSettings usedBytes={list.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0)} />
+      <RecordingSettings recordings={list} />
       <RecordingSpace recordings={list} disk={space} />
       <RecordingList recordings={list} loading={loading} onChange={() => {}} />
     </AdminFixture>
@@ -71,7 +71,7 @@ const page = (
 });
 
 export const Default = page(recordings);
-export const OverTheLimit = page(recordings.slice(1), { limitGigabytes: 5 });
+export const OverTheLimit = page(recordings.slice(0, 3), { limitGigabytes: 5 });
 export const DiskFull = page(recordings.slice(1), { space: { ...disk, freeBytes: 1.6 * GB } });
 export const Empty = page([]);
 export const TurnedOff = page([], { enabled: false });

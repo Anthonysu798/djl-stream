@@ -107,7 +107,7 @@ describe('space for recordings', () => {
   it('warns before a limit deletes something', () => {
     const settings = (limitGigabytes: number) => (
       <AdminFixture recordings={{ enabled: true, limitGigabytes }}>
-        <RecordingSettings usedBytes={6 * GB} />
+        <RecordingSettings recordings={[running, ready, { ...ready, id: '2026-06-01_19-00-00' }]} />
       </AdminFixture>
     );
     const { rerender } = render(settings(10));
@@ -115,6 +115,9 @@ describe('space for recordings', () => {
     rerender(settings(5));
     expect(screen.getByText('Admin.Recordings.limitOver 6.0 GB')).toBeTruthy();
     rerender(settings(0));
+    expect(screen.queryByText(/limitOver/)).toBeNull();
+    // The last stream is larger by itself, so nothing is deleted.
+    rerender(settings(1));
     expect(screen.queryByText(/limitOver/)).toBeNull();
   });
 

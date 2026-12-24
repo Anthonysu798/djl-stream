@@ -500,7 +500,7 @@
 			"record": "Ta opp sendinger",
 			"recordTip": "Lagrer videoen slik den kommer inn, uten å kode den på nytt, så det krever nesten ingen prosessorkraft. Du kan også slå dette av og på under en sending.",
 			"limit": "Plass til opptak",
-			"limitTip": "Når alle opptakene tar mer enn dette, slettes de eldste mens en sending tas opp. Med 0 beholdes alt.",
+			"limitTip": "Når et opptak starter og de tidligere til sammen tar mer enn dette, slettes de eldste. Det som tas opp nå, kommer i tillegg, og den siste sendingen før det beholdes alltid. Med 0 beholdes alt.",
 			"limitOver": "Opptakene dine tar nå {{size}}, som er mer enn grensen. Det neste sletter de eldste.",
 			"spaceLeft": "Ledig på disken",
 			"spaceHours": "Nok til omtrent {{hours}} t opptak",

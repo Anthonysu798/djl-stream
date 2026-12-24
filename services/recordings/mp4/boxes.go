@@ -19,6 +19,9 @@ const (
 	boxMedia       = "mdat"
 )
 
+// boxMark is a box of our own, which other software skips.
+const boxMark = "djls"
+
 // movieTimescale is the unit of the times that are about the whole file, and of
 // the video track. RTMP counts in milliseconds.
 const movieTimescale = 1000

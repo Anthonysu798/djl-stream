@@ -500,7 +500,7 @@
 			"record": "Spela in sändningar",
 			"recordTip": "Sparar videon som den kommer in, utan att koda om den, så det kräver nästan ingen processorkraft. Du kan också slå på och av detta under en sändning.",
 			"limit": "Utrymme för inspelningar",
-			"limitTip": "När alla inspelningar tar mer än så här tas de äldsta bort medan en sändning spelas in. Med 0 behålls allt.",
+			"limitTip": "När en inspelning börjar och de tidigare tillsammans tar mer än så här tas de äldsta bort. Det som spelas in just nu tillkommer, och den senaste sändningen före den finns alltid kvar. Med 0 behålls allt.",
 			"limitOver": "Dina inspelningar tar nu {{size}}, vilket är mer än gränsen. Nästa inspelning tar bort de äldsta.",
 			"spaceLeft": "Ledigt på disken",
 			"spaceHours": "Räcker till ungefär {{hours}} tim inspelning",

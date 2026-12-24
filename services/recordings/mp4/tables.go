@@ -41,6 +41,12 @@ type table struct {
 	firstOffset int32
 }
 
+// firstShown is where in its track the first picture is. Players can't start
+// before the track does.
+func (t *table) firstShown() int64 {
+	return max(0, int64(t.firstOffset))
+}
+
 // add records samples that lie one after the other from offset.
 func (t *table) add(offset uint64, samples []Sample) {
 	if len(samples) == 0 {

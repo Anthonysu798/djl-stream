@@ -500,7 +500,7 @@
 			"record": "Grabatu zuzenekoak",
 			"recordTip": "Bideoa iristen den bezala gordetzen du, berriro kodetu gabe, eta ia ez du prozesadorerik erabiltzen. Zuzeneko batean zehar ere aktibatu eta desaktibatu dezakezu.",
 			"limit": "Grabazioetarako lekua",
-			"limitTip": "Grabazio guztiek hau baino gehiago hartzen dutenean, zaharrenak ezabatzen dira zuzeneko bat grabatzen den bitartean. 0 jarrita dena gordetzen da.",
+			"limitTip": "Grabazio bat hastean aurrekoek guztira hau baino gehiago hartzen badute, zaharrenak ezabatzen dira. Une honetan grabatzen ari dena horri gehitzen zaio, eta aurreko azken zuzenekoa beti gordetzen da. 0 jarrita dena gordetzen da.",
 			"limitOver": "Zure grabazioek {{size}} hartzen dute orain, muga hau baino gehiago. Hurrengoak zaharrenak ezabatuko ditu.",
 			"spaceLeft": "Diskoan libre",
 			"spaceHours": "{{hours}} orduko grabaziorako inguru nahikoa",

@@ -500,7 +500,7 @@
 			"record": "Ghi lại buổi phát",
 			"recordTip": "Lưu video đúng như khi nhận, không mã hóa lại, nên gần như không tốn bộ xử lý. Bạn cũng có thể bật và tắt trong lúc đang phát.",
 			"limit": "Dung lượng cho bản ghi",
-			"limitTip": "Khi tất cả bản ghi chiếm nhiều hơn mức này, những bản cũ nhất sẽ bị xóa trong lúc ghi một buổi phát. 0 là giữ lại tất cả.",
+			"limitTip": "Khi bắt đầu ghi mà các bản ghi trước đó cộng lại chiếm nhiều hơn mức này, những bản cũ nhất sẽ bị xóa. Phần đang ghi được tính thêm, và buổi phát gần nhất trước đó luôn được giữ. 0 là giữ lại tất cả.",
 			"limitOver": "Các bản ghi của bạn đang chiếm {{size}}, nhiều hơn giới hạn này. Lần ghi tiếp theo sẽ xóa những bản cũ nhất.",
 			"spaceLeft": "Dung lượng ổ đĩa còn trống",
 			"spaceHours": "Đủ cho khoảng {{hours}} giờ ghi",

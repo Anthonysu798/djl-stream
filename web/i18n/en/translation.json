@@ -949,7 +949,7 @@
 			"length": "Length",
 			"limit": "Space for recordings",
 			"limitOver": "Your recordings take {{size}} now, which is more than this. The next one deletes the oldest of them.",
-			"limitTip": "When all recordings take more than this, the oldest are deleted while a stream is recorded. 0 keeps everything.",
+			"limitTip": "When a recording starts and the earlier ones together take more than this, the oldest are deleted. What is being recorded comes on top, and the last stream before it always stays. 0 keeps everything.",
 			"part": "Part {{number}}",
 			"record": "Record streams",
 			"recordTip": "Saves the video as it arrives, without encoding it again, so it costs almost no processing. You can also turn this on and off during a stream.",

@@ -545,7 +545,7 @@
 			"record": "Streams aufnehmen",
 			"recordTip": "Speichert das Video so, wie es ankommt, ohne es neu zu kodieren. Das kostet kaum Rechenleistung. Du kannst es auch während eines Streams ein- und ausschalten.",
 			"limit": "Platz für Aufnahmen",
-			"limitTip": "Wenn alle Aufnahmen zusammen mehr brauchen, werden die ältesten gelöscht, während ein Stream aufgenommen wird. Bei 0 bleibt alles erhalten.",
+			"limitTip": "Wenn eine Aufnahme beginnt und die früheren zusammen mehr brauchen, werden die ältesten gelöscht. Was gerade aufgenommen wird, kommt hinzu, und der letzte Stream davor bleibt immer. Bei 0 bleibt alles erhalten.",
 			"limitOver": "Deine Aufnahmen brauchen jetzt {{size}}, also mehr als das. Die nächste löscht die ältesten davon.",
 			"spaceLeft": "Freier Speicherplatz",
 			"spaceHours": "Reicht für etwa {{hours}} Std. Aufnahme",

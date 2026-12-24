@@ -11,7 +11,9 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/nareix/joy5/av"
@@ -46,6 +48,9 @@ type Service struct {
 	config    Settings
 	directory string
 	disk      func() (Disk, error)
+	now       func() time.Time
+	// retryAfter is how long a recording that failed waits for its next try.
+	retryAfter time.Duration
 
 	// running counts the shows and the repair that still write.
 	running sync.WaitGroup
@@ -76,6 +81,10 @@ type Service struct {
 type connection struct {
 	hasAudio     bool
 	video, audio *av.Packet
+
+	// queue takes the packets. It is nil while nothing is recorded, and then a
+	// packet costs nothing.
+	queue atomic.Pointer[queue]
 }
 
 // Deps lists what the service needs.
@@ -88,10 +97,12 @@ type Deps struct {
 // New constructs the service. Start has to be called before the first stream.
 func New(deps Deps) *Service {
 	s := &Service{
-		config:    deps.Settings,
-		directory: deps.Directory,
-		busy:      map[string]Recording{},
-		known:     map[string]knownFile{},
+		config:     deps.Settings,
+		directory:  deps.Directory,
+		now:        time.Now,
+		retryAfter: retryFailure,
+		busy:       map[string]Recording{},
+		known:      map[string]knownFile{},
 	}
 	s.disk = s.readDisk
 	return s
@@ -107,25 +118,29 @@ func (s *Service) readDisk() (Disk, error) {
 }
 
 // Start repairs recordings that were cut off when the server last stopped. It
-// doesn't wait for that.
+// doesn't wait for that, nor for the disk.
 func (s *Service) Start() {
+	s.running.Go(func() {
+		// A file that can't be repaired must not stop the server.
+		defer func() {
+			if reason := recover(); reason != nil {
+				log.Errorf("Unable to repair the recordings: %v\n%s", reason, debug.Stack())
+			}
+		}()
+		s.repairAll()
+	})
+}
+
+func (s *Service) repairAll() {
 	recordings, err := s.List()
 	if err != nil {
 		log.Errorln("unable to read the recordings:", err)
 		return
 	}
-	var unfinished []string
-	for _, recording := range recordings {
-		if recording.State != StateUnfinished {
-			continue
+	for i := range recordings {
+		if recordings[i].State == StateUnfinished {
+			s.repair(recordings[i])
 		}
-		unfinished = append(unfinished, recording.ID)
-		recording.State = StateRepairing
-		recording.Part = 0
-		s.setBusy(recording)
-	}
-	if len(unfinished) > 0 {
-		s.running.Go(func() { s.repair(unfinished) })
 	}
 }
 
@@ -157,34 +172,47 @@ func (s *Service) Connect(continues, hasAudio bool) func(av.Packet) {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	current := &connection{hasAudio: hasAudio}
-	s.connection = current
-	s.onAir = true
 	if !continues {
 		s.endShow()
 	}
+	s.leaveConnection()
+	current := &connection{hasAudio: hasAudio}
+	s.connection = current
+	s.onAir = true
 	if s.show != nil {
-		s.show.queue.connect(hasAudio)
+		s.show.queue.connect(current, hasAudio)
+		current.queue.Store(s.show.queue)
 	} else if enabled {
 		s.startShow()
 	}
-	return func(packet av.Packet) { s.receive(current, packet) }
+	return func(packet av.Packet) {
+		if packet.Type == av.H264DecoderConfig || packet.Type == av.AACDecoderConfig {
+			s.describeConnection(current, packet)
+		}
+		if queue := current.queue.Load(); queue != nil {
+			queue.push(current, packet)
+		}
+	}
 }
 
-func (s *Service) receive(from *connection, packet av.Packet) {
+// describeConnection keeps a description of the video, of which there are only a
+// few.
+func (s *Service) describeConnection(current *connection, packet av.Packet) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.connection != from {
-		return
+	if packet.Type == av.H264DecoderConfig {
+		current.video = &packet
+	} else {
+		current.audio = &packet
 	}
-	switch packet.Type {
-	case av.H264DecoderConfig:
-		from.video = &packet
-	case av.AACDecoderConfig:
-		from.audio = &packet
-	}
-	if s.show != nil {
-		s.show.queue.push(packet)
+}
+
+// leaveConnection ignores what still arrives on the current connection. It needs
+// mu.
+func (s *Service) leaveConnection() {
+	if s.connection != nil {
+		s.connection.queue.Store(nil)
+		s.connection = nil
 	}
 }
 
@@ -193,7 +221,7 @@ func (s *Service) End() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.onAir = false
-	s.connection = nil
+	s.leaveConnection()
 	s.diskFull = false
 	s.endShow()
 }
@@ -224,43 +252,49 @@ func (s *Service) startShow() {
 		s.lastFailure = time.Now()
 		return
 	}
-	show := &show{service: s, queue: newQueue(), name: time.Now().Format(nameFormat)}
+	show := &show{service: s, queue: newQueue(), started: s.now()}
 	s.show = show
 	s.shows++
 
 	// Whoever turns recordings on during a stream gets what comes from now on.
 	if from := s.connection; from != nil {
-		show.queue.connect(from.audio != nil || (from.hasAudio && from.video == nil))
+		show.queue.connect(from, from.audio != nil || (from.hasAudio && from.video == nil))
 		for _, description := range []*av.Packet{from.audio, from.video} {
 			if description != nil {
-				show.queue.push(*description)
+				show.queue.push(from, *description)
 			}
 		}
+		from.queue.Store(show.queue)
 	}
 	s.running.Go(show.run)
 }
 
 func (s *Service) endShow() {
-	if s.show != nil {
-		s.show.queue.close()
-		s.show = nil
+	if s.show == nil {
+		return
 	}
+	if s.connection != nil {
+		s.connection.queue.Store(nil)
+	}
+	s.show.queue.close()
+	s.show = nil
 }
 
-func (s *Service) showEnded(ended *show) {
+func (s *Service) showEnded() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.shows--
-	// After a crash of the recording. It isn't tried again during this stream.
-	if s.show == ended {
-		s.show = nil
-	}
 }
 
-func (s *Service) setBusy(recording Recording) {
+// setBusy marks a file as being written. It returns false when it is already.
+func (s *Service) setBusy(recording Recording) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if _, busy := s.busy[recording.ID]; busy {
+		return false
+	}
 	s.busy[recording.ID] = recording
+	return true
 }
 
 func (s *Service) busyRecording(id string) (Recording, bool) {
@@ -272,7 +306,10 @@ func (s *Service) busyRecording(id string) (Recording, bool) {
 
 func (s *Service) partStarted(id string, info mp4.Info) {
 	s.setDiskFull(false)
-	s.setBusy(Recording{ID: id, Title: info.Title, Started: info.Created, State: StateRecording})
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.busy[id] = Recording{ID: id, Title: info.Title, Started: info.Created, State: StateRecording, order: info.Order}
 }
 
 func (s *Service) partGrew(p *part) {

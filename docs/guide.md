@@ -98,10 +98,17 @@ Only the admin can list, download and delete recordings. Viewers don't see them,
 
 - **A lost connection** doesn't split a recording. The time without video is left out. If you come back with another resolution or other sound settings, the recording goes on in a second file, marked as a part of the same stream.
 - **If the server stops without warning**, the recording is repaired at the next start and at most a few seconds at its end are missing. A power cut can cost about half a minute. A file that can't be repaired is listed as unfinished.
-- **If the disk fills up**, recording stops while some space is left: 2 GB, or less on a disk under 40 GB. The stream goes on, the admin says so, and recording starts again in a new file once you have made room.
+- **A stream of more than ten hours or so** goes on in a second file.
+- **If the disk fills up**, recording stops while some space is left: 5 % of the disk, but at least 500 MB and at most 2 GB. The stream goes on, the admin says so, and recording starts again in a new file once you have made room.
 - **If the disk is too slow**, a piece of the recording is missing, and the admin says that too. The stream doesn't wait for the disk.
 
-With **Space for recordings** the server deletes the oldest recordings when all of them take more than that many gigabytes. It does so while it records, and never touches the stream that is being recorded. With 0, which is the default, it never deletes anything.
+With **Space for recordings** the server makes room when a recording starts: if the earlier ones together take more than that many gigabytes, it deletes the oldest until the rest fits. Three things to know:
+
+- What is being recorded comes on top, so leave room for a long show as well.
+- The last stream before it always stays. If that one is larger than the limit by itself, nothing is deleted, because it would not help.
+- The oldest is the one that was made first, even if the server's clock was wrong at the time. Files that you put into the directory yourself are neither counted nor deleted.
+
+With 0, which is the default, the server never deletes anything.
 
 The files are in `data/recordings`, named after the date and time on the server's clock. You can copy or delete them there as well, but leave the one that is being written alone. To keep them on another disk, stop the server, move the directory there and put a symbolic link with its name in its place. In Docker, mount a volume at `/app/data/recordings`.
 

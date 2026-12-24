@@ -545,7 +545,7 @@
 			"record": "Nagrywaj transmisje",
 			"recordTip": "Zapisuje obraz tak, jak przychodzi, bez ponownego kodowania, więc prawie nie obciąża procesora. Możesz to włączać i wyłączać także w trakcie transmisji.",
 			"limit": "Miejsce na nagrania",
-			"limitTip": "Gdy wszystkie nagrania zajmują więcej, najstarsze są usuwane podczas nagrywania transmisji. 0 zachowuje wszystko.",
+			"limitTip": "Gdy zaczyna się nagranie, a wcześniejsze zajmują razem więcej, najstarsze są usuwane. To, co jest właśnie nagrywane, dochodzi do tego, a ostatnia transmisja przed nim zawsze zostaje. 0 zachowuje wszystko.",
 			"limitOver": "Twoje nagrania zajmują teraz {{size}}, czyli więcej niż ten limit. Następne usunie najstarsze z nich.",
 			"spaceLeft": "Wolne miejsce na dysku",
 			"spaceHours": "Wystarczy na około {{hours}} godz. nagrywania",

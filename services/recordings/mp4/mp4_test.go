@@ -42,7 +42,7 @@ func newFile(t *testing.T) *os.File {
 
 func write(t *testing.T, f file, audio *Audio, fragments int) *Writer {
 	t.Helper()
-	w, err := Create(f, Info{Title: "First title", Created: created}, testVideo, audio)
+	w, err := Create(f, Info{Title: "First title", Created: created, Order: 7}, testVideo, audio)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,13 +118,13 @@ func TestFinish(t *testing.T) {
 	for _, audio := range []*Audio{&testAudio, nil} {
 		f := newFile(t)
 		w := write(t, f, audio, 3)
-		if d := details(t, f); d.Finished || d.Title != "First title" || !d.Created.Equal(created) {
+		if d := details(t, f); d.Finished || d.Order != 7 || d.Title != "First title" || !d.Created.Equal(created) {
 			t.Errorf("while it grows: %+v", d)
 		}
 		if err := w.Finish("Last title"); err != nil {
 			t.Fatal(err)
 		}
-		if d := details(t, f); !d.Finished || d.Title != "Last title" || d.Duration != 6*time.Second || !d.Created.Equal(created) {
+		if d := details(t, f); !d.Finished || d.Order != 7 || d.Title != "Last title" || d.Duration != 6*time.Second || !d.Created.Equal(created) {
 			t.Errorf("finished: %+v", d)
 		}
 		checkSamples(t, f, 3)
@@ -207,8 +207,13 @@ func TestRepairWithoutVideo(t *testing.T) {
 		if _, err := f.Write(content[:cut]); err != nil {
 			t.Fatal(err)
 		}
-		if err := Repair(f, cut); !errors.Is(err, ErrNoVideo) {
-			t.Fatalf("cut at %d: %v", cut, err)
+		// Only the whole start says that it is ours.
+		want := ErrNotOurs
+		if cut == w.Size() {
+			want = ErrNoVideo
+		}
+		if err := Repair(f, cut); !errors.Is(err, want) {
+			t.Fatalf("cut at %d: %v, want %v", cut, err, want)
 		}
 	}
 }
@@ -244,7 +249,7 @@ func FuzzRepair(f *testing.F) {
 	if err != nil {
 		f.Fatal(err)
 	}
-	w, _ := Create(seed, Info{Title: "Title", Created: created}, testVideo, &testAudio)
+	w, _ := Create(seed, Info{Title: "Title", Created: created, Order: 7}, testVideo, &testAudio)
 	_ = w.WriteFragment(testFragment(0))
 	seed.Close()
 	content, _ := os.ReadFile(path)

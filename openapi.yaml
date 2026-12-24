@@ -2092,7 +2092,7 @@ paths:
     post:
       summary: Set how much space recordings may take
       description: |-
-        Whole gigabytes that all recordings may take together. While a stream is recorded, the oldest recordings are deleted to stay below it, but never the ones of that stream. 0 keeps all of them.
+        Whole gigabytes that earlier recordings may take together. When a recording starts, the oldest ones are deleted until the rest is within the limit. The stream that is being recorded is not counted. The last one before it is never deleted, and if it is larger than the limit by itself, nothing is. 0 keeps all of them.
       operationId: SetRecordingsLimit
       tags: ['Internal', 'Admin', 'Video']
       security:
@@ -5616,7 +5616,7 @@ components:
         limitGigabytes:
           type: integer
           format: int64
-          description: What all recordings may take together. 0 keeps all of them.
+          description: What earlier recordings may take together when a new one starts. 0 keeps all of them.
     AdminVideoSettings:
       type: object
       properties:

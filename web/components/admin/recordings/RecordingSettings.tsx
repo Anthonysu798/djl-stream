@@ -4,6 +4,7 @@ import { API_RECORDINGS_ENABLED, API_RECORDINGS_LIMIT } from '../../../utils/con
 import { readableBytes } from '../../../utils/format';
 import { ServerStatusContext } from '../../../utils/server-status-context';
 import { Localization } from '../../../types/localization';
+import { Recording } from '../../../interfaces/recording';
 import { TEXTFIELD_TYPE_NUMBER } from '../TextField';
 import { TextFieldWithSubmit } from '../TextFieldWithSubmit';
 import { ToggleSwitch } from '../ToggleSwitch';
@@ -13,11 +14,25 @@ import styles from './Recordings.module.scss';
 const { Recordings: R } = Localization.Admin;
 
 export type RecordingSettingsProps = {
-  // What all recordings take together.
-  usedBytes: number;
+  // The latest first.
+  recordings: Recording[];
 };
 
-export const RecordingSettings: FC<RecordingSettingsProps> = ({ usedBytes }) => {
+const sizeOf = (recordings: Recording[]) =>
+  recordings.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0);
+
+const showOf = ({ id }: Recording) => id.replace(/_part\d+$/, '');
+
+// The next recording deletes the oldest ones, but never the last stream. When
+// that is over the limit by itself, nothing is deleted. See keepLimit in
+// services/recordings/files.go.
+const deletesSome = (recordings: Recording[], limitBytes: number) => {
+  if (limitBytes === 0 || recordings.length === 0) return false;
+  const latest = recordings.filter(recording => showOf(recording) === showOf(recordings[0]));
+  return sizeOf(latest) <= limitBytes && sizeOf(recordings) > limitBytes;
+};
+
+export const RecordingSettings: FC<RecordingSettingsProps> = ({ recordings }) => {
   const { t } = useTranslation();
   const { serverConfig } = useContext(ServerStatusContext);
   const { enabled, limitGigabytes } = serverConfig.recordings;
@@ -28,7 +43,8 @@ export const RecordingSettings: FC<RecordingSettingsProps> = ({ usedBytes }) => 
   }, [limitGigabytes]);
 
   // Said before it is saved, because the next recording then deletes files.
-  const isOverLimit = limit > 0 && usedBytes > limit * 1024 ** 3;
+  const counted = recordings.filter(({ state }) => state === 'ready' || state === 'recording');
+  const isOverLimit = deletesSome(counted, limit * 1024 ** 3);
 
   return (
     <Panel>
@@ -57,7 +73,7 @@ export const RecordingSettings: FC<RecordingSettingsProps> = ({ usedBytes }) => 
       />
       {isOverLimit && (
         <p className={styles.overLimit} role="status">
-          {t(R.limitOver, { size: readableBytes(usedBytes) })}
+          {t(R.limitOver, { size: readableBytes(sizeOf(counted)) })}
         </p>
       )}
     </Panel>

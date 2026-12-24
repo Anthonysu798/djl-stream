@@ -545,7 +545,7 @@
 			"record": "Streams opnemen",
 			"recordTip": "Slaat de video op zoals die binnenkomt, zonder opnieuw te coderen. Dat kost bijna geen rekenkracht. Je kunt dit ook tijdens een stream aan- en uitzetten.",
 			"limit": "Ruimte voor opnames",
-			"limitTip": "Als alle opnames samen meer innemen, worden de oudste verwijderd terwijl een stream wordt opgenomen. Met 0 blijft alles bewaard.",
+			"limitTip": "Als een opname begint en de eerdere samen meer innemen, worden de oudste verwijderd. Wat nu wordt opgenomen komt daar bovenop, en de laatste stream ervoor blijft altijd bewaard. Met 0 blijft alles bewaard.",
 			"limitOver": "Je opnames nemen nu {{size}} in, meer dan deze limiet. De volgende verwijdert de oudste.",
 			"spaceLeft": "Vrije ruimte op de schijf",
 			"spaceHours": "Genoeg voor ongeveer {{hours}} uur opname",

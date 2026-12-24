@@ -284,7 +284,7 @@ type AdminRecordingSettings struct {
 	// Enabled Whether streams are recorded.
 	Enabled *bool `json:"enabled,omitempty"`
 
-	// LimitGigabytes What all recordings may take together. 0 keeps all of them.
+	// LimitGigabytes What earlier recordings may take together when a new one starts. 0 keeps all of them.
 	LimitGigabytes *int64 `json:"limitGigabytes,omitempty"`
 }
 

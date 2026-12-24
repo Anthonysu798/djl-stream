@@ -23,7 +23,7 @@ const (
 
 // namePattern matches the names that this package gives. Everything else in the
 // directory is left alone, and no request can ask for it.
-var namePattern = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})(?:_part(\d{1,4}))?$`)
+var namePattern = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})(?:_part(\d{1,9}))?$`)
 
 var (
 	// ErrNotFound is returned for a recording that doesn't exist.
@@ -56,6 +56,10 @@ type Recording struct {
 	State    State
 	// Part counts the files of one stream. It is 0 when there is only one.
 	Part int
+
+	// order is higher for a recording that was made later. It is 0 for a file
+	// that this server didn't write.
+	order uint64
 }
 
 // knownFile keeps what was read from a file for as long as it doesn't change.
@@ -65,7 +69,8 @@ type knownFile struct {
 	details mp4.Details
 }
 
-// List returns all recordings, the latest first.
+// List returns all recordings, the latest first. What counts is the order in
+// which they were made, because the clock can have been wrong.
 func (s *Service) List() ([]Recording, error) {
 	entries, err := os.ReadDir(s.directory)
 	if errors.Is(err, os.ErrNotExist) {
@@ -101,7 +106,7 @@ func (s *Service) List() ([]Recording, error) {
 		}
 	}
 	slices.SortFunc(recordings, func(a, b Recording) int {
-		return cmp.Or(b.Started.Compare(a.Started), strings.Compare(b.ID, a.ID))
+		return cmp.Or(cmp.Compare(b.order, a.order), b.Started.Compare(a.Started), strings.Compare(b.ID, a.ID))
 	})
 	return recordings, nil
 }
@@ -129,6 +134,7 @@ func (s *Service) describe(id string) (Recording, error) {
 	recording.Title = details.Title
 	recording.Started = details.Created
 	recording.Duration = details.Duration
+	recording.order = details.Order
 	if details.Finished {
 		recording.State = StateReady
 	}
@@ -217,36 +223,96 @@ func (s *Service) Disk() (Disk, error) {
 	return s.disk()
 }
 
-// keepLimit deletes the oldest recordings while all of them take more space than
-// the streamer allowed. It leaves the files of the current stream alone.
-func (s *Service) keepLimit(current *show) {
+// showOf returns the name that all files of a stream have in common.
+func showOf(id string) string {
+	return namePattern.FindStringSubmatch(id)[1]
+}
+
+// keepLimit makes room for a recording that begins. It deletes the oldest ones
+// while all of them take more space than the streamer allowed, with these
+// exceptions: what is being recorded comes on top, because nobody knows how long
+// it will get. The stream before it stays, so that a short test can't cost the
+// show of last night. If that one takes more by itself, deleting others would not
+// help. Files that this server didn't write are not counted.
+func (s *Service) keepLimit(current string) error {
 	limit := s.config.GetRecordingsLimit()
 	if limit <= 0 {
-		return
+		return nil
 	}
 	recordings, err := s.List()
 	if err != nil {
-		log.Errorln("unable to list the recordings:", err)
-		return
+		return err
 	}
+
+	// The latest is the first.
+	var older []Recording
+	var latest string
 	var total int64
-	for i := range recordings {
-		total += recordings[i].Size
-	}
-	for _, recording := range slices.Backward(recordings) {
-		if total <= limit {
-			return
-		}
-		if recording.State != StateReady || strings.HasPrefix(recording.ID, current.name) {
+	for _, recording := range recordings {
+		show := showOf(recording.ID)
+		if recording.State != StateReady || recording.order == 0 || show == current {
 			continue
+		}
+		if latest == "" {
+			latest = show
+		}
+		total += recording.Size
+		if show != latest {
+			older = append(older, recording)
+		}
+	}
+	kept := total
+	for i := range older {
+		kept -= older[i].Size
+	}
+	if kept > limit {
+		return nil
+	}
+
+	for _, recording := range slices.Backward(older) {
+		if total <= limit {
+			break
 		}
 		if err := s.Delete(recording.ID); err != nil {
-			log.Errorln("unable to delete an old recording:", err)
-			continue
+			return err
 		}
 		total -= recording.Size
 		log.Infof("Deleted the recording %s, the oldest one, to stay within the limit of %d GB.", recording.ID, limit>>30)
 	}
+	return nil
+}
+
+// freeName returns the name for a stream that began at this time. No other file
+// has it: the clock can have shown the same time before.
+func (s *Service) freeName(started time.Time) (string, error) {
+	entries, err := os.ReadDir(s.directory)
+	if err != nil {
+		return "", err
+	}
+	taken := map[string]bool{}
+	for _, entry := range entries {
+		if id := strings.TrimSuffix(entry.Name(), extension); namePattern.MatchString(id) {
+			taken[showOf(id)] = true
+		}
+	}
+	for ; ; started = started.Add(time.Second) {
+		if name := started.Format(nameFormat); !taken[name] {
+			return name, nil
+		}
+	}
+}
+
+// nextOrder returns a number that is higher than that of every recording.
+func (s *Service) nextOrder() (uint64, error) {
+	recordings, err := s.List()
+	if err != nil {
+		return 0, err
+	}
+	highest := uint64(0)
+	for i := range recordings {
+		highest = max(highest, recordings[i].order)
+	}
+	return highest + 1, nil
 }
 
 // repairAgain finishes the files that a show could not finish.
@@ -258,29 +324,36 @@ func (s *Service) repairAgain(ids []string) {
 			continue
 		}
 		if recording.State == StateUnfinished {
-			recording.State = StateRepairing
-			s.setBusy(recording)
-			s.repair([]string{id})
+			s.repair(recording)
 		}
 	}
 }
 
-// repair finishes the recordings that were cut off, usually because the server
+// repair finishes a recording that was cut off, usually because the server
 // stopped without warning.
-func (s *Service) repair(ids []string) {
-	for _, id := range ids {
-		path := s.path(id)
-		err := repairFile(path)
-		if errors.Is(err, mp4.ErrNoVideo) {
-			log.Infof("Deleting the recording %s. It was cut off before there was any video in it.", id)
-			err = os.Remove(path)
-		} else if err == nil {
-			log.Infof("The recording %s was cut off. It is repaired.", id)
-		}
-		if err != nil {
-			log.Errorf("Unable to repair the recording %s: %v", id, err)
-		}
-		s.partEnded(id)
+func (s *Service) repair(recording Recording) {
+	id := recording.ID
+	recording.State = StateRepairing
+	recording.Part = 0
+	if !s.setBusy(recording) {
+		return
+	}
+	defer s.partEnded(id)
+
+	path := s.path(id)
+	err := repairFile(path)
+	if errors.Is(err, mp4.ErrNoVideo) {
+		log.Infof("Deleting the recording %s. It was cut off before there was any video in it.", id)
+		err = os.Remove(path)
+	} else if err == nil {
+		log.Infof("The recording %s was cut off. It is repaired.", id)
+	}
+	switch {
+	case err == nil, errors.Is(err, os.ErrNotExist):
+	case errors.Is(err, mp4.ErrNotOurs):
+		log.Debugf("Leaving the file %s alone: %v", id, err)
+	default:
+		log.Errorf("Unable to repair the recording %s: %v", id, err)
 	}
 }
 

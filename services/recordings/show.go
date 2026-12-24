@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"runtime/debug"
 	"time"
 
@@ -37,9 +36,11 @@ type show struct {
 	service *Service
 	queue   *queue
 
-	// name is the name of the first file, without its ending.
-	name  string
-	parts int
+	// started is when the show began, and name the name of its first file,
+	// without its ending. It is empty until there is one.
+	started time.Time
+	name    string
+	parts   int
 
 	// current is the file that is being written, or nil.
 	current *part
@@ -61,38 +62,54 @@ type show struct {
 // run writes what is in the queue until it is closed. It runs on its own, so
 // that nothing here can hold up the stream.
 func (r *show) run() {
-	defer r.service.showEnded(r)
-	defer func() {
-		if reason := recover(); reason != nil {
-			log.Errorf("The recording failed. The stream goes on without it: %v\n%s", reason, debug.Stack())
-			r.queue.close()
-			r.service.reportFailure()
-			r.abandon()
-		}
-	}()
+	defer r.service.showEnded()
 
 	check := time.NewTicker(checkInterval)
 	defer check.Stop()
+	isIdle := false
 	for {
+		isCheck := false
 		select {
 		case <-r.queue.ready:
 		case <-check.C:
+			isCheck = true
 		}
+		// A wake-up can be left over from items that were taken already. Only
+		// a whole interval without any means that nothing comes in.
 		items, last := r.queue.take()
 		for i := range items {
-			r.handle(&items[i])
+			r.guard(func() { r.handle(&items[i]) })
 		}
 		r.queue.done(items)
 		if last {
-			r.finishPart()
-			r.service.repairAgain(r.unfinished)
+			r.guard(r.finishPart)
+			r.guard(func() { r.service.repairAgain(r.unfinished) })
 			return
 		}
-		if len(items) == 0 {
-			r.idle()
+		if len(items) > 0 {
+			isIdle = false
+		} else if isCheck {
+			if isIdle {
+				r.guard(r.idle)
+			}
+			isIdle = true
 		}
-		r.checkDisk()
+		r.guard(r.checkDisk)
 	}
+}
+
+// guard runs a step of the recording. A mistake in it costs the file, but neither
+// the server nor the rest of the show.
+func (r *show) guard(step func()) {
+	defer func() {
+		if reason := recover(); reason != nil {
+			log.Errorf("The recording failed. The stream goes on, and recording is tried again in %s: %v\n%s", r.service.retryAfter, reason, debug.Stack())
+			r.service.reportFailure()
+			r.retryAt = time.Now().Add(r.service.retryAfter)
+			r.abandon()
+		}
+	}()
+	step()
 }
 
 func (r *show) handle(it *item) {
@@ -184,6 +201,10 @@ func (r *show) preparePart() {
 		log.Infoln("The format of the video has changed. The recording goes on in a new file.")
 		r.finishPart()
 	}
+	if r.current != nil && r.current.isLong() {
+		log.Infoln("The recording is very long. It goes on in a new file.")
+		r.finishPart()
+	}
 	if r.current != nil || r.format.video == nil || time.Now().Before(r.retryAt) {
 		return
 	}
@@ -197,7 +218,9 @@ func (r *show) startPart() error {
 	if err := os.MkdirAll(service.directory, 0o700); err != nil {
 		return err
 	}
-	service.keepLimit(r)
+	if err := service.keepLimit(r.name); err != nil {
+		log.Errorln("unable to keep the limit for recordings:", err)
+	}
 	space, err := service.disk()
 	if err != nil {
 		return err
@@ -206,16 +229,27 @@ func (r *show) startPart() error {
 		return errDiskFull
 	}
 
+	order, err := service.nextOrder()
+	if err != nil {
+		return err
+	}
 	file, name, err := r.createFile()
 	if err != nil {
 		return err
 	}
-	info := mp4.Info{Title: service.config.GetStreamTitle(), Created: time.Now()}
+	// Until there is a part, nobody else ends what createFile has begun.
+	defer func() {
+		if r.current == nil {
+			_ = file.Close()
+			_ = os.Remove(file.Name())
+			service.partEnded(name)
+		}
+	}()
+	info := mp4.Info{Title: service.config.GetStreamTitle(), Created: service.now(), Order: order}
 	part, err := newPart(name, file, r.format, info)
 	if err != nil {
-		return errors.Join(err, file.Close(), os.Remove(file.Name()))
+		return err
 	}
-	r.parts++
 	r.current = part
 	r.lastCheck = time.Now()
 	service.partStarted(name, info)
@@ -223,26 +257,35 @@ func (r *show) startPart() error {
 	return nil
 }
 
-// createFile creates the file for the next part. The name is only the date, so
-// that it is safe everywhere and says nothing that it shouldn't.
+// createFile creates the file for the next part, which counts as busy from then
+// on. The name is only the date, so that it is safe everywhere and says nothing
+// that it shouldn't.
 func (r *show) createFile() (*os.File, string, error) {
-	const mostAttempts = 100
-	for attempt := range mostAttempts {
-		name := r.name
-		if number := r.parts + 1 + attempt; number > 1 {
-			name = fmt.Sprintf("%s_part%d", r.name, number)
+	if r.name == "" {
+		name, err := r.service.freeName(r.started)
+		if err != nil {
+			return nil, "", err
 		}
-		path := filepath.Join(r.service.directory, name+extension)
-		file, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // G304: made of a date and a number
+		r.name = name
+	}
+	for {
+		r.parts++
+		name := r.name
+		if r.parts > 1 {
+			name = fmt.Sprintf("%s_part%d", r.name, r.parts)
+		}
+		if !r.service.setBusy(Recording{ID: name, Started: r.started, State: StateRecording}) {
+			continue
+		}
+		file, err := os.OpenFile(r.service.path(name), os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // G304: made of a date and a number
 		if err == nil {
-			r.parts += attempt
 			return file, name, nil
 		}
+		r.service.partEnded(name)
 		if !errors.Is(err, os.ErrExist) {
 			return nil, "", err
 		}
 	}
-	return nil, "", errors.New("there are too many recordings with the same date")
 }
 
 // fail stops the recording for a while. The stream goes on.
@@ -261,9 +304,9 @@ func (r *show) fail(err error) {
 		r.retryAt = time.Now().Add(retryFullDisk)
 		return
 	}
-	log.Errorf("Unable to record the stream. The stream goes on, and recording is tried again in %s: %v", retryFailure, err)
+	log.Errorf("Unable to record the stream. The stream goes on, and recording is tried again in %s: %v", r.service.retryAfter, err)
 	r.service.reportFailure()
-	r.retryAt = time.Now().Add(retryFailure)
+	r.retryAt = time.Now().Add(r.service.retryAfter)
 }
 
 func (r *show) finishPart() {
@@ -292,11 +335,11 @@ func (r *show) abandon() {
 	}
 	_ = r.current.file.Close()
 	r.service.partEnded(r.current.name)
+	r.unfinished = append(r.unfinished, r.current.name)
 	r.current = nil
 }
 
-// checkDisk stops the recording well before the disk is full, and keeps the
-// limit for all recordings.
+// checkDisk stops the recording well before the disk is full.
 func (r *show) checkDisk() {
 	if r.current == nil {
 		return
@@ -306,7 +349,6 @@ func (r *show) checkDisk() {
 		return
 	}
 	r.lastCheck = time.Now()
-	r.service.keepLimit(r)
 
 	space, err := r.service.disk()
 	if err != nil {

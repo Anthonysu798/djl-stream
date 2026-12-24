@@ -500,7 +500,7 @@
 			"record": "Rakam strim",
 			"recordTip": "Menyimpan video seperti yang diterima, tanpa mengekod semula, jadi hampir tidak menggunakan pemproses. Anda juga boleh menghidupkan dan mematikannya semasa strim.",
 			"limit": "Ruang untuk rakaman",
-			"limitTip": "Apabila semua rakaman mengambil lebih daripada ini, yang paling lama dipadamkan semasa strim dirakam. 0 menyimpan semuanya.",
+			"limitTip": "Apabila rakaman bermula dan rakaman terdahulu bersama-sama mengambil lebih daripada ini, yang paling lama dipadamkan. Apa yang sedang dirakam adalah tambahan, dan strim terakhir sebelumnya sentiasa kekal. 0 menyimpan semuanya.",
 			"limitOver": "Rakaman anda kini mengambil {{size}}, lebih daripada had ini. Rakaman seterusnya akan memadamkan yang paling lama.",
 			"spaceLeft": "Ruang tinggal pada cakera",
 			"spaceHours": "Cukup untuk kira-kira {{hours}} jam rakaman",

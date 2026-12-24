@@ -545,7 +545,7 @@
 			"record": "Grabar las transmisiones",
 			"recordTip": "Guarda el vídeo tal como llega, sin volver a codificarlo, así que apenas consume procesador. También puedes activarlo y desactivarlo durante una transmisión.",
 			"limit": "Espacio para grabaciones",
-			"limitTip": "Cuando todas las grabaciones ocupan más que esto, se borran las más antiguas mientras se graba una transmisión. Con 0 se conserva todo.",
+			"limitTip": "Cuando empieza una grabación y las anteriores ocupan juntas más que esto, se borran las más antiguas. Lo que se está grabando se suma aparte, y la última transmisión anterior siempre se conserva. Con 0 se conserva todo.",
 			"limitOver": "Tus grabaciones ocupan ahora {{size}}, más que este límite. La próxima borrará las más antiguas.",
 			"spaceLeft": "Espacio libre en el disco",
 			"spaceHours": "Suficiente para unas {{hours}} h de grabación",

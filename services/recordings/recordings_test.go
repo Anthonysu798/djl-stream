@@ -1,6 +1,7 @@
 package recordings
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"errors"
@@ -154,7 +155,9 @@ func isAbout(got time.Duration, seconds float64) bool {
 func TestShow(t *testing.T) {
 	ts := newTestService(t)
 	ts.goLive(false, broadcast{video: largeVideo, seconds: 10})
+	ts.settings.mu.Lock()
 	ts.settings.title = "Last title"
+	ts.settings.mu.Unlock()
 	ts.End()
 
 	recordings := ts.wait()
@@ -292,6 +295,11 @@ func hasWarning(ts *testService, code models.ServerWarningCode) bool {
 	return false
 }
 
+// startOf returns how long the part before the first video is.
+func startOf(content []byte) int {
+	return bytes.Index(content, []byte("moof")) - 4
+}
+
 func TestCutOffRecordingIsRepaired(t *testing.T) {
 	before := newTestService(t)
 	receive := before.goLive(false, broadcast{video: largeVideo, seconds: 5})
@@ -312,7 +320,7 @@ func TestCutOffRecordingIsRepaired(t *testing.T) {
 	}
 	files := map[string][]byte{
 		busy.ID:                     content,
-		"2026-01-01_10-00-00":       content[:60],
+		"2026-01-01_10-00-00":       content[:startOf(content)],
 		"2026-01-01_10-00-00_part2": make([]byte, 1<<20),
 	}
 	for id, content := range files {
@@ -395,7 +403,7 @@ func TestShowGoesOnAfterAFullDisk(t *testing.T) {
 
 func TestLimitDeletesTheOldest(t *testing.T) {
 	ts := newTestService(t)
-	ts.settings.limit = 1 // Less than one recording takes.
+	ts.settings.limit = 15_000 // Enough for one of these recordings.
 	if err := os.MkdirAll(ts.directory, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -406,21 +414,16 @@ func TestLimitDeletesTheOldest(t *testing.T) {
 
 	ts.goLive(false, broadcast{video: largeVideo, seconds: 2})
 	ts.End()
-	first := ts.wait()
-	if len(first) != 1 {
-		t.Fatalf("%+v", first)
-	}
-	// The same second would give the same name.
-	if err := os.Rename(ts.path(first[0].ID), ts.path("2026-01-01_10-00-00")); err != nil {
-		t.Fatal(err)
-	}
-
-	// Both parts of the stream that is being recorded stay.
+	ts.wait()
+	// The last stream stays, and so do all parts of the one that is recorded.
+	ts.goLive(false, broadcast{video: largeVideo, seconds: 2})
+	ts.End()
+	ts.wait()
 	ts.goLive(false, broadcast{video: largeVideo, seconds: 2})
 	ts.goLive(true, broadcast{video: smallVideo, seconds: 2})
 	ts.End()
 	recordings := ts.wait()
-	if len(recordings) != 2 || recordings[0].Part != 2 || recordings[1].Part != 1 {
+	if len(recordings) != 3 || recordings[0].Part != 2 || recordings[1].Part != 1 {
 		t.Errorf("%+v", recordings)
 	}
 	if _, err := os.Stat(foreign); err != nil {

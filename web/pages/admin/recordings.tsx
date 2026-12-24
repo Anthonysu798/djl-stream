@@ -40,12 +40,10 @@ const Recordings = () => {
     return () => clearInterval(interval);
   }, [load, isChanging, serverConfig.recordings.enabled]);
 
-  const used = recordings.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0);
-
   return (
     <>
       <PageHeader title={t(R.title)} description={t(R.description)} />
-      <RecordingSettings usedBytes={used} />
+      <RecordingSettings recordings={recordings} />
       <RecordingSpace recordings={recordings} disk={response?.disk} />
       {failed && !response ? (
         <Panel>

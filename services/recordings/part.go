@@ -22,9 +22,15 @@ const (
 	longFragment  = 4000
 	largeFragment = 8 << 20
 
-	// jump is a difference between two times, in milliseconds, that can't be a
-	// pause. The clock of the broadcasting software was changed.
-	jump = 10_000
+	// mostSamples is how many frames a fragment has at most, and longestPart
+	// how many a file has. That is more than ten hours of video, and bounds the
+	// memory for its index.
+	mostSamples = 10_000
+	longestPart = 4_000_000
+
+	// overlap is how much earlier than its turn a sound can be, in
+	// milliseconds. More would have to be squeezed in.
+	overlap = 30
 
 	// frameSamples is how much sound one AAC frame has.
 	frameSamples = 1024
@@ -75,9 +81,7 @@ type part struct {
 	format format
 	rate   int64
 
-	// shift is the difference between the clock of the broadcasting software
-	// and the one of this file. latest is the last time it sent.
-	shift, latest int64
+	clocks clocks
 
 	// broken is set after a gap. The next keyframe follows right on what is
 	// there already.
@@ -88,7 +92,8 @@ type part struct {
 	// The length of a frame is only known once the next one is there.
 	video, audio     *mp4.Sample
 	videoAt, audioAt int64
-	videoLength      int64
+	// videoLength is how long a picture usually lasts.
+	videoLength int64
 	// lastShown is when the latest picture is shown.
 	lastShown int64
 
@@ -129,16 +134,6 @@ func (p *part) end() int64 {
 	return end
 }
 
-// place converts a time of the broadcasting software to one in the file.
-func (p *part) place(packet av.Packet) int64 {
-	at := packet.Time.Milliseconds()
-	if at-p.latest > jump || p.latest-at > jump {
-		p.shift = p.end() - at
-	}
-	p.latest = at
-	return at + p.shift
-}
-
 // interrupt makes what comes next follow without a pause, from its first
 // keyframe on.
 func (p *part) interrupt() error {
@@ -147,48 +142,69 @@ func (p *part) interrupt() error {
 }
 
 func (p *part) addVideo(packet av.Packet) error {
+	if p.broken && !packet.IsKeyFrame {
+		return nil
+	}
+	sent := packet.Time.Milliseconds()
 	later := packet.CTime.Milliseconds()
-	if p.broken {
-		if !packet.IsKeyFrame {
-			return nil
-		}
-		p.broken = false
-		from := p.end()
-		if p.video == nil {
-			p.audioFrom = later
-		} else {
-			// Frames are not always shown in the order in which they arrive.
-			// The last ones have to be over before this one is shown.
-			from = max(from, p.lastShown+p.videoLength-later)
-			p.audioFrom = from
-		}
-		p.latest = packet.Time.Milliseconds()
-		p.shift = from - p.latest
+	if distance(later, 0) > jump {
+		later = 0
 	}
 
-	wanted := p.place(packet)
-	at := wanted
+	var at int64
+	if p.broken {
+		later = p.restart(sent, later)
+		at = p.clocks.video.last
+	} else {
+		later += p.clocks.lift
+		at = p.clocks.placeVideo(sent, p.videoLength)
+	}
+
 	if p.video != nil {
-		at = max(at, p.videoAt+1)
-		p.videoLength = at - p.videoAt
-		p.endVideo()
+		length := at - p.videoAt
+		if length <= near {
+			p.videoLength = length
+		}
+		p.endVideo(length)
 		if err := p.flushIfDue(packet.IsKeyFrame); err != nil {
 			return err
 		}
 	}
-	p.lastShown = max(p.lastShown, wanted+later)
+	// Moving a frame that came too early must not change when it is shown.
+	shown := p.clocks.video.at(sent) + later
+	p.lastShown = max(p.lastShown, shown)
 	p.videoAt = at
 	p.video = &mp4.Sample{
-		// Moving a frame must not change when it is shown.
-		Offset:   toInt32(wanted + later - at),
+		Offset:   toInt32(shown - at),
 		Keyframe: packet.IsKeyFrame,
 		Data:     packet.Data,
 	}
 	return nil
 }
 
-func (p *part) endVideo() {
-	p.video.Duration = toUint32(p.videoLength)
+// restart places the first picture, or the first one after a gap. It returns how
+// much later than its turn it is shown.
+func (p *part) restart(sent, later int64) int64 {
+	p.broken = false
+	from := p.end()
+	if p.video == nil {
+		// Nothing can be shown before the file begins.
+		p.clocks.lift = max(0, -later)
+		later += p.clocks.lift
+		p.audioFrom = later
+	} else {
+		later += p.clocks.lift
+		// Frames are not always shown in the order in which they arrive. The
+		// last ones have to be over before this one is shown.
+		from = max(from, p.lastShown+p.videoLength-later)
+		p.audioFrom = from
+	}
+	p.clocks.start(sent, from)
+	return later
+}
+
+func (p *part) endVideo(length int64) {
+	p.video.Duration = toUint32(length)
 	p.fragment.Video = append(p.fragment.Video, *p.video)
 	p.fragmentBytes += len(p.video.Data)
 }
@@ -197,8 +213,8 @@ func (p *part) addAudio(packet av.Packet) error {
 	if p.broken || p.rate == 0 {
 		return nil
 	}
-	at := p.place(packet)
-	if at < p.audioFrom {
+	at := p.clocks.placeAudio(packet.Time.Milliseconds())
+	if at < p.audioFrom || (p.audio != nil && at < p.audioAt*1000/p.rate-overlap) {
 		return nil
 	}
 	sample := &mp4.Sample{Data: packet.Data}
@@ -243,10 +259,18 @@ func audioLength(arrived, rate int64) int64 {
 
 func (p *part) flushIfDue(atKeyframe bool) error {
 	length := p.end() - p.fragmentFrom
+	if len(p.fragment.Video)+len(p.fragment.Audio) >= mostSamples {
+		return p.flush()
+	}
 	if length >= longFragment || p.fragmentBytes >= largeFragment || (atKeyframe && length >= shortFragment) {
 		return p.flush()
 	}
 	return nil
+}
+
+// isLong reports whether the file should not get much longer.
+func (p *part) isLong() bool {
+	return p.writer.Samples() >= longestPart
 }
 
 // flush writes all frames whose length is known.
@@ -268,7 +292,7 @@ func (p *part) finish(title string) error {
 	defer p.file.Close()
 
 	if p.video != nil {
-		p.endVideo()
+		p.endVideo(p.videoLength)
 		if p.audio != nil {
 			p.endAudio(frameSamples)
 		}

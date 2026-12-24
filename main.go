@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"sync"
 	"syscall"
 	"time"
 
@@ -461,12 +462,18 @@ func main() {
 	defer cancelStream()
 	streamSvc.Stop(streamCtx)
 
-	// The recording is finished in the background since the broadcast has ended,
-	// so one limit is enough for both.
-	finishCtx, cancelFinish := context.WithTimeout(ctx, finishLimit)
-	defer cancelFinish()
-	webhooksSvc.Stop(finishCtx)
-	recordingsSvc.Stop(finishCtx)
+	finish(ctx, finishLimit, webhooksSvc.Stop, recordingsSvc.Stop)
+}
+
+// finish stops services at the same time, each within the limit.
+func finish(ctx context.Context, limit time.Duration, stops ...func(context.Context)) {
+	limited, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	var stopping sync.WaitGroup
+	for _, stop := range stops {
+		stopping.Go(func() { stop(limited) })
+	}
+	stopping.Wait()
 }
 
 // notifyShutdown returns a context that ends when the process is asked to stop.
