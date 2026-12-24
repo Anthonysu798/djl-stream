@@ -78,7 +78,7 @@ export const Modal: FC<ModalProps> = ({
 
   useEffect(() => () => clearTimeout(fallbackTimer.current), []);
 
-  const sheet = useSheetDrag(requestClose);
+  const sheet = useSheetDrag(handleCancel ? requestClose : undefined);
 
   return (
     <AntModal
@@ -87,6 +87,7 @@ export const Modal: FC<ModalProps> = ({
       onOk={handleOk}
       onCancel={requestClose}
       afterClose={() => {
+        sheet.reset();
         finishClose();
         afterClose?.();
       }}

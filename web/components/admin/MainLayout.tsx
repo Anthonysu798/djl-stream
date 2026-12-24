@@ -21,6 +21,7 @@ import { Localization } from '../../types/localization';
 import { ServerStatusContext } from '../../utils/server-status-context';
 import { AlertMessageContext } from '../../utils/alert-message-context';
 import { usePendingFeatureRequestCount } from '../../hooks/useFeatureRequests';
+import { writeClipboard } from '../arc/lib/use-copy-feedback';
 import { useToastStack } from '../arc/toast-stack/toast-stack';
 import { FatalErrorStateModal } from '../modals/FatalErrorStateModal/FatalErrorStateModal';
 import { useUiTheme } from '../theme/uiTheme';
@@ -100,7 +101,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
   const copyStreamUrl = async () => {
     const url = streamUrl(rtmpServerPort);
     try {
-      await navigator.clipboard.writeText(url);
+      await writeClipboard(url);
       toast({ type: 'success', title: t(Shell.streamUrlCopied), description: url });
     } catch {
       toast({

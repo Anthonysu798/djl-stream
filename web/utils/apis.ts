@@ -16,10 +16,10 @@ export const SIGNED_OUT_EVENT = 'djl-admin-signed-out';
 // The admin session has ended. The page asks for the password on its own.
 export class SignedOutError extends Error {}
 
-const checkSignedIn = (response: Response) => {
+export const checkSignedIn = (response: Response) => {
   if (response.status !== 401) return;
   window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
-  throw new SignedOutError('Signed out');
+  throw new SignedOutError('Your session had ended. Please try again.');
 };
 
 export const FETCH_INTERVAL = 15000;

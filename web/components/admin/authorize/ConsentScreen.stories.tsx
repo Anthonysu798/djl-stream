@@ -28,4 +28,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Request: Story = {};
 export const NoServerAddress: Story = { args: { serverUrl: '' } };
+export const DetailsNotLoaded: Story = {
+  args: { serverName: '', serverUrl: undefined, loadFailed: true },
+};
 export const Invalid: Story = { args: { request: null } };

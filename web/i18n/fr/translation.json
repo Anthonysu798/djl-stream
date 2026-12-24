@@ -44,6 +44,7 @@
 			"invalidTitle": "Cette demande est inutilisable",
 			"lead": "Ce site veut savoir qui vous êtes. Si vous l'autorisez, il pourra voir :",
 			"limits": "Il n'aura accès ni à votre administration, ni à votre chat, ni à votre stream.",
+			"loadFailed": "Impossible de charger les informations de votre serveur. Actualisez la page pour réessayer.",
 			"name": "Nom et logo",
 			"noAddress": "Définissez d'abord l'adresse de votre serveur. Les autres sites vous reconnaissent grâce à elle.",
 			"openSettings": "Ouvrir les paramètres",

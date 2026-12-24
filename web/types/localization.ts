@@ -1215,6 +1215,7 @@ export const Localization = {
       invalidTitle: 'Admin.Authorize.invalidTitle',
       invalidLead: 'Admin.Authorize.invalidLead',
       failed: 'Admin.Authorize.failed',
+      loadFailed: 'Admin.Authorize.loadFailed',
       backToAdmin: 'Admin.Authorize.backToAdmin',
     },
     SignIn: {

@@ -7,6 +7,7 @@ import { useTranslation } from '../../utils/useTranslation';
 import { AdminLayout } from '../../components/layouts/AdminLayout';
 import {
   ADMIN_CSRF_HEADER,
+  checkSignedIn,
   fetchData,
   isPluginUpdateAvailable,
   PLUGIN_REGISTRY_INSTALL,
@@ -165,6 +166,7 @@ const Plugins = () => {
           headers: { [ADMIN_CSRF_HEADER]: '1' },
           body: form,
         });
+        checkSignedIn(res);
         if (!res.ok) {
           const body = await res.text();
           let detail = body;

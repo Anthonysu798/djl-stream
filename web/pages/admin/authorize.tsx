@@ -10,6 +10,7 @@ export default function Authorize() {
   useApplyUiTheme();
   // Undefined until the address has been read, which only the browser can do.
   const [request, setRequest] = useState<AuthorizeRequest | null>();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [server, setServer] = useState<{ name: string; url: string }>();
 
   useEffect(() => {
@@ -18,7 +19,7 @@ export default function Authorize() {
       .then(({ instanceDetails, yp }) =>
         setServer({ name: instanceDetails.name, url: yp.instanceUrl }),
       )
-      .catch(error => console.log('unable to load the server details', error));
+      .catch(() => setLoadFailed(true));
   }, []);
 
   const answer = async (allow: boolean) => {
@@ -42,6 +43,7 @@ export default function Authorize() {
           request={request}
           serverName={server?.name ?? ''}
           serverUrl={server?.url}
+          loadFailed={loadFailed}
           onAnswer={answer}
         />
       )}

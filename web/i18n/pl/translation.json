@@ -44,6 +44,7 @@
 			"invalidTitle": "Tego żądania nie można użyć",
 			"lead": "Ta witryna chce wiedzieć, kim jesteś. Jeśli na to pozwolisz, zobaczy:",
 			"limits": "Nie uzyska dostępu do panelu administratora, czatu ani strumienia.",
+			"loadFailed": "Nie udało się wczytać danych serwera. Odśwież stronę, aby spróbować ponownie.",
 			"name": "Nazwa i logo",
 			"noAddress": "Najpierw ustaw adres serwera. Inne witryny rozpoznają cię po nim.",
 			"openSettings": "Otwórz ustawienia",

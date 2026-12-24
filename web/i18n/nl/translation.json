@@ -44,6 +44,7 @@
 			"invalidTitle": "Dit verzoek is niet bruikbaar",
 			"lead": "Deze website wil weten wie je bent. Als je dit toestaat, kan de site dit zien:",
 			"limits": "De site krijgt geen toegang tot je beheer, je chat of je stream.",
+			"loadFailed": "De gegevens van je server konden niet worden geladen. Laad de pagina opnieuw om het nog eens te proberen.",
 			"name": "Naam en logo",
 			"noAddress": "Stel eerst je serveradres in. Andere websites herkennen je daaraan.",
 			"openSettings": "Instellingen openen",

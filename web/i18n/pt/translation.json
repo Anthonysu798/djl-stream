@@ -44,6 +44,7 @@
 			"invalidTitle": "Esta solicitação não pode ser usada",
 			"lead": "Este site quer saber quem você é. Se você permitir, ele poderá ver:",
 			"limits": "Ele não terá acesso à sua administração, ao seu chat nem à sua transmissão.",
+			"loadFailed": "Não foi possível carregar os dados do seu servidor. Recarregue a página para tentar de novo.",
 			"name": "Nome e logotipo",
 			"noAddress": "Defina primeiro o endereço do seu servidor. Outros sites reconhecem você por ele.",
 			"openSettings": "Abrir configurações",

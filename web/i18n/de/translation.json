@@ -44,6 +44,7 @@
 			"invalidTitle": "Diese Anfrage ist nicht verwendbar",
 			"lead": "Diese Website möchte wissen, wer du bist. Wenn du zustimmst, sieht sie:",
 			"limits": "Sie erhält keinen Zugriff auf deinen Adminbereich, deinen Chat oder deinen Stream.",
+			"loadFailed": "Die Angaben zu deinem Server konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.",
 			"name": "Name und Logo",
 			"noAddress": "Lege zuerst deine Serveradresse fest. Andere Websites erkennen dich daran.",
 			"openSettings": "Einstellungen öffnen",

@@ -44,6 +44,7 @@
 			"invalidTitle": "Questa richiesta non è utilizzabile",
 			"lead": "Questo sito vuole sapere chi sei. Se lo consenti, potrà vedere:",
 			"limits": "Non avrà accesso alla tua amministrazione, alla chat o allo stream.",
+			"loadFailed": "Impossibile caricare i dati del server. Ricarica la pagina per riprovare.",
 			"name": "Nome e logo",
 			"noAddress": "Imposta prima l'indirizzo del server. Gli altri siti ti riconoscono da quello.",
 			"openSettings": "Apri impostazioni",

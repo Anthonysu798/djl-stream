@@ -150,6 +150,7 @@
 			"invalidTitle": "This request cannot be used",
 			"lead": "This website wants to know who you are. If you allow it, it can see:",
 			"limits": "It gets no access to your admin, your chat or your stream.",
+			"loadFailed": "Could not load your server's details. Reload the page to try again.",
 			"name": "Name and logo",
 			"noAddress": "Set your server address first. Other websites recognize you by it.",
 			"openSettings": "Open settings",

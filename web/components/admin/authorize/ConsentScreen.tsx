@@ -16,6 +16,8 @@ export type ConsentScreenProps = {
   serverName: string;
   // Empty until the admin has set one. Undefined while it is loading.
   serverUrl?: string;
+  // The two above could not be loaded.
+  loadFailed?: boolean;
   // Settles once the browser is on its way back, and rejects when the answer
   // did not arrive.
   onAnswer: (allow: boolean) => Promise<void>;
@@ -38,6 +40,7 @@ export const ConsentScreen: FC<ConsentScreenProps> = ({
   request,
   serverName,
   serverUrl,
+  loadFailed = false,
   onAnswer,
 }) => {
   const { t } = useTranslation();
@@ -98,6 +101,7 @@ export const ConsentScreen: FC<ConsentScreenProps> = ({
       </p>
       <p className={styles.problem} role="alert">
         {failed && t(Authorize.failed)}
+        {loadFailed && t(Authorize.loadFailed)}
       </p>
       <div className={styles.actions}>
         <Button

@@ -31,7 +31,8 @@ export const SignedOutDialog: FC<SignedOutDialogProps> = ({ submit }) => {
   };
 
   return (
-    <Modal title={t(SignIn.endedTitle)} open={open} keyboard={false} width="420px">
+    // Above any dialog that was open when the session ended.
+    <Modal title={t(SignIn.endedTitle)} open={open} keyboard={false} width="420px" zIndex={2000}>
       <p className={styles.lead}>{t(SignIn.endedLead)}</p>
       <SignInForm onSignedIn={onSignedIn} submit={submit} />
     </Modal>

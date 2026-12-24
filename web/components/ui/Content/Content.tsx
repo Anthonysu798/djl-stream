@@ -1,12 +1,13 @@
 import { useAtom, useAtomValue } from 'jotai';
 import { Message01Icon } from '@hugeicons/core-free-icons';
-import { FC, useEffect, useState } from 'react';
+import { FC, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import classnames from 'classnames';
 import { useTranslation } from 'next-export-i18n';
 import ActionButtons from './ActionButtons';
 import { LOCAL_STORAGE_KEYS, getLocalStorage, setLocalStorage } from '../../../utils/localStorage';
 import { canPushNotificationsBeSupported } from '../../../utils/browserPushNotifications';
+import { messageText } from '../../../utils/messageText';
 import { Localization } from '../../../types/localization';
 
 import {
@@ -263,7 +264,8 @@ export const Content: FC = () => {
   // The mobile chat bar quotes the latest message, so the conversation is
   // visible before the chat is opened.
   const latestMessage = messages?.findLast(message => message.type === MessageType.CHAT);
-  const latestBody = (latestMessage as ChatMessage)?.body?.replace(/<[^>]*>/g, '').trim();
+  const latestHtml = (latestMessage as ChatMessage)?.body;
+  const latestBody = useMemo(() => messageText(latestHtml), [latestHtml]);
 
   const showPlayer = online && configLoaded;
   const showOffline = !online && !appState.appLoading;

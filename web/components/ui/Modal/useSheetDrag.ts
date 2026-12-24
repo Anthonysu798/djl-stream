@@ -8,8 +8,8 @@ const SETTLE = 'transform 240ms cubic-bezier(0.32, 0.72, 0, 1)';
 // On phones a dialog is a sheet at the bottom of the screen. Dragging its
 // header down follows the finger and lets go of the sheet past a third of its
 // height or on a flick. Writes the transform straight to the element, so the
-// content never re-renders during the drag.
-export function useSheetDrag(onDismiss: () => void) {
+// content never re-renders during the drag. Without onDismiss it springs back.
+export function useSheetDrag(onDismiss?: () => void) {
   const ref = useRef<HTMLDivElement>(null);
 
   const onPointerDown = (event: ReactPointerEvent) => {
@@ -47,6 +47,7 @@ export function useSheetDrag(onDismiss: () => void) {
 
       const velocity = distance / Math.max(1, performance.now() - startTime);
       const dismissed =
+        !!onDismiss &&
         end.type === 'pointerup' &&
         (distance > frame.offsetHeight * DISMISS_SHARE ||
           (distance > 24 && velocity > DISMISS_VELOCITY));
@@ -64,5 +65,10 @@ export function useSheetDrag(onDismiss: () => void) {
     window.addEventListener('pointercancel', onEnd);
   };
 
-  return { ref, onPointerDown };
+  // For a sheet that stays mounted after it was dragged away.
+  const reset = () => {
+    if (ref.current) ref.current.style.transform = '';
+  };
+
+  return { ref, onPointerDown, reset };
 }
