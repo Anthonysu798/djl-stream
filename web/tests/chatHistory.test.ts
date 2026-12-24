@@ -8,6 +8,7 @@ const at = (second: number, type = MessageType.CHAT) =>
     type,
     timestamp: new Date(second * 1000).toISOString(),
   }) as unknown as ChatMessage;
+const NOW = 60_000;
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) => at(from + index));
 const ids = (messages: ChatMessage[]) => messages.map(({ id }) => id);
@@ -32,8 +33,8 @@ describe('mergeChatHistory', () => {
 
 describe('findHiddenMessages', () => {
   it('finds messages from people that the history no longer has', () => {
-    expect(findHiddenMessages([at(1), at(2), at(3)], [at(3)])).toEqual(['m1', 'm2']);
-    expect(findHiddenMessages([at(1)], [])).toEqual(['m1']);
+    expect(findHiddenMessages([at(1), at(2), at(3)], [at(3)], NOW)).toEqual(['m1', 'm2']);
+    expect(findHiddenMessages([at(1)], [], NOW)).toEqual(['m1']);
   });
 
   it('leaves out what the history never holds', () => {
@@ -43,12 +44,17 @@ describe('findHiddenMessages', () => {
       at(3, MessageType.CHAT_ACTION),
       at(4, MessageType.FEDIVERSE_ENGAGEMENT_FOLLOW),
     ];
-    expect(findHiddenMessages(others, [])).toEqual([]);
+    expect(findHiddenMessages(others, [], NOW)).toEqual([]);
   });
 
   it('does not judge messages from before a history that was cut off at its limit', () => {
     const history = range(11, 61).filter(({ id }) => id !== 'm30');
     expect(history).toHaveLength(50);
-    expect(findHiddenMessages(range(1, 61), history)).toEqual(['m30']);
+    expect(findHiddenMessages(range(1, 61), history, NOW)).toEqual(['m30']);
+  });
+
+  it('does not judge messages that the server may have deleted for their age', () => {
+    const hours = (count: number) => count * 60 * 60 * 1000;
+    expect(findHiddenMessages([at(1), at(4000)], [], hours(2) + 2000)).toEqual(['m4000']);
   });
 });

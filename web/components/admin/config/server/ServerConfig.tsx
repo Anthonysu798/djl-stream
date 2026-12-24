@@ -68,7 +68,10 @@ export default function ServerConfig() {
   };
 
   const handlePasswordChange = () => {
-    serverStatusData.setFieldInConfigState({ fieldName: 'adminPasswordIsDefault', value: false });
+    serverStatusData.setFieldInConfigState({
+      fieldName: 'adminPasswordIsDefault',
+      value: formDataValues.adminPassword === 'abc123',
+    });
     setMessage(t(Localization.Admin.Server.passwordChangedHere));
   };
 

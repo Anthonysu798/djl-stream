@@ -122,6 +122,9 @@ export const isVideoPlayingAtom = atom<boolean>(false);
 
 export const fatalErrorStateAtom = atom<DisplayableError>(null as DisplayableError);
 
+// How long to wait before asking for the chat history again after a failure.
+const HISTORY_RETRY_DELAYS = [2000, 10_000];
+
 export const clockSkewAtom = atom<Number>(0.0);
 
 // Whether somebody has scrolled up in the chat. No message leaves meanwhile, so
@@ -203,6 +206,9 @@ export const ClientConfigStore: FC = () => {
   // that the socket brings meanwhile are newer than the answer.
   const historyRequest = useRef<{ changedIds: Set<string> }>(null);
   const hasMissedMessages = useRef(false);
+  const historyRetry = useRef<{ failures: number; timer?: ReturnType<typeof setTimeout> }>({
+    failures: 0,
+  });
 
   const setGlobalFatalError = (title: string, message: string) => {
     setGlobalFatalErrorMessage({
@@ -329,25 +335,38 @@ export const ClientConfigStore: FC = () => {
     const request = { changedIds: new Set<string>() };
     historyRequest.current = request;
     hasMissedMessages.current = false;
+    clearTimeout(historyRetry.current.timer);
     try {
       const history = await ChatService.getChatHistory(store.get(accessTokenAtom));
       // A later connection has asked again.
       if (historyRequest.current !== request) return;
+      // The server answers null when it could not read the history.
+      if (!Array.isArray(history)) throw new Error('no history');
       historyRequest.current = null;
-      if (!history) return;
+      historyRetry.current.failures = 0;
 
       const isUnchanged = (id: string) => !request.changedIds.has(id);
       const visibleIds = new Set(history.map(({ id }) => id));
-      const hidden = findHiddenMessages(store.get(visibleChatMessagesSelector), history);
+      const hidden = findHiddenMessages(
+        store.get(visibleChatMessagesSelector),
+        history,
+        Date.now() + Number(store.get(clockSkewAtom)),
+      );
       const shownAgain = [...store.get(removedMessageIdsAtom)].filter(id => visibleIds.has(id));
       setMessageVisibility(hidden.filter(isUnchanged), false);
       setMessageVisibility(shownAgain.filter(isUnchanged), true);
       setChatMessages(currentState => mergeChatHistory(currentState, history));
     } catch (error) {
-      // The next connection tries again.
+      // Tries again shortly, and at the next connection. Not everyone at once,
+      // since a server that just came back has many viewers asking.
       if (historyRequest.current === request) {
         historyRequest.current = null;
         hasMissedMessages.current = true;
+        const delay = HISTORY_RETRY_DELAYS[historyRetry.current.failures];
+        historyRetry.current.failures += 1;
+        if (delay) {
+          historyRetry.current.timer = setTimeout(getChatHistory, delay * (1 + Math.random()));
+        }
       }
       console.error(`ChatService -> getChatHistory() ERROR: \n${error}`);
     }
@@ -505,6 +524,8 @@ export const ClientConfigStore: FC = () => {
 
     startChat();
   }, [hasLoadedConfig, accessToken]);
+
+  useEffect(() => () => clearTimeout(historyRetry.current.timer), []);
 
   useEffect(() => {
     if (accessToken) {
