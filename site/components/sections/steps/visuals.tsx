@@ -15,7 +15,6 @@ const made = [
 ];
 const printed = [
   'Made an admin password for this new server and printed it once. To set another one, start with -adminpassword.',
-  'RTMP is accepting inbound streams on port 1935.',
   'plugins: 0 discovered',
   'Web server is listening on port 8080.',
   'Configure this server by visiting /admin.',
