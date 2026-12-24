@@ -28,6 +28,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check that the tag matches the version in the code
+        if: github.ref_type == 'tag'
+        run: ./build/release/check-version.sh "$GITHUB_REF_NAME"
+
       - uses: ./.github/actions/web-bundle
 
       - uses: docker/setup-buildx-action@v4

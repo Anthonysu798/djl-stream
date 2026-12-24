@@ -2,7 +2,7 @@
 
 A release is a set of standalone archives attached to a GitHub release, plus a container image. GitHub Actions builds both when a version tag is pushed.
 
-The archives and the binary inside them are named `djl-stream`.
+The archives and the binary inside them are named `djl-stream`. The licence files travel with both.
 
 ## Publish a release
 
@@ -15,7 +15,7 @@ The archives and the binary inside them are named `djl-stream`.
    git push origin v0.5.0
    ```
 
-The tag has to be a [semantic version](https://semver.org/) with a leading `v`. This starts two workflows:
+The tag has to be a [semantic version](https://semver.org/) with a leading `v`, and match `StaticVersionNumber`, apart from a suffix. Otherwise nothing is published. This starts two workflows:
 
 - **Release** builds the web interface and the archives for every platform, and creates the GitHub release with generated notes and a `SHA256SUMS` file. Edit the notes on GitHub afterwards.
 - **Container image** publishes `ghcr.io/anthonysu798/djl-stream:0.5.0` and moves `:latest` to it.

@@ -173,8 +173,10 @@ esac
 echo "Building the local checkout..."
 (cd "$REPO_ROOT" && CGO_ENABLED=1 go build -o "$SCRATCH/owncast-dev" .)
 
-echo "Looking up the latest published release..."
-RELEASE_JSON=$(gh_api "https://api.github.com/repos/owncast/owncast/releases/latest")
+# The last release of the original project before DJL Stream. A fixed one, as a
+# newer release could carry the same number as this checkout.
+echo "Looking up the release to upgrade from..."
+RELEASE_JSON=$(gh_api "https://api.github.com/repos/owncast/owncast/releases/tags/v0.3.0")
 RELEASE_TAG=$(jq -r '.tag_name' <<<"$RELEASE_JSON")
 RELEASE_VERSION="${RELEASE_TAG#v}"
 ASSET_URL=$(jq -r --arg suffix "-${ASSET_SUFFIX}.zip" \

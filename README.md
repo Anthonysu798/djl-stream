@@ -10,14 +10,40 @@ The [guide](docs/guide.md) covers going live, video settings, storage, HTTPS and
 
 ## Run it
 
-No version has been released yet, so you build it from source. Once there is one, its binaries will be on the [releases page](https://github.com/Anthonysu798/djl-stream/releases); [Release.md](docs/Release.md) covers releases and container images.
+You need [ffmpeg](https://ffmpeg.org/download.html) on your `PATH`, unless you use the container image, which includes it.
 
-You need:
+### Download
 
-- [Go](https://go.dev/dl/) 1.26 or newer
-- A C compiler, such as GCC or Clang
-- [ffmpeg](https://ffmpeg.org/download.html) on your `PATH`
-- [Node.js](https://nodejs.org/) 24 and npm, to build the web interface
+Get the archive for your system from the [releases page](https://github.com/Anthonysu798/djl-stream/releases/latest):
+
+| System                            | File ends in      |
+| --------------------------------- | ----------------- |
+| Linux, most servers and PCs       | `linux-64bit.zip` |
+| Linux on 64-bit ARM, Raspberry Pi | `linux-arm64.zip` |
+| Linux on 32-bit ARM               | `linux-arm7.zip`  |
+| Linux on 32-bit PCs               | `linux-32bit.zip` |
+| macOS on Apple silicon            | `macOS-arm64.zip` |
+| macOS on Intel                    | `macOS-64bit.zip` |
+
+Unpack it into a directory of its own and start it there. Everything the server stores goes into `data` beside it.
+
+```bash
+unzip djl-stream-*.zip -d djl-stream
+cd djl-stream
+./djl-stream
+```
+
+The macOS files are not signed by Apple, so macOS refuses to open one that came through a browser. Allow it once with `xattr -d com.apple.quarantine djl-stream`.
+
+### Container
+
+```bash
+docker run -d --name djl-stream -p 8080:8080 -p 1935:1935 -v djl-stream-data:/app/data ghcr.io/anthonysu798/djl-stream:latest
+```
+
+### Build from source
+
+You need [Go](https://go.dev/dl/) 1.26 or newer, a C compiler such as GCC or Clang, and [Node.js](https://nodejs.org/) 24 with npm.
 
 ```bash
 git clone https://github.com/Anthonysu798/djl-stream
@@ -29,7 +55,7 @@ go build -o djl-stream .
 
 The web interface is compiled into the binary. If you skip `bundleWeb.sh` you get whatever bundle is checked in under `static/web`, which can be older than the source. Don't commit the files it generates.
 
-Then:
+### First steps
 
 1. Open `http://localhost:8080` for the public page and `http://localhost:8080/admin` for the admin. Its first password is `abc123`.
 2. Change the admin password and the stream key before you put the server on the internet.

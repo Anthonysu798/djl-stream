@@ -29,7 +29,7 @@ After basic setup, you can look into setting WSL2 for development. Here is the l
 
 ## Installing DJL Stream under WSL2
 
-Once you're running WSL2 in Windows you can build DJL Stream the same way you would on any Linux distribution by following the [README](../README.md#run-it).
+Once you're running WSL2 in Windows you can install DJL Stream the same way you would on any Linux distribution by following the [README](../README.md#run-it).
 
 ## Contributing to DJL Stream by performing local development
 

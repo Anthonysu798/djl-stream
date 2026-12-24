@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-DJL Stream has no packaged releases yet. Fixes go to the `develop` branch, so stay up to date with it.
+Fixes go into the next release, so run the [latest one](https://github.com/Anthonysu798/djl-stream/releases/latest). Older releases do not get fixes of their own.
 
 ## Where to report
 
@@ -14,7 +14,7 @@ Include the version or commit, steps to reproduce the issue, its potential impac
 
 ## In scope
 
-- The DJL Stream server, viewer and admin interfaces, bundled APIs, chat, federation, authentication, and streaming features on the current `develop` branch.
+- The DJL Stream server, viewer and admin interfaces, bundled APIs, chat, federation, authentication, and streaming features in the latest release and on the `develop` branch.
 - Vulnerabilities in third-party dependencies that can be exploited through DJL Stream.
 
 ## Out of scope

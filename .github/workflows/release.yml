@@ -27,6 +27,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check that the tag matches the version in the code
+        run: ./build/release/check-version.sh "$GITHUB_REF_NAME"
+
       # Newest patch release rather than the minimum in go.mod, because this
       # toolchain's standard library ships in the binaries.
       - uses: actions/setup-go@v7

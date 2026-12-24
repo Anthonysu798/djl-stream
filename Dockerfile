@@ -45,6 +45,7 @@ RUN apk add --no-cache ffmpeg ca-certificates && \
 
 WORKDIR /app
 COPY --from=build /out/djl-stream /app/djl-stream
+COPY LICENSE THIRD-PARTY-LICENSES.txt THIRD-PARTY-NOTICES.md /usr/share/licenses/djl-stream/
 USER djl-stream
 VOLUME /app/data
 ENTRYPOINT ["/app/djl-stream"]

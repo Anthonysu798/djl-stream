@@ -76,6 +76,7 @@ for name in "$@"; do
 	esac
 	archive="$PWD/dist/djl-stream-$VERSION-$name.zip"
 	rm -f "$archive"
-	(cd "$out" && zip -q -9 "$archive" djl-stream)
+	cp LICENSE THIRD-PARTY-LICENSES.txt THIRD-PARTY-NOTICES.md "$out"
+	(cd "$out" && zip -q -9 "$archive" -- *)
 	echo "Wrote $archive"
 done
