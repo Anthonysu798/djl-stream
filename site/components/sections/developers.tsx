@@ -12,17 +12,10 @@ const call = `curl https://your-server/api/integrations/chat/send \\
 
 const answer = '{"message":"sent","success":true}';
 
-const read = `curl https://your-server/api/integrations/status \\
+const end = `curl -X POST https://your-server/api/integrations/stream/end \\
   -H "Authorization: Bearer $TOKEN"`;
 
-const status = `{
-  "online": true,
-  "viewerCount": 11,
-  "streamTitle": "Side B: two hours of dub and tape loops",
-  "lastConnectTime": "2026-12-24T03:34:10-05:00",
-  "versionNumber": "0.4.0",
-  …
-}`;
+const ended = '{"message":"the stream has ended","success":true}';
 
 const check = `import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -43,9 +36,7 @@ const request = `djl-stream-signature: t=1798103019.s=62b481928bcf…
 {
   "type": "STREAM_STARTED",
   "eventData": {
-    "name": "Lamplight Radio",
     "streamTitle": "Side B: two hours of dub and tape loops",
-    "timestamp": "2026-12-24T04:03:39.480135-05:00",
     …
   }
 }`;
@@ -69,10 +60,10 @@ const tabs = [
         </Below>
         <div className="max-md:hidden">
           <div className="border-t">
-            <Code code={read} label="A request that asks how the stream is doing" copy wrap />
+            <Code code={end} label="A request that ends the stream" copy wrap />
           </div>
-          <Below title="Response, shortened">
-            <Code code={status} label="The answer about the stream" wrap className="-mt-2" />
+          <Below title="Response, 200">
+            <Code code={ended} label="The answer about the end" wrap className="-mt-2" />
           </Below>
         </div>
         <p className="border-t px-4 py-4 sm:px-5 text-[0.9375rem] text-text-2">

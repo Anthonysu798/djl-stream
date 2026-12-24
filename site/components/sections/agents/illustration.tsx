@@ -125,7 +125,8 @@ const ChatLine = ({ line }: { line: Line }) => {
     return (
       <p className="flex items-center gap-3 py-1 text-center text-[0.8125rem] leading-5 text-text-2 before:h-px before:min-w-3 before:flex-1 before:bg-line after:h-px after:min-w-3 after:flex-1 after:bg-line">
         <span className="min-w-0">
-          {line.text} <strong className="font-semibold text-text">{line.strong}</strong>
+          {line.text}{' '}
+          {line.strong && <strong className="font-semibold text-text">{line.strong}</strong>}
         </span>
       </p>
     );

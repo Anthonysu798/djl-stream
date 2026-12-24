@@ -3,11 +3,12 @@
 import { motion } from 'motion/react';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Button, ButtonLink } from '@/components/ui/button';
+import { ButtonLink } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
-import { Admin, cueRing } from './admin';
+import { Admin } from './admin';
 import { Checklist } from './checklist';
-import { initial, reduce, YOU, type Step } from './state';
+import { initial, isOnAir, reduce, YOU, type Step } from './state';
+import { Software } from './software';
 import { Viewer } from './viewer';
 
 type Side = 'viewer' | 'admin';
@@ -30,9 +31,11 @@ export const Demo = () => {
   const [cue, setCue] = useState<Step | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const chatInput = useRef<HTMLInputElement>(null);
-  const titleInput = useRef<HTMLInputElement>(null);
   const messageList = useRef<HTMLDivElement>(null);
+  const cutButton = useRef<HTMLButtonElement>(null);
   const streamButton = useRef<HTMLButtonElement>(null);
+  const endButton = useRef<HTMLButtonElement>(null);
+  const againButton = useRef<HTMLButtonElement>(null);
   const finished = state.done.length === 4;
 
   const later = useCallback((wait: number, run: () => void) => {
@@ -63,16 +66,44 @@ export const Demo = () => {
     dispatch({ type: 'said', author: YOU, text });
   };
 
-  const toggleStream = () => {
+  const start = () => {
     stopTimers();
-    if (state.live) {
-      dispatch({ type: 'ended' });
-      return;
-    }
     dispatch({ type: 'started', at: Date.now() });
     later(1200, () => dispatch({ type: 'joined', watching: 2 }));
     later(2200, () => dispatch({ type: 'joined', watching: 4 }));
     later(3200, () => dispatch({ type: 'measured' }));
+  };
+
+  const toggleSoftware = () => {
+    if (state.phase === 'off') {
+      start();
+      return;
+    }
+    stopTimers();
+    dispatch({ type: 'stopped' });
+  };
+
+  const cut = () => {
+    dispatch({ type: 'lost' });
+    later(1300, () => dispatch({ type: 'ranDry' }));
+    later(5600, () => dispatch({ type: 'returned' }));
+  };
+
+  // The button that was pressed goes away, so the keyboard moves on to the one
+  // that takes the stream back.
+  const end = () => {
+    stopTimers();
+    flushSync(() => dispatch({ type: 'ended' }));
+    againButton.current?.focus({ preventScroll: true });
+  };
+
+  const allow = () => {
+    dispatch({ type: 'allowed' });
+    later(1600, () => {
+      const here = document.activeElement === againButton.current;
+      flushSync(start);
+      if (here) endButton.current?.focus({ preventScroll: true });
+    });
   };
 
   const startOver = () => {
@@ -84,17 +115,15 @@ export const Demo = () => {
 
   const goTo = (step: Step) => {
     // Chat is closed off air, so the way to a message is to start the stream.
-    const wanted = step === 'send' && !state.live ? 'restart' : step;
+    const wanted = (step === 'send' || step === 'cut') && !isOnAir(state) ? 'restart' : step;
     flushSync(() => {
-      setSide(wanted === 'send' ? 'viewer' : 'admin');
+      setSide(wanted === 'send' || wanted === 'cut' ? 'viewer' : 'admin');
       setCue(wanted);
     });
     if (wanted === 'send') chatInput.current?.focus();
-    if (wanted === 'rename') {
-      titleInput.current?.focus();
-      titleInput.current?.select();
-    }
-    if (wanted === 'restart') streamButton.current?.focus();
+    if (wanted === 'cut') cutButton.current?.focus();
+    if (wanted === 'restart')
+      (endButton.current ?? againButton.current ?? streamButton.current)?.focus();
     if (wanted === 'hide') {
       const buttons = messageList.current?.querySelectorAll<HTMLElement>('[data-hide]') ?? [];
       const spam = [...buttons].find(button => button.ariaLabel?.includes('win-big-now'));
@@ -106,7 +135,7 @@ export const Demo = () => {
     <div data-idle>
       <Checklist done={state.done} onPick={goTo} />
 
-      <div className="mt-3 mb-5 flex flex-col gap-x-6 gap-y-1 border-t pt-4 text-[0.9375rem] lg:mb-7 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mt-3 mb-5 flex flex-col gap-x-6 gap-y-1 border-t pt-4 text-[0.9375rem] lg:mb-5 lg:flex-row lg:items-center lg:justify-between">
         <p className="text-text-2">
           This is a demo. Nothing you do here is sent or saved.{' '}
           <button
@@ -128,6 +157,15 @@ export const Demo = () => {
           )}
         </div>
       </div>
+
+      <Software
+        phase={state.phase}
+        cue={cue}
+        onCut={cut}
+        onToggle={toggleSoftware}
+        cutButton={cutButton}
+        streamButton={streamButton}
+      />
 
       <div
         role="group"
@@ -157,7 +195,7 @@ export const Demo = () => {
         ))}
       </div>
 
-      <div className="grid gap-5 lg:h-[49rem] min-[1800px]:-mx-24 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:h-[43rem] min-[1800px]:-mx-24 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)]">
         <div
           role="group"
           aria-label="Viewer page"
@@ -175,26 +213,15 @@ export const Demo = () => {
           <Caption title="Your admin" address="stream.example.com/admin" />
           <Admin
             state={state}
-            cued={cue === 'hide'}
-            titleInput={titleInput}
+            cue={cue}
             list={messageList}
+            endButton={endButton}
+            againButton={againButton}
             onRename={title => dispatch({ type: 'renamed', title })}
             onVisibility={(id, hidden) => dispatch({ type: 'visibility', id, hidden })}
+            onEnd={end}
+            onAllow={allow}
           />
-          <div className="mt-5 flex items-center justify-between gap-4 rounded-panel py-3 pr-3 pl-4 shadow-[inset_0_0_0_1px_var(--color-line)]">
-            <div className="text-sm leading-5">
-              <h3 className="font-semibold">Your broadcast software</h3>
-              <p className="mt-0.5 text-text-2">In a real show, you start and stop in OBS.</p>
-            </div>
-            <Button
-              ref={streamButton}
-              variant={state.live ? 'secondary' : 'primary'}
-              onClick={toggleStream}
-              className={cn('w-32 px-0', cue === 'restart' && cueRing)}
-            >
-              {state.live ? 'End stream' : 'Start stream'}
-            </Button>
-          </div>
         </div>
       </div>
     </div>

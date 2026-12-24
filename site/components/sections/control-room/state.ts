@@ -1,4 +1,8 @@
-export type Step = 'send' | 'hide' | 'rename' | 'restart';
+export type Step = 'send' | 'hide' | 'cut' | 'restart';
+
+// Where the stream is. After "ended" the software goes on sending, which nobody
+// sees, until it is stopped there or the admin lets it return.
+export type Phase = 'live' | 'lost' | 'ended' | 'returning' | 'off';
 
 export type Message = {
   kind: 'message';
@@ -15,7 +19,9 @@ type Action = { kind: 'action'; id: string; text: string; strong?: string };
 export type Entry = Message | Action;
 
 export type State = {
-  live: boolean;
+  phase: Phase;
+  // The viewers' players have played what they had left.
+  dry: boolean;
   startedAt: number | null;
   title: string;
   entries: Entry[];
@@ -29,6 +35,9 @@ export type State = {
   round: number;
   count: number;
 };
+
+// A lost connection doesn't end the stream.
+export const isOnAir = ({ phase }: State) => phase === 'live' || phase === 'lost';
 
 export const SERVER = 'Lamplight Radio';
 export const YOU = 'zen-archimedes';
@@ -55,7 +64,8 @@ const seed = (id: string, author: Person, text: string): Message => ({
 });
 
 export const initial: State = {
-  live: true,
+  phase: 'live',
+  dry: false,
   startedAt: null,
   title: 'Side B: two hours of dub and tape loops',
   entries: [
@@ -76,7 +86,12 @@ export type Event =
   | { type: 'said'; author: Person; text: string }
   | { type: 'visibility'; id: string; hidden: boolean }
   | { type: 'renamed'; title: string }
+  | { type: 'lost' }
+  | { type: 'ranDry' }
+  | { type: 'returned' }
   | { type: 'ended' }
+  | { type: 'allowed' }
+  | { type: 'stopped' }
   | { type: 'started'; at: number }
   | { type: 'joined'; watching: number }
   | { type: 'measured' }
@@ -84,6 +99,8 @@ export type Event =
 
 const finish = (state: State, step: Step) =>
   state.done.includes(step) ? state.done : [...state.done, step];
+
+const offAir = { startedAt: null, dry: false, audience: [], measured: false };
 
 const withEntry = (state: State, entry: Omit<Message, 'id'> | Omit<Action, 'id'>) => {
   const count = state.count + 1;
@@ -98,7 +115,7 @@ export const reduce = (state: State, event: Event): State => {
     case 'opened':
       return { ...state, startedAt: event.at };
     case 'said': {
-      if (!state.live) return state;
+      if (!isOnAir(state)) return state;
       const own = event.author === YOU;
       return {
         ...state,
@@ -136,17 +153,44 @@ export const reduce = (state: State, event: Event): State => {
           strong: event.title,
         }),
         title: event.title,
-        done: finish(state, 'rename'),
         news: 'Viewers see the new title.',
+      };
+    case 'lost':
+      return {
+        ...state,
+        phase: 'lost',
+        news: 'The connection is gone. The stream waits for it to return.',
+      };
+    case 'ranDry':
+      return state.phase === 'lost' ? { ...state, dry: true } : state;
+    case 'returned':
+      return {
+        ...state,
+        phase: 'live',
+        dry: false,
+        done: finish(state, 'cut'),
+        news: 'Back by itself, as the same stream. The time on air went on.',
       };
     case 'ended':
       return {
         ...state,
         ...withEntry(state, { kind: 'action', text: 'The stream is ending.' }),
-        live: false,
-        startedAt: null,
-        audience: [],
-        measured: false,
+        ...offAir,
+        phase: 'ended',
+        news: 'Off air. Your software still sends, but nobody sees it.',
+      };
+    case 'allowed':
+      return {
+        ...state,
+        phase: 'returning',
+        news: 'The next broadcast goes live. Most software reconnects within seconds.',
+      };
+    case 'stopped':
+      return {
+        ...state,
+        ...(isOnAir(state) && withEntry(state, { kind: 'action', text: 'The stream is ending.' })),
+        ...offAir,
+        phase: 'off',
         news: 'Off air. Viewers see that the stream is offline.',
       };
     case 'started':
@@ -157,16 +201,16 @@ export const reduce = (state: State, event: Event): State => {
           text: 'Stay tuned, the stream is',
           strong: 'starting',
         }),
-        live: true,
+        phase: 'live',
         startedAt: event.at,
         audience: [1],
         done: finish(state, 'restart'),
         news: 'On air again.',
       };
     case 'joined':
-      return state.live ? { ...state, audience: [...state.audience, event.watching] } : state;
+      return isOnAir(state) ? { ...state, audience: [...state.audience, event.watching] } : state;
     case 'measured':
-      return state.live ? { ...state, measured: true } : state;
+      return isOnAir(state) ? { ...state, measured: true } : state;
     case 'reset':
       return {
         ...initial,

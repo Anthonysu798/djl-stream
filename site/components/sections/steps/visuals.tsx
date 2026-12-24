@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { Fragment, type ReactNode } from 'react';
 import { CopyButton } from '@/components/ui/copy-button';
-import { asset } from '@/lib/site';
+import { asset, site } from '@/lib/site';
 import { Wrapped } from '../developers/code';
 
 const typed = ['unzip djl-stream-*.zip -d djl-stream', 'cd djl-stream', './djl-stream'];
@@ -45,7 +45,7 @@ export const Terminal = () => (
         </p>
       ))}
       <div className="mt-3 text-text-2">
-        <Info>DJL Stream v0.4.0-linux-64bit</Info>
+        <Info>DJL Stream v{site.version}-linux-64bit</Info>
         <div className="my-3">
           <Rule />
           <p>This is a new server. Save these now, they are shown once:</p>

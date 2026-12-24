@@ -37,7 +37,7 @@ export const index = {
   title: 'Documentation for your own live streaming server',
   h1: 'Documentation',
   description:
-    'How to install DJL Stream, connect OBS to your own RTMP server, and set up HTTPS, storage, chat, embeds, notifications and backups.',
+    'How to install DJL Stream, connect OBS to your own RTMP server, stream to a private audience, record your shows, and set up HTTPS, chat and backups.',
 };
 
 export const groups: { title: string; pages: PageEntry[] }[] = [
@@ -69,10 +69,10 @@ export const groups: { title: string; pages: PageEntry[] }[] = [
         label: 'Go live from OBS',
         title: 'Stream from OBS to your own RTMP server',
         description:
-          'Connect OBS to your own RTMP server: the server address, where the stream key goes, and the video, audio and keyframe settings to use.',
+          'Connect OBS to your own RTMP server: the address, the stream key and the settings to use, how to end the stream, and what happens when the connection drops.',
         intro:
           'DJL Stream is an RTMP server for OBS and similar software. OBS needs two things from it, the address of the server and a stream key.',
-        keywords: 'obs rtmp server stream key broadcast encoder',
+        keywords: 'obs rtmp server stream key broadcast encoder stop reconnect disconnect silent',
         parts: [guide('Going live', { bare: true })],
       },
       {
@@ -100,6 +100,15 @@ export const groups: { title: string; pages: PageEntry[] }[] = [
         parts: [guide('Video', { bare: true })],
       },
       {
+        slug: 'recordings',
+        label: 'Recordings',
+        title: 'Record your live streams on your own server',
+        description:
+          'Keep your live streams as MP4 files on the disk of your own server: how to turn recording on, how much space it takes, and what happens when the disk is full.',
+        keywords: 'recording record archive vod replay save download mp4 file disk space',
+        parts: [guide('Recordings', { bare: true })],
+      },
+      {
         slug: 'storage',
         label: 'S3 storage',
         title: 'Serve live video from S3-compatible storage',
@@ -114,14 +123,24 @@ export const groups: { title: string; pages: PageEntry[] }[] = [
     title: 'Page and audience',
     pages: [
       {
+        slug: 'private-stream',
+        label: 'Private streams',
+        title: 'Private live streaming with a password',
+        description:
+          'Stream privately from your own server: set one password for everyone you invite, share a guest link, and see what stays open to people without it.',
+        keywords:
+          'private live streaming password protected unlisted invite only family class guest link',
+        parts: [guide('Private stream', { bare: true })],
+      },
+      {
         slug: 'customize',
         label: 'Page, chat and emoji',
         title: 'Customize your stream page, chat and emoji',
         description:
-          'Change the name, content and colors of your stream page, add CSS or JavaScript, set rules for chat, choose moderators and upload custom emoji.',
+          'Change the name, content and colors of your stream page, set rules for chat, time people out, block words, choose moderators and upload custom emoji.',
         intro:
           'Change what your page says, how it looks, how chat works and which emoji people can use.',
-        keywords: 'theme branding design moderation',
+        keywords: 'theme branding design css moderation mute ban filter banned words',
         parts: [guide('Your page'), guide('Chat'), guide('Custom emoji')],
       },
       {
@@ -187,9 +206,9 @@ export const groups: { title: string; pages: PageEntry[] }[] = [
         title: 'Troubleshoot your live streaming server',
         h1: 'Troubleshooting',
         description:
-          'What to check when the server does not start, OBS cannot connect, the video buffers, the page says offline, or you forgot the admin password.',
+          'What the warnings in the admin mean, and what to check when the server does not start, OBS cannot connect, the video buffers or the page says offline.',
         intro: 'What to check when something about starting, streaming or watching goes wrong.',
-        keywords: 'error problem fix broken lag reset password',
+        keywords: 'error problem fix broken lag warning reset forgot password',
         parts: [guide('Troubleshooting', { bare: true, leads: true })],
       },
     ],

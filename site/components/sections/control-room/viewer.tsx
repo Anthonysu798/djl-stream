@@ -7,7 +7,7 @@ import { LiveBadge } from '@/components/ui/live-badge';
 import { cn } from '@/lib/cn';
 import { asset } from '@/lib/site';
 import { Picture } from './picture';
-import { MESSAGE_LIMIT, SERVER, YOU, type Entry, type State } from './state';
+import { isOnAir, MESSAGE_LIMIT, SERVER, YOU, type Entry, type State } from './state';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -135,6 +135,30 @@ const Chat = ({ live, entries, shown, onSend, input }: ChatProps) => {
   );
 };
 
+// Covers the last picture while the server waits for the software to return.
+const Reconnecting = () => (
+  <motion.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    transition={{ duration: 0.28 }}
+    className="absolute inset-0 grid place-items-center bg-black/45 p-3"
+  >
+    <div className="flex max-w-[26rem] items-center gap-3.5 rounded-control bg-[rgb(14_13_12/88%)] py-3 pr-4.5 pl-3.5">
+      <span
+        aria-hidden="true"
+        className="size-5 shrink-0 animate-spin rounded-full border-2 border-white/25 border-t-white"
+      />
+      <div className="leading-[1.35]">
+        <p className="text-[0.9375rem] font-semibold">Reconnecting</p>
+        <p className="text-[0.8125rem] text-white/78">
+          The stream lost its connection. When it is back, it goes on here by itself.
+        </p>
+      </div>
+    </div>
+  </motion.div>
+);
+
 type Props = {
   state: State;
   shown: boolean;
@@ -143,7 +167,8 @@ type Props = {
 };
 
 export const Viewer = ({ state, shown, onSend, input }: Props) => {
-  const { live, startedAt, title, entries, audience, round } = state;
+  const { dry, startedAt, title, entries, audience, round } = state;
+  const live = isOnAir(state);
   const [paused, setPaused] = useState(false);
   const picture = useRef<HTMLDivElement>(null);
   const inView = useInView(picture);
@@ -188,7 +213,7 @@ export const Viewer = ({ state, shown, onSend, input }: Props) => {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.28 }}
               >
-                <Picture playing={inView && !paused} />
+                <Picture playing={inView && !paused && !dry} />
               </motion.div>
             ) : (
               <motion.div
@@ -210,7 +235,8 @@ export const Viewer = ({ state, shown, onSend, input }: Props) => {
               </motion.div>
             )}
           </AnimatePresence>
-          {live && (
+          <AnimatePresence>{dry && <Reconnecting />}</AnimatePresence>
+          {live && !dry && (
             <button
               type="button"
               onClick={() => setPaused(!paused)}

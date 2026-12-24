@@ -1,11 +1,25 @@
-import { ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
+import {
+  Alert02Icon,
+  StopCircleIcon,
+  ViewIcon,
+  ViewOffSlashIcon,
+} from '@hugeicons/core-free-icons';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState, type FormEvent, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react';
+import { flushSync } from 'react-dom';
 import { Uptime } from '@/components/live/uptime';
+import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { LiveBadge } from '@/components/ui/live-badge';
 import { cn } from '@/lib/cn';
-import { TITLE_LIMIT, type Message, type State } from './state';
+import { isOnAir, TITLE_LIMIT, type Message, type State, type Step } from './state';
 
 // Shows where a step of the checklist is done, also to people using a mouse.
 export const cueRing = 'outline-2 outline-offset-3 outline-text';
@@ -13,10 +27,10 @@ export const cueRing = 'outline-2 outline-offset-3 outline-text';
 type TitleProps = {
   title: string;
   onRename: (title: string) => void;
-  input: RefObject<HTMLInputElement | null>;
 };
 
-const TitleField = ({ title, onRename, input }: TitleProps) => {
+const TitleField = ({ title, onRename }: TitleProps) => {
+  const input = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(title);
   const next = draft.trim();
   const changed = draft !== title;
@@ -117,13 +131,17 @@ const Audience = ({ values }: { values: number[] }) => {
   );
 };
 
-const Health = ({ live, measured }: { live: boolean; measured: boolean }) => {
+type HealthProps = { live: boolean; lost: boolean; measured: boolean };
+
+const Health = ({ live, lost, measured }: HealthProps) => {
   const known = live && measured;
-  const [title, reason] = known
-    ? ['Everything looks good', '100% of players are playing without errors.']
-    : live
-      ? ['Waiting for viewers', "Health is measured by your viewers' players."]
-      : ['Off air', 'Health is measured while you are live.'];
+  const [title, reason] = lost
+    ? ['Reconnecting', 'Viewers see a note about it.']
+    : known
+      ? ['Everything looks good', '100% of players are playing without errors.']
+      : live
+        ? ['Waiting for viewers', "Health is measured by your viewers' players."]
+        : ['Off air', 'Health is measured while you are live.'];
   return (
     <>
       <dd className="mt-0.5 text-2xl leading-8 font-semibold tracking-[-0.02em]">
@@ -147,6 +165,106 @@ const Health = ({ live, measured }: { live: boolean; measured: boolean }) => {
     </>
   );
 };
+
+type ConfirmProps = { onCancel: () => void; onEnd: () => void };
+
+// The question the admin asks, in its own words.
+const Confirm = ({ onCancel, onEnd }: ConfirmProps) => {
+  const box = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLButtonElement>(null);
+  useEffect(() => end.current?.focus({ preventScroll: true }), []);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') onCancel();
+    if (event.key !== 'Tab') return;
+    // Two buttons, so either way leads to the other one.
+    event.preventDefault();
+    const buttons = [...(box.current?.querySelectorAll('button') ?? [])];
+    buttons.find(button => button !== document.activeElement)?.focus();
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.16 }}
+      onClick={event => event.target === event.currentTarget && onCancel()}
+      className="absolute inset-0 z-10 grid content-start justify-items-center bg-[rgb(8_7_6/72%)] p-4 pt-16"
+    >
+      <div
+        ref={box}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="control-end-title"
+        aria-describedby="control-end-text"
+        onKeyDown={onKeyDown}
+        className="max-w-md rounded-control bg-raised p-5 shadow-[inset_0_0_0_1px_var(--color-line-strong),var(--shadow-panel)]"
+      >
+        <p id="control-end-title" className="text-lg font-semibold">
+          End the stream?
+        </p>
+        <p id="control-end-text" className="mt-1.5 text-[0.9375rem] leading-normal text-text-2">
+          Viewers see the end right away. Your broadcasting software is not told. What it goes on
+          sending is not shown or stored, and it cannot bring the stream back by reconnecting.
+        </p>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <Button variant="quiet" onClick={onCancel} className="px-4">
+            Keep streaming
+          </Button>
+          <Button ref={end} onClick={onEnd}>
+            End stream
+          </Button>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+type NoticeProps = {
+  state: State;
+  cue: Step | null;
+  again: RefObject<HTMLButtonElement | null>;
+  onAllow: () => void;
+};
+
+// What the admin shows at the top of its pages when something needs attention.
+const Notice = ({ state: { phase }, cue, again, onAllow }: NoticeProps) => (
+  <AnimatePresence initial={false}>
+    {phase !== 'live' && phase !== 'off' && (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0, transition: { duration: 0 } }}
+        transition={{ duration: 0.2 }}
+        className="flex flex-wrap items-start gap-x-3 gap-y-2.5 border-b px-4 py-3"
+      >
+        <Icon icon={Alert02Icon} size={18} className="mt-0.5 shrink-0 text-warning" />
+        <div className="min-w-0 flex-1 basis-56 text-sm leading-5">
+          <p className="font-semibold">
+            {phase === 'lost' ? 'Waiting for your software' : 'Your software is still sending'}
+          </p>
+          <p className="mt-0.5 text-text-2">
+            {phase === 'lost'
+              ? 'The connection was lost. The stream goes on if your software is back within 20 seconds.'
+              : 'You ended this stream, so nobody sees it. Stop it in your software too, or go live again.'}
+          </p>
+        </div>
+        {phase !== 'lost' && (
+          <Button
+            ref={again}
+            variant="secondary"
+            aria-disabled={phase === 'returning'}
+            onClick={() => phase === 'ended' && onAllow()}
+            className={cn('px-4', cue === 'restart' && cueRing)}
+          >
+            Go live again
+          </Button>
+        )}
+      </motion.div>
+    )}
+  </AnimatePresence>
+);
 
 type RowProps = { message: Message; cued: boolean; onToggle: () => void };
 
@@ -199,15 +317,32 @@ const Row = ({ message, cued, onToggle }: RowProps) => (
 
 type Props = {
   state: State;
-  cued: boolean;
+  cue: Step | null;
   onRename: (title: string) => void;
   onVisibility: (id: string, hidden: boolean) => void;
-  titleInput: RefObject<HTMLInputElement | null>;
+  onEnd: () => void;
+  onAllow: () => void;
   list: RefObject<HTMLDivElement | null>;
+  endButton: RefObject<HTMLButtonElement | null>;
+  againButton: RefObject<HTMLButtonElement | null>;
 };
 
-export const Admin = ({ state, cued, onRename, onVisibility, titleInput, list }: Props) => {
-  const { live, startedAt, measured, title, entries, audience, round } = state;
+export const Admin = ({
+  state,
+  cue,
+  onRename,
+  onVisibility,
+  onEnd,
+  onAllow,
+  list,
+  endButton,
+  againButton,
+}: Props) => {
+  const { phase, startedAt, measured, title, entries, audience, round } = state;
+  const live = isOnAir(state);
+  const [asked, setAsked] = useState(false);
+  // The question goes away with the stream it is about.
+  const asking = asked && live;
   const messages = entries.filter(entry => entry.kind === 'message').reverse();
   const hidden = messages.filter(message => message.hidden).length;
   // The step points at the message that most obviously has to go.
@@ -215,52 +350,84 @@ export const Admin = ({ state, cued, onRename, onVisibility, titleInput, list }:
     messages.find(message => message.author === 'win-big-now' && !message.hidden) ??
     messages.find(message => !message.hidden);
 
+  const keep = () => {
+    flushSync(() => setAsked(false));
+    endButton.current?.focus({ preventScroll: true });
+  };
+
   return (
-    <div className="panel flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex h-12 shrink-0 items-center gap-3 border-b px-4 text-text-2">
-        <LiveBadge live={live} />
-        {live && startedAt && <Uptime since={startedAt} />}
-        <span className="ml-auto text-[0.8125rem]">Admin</span>
-      </div>
-      <TitleField key={round} title={title} onRename={onRename} input={titleInput} />
-      <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] border-y">
-        <div className="border-r px-4 py-3.5">
-          <dt className="text-[0.8125rem] text-text-2">Watching now</dt>
-          <dd className="mt-0.5 text-2xl leading-8 font-semibold tracking-[-0.02em]">
-            <Rolling value={String(audience.at(-1) ?? 0)} />
-          </dd>
-          <dd>
-            <Audience values={audience} />
-          </dd>
+    <div className="panel relative flex min-h-0 flex-1 flex-col overflow-hidden">
+      <AnimatePresence>
+        {asking && (
+          <Confirm
+            onCancel={keep}
+            onEnd={() => {
+              setAsked(false);
+              onEnd();
+            }}
+          />
+        )}
+      </AnimatePresence>
+      <div inert={asking} className="flex min-h-0 flex-1 flex-col">
+        <div className="flex h-14 shrink-0 items-center gap-3 border-b pr-2 pl-4 text-text-2">
+          <LiveBadge live={live} />
+          {live && startedAt && <Uptime since={startedAt} />}
+          {phase === 'lost' && (
+            <span className="truncate text-[0.8125rem] max-sm:hidden">Reconnecting</span>
+          )}
+          {live && (
+            <Button
+              ref={endButton}
+              variant="secondary"
+              onClick={() => setAsked(true)}
+              className={cn('ml-auto px-4 text-sm md:h-9', cue === 'restart' && cueRing)}
+            >
+              <Icon icon={StopCircleIcon} size={16} />
+              End stream
+            </Button>
+          )}
         </div>
-        <div className="px-4 py-3.5">
-          <dt className="text-[0.8125rem] text-text-2">Players without errors</dt>
-          <Health live={live} measured={measured} />
+        <Notice state={state} cue={cue} again={againButton} onAllow={onAllow} />
+        <TitleField key={round} title={title} onRename={onRename} />
+        <dl className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] border-y">
+          <div className="border-r px-4 py-3.5">
+            <dt className="text-[0.8125rem] text-text-2">Watching now</dt>
+            <dd className="mt-0.5 text-2xl leading-8 font-semibold tracking-[-0.02em]">
+              <Rolling value={String(audience.at(-1) ?? 0)} />
+            </dd>
+            <dd>
+              <Audience values={audience} />
+            </dd>
+          </div>
+          <div className="px-4 py-3.5">
+            <dt className="text-[0.8125rem] text-text-2">Players without errors</dt>
+            <Health live={live} lost={phase === 'lost'} measured={measured} />
+          </div>
+        </dl>
+        <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-1.5">
+          <h4 className="font-semibold">Messages</h4>
+          <p className="text-[0.8125rem] text-text-2 tabular-nums">
+            {messages.length - hidden} visible, {hidden} hidden
+          </p>
         </div>
-      </dl>
-      <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-1.5">
-        <h4 className="font-semibold">Messages</h4>
-        <p className="text-[0.8125rem] text-text-2 tabular-nums">
-          {messages.length - hidden} visible, {hidden} hidden
-        </p>
-      </div>
-      <div
-        ref={list}
-        role="group"
-        aria-label="Messages in the admin"
-        tabIndex={0}
-        className="max-h-80 overflow-y-auto overscroll-contain pb-1.5 -outline-offset-2 lg:h-0 lg:max-h-none lg:flex-1"
-      >
-        <ul className="divide-y divide-line">
-          {messages.map(message => (
-            <Row
-              key={message.id}
-              message={message}
-              cued={cued && message === target}
-              onToggle={() => onVisibility(message.id, !message.hidden)}
-            />
-          ))}
-        </ul>
+        <div
+          ref={list}
+          role="group"
+          aria-label="Messages in the admin"
+          tabIndex={0}
+          className="max-h-80 overflow-y-auto overscroll-contain pb-1.5 -outline-offset-2 lg:h-0 lg:max-h-none lg:flex-1"
+        >
+          <ul className="divide-y divide-line">
+            {messages.map(message => (
+              <Row
+                key={message.id}
+                message={message}
+                cued={cue === 'hide' && message === target}
+                onToggle={() => onVisibility(message.id, !message.hidden)}
+              />
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
   );

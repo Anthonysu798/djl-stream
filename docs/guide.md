@@ -96,11 +96,15 @@ A recording is the video as your software sends it, in full quality and whatever
 
 Only the admin can list, download and delete recordings. Viewers don't see them, and there are no replays on your page.
 
+### When something goes wrong
+
 - **A lost connection** doesn't split a recording. The time without video is left out. If you come back with another resolution or other sound settings, the recording goes on in a second file, marked as a part of the same stream.
 - **If the server stops without warning**, the recording is repaired at the next start and at most a few seconds at its end are missing. A power cut can cost about half a minute. A file that can't be repaired is listed as unfinished.
 - **A stream of more than ten hours or so** goes on in a second file.
 - **If the disk fills up**, recording stops while some space is left: 5 % of the disk, but at least 500 MB and at most 2 GB. The stream goes on, the admin says so, and recording starts again in a new file once you have made room.
 - **If the disk is too slow**, a piece of the recording is missing, and the admin says that too. The stream doesn't wait for the disk.
+
+### Making room
 
 With **Space for recordings** the server makes room when a recording starts: if the earlier ones together take more than that many gigabytes, it deletes the oldest until the rest fits. Three things to know:
 
@@ -109,6 +113,8 @@ With **Space for recordings** the server makes room when a recording starts: if 
 - The oldest is the one that was made first, even if the server's clock was wrong at the time. Files that you put into the directory yourself are neither counted nor deleted.
 
 With 0, which is the default, the server never deletes anything.
+
+### Where the files are
 
 The files are in `data/recordings`, named after the date and time on the server's clock. You can copy or delete them there as well, but leave the one that is being written alone. To keep them on another disk, stop the server, move the directory there and put a symbolic link with its name in its place. In Docker, mount a volume at `/app/data/recordings`.
 
@@ -127,13 +133,21 @@ A family, a class or a rehearsal can watch with one shared password. Turn on **P
 
 Whoever is watching when you turn it on is asked for the password within seconds. A new password, or turning the setting off and on again, signs everybody out, ends their chat and voids the guest link. The server keeps only a hash of the password and cannot show it to you again. You get in with your admin sign-in.
 
-**Guest link.** It opens the stream without the password. The secret is the part after the `#`, which browsers never send in an address, so it does not end up in the logs of a server or a proxy, or with other websites. Everyone who gets the link can watch, also when it is passed on. **Replace** or **Remove** voids it, signs out the people who used it and ends the browser notifications they asked for. People who entered the password stay.
+### Guest link
 
-**VLC and other players.** Open `https://your-server/hls/stream.m3u8`. The player asks for a name and a password: any name will do. Many players also take both as part of the address, `https://viewer:password@your-server/hls/stream.m3u8`, but may keep that address in their history. A television or speaker that a phone or browser hands the video to does not get the password, so casting may not work.
+A guest link opens the stream without the password. The secret is the part after the `#`, which browsers never send in an address, so it does not end up in the logs of a server or a proxy, or with other websites. Everyone who gets the link can watch, also when it is passed on. **Replace** or **Remove** voids it, signs out the people who used it and ends the browser notifications they asked for. People who entered the password stay.
 
-**On another website.** An [embedded](#embedding-your-stream) player or chat asks for the password in its frame. It is remembered if your server uses [HTTPS](#https) and the visitor's browser allows it. Otherwise the frame offers to open the stream in a tab of its own.
+### Watching in VLC and other players
 
-Without the password, only this answers:
+Open `https://your-server/hls/stream.m3u8`. The player asks for a name and a password: any name will do. Many players also take both as part of the address, `https://viewer:password@your-server/hls/stream.m3u8`, but may keep that address in their history. A television or speaker that a phone or browser hands the video to does not get the password, so casting may not work.
+
+### On another website
+
+An [embedded](#embedding-your-stream) player or chat asks for the password in its frame. It is remembered if your server uses [HTTPS](#https) and the visitor's browser allows it. Otherwise the frame offers to open the stream in a tab of its own.
+
+### What is open without the password
+
+Only this answers:
 
 | What                                                 | Why                                                                                                      |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -146,13 +160,15 @@ Without the password, only this answers:
 
 Everything else is closed: the page and its embeds, video, thumbnails and previews, chat and its history, the stream's status and details, custom emoji, the pages of plugins and files in `data/public`. A server with a login plugin asks for the password first and then for the plugin's sign-in.
 
+### Messages your server sends
+
 This is what happens to the messages that your server sends by itself:
 
 - **Fediverse and directory.** They are paused. There are no posts, pictures or status updates, and other servers can neither find nor follow yours. Followers are kept. Visitors cannot sign in to chat with a Fediverse account meanwhile, and you cannot sign in to other websites with your server's address. What was posted before stays where it is.
 - **Browser notifications** reach only people who turned them on since the password was last set. The others may not have it.
 - **Discord and webhooks** still get their messages, because you chose who receives them. The one to Discord has the title of your stream. Turn it off under **Configure, Notifications** if that channel should not know.
 
-Things to know:
+### Things to know
 
 - **Storage.** With [external storage](#storage), the video is not protected. It comes from your provider, where anyone who knows its address can watch. The admin warns you when both are on. A separate address for video or chat under **Configure, Server** does not get the visitor's sign-in, so those may not work.
 - **HTTPS.** Without it, others on the way can read the password and the video. Use plain HTTP only on a network you trust.

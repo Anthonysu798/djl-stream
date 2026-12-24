@@ -16,7 +16,7 @@ export const scopes: { value: Scope; name: string; hint: string }[] = [
   {
     value: 'HAS_ADMIN_ACCESS',
     name: 'Manage the server',
-    hint: 'Change the title, moderate chat, read the status.',
+    hint: 'Change the title, moderate chat, end the stream.',
   },
 ];
 
@@ -36,7 +36,7 @@ export type Call = {
 export type Line =
   | { kind: 'message'; author: string; color: string; text: string; bot?: boolean }
   | { kind: 'system'; text: string }
-  | { kind: 'action'; text: string; strong: string };
+  | { kind: 'action'; text: string; strong?: string };
 
 export type Scenario = {
   id: string;
@@ -50,13 +50,6 @@ export type Scenario = {
 const changed = '{"message":"changed","success":true}';
 const sent = '{"message":"sent","success":true}';
 const purple = 'var(--color-user-5)';
-
-const status = `{
-  "versionNumber": "0.4.0",
-  "streamTitle": "Side B: two hours of dub and tape loops",
-  "viewerCount": 48,
-  "online": true
-}`;
 
 export const scenarios: Scenario[] = [
   {
@@ -161,43 +154,54 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
-    id: 'count',
-    ask: 'Tell chat how many people are watching.',
+    id: 'end',
+    ask: 'Say good night in chat and end the stream.',
     calls: [
-      {
-        id: 'status',
-        does: 'Read the status',
-        method: 'GET',
-        path: '/api/integrations/status',
-        scope: 'HAS_ADMIN_ACCESS',
-        shortened: true,
-        answer: status,
-      },
       {
         id: 'send',
         does: 'Write in chat',
         method: 'POST',
         path: '/api/integrations/chat/send',
         scope: 'CAN_SEND_MESSAGES',
-        body: '{"body":"48 people are watching right now."}',
+        body: '{"body":"That was side B. Good night."}',
         answer: sent,
-        follows: true,
+      },
+      {
+        id: 'end',
+        does: 'End the stream',
+        method: 'POST',
+        path: '/api/integrations/stream/end',
+        scope: 'HAS_ADMIN_ACCESS',
+        answer: '{"message":"the stream has ended","success":true}',
       },
     ],
-    chat: ([, said]) => [
-      { kind: 'message', author: 'Marlow', color: purple, text: 'how many of us are here?' },
+    chat: ([said, ended]) => [
+      { kind: 'message', author: 'Marlow', color: purple, text: 'what a night' },
       ...(said
         ? [
             {
               kind: 'message',
               author: 'Show helper',
               color: 'var(--color-user-4)',
-              text: '48 people are watching right now.',
+              text: 'That was side B. Good night.',
               bot: true,
             } as const,
           ]
         : []),
+      ...(ended ? [{ kind: 'action', text: 'The stream is ending.' } as const] : []),
     ],
+    hook: {
+      event: 'STREAM_STOPPED',
+      after: 1,
+      body: `{
+  "eventData": {
+    "name": "Lamplight Radio",
+    "serverURL": "https://stream.example.com",
+    "streamTitle": "Side B: two hours of dub and tape loops"
+  },
+  "type": "STREAM_STOPPED"
+}`,
+    },
   },
 ];
 
