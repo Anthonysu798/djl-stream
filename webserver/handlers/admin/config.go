@@ -228,6 +228,8 @@ func (a *Admin) SetAdminPassword(w http.ResponseWriter, r *http.Request) {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
+	// The password also lets its owner watch a private stream.
+	a.privateStream.EndConnections()
 
 	webutils.WriteSimpleResponse(w, true, "changed")
 }

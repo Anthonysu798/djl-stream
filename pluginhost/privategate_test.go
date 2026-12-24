@@ -96,7 +96,7 @@ func TestPrivateGateClosesEverySpelling(t *testing.T) {
 		"/ws", "/api/config", "/api/status", "/api/chat", "/api/chat/register", "/api/yp", "/api/v1/instance",
 		"/thumbnail.jpg", "/preview.gif", "/customjavascript", "/img/emoji/x.png", "/public/file.pdf",
 		"/plugins/x/", "/plugins/x/_sse/y", "/api/plugins/actions", "/api/plugins/x/icon",
-		"/federation/user/live", "/federation/user/live/inbox", "/.well-known/webfinger", "/.well-known/nodeinfo",
+		"/federation/user/", "/federation/user/live/", "/federation/user/live/inbox", "/federation/user/live/outbox", "/federation/user/live/%2e%2e/%2e%2e/x", "/.well-known/webfinger", "/.well-known/nodeinfo",
 		"/nodeinfo/2.0", "/debug/vars", "/404.html", "/404/",
 	} {
 		for _, method := range []string{http.MethodGet, http.MethodHead, http.MethodPost, http.MethodOptions} {
@@ -122,6 +122,7 @@ func TestPrivateGateLeavesOpen(t *testing.T) {
 	targets := []string{
 		"/private/", "/private", "/private/?next=%2F", "/api/access", "/logo", "/logo/external", "/favicon.ico",
 		"/robots.txt", "/admin/", "/admin/login/", "/api/admin/status", "/api/integrations/chat", "/manifest.json",
+		"/federation/user/live",
 	}
 	if err := fs.WalkDir(webFS, "_next/static", func(path string, entry fs.DirEntry, err error) error {
 		if err == nil && !entry.IsDir() {
@@ -136,6 +137,14 @@ func TestPrivateGateLeavesOpen(t *testing.T) {
 		if response := ask(gate, http.MethodGet, target, nil); !next.served {
 			t.Errorf("%s is closed: %d", target, response.StatusCode)
 		}
+	}
+}
+
+func TestPrivateGateKeepsMessagesFromTheActor(t *testing.T) {
+	next := &nextRecorder{}
+	gate := ViewerGate(nil, newPrivateStream(t, true))(next.handler())
+	if ask(gate, http.MethodPost, "/federation/user/live", nil); next.served {
+		t.Error("a message got past the gate")
 	}
 }
 
@@ -293,7 +302,7 @@ func TestPrivateStreamWithLoginPlugin(t *testing.T) {
 		t.Errorf("first to %q", location)
 	}
 	// The plugin leaves the video open to players. The private stream does not.
-	for _, target := range []string{"/hls/stream.m3u8", "/api/status", "/federation/user/live", "/plugins/" + testGateSlug + "/"} {
+	for _, target := range []string{"/hls/stream.m3u8", "/api/status", "/federation/user/live/outbox", "/plugins/" + testGateSlug + "/"} {
 		if ask(gate, http.MethodGet, target, nil); next.served {
 			t.Fatalf("the login plugin opens %s of a private stream", target)
 		}

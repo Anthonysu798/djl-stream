@@ -224,14 +224,13 @@ func MakeActorPropertyWithID(idIRI *url.URL) vocab.ActivityStreamsActorProperty 
 	return actor
 }
 
-// MakeServiceForAccount will create a new local actor service with the the provided username.
-func (b *Builder) MakeServiceForAccount(accountName string) vocab.ActivityStreamsService {
+// MakePausedServiceForAccount returns the actor without its profile. It has what
+// other servers need to check a signature of this one, and is all they get while
+// the stream is private.
+func (b *Builder) MakePausedServiceForAccount(accountName string) vocab.ActivityStreamsService {
 	actorIRI := b.MakeLocalIRIForAccount(accountName)
 
 	person := streams.NewActivityStreamsService()
-	nameProperty := streams.NewActivityStreamsNameProperty()
-	nameProperty.AppendXMLSchemaString(b.configRepository.GetServerName())
-	person.SetActivityStreamsName(nameProperty)
 
 	preferredUsernameProperty := streams.NewActivityStreamsPreferredUsernameProperty()
 	preferredUsernameProperty.SetXMLSchemaString(accountName)
@@ -242,16 +241,6 @@ func (b *Builder) MakeServiceForAccount(accountName string) vocab.ActivityStream
 	inboxProp := streams.NewActivityStreamsInboxProperty()
 	inboxProp.SetIRI(inboxIRI)
 	person.SetActivityStreamsInbox(inboxProp)
-
-	needsFollowApprovalProperty := streams.NewActivityStreamsManuallyApprovesFollowersProperty()
-	needsFollowApprovalProperty.Set(b.configRepository.GetFederationIsPrivate())
-	person.SetActivityStreamsManuallyApprovesFollowers(needsFollowApprovalProperty)
-
-	outboxIRI := b.MakeLocalIRIForResource("/user/" + accountName + "/outbox")
-
-	outboxProp := streams.NewActivityStreamsOutboxProperty()
-	outboxProp.SetIRI(outboxIRI)
-	person.SetActivityStreamsOutbox(outboxProp)
 
 	id := streams.NewJSONLDIdProperty()
 	id.Set(actorIRI)
@@ -276,6 +265,28 @@ func (b *Builder) MakeServiceForAccount(accountName string) vocab.ActivityStream
 	publicKeyType.SetW3IDSecurityV1PublicKeyPem(publicKeyPemProp)
 	publicKeyProp.AppendW3IDSecurityV1PublicKey(publicKeyType)
 	person.SetW3IDSecurityV1PublicKey(publicKeyProp)
+
+	return person
+}
+
+// MakeServiceForAccount will create a new local actor service with the the provided username.
+func (b *Builder) MakeServiceForAccount(accountName string) vocab.ActivityStreamsService {
+	actorIRI := b.MakeLocalIRIForAccount(accountName)
+
+	person := b.MakePausedServiceForAccount(accountName)
+	nameProperty := streams.NewActivityStreamsNameProperty()
+	nameProperty.AppendXMLSchemaString(b.configRepository.GetServerName())
+	person.SetActivityStreamsName(nameProperty)
+
+	needsFollowApprovalProperty := streams.NewActivityStreamsManuallyApprovesFollowersProperty()
+	needsFollowApprovalProperty.Set(b.configRepository.GetFederationIsPrivate())
+	person.SetActivityStreamsManuallyApprovesFollowers(needsFollowApprovalProperty)
+
+	outboxIRI := b.MakeLocalIRIForResource("/user/" + accountName + "/outbox")
+
+	outboxProp := streams.NewActivityStreamsOutboxProperty()
+	outboxProp.SetIRI(outboxIRI)
+	person.SetActivityStreamsOutbox(outboxProp)
 
 	if t, err := b.configRepository.GetServerInitTime(); t != nil {
 		publishedDateProp := streams.NewActivityStreamsPublishedProperty()

@@ -135,7 +135,8 @@ DJL Stream can operate in private mode, where:
 
 The owner can put the whole server behind a password. Federation is paused for as long as that lasts:
 
-- Every endpoint in this document, including the actor, its inbox, WebFinger and NodeInfo, answers `401 Unauthorized`. Peers should treat that as temporary: the actor, its keys and its followers are kept and come back unchanged.
+- Every endpoint in this document, including the inbox, WebFinger and NodeInfo, answers `401 Unauthorized`. Peers should treat that as temporary: the actor, its keys and its followers are kept and come back unchanged.
+- The actor document still answers, so that peers can verify the last `Leave`. It only has the `id`, `type`, `preferredUsername`, `inbox` and `publicKey`.
 - No new activities about the stream are sent. If the server was live when it became private, directory followers get one last `Leave`.
 
 ### Blocking

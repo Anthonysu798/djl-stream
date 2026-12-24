@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"code.superseriousbusiness.org/activity/streams/vocab"
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/services/activitypub/requests"
@@ -11,7 +12,8 @@ import (
 
 // ActorHandler handles requests for a single actor.
 func (c *Controllers) ActorHandler(w http.ResponseWriter, r *http.Request) {
-	if !c.configRepository.GetFederationEnabled() {
+	isPaused := c.configRepository.GetFederationSetting() && c.configRepository.IsStreamPrivate()
+	if !c.configRepository.GetFederationEnabled() && !isPaused {
 		w.WriteHeader(http.StatusMethodNotAllowed)
 		return
 	}
@@ -22,6 +24,16 @@ func (c *Controllers) ActorHandler(w http.ResponseWriter, r *http.Request) {
 	if _, valid := c.configRepository.GetFederatedInboxMap()[accountName]; !valid {
 		// User is not valid
 		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+
+	if isPaused {
+		// The rest of the actor's addresses are closed.
+		if len(pathComponents) != 4 {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		c.writeActor(w, accountName, c.builder.MakePausedServiceForAccount(accountName))
 		return
 	}
 
@@ -43,10 +55,11 @@ func (c *Controllers) ActorHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	actorIRI := c.builder.MakeLocalIRIForAccount(accountName)
-	publicKey := c.signer.GetPublicKey(actorIRI)
-	person := c.builder.MakeServiceForAccount(accountName)
+	c.writeActor(w, accountName, c.builder.MakeServiceForAccount(accountName))
+}
 
+func (c *Controllers) writeActor(w http.ResponseWriter, accountName string, person vocab.ActivityStreamsService) {
+	publicKey := c.signer.GetPublicKey(c.builder.MakeLocalIRIForAccount(accountName))
 	if err := requests.WriteStreamResponse(person, w, publicKey, c.signer); err != nil {
 		log.Errorln("unable to write stream response for actor handler", err)
 		w.WriteHeader(http.StatusInternalServerError)

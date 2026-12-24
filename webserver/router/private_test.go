@@ -84,6 +84,8 @@ func TestPrivateStreamClosesEveryRoute(t *testing.T) {
 			strings.HasPrefix(path, "/api/integrations/")
 		want := hasOwnCredential || slices.Contains(openOnPrivateStream, path)
 		for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodDelete, http.MethodOptions} {
+			// The key of the actor can be fetched, and nothing sent to it.
+			want := want || (path == "/federation/user/x" && method == http.MethodGet)
 			if got := reaches(method, path); got != want {
 				t.Errorf("%s %s answers without the password: %v, want %v", method, path, got, want)
 			}
