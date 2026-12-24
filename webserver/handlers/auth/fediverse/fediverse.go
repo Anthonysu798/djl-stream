@@ -14,6 +14,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/activitypub"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
 	"github.com/Anthonysu798/djl-stream/utils"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
 	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
@@ -126,7 +127,7 @@ func (h *Handler) VerifyFediverseOTPRequest(w http.ResponseWriter, r *http.Reque
 		displayName := utils.MakeSafeStringOfLength(authRegistration.UserDisplayName, config.MaxChatDisplayNameLength)
 		authenticatedDisplayName := utils.MakeSafeStringOfLength(u.DisplayName, config.MaxChatDisplayNameLength)
 		if displayName != authenticatedDisplayName {
-			loginMessage := fmt.Sprintf("**%s** is now authenticated as **%s**", displayName, authenticatedDisplayName)
+			loginMessage := fmt.Sprintf("**%s** is now authenticated as **%s**", events.EscapeMarkdown(displayName), events.EscapeMarkdown(authenticatedDisplayName))
 			if err := h.chat.SendSystemAction(loginMessage, true); err != nil {
 				log.Errorln(err)
 			}

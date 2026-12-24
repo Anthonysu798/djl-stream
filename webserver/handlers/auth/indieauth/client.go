@@ -14,6 +14,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
 	"github.com/Anthonysu798/djl-stream/utils"
 	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
@@ -30,7 +31,10 @@ type Handler struct {
 
 const (
 	signInsPerAddress = 20
-	signInPeriod      = 10 * time.Minute
+	// sharedSignIns is for all visitors together when the server can't tell
+	// them apart, see utils.RateLimitKey.
+	sharedSignIns = 300
+	signInPeriod  = 10 * time.Minute
 )
 
 // Deps lists the dependencies of the IndieAuth Handler.
@@ -46,7 +50,7 @@ func New(deps Deps) *Handler {
 		chat:           deps.Chat,
 		userRepository: deps.UserRepository,
 		indieAuth:      deps.IndieAuth,
-		signIns:        utils.NewRateLimiter(signInsPerAddress, signInPeriod),
+		signIns:        utils.NewRateLimiter(signInsPerAddress, sharedSignIns, signInPeriod),
 	}
 }
 
@@ -126,7 +130,7 @@ func (h *Handler) HandleRedirect(w http.ResponseWriter, r *http.Request) {
 		displayName := utils.MakeSafeStringOfLength(request.DisplayName, config.MaxChatDisplayNameLength)
 		authenticatedDisplayName := utils.MakeSafeStringOfLength(u.DisplayName, config.MaxChatDisplayNameLength)
 		if displayName != authenticatedDisplayName {
-			loginMessage := fmt.Sprintf("**%s** is now authenticated as **%s**", displayName, authenticatedDisplayName)
+			loginMessage := fmt.Sprintf("**%s** is now authenticated as **%s**", events.EscapeMarkdown(displayName), events.EscapeMarkdown(authenticatedDisplayName))
 			if err := h.chat.SendSystemAction(loginMessage, true); err != nil {
 				log.Errorln(err)
 			}

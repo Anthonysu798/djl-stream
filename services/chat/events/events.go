@@ -3,6 +3,7 @@ package events
 import (
 	"bytes"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"text/template"
@@ -203,6 +204,14 @@ func (m *MessageEvent) RenderBody() {
 	m.Body = sanitizeServerMessage(RenderMarkdown(m.RawBody))
 }
 
+var _markdownPunctuation = regexp.MustCompile("[!-/:-@\\[-`{-~]")
+
+// EscapeMarkdown makes text show up as it was written when it is put into a
+// message that is rendered, such as a name that a visitor chose.
+func EscapeMarkdown(text string) string {
+	return _markdownPunctuation.ReplaceAllString(strings.Join(strings.Fields(text), " "), `\$0`)
+}
+
 // RenderAndSanitize will turn markdown into HTML, sanitize raw user-supplied HTML and standardize
 // the message into something safe and renderable for clients.
 func RenderAndSanitize(raw string) string {
@@ -279,9 +288,28 @@ func sanitizeServerMessage(raw string) string {
 
 	p.AllowAttrs("class").Matching(bluemonday.SpaceSeparatedTokens).Globally()
 	// Not position, which could cover the page with a message.
-	p.AllowStyles("color", "background-color", "font-size", "font-style", "font-weight", "text-align", "text-decoration").Globally()
+	p.AllowStyles("color", "background-color", "font-style", "font-weight", "text-align", "text-decoration").Globally()
+	p.AllowStyles("font-size").MatchingHandler(isModestFontSize).Globally()
 
 	return p.Sanitize(raw)
+}
+
+var _absoluteFontSize = regexp.MustCompile(`^(\d{1,4}(?:\.\d{1,4})?)(px|pt|rem)$`)
+
+// isModestFontSize allows sizes up to twice that of the page's text. Sizes that
+// are relative to the surrounding text are out, as they multiply when nested.
+func isModestFontSize(value string) bool {
+	value = strings.ToLower(strings.TrimSpace(value))
+	switch value {
+	case "xx-small", "x-small", "small", "medium", "large", "x-large":
+		return true
+	}
+	parts := _absoluteFontSize.FindStringSubmatch(value)
+	if parts == nil {
+		return false
+	}
+	size, err := strconv.ParseFloat(parts[1], 64)
+	return err == nil && size <= map[string]float64{"px": 32, "pt": 24, "rem": 2}[parts[2]]
 }
 
 func messagePolicy() *bluemonday.Policy {

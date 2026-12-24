@@ -202,7 +202,7 @@ func (a *Admin) handleUserDisabling(disabledUser *models.User) error {
 
 	a.chat.DisconnectClients(clients)
 	displayName := utils.MakeSafeStringOfLength(disabledUser.DisplayName, config.MaxChatDisplayNameLength)
-	_ = a.chat.SendSystemAction(fmt.Sprintf("**%s** has been removed from chat.", displayName), true)
+	_ = a.chat.SendSystemAction(fmt.Sprintf("**%s** has been removed from chat.", events.EscapeMarkdown(displayName)), true)
 
 	localIP4Address := "127.0.0.1"
 	localIP6Address := "::1"

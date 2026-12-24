@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -239,12 +240,34 @@ func GetFederationHTTPClient() *http.Client {
 // GetRetryableHTTPClient returns the federation HTTP client with retry logic
 // for transient 502, 503, and 504 responses.
 func GetRetryableHTTPClient() *http.Client {
+	return newRetryableHTTPClient(GetFederationHTTPClient())
+}
+
+// GetSameHostHTTPClient returns a client like that of GetRetryableHTTPClient,
+// except that it does not follow a redirect to another host. The caller gets
+// the redirect itself then.
+func GetSameHostHTTPClient() *http.Client {
+	client := GetFederationHTTPClient()
+	policy := client.CheckRedirect
+	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) > 0 && !strings.EqualFold(req.URL.Host, via[0].URL.Host) {
+			return http.ErrUseLastResponse
+		}
+		return policy(req, via)
+	}
+	retrying := newRetryableHTTPClient(client)
+	// This one wraps the other and would follow what it handed back.
+	retrying.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return retrying
+}
+
+func newRetryableHTTPClient(httpClient *http.Client) *http.Client {
 	retryClient := retryablehttp.NewClient()
 	retryClient.RetryMax = 3
 	retryClient.RetryWaitMin = 100 * time.Millisecond
 	retryClient.RetryWaitMax = 1 * time.Second
 	retryClient.Logger = nil
-	retryClient.HTTPClient = GetFederationHTTPClient()
+	retryClient.HTTPClient = httpClient
 	client := retryClient.StandardClient()
 	client.Timeout = 8 * time.Second
 	return client

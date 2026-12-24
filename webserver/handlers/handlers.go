@@ -165,7 +165,7 @@ const (
 func NewHandlers(deps Deps) *Handlers {
 	return &Handlers{
 		cache:                   deps.Cache,
-		registrations:           utils.NewRateLimiter(registrationsPerAddress, registrationPeriod),
+		registrations:           utils.NewRateLimiter(registrationsPerAddress, 0, registrationPeriod),
 		stream:                  deps.Stream,
 		chat:                    deps.Chat,
 		admin:                   deps.Admin,

@@ -174,7 +174,7 @@ func TestRegisterAnonymousChatUserGateSessionDisabledUser(t *testing.T) {
 // neither affects anybody else.
 func TestRegisteringChatUsersIsLimited(t *testing.T) {
 	previous := testHandlers.registrations
-	testHandlers.registrations = utils.NewRateLimiter(3, registrationPeriod)
+	testHandlers.registrations = utils.NewRateLimiter(3, 0, registrationPeriod)
 	t.Cleanup(func() { testHandlers.registrations = previous })
 
 	register := func(address string) int {
