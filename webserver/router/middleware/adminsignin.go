@@ -46,22 +46,28 @@ func (m *Middleware) SignInAdmin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if !m.isAdminPassword(request.Password) {
-			log.Warnf("Wrong admin password from %s", utils.GetIPAddressFromRequest(r))
-			select {
-			case <-time.After(wrongPasswordDelay):
-			case <-r.Context().Done():
-			}
+		password, ok := m.checkAdminPassword(request.Password)
+		if !ok {
+			slowDownGuessing(r)
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
 
-		if err := m.startAdminSession(w, r); err != nil {
+		if err := m.startAdminSession(w, r, password); err != nil {
 			http.Error(w, "Unable to start a session", http.StatusInternalServerError)
 			return
 		}
 		writeSignInResponse(w, "signed in")
 	})(w, r)
+}
+
+// slowDownGuessing holds back the answer to a wrong password.
+func slowDownGuessing(r *http.Request) {
+	log.Warnf("Wrong admin password from %s", utils.GetIPAddressFromRequest(r))
+	select {
+	case <-time.After(wrongPasswordDelay):
+	case <-r.Context().Done():
+	}
 }
 
 func writeSignInResponse(w http.ResponseWriter, message string) {
@@ -85,16 +91,14 @@ func (m *Middleware) SignOutAdmin(w http.ResponseWriter, r *http.Request) {
 	})(w, r)
 }
 
-// EndOtherSessionsOnPasswordChange wraps the handler that changes the admin
-// password, so that whoever knew the old one is signed out everywhere. The
-// browser that made the change stays signed in.
-func (m *Middleware) EndOtherSessionsOnPasswordChange(handler http.HandlerFunc) http.HandlerFunc {
+// KeepSessionOnPasswordChange wraps the handler that changes the admin
+// password. A new password ends every session, except that of the browser that
+// made the change.
+func (m *Middleware) KeepSessionOnPasswordChange(handler http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		before := m.configRepository.GetAdminPassword()
 		handler(w, r)
-		if m.configRepository.GetAdminPassword() != before {
-			m.adminSessions.endOthers(adminSessionToken(r))
-		}
+		m.adminSessions.keep(adminSessionToken(r), before, m.configRepository.GetAdminPassword())
 	}
 }
 

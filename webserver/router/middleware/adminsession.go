@@ -27,8 +27,11 @@ const adminSessionMaxAge = 7 * 24 * time.Hour
 const adminSessionTokenBytes = 32
 
 type adminSession struct {
-	started time.Time
-	expires time.Time
+	// password is the hash of the admin password it was started with. The
+	// session is over once that is no longer the password.
+	password string
+	started  time.Time
+	expires  time.Time
 }
 
 // adminSessionStore is an in-memory map of opaque session tokens. Sessions
@@ -45,7 +48,7 @@ func newAdminSessionStore() *adminSessionStore {
 // mint generates a fresh token, records it with TTL adminSessionTTL, and
 // returns the token. The caller is responsible for surfacing it to the
 // client (typically as a Set-Cookie).
-func (s *adminSessionStore) mint() (string, error) {
+func (s *adminSessionStore) mint(password string) (string, error) {
 	buf := make([]byte, adminSessionTokenBytes)
 	if _, err := rand.Read(buf); err != nil {
 		return "", err
@@ -55,15 +58,16 @@ func (s *adminSessionStore) mint() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := time.Now()
-	s.sessions[token] = adminSession{started: now, expires: now.Add(adminSessionTTL)}
+	s.sessions[token] = adminSession{password: password, started: now, expires: now.Add(adminSessionTTL)}
 	s.gcLocked(now)
 	return token, nil
 }
 
-// valid reports whether token is a currently-active session. An unknown
+// valid reports whether token is a currently-active session for the given
+// password hash. An unknown
 // or expired token returns false; expired tokens are pruned as a side
 // effect so the map doesn't grow unboundedly.
-func (s *adminSessionStore) valid(token string) bool {
+func (s *adminSessionStore) valid(token, password string) bool {
 	if token == "" {
 		return false
 	}
@@ -77,7 +81,7 @@ func (s *adminSessionStore) valid(token string) bool {
 		delete(s.sessions, token)
 		return false
 	}
-	return true
+	return session.password == password
 }
 
 // extend renews a session that is past the middle of its life and reports
@@ -108,14 +112,13 @@ func (s *adminSessionStore) end(token string) {
 	delete(s.sessions, token)
 }
 
-// endOthers ends every session except the given one.
-func (s *adminSessionStore) endOthers(token string) {
+// keep carries a session over from one password hash to the next.
+func (s *adminSessionStore) keep(token, from, to string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for other := range s.sessions {
-		if other != token {
-			delete(s.sessions, other)
-		}
+	if session, ok := s.sessions[token]; ok && session.password == from {
+		session.password = to
+		s.sessions[token] = session
 	}
 }
 
@@ -134,7 +137,8 @@ func (s *adminSessionStore) gcLocked(now time.Time) {
 // cookie that is currently active. Used as an alternative auth path in
 // IsAdminRequest for clients that cannot inject the Authorization header.
 func (m *Middleware) hasValidAdminSessionCookie(r *http.Request) bool {
-	return m.adminSessions.valid(adminSessionToken(r))
+	token := adminSessionToken(r)
+	return token != "" && m.adminSessions.valid(token, m.configRepository.GetAdminPassword())
 }
 
 // ensureAdminSessionCookie keeps a signed-in browser signed in. A valid
@@ -145,7 +149,7 @@ func (m *Middleware) hasValidAdminSessionCookie(r *http.Request) bool {
 //
 // A mint failure is swallowed: the request itself is authenticated and still
 // succeeds, and the next one tries again.
-func (m *Middleware) ensureAdminSessionCookie(w http.ResponseWriter, r *http.Request) {
+func (m *Middleware) ensureAdminSessionCookie(w http.ResponseWriter, r *http.Request, password string) {
 	if m.hasValidAdminSessionCookie(r) {
 		token := adminSessionToken(r)
 		if left, extended := m.adminSessions.extend(token); extended {
@@ -154,12 +158,14 @@ func (m *Middleware) ensureAdminSessionCookie(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if isBrowser(r) {
-		_ = m.startAdminSession(w, r)
+		_ = m.startAdminSession(w, r, password)
 	}
 }
 
-func (m *Middleware) startAdminSession(w http.ResponseWriter, r *http.Request) error {
-	token, err := m.adminSessions.mint()
+// startAdminSession signs a browser in. password is the hash its password was
+// checked against.
+func (m *Middleware) startAdminSession(w http.ResponseWriter, r *http.Request, password string) error {
+	token, err := m.adminSessions.mint(password)
 	if err != nil {
 		return err
 	}

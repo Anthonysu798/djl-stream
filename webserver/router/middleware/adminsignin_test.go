@@ -7,8 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"golang.org/x/crypto/bcrypt"
+
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
-	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 const testBrowser = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
@@ -22,8 +23,9 @@ type passwordRepository struct {
 func (p *passwordRepository) GetAdminPassword() string { return p.hash }
 
 func (p *passwordRepository) SetAdminPassword(password string) error {
-	hash, err := utils.HashPassword(password)
-	p.hash = hash
+	// The real cost would take the tests minutes.
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
+	p.hash = string(hash)
 	return err
 }
 
@@ -119,6 +121,31 @@ func TestSignInSlowsGuessingWithoutLockingOut(t *testing.T) {
 	}
 }
 
+func TestBasicAuthGuessingIsSlowedToo(t *testing.T) {
+	m := newSignInMiddleware(t)
+	req := httptest.NewRequest(http.MethodGet, "http://stream.example/api/admin/status", nil)
+	req.SetBasicAuth("admin", "wrong")
+	started := time.Now()
+	rec := httptest.NewRecorder()
+	m.RequireAdminAuth(func(http.ResponseWriter, *http.Request) { t.Error("let through") })(rec, req)
+	if took := time.Since(started); rec.Code != http.StatusUnauthorized || took < wrongPasswordDelay {
+		t.Errorf("got %d after %v", rec.Code, took)
+	}
+}
+
+func TestSessionStartedWithTheOldPasswordIsOver(t *testing.T) {
+	m := newSignInMiddleware(t)
+	checked, _ := m.checkAdminPassword("right")
+	_ = m.configRepository.SetAdminPassword("new")
+
+	// A sign-in that was checked just before the change and finishes after it.
+	rec := httptest.NewRecorder()
+	_ = m.startAdminSession(rec, httptest.NewRequest(http.MethodPost, "/", nil), checked)
+	if code := adminStatus(m, sessionCookie(t, rec)); code != http.StatusUnauthorized {
+		t.Errorf("got %d", code)
+	}
+}
+
 func TestSignInRejectsOtherWebsites(t *testing.T) {
 	m := newSignInMiddleware(t)
 	for _, handler := range []http.HandlerFunc{m.SignInAdmin, m.SignOutAdmin} {
@@ -140,7 +167,7 @@ func TestPasswordChangeEndsOtherSessions(t *testing.T) {
 	m := newSignInMiddleware(t)
 	mine, other := sessionCookie(t, signIn(m, "right")), sessionCookie(t, signIn(m, "right"))
 
-	change := m.EndOtherSessionsOnPasswordChange(func(http.ResponseWriter, *http.Request) {
+	change := m.KeepSessionOnPasswordChange(func(http.ResponseWriter, *http.Request) {
 		_ = m.configRepository.SetAdminPassword("new")
 	})
 	req := httptest.NewRequest(http.MethodPost, "http://stream.example/api/admin/config/adminpass", nil)
@@ -154,7 +181,7 @@ func TestPasswordChangeEndsOtherSessions(t *testing.T) {
 		t.Errorf("another browser stayed signed in: %d", code)
 	}
 
-	change = m.EndOtherSessionsOnPasswordChange(func(http.ResponseWriter, *http.Request) {})
+	change = m.KeepSessionOnPasswordChange(func(http.ResponseWriter, *http.Request) {})
 	third := sessionCookie(t, signIn(m, "new"))
 	change(httptest.NewRecorder(), req)
 	if code := adminStatus(m, third); code != http.StatusOK {

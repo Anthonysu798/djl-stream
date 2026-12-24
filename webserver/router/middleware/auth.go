@@ -48,16 +48,23 @@ const (
 // rejecting the request (e.g. a handler filling an "authenticated"
 // boolean on a downstream payload).
 func (m *Middleware) IsAdminRequest(r *http.Request) bool {
-	if user, pass, ok := r.BasicAuth(); ok {
-		if subtle.ConstantTimeCompare([]byte(user), []byte("admin")) == 1 && m.isAdminPassword(pass) {
-			return true
-		}
-	}
-	return m.hasValidAdminSessionCookie(r)
+	_, ok := m.authenticateAdmin(r)
+	return ok
 }
 
-func (m *Middleware) isAdminPassword(password string) bool {
-	return utils.CompareHash(m.configRepository.GetAdminPassword(), password) == nil
+// authenticateAdmin also returns the password hash that r was checked against.
+func (m *Middleware) authenticateAdmin(r *http.Request) (string, bool) {
+	if user, pass, ok := r.BasicAuth(); ok && subtle.ConstantTimeCompare([]byte(user), []byte("admin")) == 1 {
+		if password, ok := m.checkAdminPassword(pass); ok {
+			return password, true
+		}
+	}
+	return m.configRepository.GetAdminPassword(), m.hasValidAdminSessionCookie(r)
+}
+
+func (m *Middleware) checkAdminPassword(attempt string) (string, bool) {
+	password := m.configRepository.GetAdminPassword()
+	return password, utils.CompareHash(password, attempt) == nil
 }
 
 func isAdminOriginAllowed(r *http.Request) bool {
@@ -136,8 +143,11 @@ func requireAdminOrigin(handler http.HandlerFunc) http.HandlerFunc {
 // password.
 func (m *Middleware) RequireAdminAuth(handler http.HandlerFunc) http.HandlerFunc {
 	return requireAdminOrigin(func(w http.ResponseWriter, r *http.Request) {
-		if !m.IsAdminRequest(r) {
-			log.Debugln("Failed admin authentication")
+		password, ok := m.authenticateAdmin(r)
+		if !ok {
+			if _, _, attempted := r.BasicAuth(); attempted {
+				slowDownGuessing(r)
+			}
 			rejectAdminRequest(w, r)
 			return
 		}
@@ -147,7 +157,7 @@ func (m *Middleware) RequireAdminAuth(handler http.HandlerFunc) http.HandlerFunc
 			return
 		}
 
-		m.ensureAdminSessionCookie(w, r)
+		m.ensureAdminSessionCookie(w, r, password)
 
 		handler(w, r)
 	})

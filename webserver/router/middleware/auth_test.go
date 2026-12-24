@@ -34,7 +34,7 @@ func TestInvalidAccessTokenLogIncludesRequestContext(t *testing.T) {
 }
 
 func TestRequireAdminAuthRejectsCrossOriginRequests(t *testing.T) {
-	m := &Middleware{adminSessions: newAdminSessionStore()}
+	m := newSignInMiddleware(t)
 	handler := m.RequireAdminAuth(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -56,7 +56,7 @@ func TestRequireAdminAuthRejectsCrossOriginRequests(t *testing.T) {
 }
 
 func TestRequireAdminAuthRejectsDevelopmentOriginForRemoteHost(t *testing.T) {
-	m := &Middleware{adminSessions: newAdminSessionStore()}
+	m := newSignInMiddleware(t)
 	handler := m.RequireAdminAuth(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -75,7 +75,7 @@ func TestRequireAdminAuthRejectsDevelopmentOriginForRemoteHost(t *testing.T) {
 }
 
 func TestRequireAdminAuthRequiresCSRFHeaderWithoutOrigin(t *testing.T) {
-	m := &Middleware{adminSessions: newAdminSessionStore()}
+	m := newSignInMiddleware(t)
 	handler := m.RequireAdminAuth(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -87,7 +87,7 @@ func TestRequireAdminAuthRequiresCSRFHeaderWithoutOrigin(t *testing.T) {
 		t.Fatalf("expected unauthenticated request to return %d, got %d", http.StatusUnauthorized, rec.Code)
 	}
 
-	token, err := m.adminSessions.mint()
+	token, err := m.adminSessions.mint(m.configRepository.GetAdminPassword())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func TestRequireAdminAuthRequiresCSRFHeaderWithoutOrigin(t *testing.T) {
 }
 
 func TestRequireAdminAuthAllowsSameOriginMutation(t *testing.T) {
-	m := &Middleware{adminSessions: newAdminSessionStore()}
+	m := newSignInMiddleware(t)
 	handler := m.RequireAdminAuth(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -137,7 +137,7 @@ func TestRequireAdminAuthAllowsSameOriginMutation(t *testing.T) {
 }
 
 func TestRequireAdminAuthAllowsDevelopmentPreflight(t *testing.T) {
-	m := &Middleware{adminSessions: newAdminSessionStore()}
+	m := newSignInMiddleware(t)
 	handler := m.RequireAdminAuth(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	})
