@@ -26,6 +26,9 @@ func (s *Service) appendOfflineToVariantPlaylist(index int, playlistFilePath str
 		log.Errorln("error creating tmp playlist file to write to", playlistFilePath, err)
 		return
 	}
+	// For errors: a successful move leaves nothing to remove.
+	defer os.Remove(atomicWriteTmpPlaylistFile.Name())
+	defer atomicWriteTmpPlaylistFile.Close()
 
 	// Write the existing playlist contents
 	if _, err := atomicWriteTmpPlaylistFile.Write(existingPlaylistContents); err != nil {
@@ -93,15 +96,19 @@ func createEmptyOfflinePlaylist(playlistFilePath string, offlineFilename string)
 	}
 }
 
+// saveOfflineClipToDisk writes the offline clip to a new temporary file. The
+// caller removes it.
 func saveOfflineClipToDisk(tempDir, offlineFilename string) (string, error) {
 	offlineFileData := static.GetOfflineSegment()
 	offlineTmpFile, err := os.CreateTemp(tempDir, offlineFilename)
 	if err != nil {
-		log.Errorln("unable to create temp file for offline video segment", err)
+		return "", fmt.Errorf("unable to create temp file for offline video segment: %w", err)
 	}
+	defer offlineTmpFile.Close()
 
 	if _, err = offlineTmpFile.Write(offlineFileData); err != nil {
-		return "", fmt.Errorf("unable to write offline segment to disk: %s", err)
+		_ = os.Remove(offlineTmpFile.Name())
+		return "", fmt.Errorf("unable to write offline segment to disk: %w", err)
 	}
 
 	offlineFilePath := offlineTmpFile.Name()

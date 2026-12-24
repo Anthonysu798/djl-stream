@@ -15,8 +15,9 @@ import (
 func rewritePlaylistLocations(localFilePath, remoteServingEndpoint, hlsPrefix string) error {
 	f, err := os.Open(localFilePath) // nolint
 	if err != nil {
-		log.Fatalln(err)
+		return err
 	}
+	defer f.Close()
 
 	p := m3u8.NewMasterPlaylist()
 	if err := p.DecodeFrom(bufio.NewReader(f), false); err != nil {

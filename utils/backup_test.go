@@ -20,7 +20,7 @@ func TestRestoreAcceptsTrailingDataFromLegacyBackup(t *testing.T) {
 	}
 	db.SetMaxOpenConns(1)
 	defer db.Close()
-	if _, err := db.Exec("CREATE TABLE restored (value TEXT); INSERT INTO restored VALUES ('ok');"); err != nil {
+	if _, err := db.Exec("CREATE TABLE datastore (key TEXT); CREATE TABLE messages (id TEXT); CREATE TABLE restored (value TEXT); INSERT INTO restored VALUES ('ok');"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -63,7 +63,7 @@ func TestBackupTruncatesExistingFile(t *testing.T) {
 	}
 	db.SetMaxOpenConns(1)
 	defer db.Close()
-	if _, err := db.Exec("CREATE TABLE restored (value TEXT)"); err != nil {
+	if _, err := db.Exec("CREATE TABLE datastore (key TEXT); CREATE TABLE messages (id TEXT); CREATE TABLE restored (value TEXT)"); err != nil {
 		t.Fatal(err)
 	}
 	for i := range 512 {

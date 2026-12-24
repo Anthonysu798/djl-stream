@@ -70,6 +70,12 @@ func (s *Service) userNameChanged(eventData chatClientEvent) {
 	}
 
 	savedUser := s.userRepository.GetUserByToken(eventData.client.accessToken)
+
+	// Guard against nil users
+	if savedUser == nil {
+		log.Errorln("unable to look up the user that is changing their name")
+		return
+	}
 	oldName := savedUser.DisplayName
 
 	// Check that the new name is different from old.
@@ -81,6 +87,9 @@ func (s *Service) userNameChanged(eventData chatClientEvent) {
 	// Save the new name
 	if err := s.userRepository.ChangeUsername(eventData.client.User.ID, proposedUsername); err != nil {
 		log.Errorln("error changing username", err)
+		s.sendActionToClient(eventData.client, "Your name could not be changed. Please try again.")
+		eventData.client.sendConnectedClientInfo()
+		return
 	}
 
 	// Update the connected clients associated user with the new name

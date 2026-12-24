@@ -42,3 +42,12 @@ func TestPingPersistsReturnedRegistrationKey(t *testing.T) {
 		t.Fatalf("stored key = %q, want returned key", cfg.storedKey)
 	}
 }
+
+// A broadcast that fails at once ends before the pings have begun.
+func TestStopWithoutStart(t *testing.T) {
+	yp := New(Deps{})
+	yp.Stop()
+	yp.Start()
+	yp.Stop()
+	yp.Stop()
+}

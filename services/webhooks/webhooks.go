@@ -1,14 +1,17 @@
 // Package webhooks dispatches DJL Stream events (chat messages, stream
 // status changes, fediverse engagement, …) to user-configured HTTP
-// destinations via a bounded worker pool. Construct a *Service in
+// destinations, each with its own bounded queue. Construct a *Service in
 // main.go with the stream status callback and the followers repository,
-// then call Start to launch the workers.
+// then call Start to begin delivering and Stop to deliver what is queued.
 package webhooks
 
 import (
 	"context"
+	"encoding/json"
 	"sync"
 	"time"
+
+	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
@@ -106,12 +109,23 @@ func (s *Service) sendEventToWebhooks(payload WebhookEvent, wg *sync.WaitGroup) 
 	}
 
 	webhooks := s.webhookRepository.GetWebhooksForEvent(payload.Type)
+	if len(webhooks) == 0 {
+		return
+	}
+
+	// Encode now rather than when sending: the event points at live data, such
+	// as the user, that can change while it waits in the queue.
+	body, err := json.Marshal(payload)
+	if err != nil {
+		log.Errorf("Event: %s failed to encode for webhooks. Error: %s", payload.Type, err)
+		return
+	}
 
 	for _, webhook := range webhooks {
 		if wg != nil {
 			wg.Add(1)
 		}
-		s.addToQueue(webhook, payload, wg)
+		s.addToQueue(Job{wg: wg, eventType: payload.Type, body: body, webhook: webhook})
 	}
 }
 

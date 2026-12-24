@@ -60,7 +60,10 @@ func TestValidatedFfmpegPathPrefersLocalBinary(t *testing.T) {
 	defer os.Chdir(originalWd)
 
 	// Call ValidatedFfmpegPath with an empty string to trigger auto-detection.
-	result := ValidatedFfmpegPath("")
+	result, err := ValidatedFfmpegPath("")
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// The result should be the absolute path to our local fake ffmpeg,
 	// not the system ffmpeg in /usr/bin or similar.

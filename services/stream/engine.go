@@ -25,8 +25,9 @@ type StreamEngine interface {
 // where ingest happened.
 type StreamEvents interface {
 	// StreamConnected reports a broadcast going live, carrying the settings
-	// it is being transcoded with.
-	StreamConnected(broadcast *models.CurrentBroadcast)
+	// it is being transcoded with. On an error nothing has gone live and the
+	// engine must refuse the broadcast.
+	StreamConnected(broadcast *models.CurrentBroadcast) error
 	// BroadcasterSet reports the inbound source's metadata (codec, etc.).
 	BroadcasterSet(broadcaster models.Broadcaster)
 	// StreamDisconnected reports the broadcast ending. err is the transcode
@@ -44,8 +45,8 @@ var (
 // Keeping it an interface (which *rtmp.Service satisfies structurally) lets
 // the engine be exercised without binding a real socket.
 type rtmpListener interface {
-	Start(onConnect func(*io.PipeReader), onBroadcaster func(models.Broadcaster))
-	Disconnect()
+	Start(onConnect func(*io.PipeReader) error, onBroadcaster func(models.Broadcaster))
+	Stop()
 }
 
 // localStreamEngine is the in-process engine: it binds the RTMP listener and
@@ -54,7 +55,7 @@ type rtmpListener interface {
 // behind the StreamEngine seam; a remote engine replaces it in a later release.
 type localStreamEngine struct {
 	rtmp          rtmpListener
-	onConnect     func(*io.PipeReader)
+	onConnect     func(*io.PipeReader) error
 	onBroadcaster func(models.Broadcaster)
 }
 
@@ -65,8 +66,9 @@ func (e *localStreamEngine) Start() error {
 	return nil
 }
 
-// Stop force-disconnects the current inbound broadcaster, if any.
+// Stop closes the RTMP listener and force-disconnects the current inbound
+// broadcaster, if any.
 func (e *localStreamEngine) Stop() error {
-	e.rtmp.Disconnect()
+	e.rtmp.Stop()
 	return nil
 }

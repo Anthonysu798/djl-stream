@@ -152,6 +152,11 @@ func (c *Client) readPump() {
 }
 
 func (c *Client) writePump() {
+	c.mu.RLock()
+	// close() replaces c.send with nil, but this one still ends the loop.
+	send := c.send
+	c.mu.RUnlock()
+
 	ticker := time.NewTicker(pingPeriod)
 	defer func() {
 		ticker.Stop()
@@ -160,7 +165,7 @@ func (c *Client) writePump() {
 
 	for {
 		select {
-		case message, ok := <-c.send:
+		case message, ok := <-send:
 			_ = c.conn.SetWriteDeadline(time.Now().Add(writeWait))
 			if !ok {
 				// The server closed the channel.
@@ -178,13 +183,14 @@ func (c *Client) writePump() {
 
 			// Optimization: Send multiple events in a single websocket message.
 			// Add queued chat messages to the current websocket message.
-			c.mu.RLock()
-			n := len(c.send)
-			for i := 0; i < n; i++ {
+			for range len(send) {
+				queued, ok := <-send
+				if !ok {
+					break
+				}
 				_, _ = w.Write(newline)
-				_, _ = w.Write(<-c.send)
+				_, _ = w.Write(queued)
 			}
-			c.mu.RUnlock()
 
 			if err := w.Close(); err != nil {
 				return
@@ -279,11 +285,9 @@ func (c *Client) sendPayload(payload interface{}) {
 		return
 	}
 
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-
-	if c.send != nil {
-		c.send <- data
+	// Like Broadcast, give up on a client that stopped reading.
+	if !c.trySend(data) {
+		go c.close()
 	}
 }
 

@@ -20,6 +20,7 @@ func (s *Service) runPruner() {
 		log.Debugln(err)
 		return
 	}
+	defer tx.Rollback() //nolint:errcheck
 
 	stmt, err := tx.Prepare(deleteStatement)
 	if err != nil {

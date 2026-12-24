@@ -1,25 +1,29 @@
 package stream
 
 import (
+	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/storage"
 )
 
 // setupStorage picks an HLS storage backend based on the S3 config and
-// wires it into the HLS handler. Called once from Start().
+// wires it into the HLS handler. Called from Start() and whenever a broadcast
+// goes live. On an error the storage in use stays as it is.
 func (s *Service) setupStorage() error {
 	s3Config := s.configRepository.GetS3Config()
 
 	if s3Config.Enabled {
-		s.storage = storage.NewS3Storage(s.configRepository)
-	} else {
-		s.storage = storage.NewLocalStorage(s.configRepository)
+		return s.useStorage(storage.NewS3Storage(s.configRepository))
 	}
+	return s.useStorage(storage.NewLocalStorage(s.configRepository))
+}
 
-	if err := s.storage.Setup(); err != nil {
+func (s *Service) useStorage(provider models.StorageProvider) error {
+	if err := provider.Setup(); err != nil {
 		return err
 	}
 
-	s.handler.Storage = s.storage
+	s.storage = provider
+	s.handler.SetStorage(provider)
 
 	return nil
 }

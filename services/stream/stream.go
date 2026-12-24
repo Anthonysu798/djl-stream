@@ -2,6 +2,8 @@ package stream
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path"
@@ -13,15 +15,22 @@ import (
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/notifications"
+	"github.com/Anthonysu798/djl-stream/services/storage"
 	"github.com/Anthonysu798/djl-stream/services/transcoder"
 	"github.com/Anthonysu798/djl-stream/utils"
 )
+
+// transcoderFinishLimit is how long a stopping server lets the transcoder
+// write the end of the broadcast.
+const transcoderFinishLimit = 2 * time.Second
 
 // Start brings up the storage backend, transcoder, RTMP listener, chat,
 // webhooks, and the directory/notification subsystems. Must be called
 // exactly once after New().
 func (s *Service) Start(_ context.Context) error {
-	s.resetDirectories()
+	if err := s.resetDirectories(); err != nil {
+		return err
+	}
 
 	if err := s.configRepository.VerifySettings(s.cfg.TemporaryStreamKey); err != nil {
 		log.Error(err)
@@ -36,10 +45,12 @@ func (s *Service) Start(_ context.Context) error {
 	// The HLS handler takes the written HLS playlists and segments and
 	// makes storage decisions. Rather simple right now but will play more
 	// useful when recordings come into play.
-	s.handler = transcoder.HLSHandler{}
-
 	if err := s.setupStorage(); err != nil {
-		log.Errorln("storage error", err)
+		log.Errorln("Broadcasts are refused until the storage settings are corrected in the admin:", err)
+		// The offline page still needs somewhere to keep its video.
+		if err := s.useStorage(storage.NewLocalStorage(s.configRepository)); err != nil {
+			return err
+		}
 	}
 
 	s.fileWriter.SetupFileWriterReceiverService(&s.handler)
@@ -70,14 +81,32 @@ func (s *Service) Start(_ context.Context) error {
 	return nil
 }
 
-// Stop releases anything the service is holding. Currently a no-op
-// because individual goroutines and ffmpeg children are tied to
-// stream-connect/disconnect rather than overall service lifetime, but the
-// hook is here for graceful-shutdown plumbing later: process exit
-// reclaims the goroutines and ffmpeg child today; future work cancels
-// onlineTimerCancelFunc, stops tickers, and closes the transcoder
-// cleanly.
-func (s *Service) Stop(_ context.Context) {
+// Stop refuses new broadcasts and takes the current one offline. It returns
+// when that is done or when ctx ends.
+func (s *Service) Stop(ctx context.Context) {
+	if err := s.engine.Stop(); err != nil {
+		log.Errorln(err)
+	}
+
+	// Not connectMu: a reconnect can hold it until the old broadcast has ended.
+	s.localMu.Lock()
+	s.stopping = true
+	current := s.localBroadcast
+	s.localMu.Unlock()
+	if current == nil {
+		return
+	}
+
+	// Without its input the transcoder finishes by itself.
+	kill := time.AfterFunc(transcoderFinishLimit, current.transcoder.Stop)
+	defer kill.Stop()
+
+	select {
+	case <-current.ended:
+	case <-ctx.Done():
+		log.Warnln("The broadcast took too long to end.")
+		current.transcoder.Stop()
+	}
 }
 
 func (s *Service) createInitialOfflineState() error {
@@ -91,23 +120,14 @@ func (s *Service) createInitialOfflineState() error {
 func (s *Service) transitionToOfflineVideoStreamContent() {
 	log.Traceln("Firing transcoder with offline stream state")
 
-	offlineTranscoder := transcoder.NewTranscoder(s.cfg, s.configRepository)
-	offlineTranscoder.SetIdentifier("offline")
-	offlineTranscoder.SetLatencyLevel(models.GetLatencyLevel(4))
-	offlineTranscoder.SetIsEvent(true)
-
-	offlineFilePath, err := saveOfflineClipToDisk(s.cfg.TempDir, "offline-v2.ts")
-	if err != nil {
-		log.Fatalln("unable to save offline clip:", err)
+	if err := s.transcodeOfflineClip(); err != nil {
+		log.Errorln("The offline video is unavailable, and broadcasts may be refused, until this is corrected:", err)
 	}
-
-	offlineTranscoder.SetInput(offlineFilePath)
-	go offlineTranscoder.Start(false)
 
 	// Copy the logo to be the thumbnail
 	logo := s.configRepository.GetLogoPath()
 	dst := filepath.Join(s.cfg.TempDir, "thumbnail.jpg")
-	if err = utils.Copy(filepath.Join("data", logo), dst); err != nil {
+	if err := utils.Copy(filepath.Join("data", logo), dst); err != nil {
 		log.Warnln(err)
 	}
 
@@ -115,11 +135,35 @@ func (s *Service) transitionToOfflineVideoStreamContent() {
 	_ = os.Remove(path.Join(config.DataDirectory, "preview.gif"))
 }
 
-func (s *Service) resetDirectories() {
+func (s *Service) transcodeOfflineClip() error {
+	offlineTranscoder, err := transcoder.NewTranscoder(s.cfg, s.configRepository)
+	if err != nil {
+		return err
+	}
+	offlineTranscoder.SetIdentifier("offline")
+	offlineTranscoder.SetLatencyLevel(models.GetLatencyLevel(4))
+	offlineTranscoder.SetIsEvent(true)
+
+	offlineFilePath, err := saveOfflineClipToDisk(s.cfg.TempDir, "offline-v2.ts")
+	if err != nil {
+		return err
+	}
+
+	offlineTranscoder.SetInput(offlineFilePath)
+	go func() {
+		defer os.Remove(offlineFilePath)
+		offlineTranscoder.Start(false)
+	}()
+	return nil
+}
+
+func (s *Service) resetDirectories() error {
 	log.Trace("Resetting file directories to a clean slate.")
 
 	// Wipe hls data directory
-	utils.CleanupDirectory(config.HLSStoragePath)
+	if err := utils.CleanupDirectory(config.HLSStoragePath); err != nil {
+		return err
+	}
 
 	// Remove the previous thumbnail
 	logo := s.configRepository.GetLogoPath()
@@ -129,45 +173,101 @@ func (s *Service) resetDirectories() {
 			log.Warnln(err)
 		}
 	}
+	return nil
 }
 
 // setStreamAsConnected is the local engine's RTMP on-connect callback. It
 // reports the broadcast online (StreamConnected) and then spins up the
 // in-process transcoder + thumbnail generator fed by the inbound RTMP pipe.
-func (s *Service) setStreamAsConnected(rtmpOut *io.PipeReader) {
+// An error means that nothing went live and the broadcast must be refused.
+func (s *Service) setStreamAsConnected(rtmpOut *io.PipeReader) error {
+	s.connectMu.Lock()
+	defer s.connectMu.Unlock()
+
+	// A broadcaster that reconnects can arrive while the transcoder of the old
+	// connection is still finishing. End that broadcast first, so it can't
+	// take the new one offline or write into its video.
+	if previous := s.getLocalBroadcast(); previous != nil {
+		previous.transcoder.Stop()
+		<-previous.ended
+	}
+
+	liveTranscoder, err := transcoder.NewTranscoder(s.cfg, s.configRepository)
+	if err != nil {
+		return err
+	}
+
+	// From here on Stop ends this broadcast, or it is refused.
+	current := &localBroadcast{transcoder: liveTranscoder, ended: make(chan struct{})}
+	if !s.setLocalBroadcast(current) {
+		return errors.New("the server is shutting down")
+	}
+
 	broadcast := &models.CurrentBroadcast{
 		LatencyLevel:   s.configRepository.GetStreamLatencyLevel(),
 		OutputSettings: s.configRepository.GetStreamOutputVariants(),
 	}
-	s.StreamConnected(broadcast)
-
-	segmentPath := config.HLSStoragePath
-
-	go func() {
-		s.transcoder = transcoder.NewTranscoder(s.cfg, s.configRepository)
-		s.transcoder.TranscoderCompleted = func(err error) {
-			s.StreamDisconnected(err)
-			s.transcoder = nil
-		}
-		s.transcoder.SetStdin(rtmpOut)
-		s.transcoder.Start(true)
-	}()
+	if err := s.StreamConnected(broadcast); err != nil {
+		close(current.ended)
+		return err
+	}
 
 	selectedThumbnailVideoQualityIndex, isVideoPassthrough := s.configRepository.FindHighestVideoQualityIndex(broadcast.OutputSettings)
-	s.thumbnailGen = transcoder.NewThumbnailGenerator(s.cfg, s.configRepository)
-	s.thumbnailGen.Start(segmentPath, selectedThumbnailVideoQualityIndex, isVideoPassthrough)
+	thumbnailGen := transcoder.NewThumbnailGenerator(s.cfg, s.configRepository)
+	thumbnailGen.Start(config.HLSStoragePath, selectedThumbnailVideoQualityIndex, isVideoPassthrough)
+
+	liveTranscoder.SetStdin(rtmpOut)
+	liveTranscoder.TranscoderCompleted = func(err error) {
+		// Ends the connection that fed this transcoder, and no other.
+		_ = rtmpOut.Close()
+		thumbnailGen.Stop()
+		s.StreamDisconnected(err)
+		close(current.ended)
+	}
+	go liveTranscoder.Start(true)
+
+	return nil
+}
+
+func (s *Service) getLocalBroadcast() *localBroadcast {
+	s.localMu.Lock()
+	defer s.localMu.Unlock()
+	return s.localBroadcast
+}
+
+// setLocalBroadcast makes broadcast the one that Stop ends. It returns false
+// when Stop was already called.
+func (s *Service) setLocalBroadcast(broadcast *localBroadcast) bool {
+	s.localMu.Lock()
+	defer s.localMu.Unlock()
+	if s.stopping {
+		return false
+	}
+	s.localBroadcast = broadcast
+	return true
 }
 
 // StreamConnected records a broadcast going live and runs the always-on
 // go-live side effects. Implements StreamEvents; the local engine calls it
 // in-process, a remote engine over its signaling channel.
-func (s *Service) StreamConnected(broadcast *models.CurrentBroadcast) {
-	s.currentBroadcast = broadcast
+func (s *Service) StreamConnected(broadcast *models.CurrentBroadcast) error {
+	if err := s.setupStorage(); err != nil {
+		return fmt.Errorf("the storage settings need to be corrected in the admin: %w", err)
+	}
+
+	s.setCurrentBroadcast(broadcast)
 	s.applyStreamOnline()
+	return nil
+}
+
+func (s *Service) setCurrentBroadcast(broadcast *models.CurrentBroadcast) {
+	s.broadcastMu.Lock()
+	defer s.broadcastMu.Unlock()
+	s.currentBroadcast = broadcast
 }
 
 // applyStreamOnline runs the always-on side effects of a stream going live:
-// stats, cleanup/notification timers, storage setup, and the chat / webhook /
+// stats, cleanup/notification timers, and the chat / webhook /
 // federation go-live announcements. It deliberately excludes the transcoder
 // and thumbnail pipeline (engine work), so a remote engine can drive just
 // these reactions through StreamConnected.
@@ -184,14 +284,10 @@ func (s *Service) applyStreamOnline() {
 	s.startOnlineCleanupTimer()
 
 	if s.yp != nil {
-		go s.yp.Start()
+		s.yp.Start()
 	}
 
-	if err := s.setupStorage(); err != nil {
-		log.Fatalln("failed to setup the storage", err)
-	}
-
-	go s.webhooks.SendStreamStatusEvent(models.StreamStarted)
+	s.webhooks.SendStreamStatusEvent(models.StreamStarted)
 
 	_ = s.chat.SendSystemAction("Stay tuned, the stream is **starting**!", true)
 	s.chat.SendAllWelcomeMessage()
@@ -216,7 +312,7 @@ func (s *Service) applyStreamOnline() {
 // the transcoder exits, a remote engine when its stream goes offline.
 func (s *Service) StreamDisconnected(_ error) {
 	s.applyStreamOffline()
-	s.currentBroadcast = nil
+	s.setCurrentBroadcast(nil)
 }
 
 // applyStreamOffline handles the always-on cleanup when a live stream ends.
@@ -229,7 +325,10 @@ func (s *Service) applyStreamOffline() {
 	s.stats.LastDisconnectTime = &now
 	s.stats.LastConnectTime = nil
 	s.statsMu.Unlock()
+
+	s.broadcastMu.Lock()
 	s.broadcaster = nil
+	s.broadcastMu.Unlock()
 
 	// Stop the federated stream-ping ticker so we don't keep advertising
 	// that we are live after the stream has ended, then tell followers we've
@@ -243,19 +342,10 @@ func (s *Service) applyStreamOffline() {
 		}
 	}
 
-	offlineFilename := "offline-v2.ts"
-
-	offlineFilePath, err := saveOfflineClipToDisk(s.cfg.TempDir, offlineFilename)
-	if err != nil {
-		log.Errorln(err)
-		return
+	s.stopOnlineCleanupTimer()
+	if s.onlineTimerCancelFunc != nil {
+		s.onlineTimerCancelFunc()
 	}
-
-	if s.thumbnailGen != nil {
-		s.thumbnailGen.Stop()
-	}
-	s.rtmp.Disconnect()
-
 	if s.yp != nil {
 		s.yp.Stop()
 	}
@@ -263,35 +353,58 @@ func (s *Service) applyStreamOffline() {
 	// If there is no current broadcast available the previous stream
 	// likely failed for some reason. Don't try to append to it. Just
 	// transition to offline.
-	if s.currentBroadcast == nil {
-		s.stopOnlineCleanupTimer()
+	broadcast := s.GetCurrentBroadcast()
+	if broadcast == nil {
 		s.transitionToOfflineVideoStreamContent()
 		log.Errorln("unexpected nil currentBroadcast")
 		return
 	}
 
-	for index := range s.currentBroadcast.OutputSettings {
+	s.saveStats()
+	s.webhooks.SendStreamStatusEvent(models.StreamStopped)
+
+	if err := s.endBroadcastVideo(broadcast); err != nil {
+		log.Errorln("unable to add the offline video to the end of the stream:", err)
+	}
+	s.StartOfflineCleanupTimer()
+}
+
+// endBroadcastVideo ends every output of the broadcast with the offline clip.
+func (s *Service) endBroadcastVideo(broadcast *models.CurrentBroadcast) error {
+	offlineFilename := "offline-v2.ts"
+
+	offlineFilePath, err := saveOfflineClipToDisk(s.cfg.TempDir, offlineFilename)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(offlineFilePath)
+
+	for index := range broadcast.OutputSettings {
 		s.makeVariantIndexOffline(index, offlineFilePath, offlineFilename)
 	}
-
-	s.StartOfflineCleanupTimer()
-	s.stopOnlineCleanupTimer()
-	s.saveStats()
-
-	go s.webhooks.SendStreamStatusEvent(models.StreamStopped)
+	return nil
 }
 
 // StartOfflineCleanupTimer fires a cleanup after n minutes being
 // disconnected.
 func (s *Service) StartOfflineCleanupTimer() {
-	s.offlineCleanupTimer = time.NewTimer(5 * time.Minute)
-	go func() {
-		for range s.offlineCleanupTimer.C {
-			// Set video to offline state
-			s.resetDirectories()
-			s.transitionToOfflineVideoStreamContent()
-		}
-	}()
+	s.offlineCleanupTimer = time.AfterFunc(5*time.Minute, s.replaceEndedBroadcast)
+}
+
+// replaceEndedBroadcast sets the video to the offline state, unless a new
+// broadcast went live in the meantime.
+func (s *Service) replaceEndedBroadcast() {
+	s.connectMu.Lock()
+	defer s.connectMu.Unlock()
+
+	if s.GetCurrentBroadcast() != nil {
+		return
+	}
+	if err := s.resetDirectories(); err != nil {
+		log.Errorln(err)
+		return
+	}
+	s.transitionToOfflineVideoStreamContent()
 }
 
 // StopOfflineCleanupTimer stops the previous offline cleanup timer.
@@ -302,19 +415,17 @@ func (s *Service) StopOfflineCleanupTimer() {
 }
 
 func (s *Service) startOnlineCleanupTimer() {
-	s.onlineCleanupTicker = time.NewTicker(1 * time.Minute)
-	go func() {
-		for range s.onlineCleanupTicker.C {
-			if err := s.storage.Cleanup(); err != nil {
-				log.Errorln(err)
-			}
+	provider := s.storage
+	s.stopOnlineCleanup = utils.RunEvery(time.Minute, func() {
+		if err := provider.Cleanup(); err != nil {
+			log.Errorln(err)
 		}
-	}()
+	})
 }
 
 func (s *Service) stopOnlineCleanupTimer() {
-	if s.onlineCleanupTicker != nil {
-		s.onlineCleanupTicker.Stop()
+	if s.stopOnlineCleanup != nil {
+		s.stopOnlineCleanup()
 	}
 }
 

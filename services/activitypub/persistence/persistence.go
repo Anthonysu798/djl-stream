@@ -15,7 +15,6 @@ import (
 	"code.superseriousbusiness.org/activity/streams"
 	"code.superseriousbusiness.org/activity/streams/vocab"
 	"github.com/pkg/errors"
-	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/db"
 	"github.com/Anthonysu798/djl-stream/models"
@@ -82,7 +81,7 @@ func (s *Service) GetOutbox(limit int, offset int) (vocab.ActivityStreamsOrdered
 func (s *Service) AddToOutbox(iri string, itemData []byte, typeString string, isLiveNotification bool) error {
 	tx, err := s.datastore.DB.Begin()
 	if err != nil {
-		log.Debugln(err)
+		return fmt.Errorf("error creating new item in federation outbox %s", err)
 	}
 	defer func() {
 		_ = tx.Rollback()

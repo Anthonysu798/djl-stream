@@ -1,0 +1,124 @@
+package rtmp
+
+import (
+	"io"
+	"net"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/nareix/joy5/av"
+
+	"github.com/Anthonysu798/djl-stream/models"
+)
+
+func newConn(t *testing.T) net.Conn {
+	t.Helper()
+	conn, peer := net.Pipe()
+	t.Cleanup(func() {
+		_ = conn.Close()
+		_ = peer.Close()
+	})
+	return conn
+}
+
+func TestOnlyOneBroadcasterAtATime(t *testing.T) {
+	s := &Service{}
+
+	var accepted atomic.Int32
+	var wg sync.WaitGroup
+	for range 20 {
+		conn := newConn(t)
+		_, pipe := io.Pipe()
+		wg.Go(func() {
+			if s.claimBroadcast(conn, pipe) {
+				accepted.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+
+	if accepted.Load() != 1 {
+		t.Errorf("%d broadcasters were accepted, want 1", accepted.Load())
+	}
+}
+
+func TestOldConnectionDoesNotDisconnectNewOne(t *testing.T) {
+	s := &Service{}
+	oldConn, newerConn := newConn(t), newConn(t)
+
+	_, oldPipe := io.Pipe()
+	if !s.claimBroadcast(oldConn, oldPipe) {
+		t.Fatal("the first broadcaster was refused")
+	}
+	s.Disconnect()
+
+	_, newPipe := io.Pipe()
+	if !s.claimBroadcast(newerConn, newPipe) {
+		t.Fatal("the second broadcaster was refused after the first disconnected")
+	}
+	s.handleDisconnect(oldConn)
+	if s.rtmpConnection != newerConn {
+		t.Fatal("the end of the old connection disconnected the new one")
+	}
+
+	s.Disconnect()
+	if s.rtmpConnection != nil {
+		t.Error("the broadcaster is still connected")
+	}
+	if _, err := newPipe.Write([]byte("video")); err != io.ErrClosedPipe {
+		t.Errorf("writing to the transcoder = %v, want %v", err, io.ErrClosedPipe)
+	}
+}
+
+// brokenConnection fails every read with an error that is neither the end of
+// the stream nor a timeout, like a connection that was reset.
+type brokenConnection struct{ reads int }
+
+func (c *brokenConnection) ReadPacket() (av.Packet, error) {
+	c.reads++
+	return av.Packet{}, io.ErrUnexpectedEOF
+}
+
+func TestReadErrorEndsTheStream(t *testing.T) {
+	c := &brokenConnection{}
+	done := make(chan struct{})
+	go func() {
+		forwardPackets(c, newConn(t), io.Discard)
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(20 * time.Second):
+		t.Fatal("the stream goes on after its connection broke")
+	}
+	if c.reads != 1 {
+		t.Errorf("read %d times from a broken connection, want 1", c.reads)
+	}
+}
+
+type listenerConfig struct{ models.EngineConfig }
+
+func (listenerConfig) GetRTMPBindAddress() string { return "127.0.0.1" }
+func (listenerConfig) GetRTMPPortNumber() int     { return 0 }
+
+func TestStopEndsTheAcceptLoop(t *testing.T) {
+	s := New(Deps{ConfigRepository: listenerConfig{}})
+	done := make(chan struct{})
+	go func() {
+		s.Start(nil, nil)
+		close(done)
+	}()
+	s.Stop()
+
+	select {
+	case <-done:
+	case <-time.After(20 * time.Second):
+		t.Fatal("still accepting connections after Stop")
+	}
+	if s.claimBroadcast(newConn(t), nil) {
+		t.Error("a broadcaster was accepted after Stop")
+	}
+}
