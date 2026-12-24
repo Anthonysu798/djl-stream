@@ -175,6 +175,10 @@
 			"timestamp": "टाइमस्टैम्प",
 			"warning": "चेतावनी"
 		},
+		"Offline": {
+			"checkPassword": "डिफ़ॉल्ट एडमिन पासवर्ड बदलें",
+			"checkPasswordHint": "जिसे भी डिफ़ॉल्ट पासवर्ड पता है, वह यहाँ साइन इन करके सब कुछ बदल सकता है।"
+		},
 		"PlaybackClients": {
 			"description": "",
 			"errors": "",

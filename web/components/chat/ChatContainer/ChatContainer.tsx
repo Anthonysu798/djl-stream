@@ -1,5 +1,5 @@
 import { Virtuoso } from 'react-virtuoso';
-import { useState, useMemo, useRef, CSSProperties, FC, useEffect } from 'react';
+import { useState, useMemo, useRef, CSSProperties, FC, useEffect, useLayoutEffect } from 'react';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { Interweave } from 'interweave';
 import { useAtomValue, useSetAtom } from 'jotai';
@@ -22,6 +22,7 @@ import { ChatEventMessage, ChatEventType } from '../ChatEventMessage/ChatEventMe
 import { ScrollToBotBtn } from './ScrollToBotBtn';
 import { ChatPlaceholder, ChatPlaceholderProps } from './ChatPlaceholder';
 import { clampChatWidth, ResizeHandle } from './ResizeHandle';
+import { countRuns } from './messageRuns';
 import { useChatConnection } from './useChatConnection';
 import { useStickToBottom } from './useStickToBottom';
 import { useAuthorGround } from '../useAuthorGround';
@@ -37,6 +38,7 @@ import {
   ChatState,
   chatStateAtom,
   clientConfigStateAtom,
+  isReadingBackAtom,
 } from '../../stores/ClientConfigStore';
 import { getLocalStorage, setLocalStorage } from '../../../utils/localStorage';
 import { Localization } from '../../../types/localization';
@@ -58,42 +60,10 @@ export type ChatContainerProps = {
 
 const DEFAULT_CHAT_WIDTH = 340;
 const CHAT_WIDTH_KEY = 'djl-chat-width';
-const MAX_GROUP_GAP = 1000 * 120;
-// A long run still repeats the name now and then.
-const MAX_GROUP_SIZE = 8;
 // More arriving at once than this is a backlog, and lands without motion.
 const MAX_ANIMATED_BATCH = 3;
 const ENTER_TIME = 400;
 const NONE: ReadonlySet<string> = new Set();
-
-function shouldCollapseMessages(message: ChatMessage, previous: ChatMessage): boolean {
-  if (!message || !message.user) {
-    return false;
-  }
-
-  if (previous.type !== MessageType.CHAT) {
-    return false;
-  }
-
-  const {
-    user: { id },
-  } = message;
-  if (id !== previous.user.id) {
-    return false;
-  }
-
-  if (!previous.timestamp || !message.timestamp) {
-    return false;
-  }
-
-  const lastTimestamp = new Date(previous.timestamp).getTime();
-  const thisTimestamp = new Date(message.timestamp).getTime();
-  if (thisTimestamp - lastTimestamp > MAX_GROUP_GAP) {
-    return false;
-  }
-
-  return true;
-}
 
 function checkIsModerator(message: ChatMessage | ConnectedClientInfoEvent) {
   const { user } = message;
@@ -127,26 +97,45 @@ export const ChatContainer: FC<ChatContainerProps> = ({
   const chatInputEnabled = !chatDisabled && (inputEnabled ?? chatAvailable);
   const { appLoading, chatLoading, chatAvailable: serverHasChat } = useAtomValue(appStateAtom);
   const setChatState = useSetAtom(chatStateAtom);
+  const setIsReadingBack = useSetAtom(isReadingBackAtom);
   const connection = useChatConnection();
   const [unread, setUnread] = useState(0);
   const [width, setWidth] = useState(() => (desktop ? getInitialWidth() : 0));
 
   const containerRef = useRef<HTMLDivElement>(null);
   const authorGround = useAuthorGround(containerRef);
-  const { list, scrollerRef, following, isFollowing, followOutput, settle, jumpToLatest } =
-    useStickToBottom();
+  const {
+    list,
+    scrollerRef,
+    following,
+    isFollowing,
+    followOutput,
+    settle,
+    holdAtBottom,
+    jumpToLatest,
+  } = useStickToBottom();
 
   // What the latest change to the list added. Worked out while rendering, so
   // the rows it creates already know that they are new.
-  const [arrivals, setArrivals] = useState({ messages, added: 0, fresh: NONE });
+  const [arrivals, setArrivals] = useState(() => ({
+    messages,
+    added: [] as ChatMessage[],
+    fresh: NONE,
+    runs: countRuns(messages),
+    shrank: false,
+  }));
   if (arrivals.messages !== messages) {
-    const hadMessages = arrivals.messages.length > 0;
-    const added = Math.max(0, messages.length - arrivals.messages.length);
-    const animates = hadMessages && isFollowing && added > 0 && added <= MAX_ANIMATED_BATCH;
+    // By id: one change can hide some messages and add others, in any place.
+    const known = new Set(arrivals.messages.map(({ id }) => id));
+    const added = messages.filter(({ id }) => !known.has(id));
+    const animates =
+      known.size > 0 && isFollowing && added.length > 0 && added.length <= MAX_ANIMATED_BATCH;
     setArrivals({
       messages,
       added,
-      fresh: animates ? new Set(messages.slice(-added).map(({ id }) => id)) : NONE,
+      fresh: animates ? new Set(added.map(({ id }) => id)) : NONE,
+      runs: countRuns(messages, arrivals),
+      shrank: messages.length < arrivals.messages.length,
     });
   }
 
@@ -162,31 +151,26 @@ export const ChatContainer: FC<ChatContainerProps> = ({
 
   useEffect(() => {
     const { added } = arrivals;
-    if (!added) return;
-    const isOwn = messages
-      .slice(-added)
-      .some(({ type, user }) => type === MessageType.CHAT && user?.id === chatUserId);
-    if (following.current) return;
-    if (isOwn && added <= MAX_ANIMATED_BATCH) {
+    if (!added.length || following.current) return;
+    const isOwn = added.some(
+      ({ type, user }) => type === MessageType.CHAT && user?.id === chatUserId,
+    );
+    if (isOwn && added.length <= MAX_ANIMATED_BATCH) {
       jumpToLatest();
     } else {
-      setUnread(count => count + added);
+      setUnread(count => count + added.length);
     }
+  }, [arrivals.messages]);
+
+  useLayoutEffect(() => {
+    if (arrivals.shrank) holdAtBottom();
   }, [arrivals.messages]);
 
   useEffect(() => {
     if (isFollowing) setUnread(0);
+    setIsReadingBack(!isFollowing);
+    return () => setIsReadingBack(false);
   }, [isFollowing]);
-
-  const collapsedIndexes = useMemo(() => {
-    let run = 1;
-    return messages.map((message, index) => {
-      const collapse =
-        index > 0 && run < MAX_GROUP_SIZE && shouldCollapseMessages(message, messages[index - 1]);
-      run = collapse ? run + 1 : 1;
-      return collapse;
-    });
-  }, [messages]);
 
   const getFediverseMessage = (message: FediverseEvent) => <ChatSocialMessage message={message} />;
 
@@ -247,8 +231,8 @@ export const ChatContainer: FC<ChatContainerProps> = ({
         showModeratorMenu={isModerator} // Moderators have access to an additional menu
         highlightString={usernameToHighlight} // What to highlight in the message
         sentBySelf={message.user?.id === chatUserId} // The local user sent this message
-        sameUserAsLast={collapsedIndexes[index]}
-        sameUserAsNext={collapsedIndexes[index + 1]}
+        sameUserAsLast={arrivals.runs[index] > 1}
+        sameUserAsNext={arrivals.runs[index + 1] > 1}
         isAuthorModerator={isAuthorModerator}
         isAuthorBot={message.user?.isBot}
         isAuthorAuthenticated={message.user?.authenticated}
@@ -311,7 +295,7 @@ export const ChatContainer: FC<ChatContainerProps> = ({
           data={messages}
           itemContent={renderRow}
           initialTopMostItemIndex={{ index: 'LAST', align: 'end' }}
-          followOutput={() => followOutput(arrivals.added)}
+          followOutput={() => followOutput(arrivals.added.length)}
           totalListHeightChanged={settle}
           increaseViewportBy={200}
           alignToBottom

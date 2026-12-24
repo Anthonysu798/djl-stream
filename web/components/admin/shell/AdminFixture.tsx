@@ -43,6 +43,7 @@ type AdminFixtureProps = {
   health?: object | null;
   reconnecting?: boolean;
   warnings?: ServerWarning[];
+  adminPasswordIsDefault?: boolean;
   children: ReactNode;
 };
 
@@ -54,6 +55,7 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
   health,
   reconnecting = false,
   warnings = [],
+  adminPasswordIsDefault,
   children,
 }) => (
   <ToastStackProvider>
@@ -69,6 +71,8 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
           serverConfig: {
             ...defaults.serverConfig,
             rtmpServerPort: 1935,
+            adminPasswordIsDefault,
+            logoIsDefault: true,
             streamKeys: [{ key: 'abc123', comment: 'Default' }],
             instanceDetails: {
               ...defaults.serverConfig.instanceDetails,

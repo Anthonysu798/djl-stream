@@ -196,6 +196,10 @@
 			"timestamp": "時間戳記",
 			"warning": "警告"
 		},
+		"Offline": {
+			"checkPassword": "更換預設的管理員密碼",
+			"checkPasswordHint": "任何知道預設密碼的人都能在此登入並變更所有設定。"
+		},
 		"PlaybackClients": {
 			"description": "",
 			"errors": "",

@@ -122,7 +122,7 @@ The Fediverse is a network of independent servers that can follow each other, wi
 
 Turn it on under **Configure, Social features**. You need [HTTPS](#https) on the standard port 443 and a server URL. Choose the username and the URL carefully: other servers remember them, and followers are lost if either changes. In private mode you approve each follower.
 
-Visitors can then sign in to chat with a code that your server sends to their Fediverse account. An account gets at most one code every ten minutes, fewer when nobody uses them, and one address can ask for ten codes in six hours.
+Visitors can then sign in to chat with a code that your server sends to their Fediverse account. An account usually gets at most one code every ten minutes, and fewer when nobody uses them.
 
 [FEDERATION.md](../FEDERATION.md) describes the protocol for developers.
 
@@ -167,15 +167,24 @@ Then set the server URL in **Configure, General** to the `https://` address.
 
 ### Visitors' addresses
 
-Bans, the viewer list and the limits on sign-ins go by a visitor's address. Behind a proxy, the server takes it from `X-Forwarded-For`, but only from a proxy it trusts, because a visitor can send that header too. Proxies on the same machine or on a private network, such as another container, are trusted without any setup.
+Bans, the viewer list and the limits on sign-ins go by a visitor's address. Behind a proxy, the server takes it from `X-Forwarded-For`, but only from a proxy it trusts, because a visitor can send that header too. What to set in `DJL_STREAM_TRUSTED_PROXIES` when you start the server depends on how visitors reach it:
 
-If your proxy reaches the server from a public address, as Cloudflare or a load balancer at another host does, name its addresses in `DJL_STREAM_TRUSTED_PROXIES` when you start the server:
+| Visitors reach the server through                          | Value                                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| Caddy or nginx on the same machine or in another container | Nothing. Loopback and private addresses are trusted               |
+| Cloudflare, with or without your own proxy behind it       | `cloudflare`                                                      |
+| Another proxy with a public address                        | Its addresses or ranges, such as `203.0.113.10, 2001:db8:10::/48` |
+| No proxy at all                                            | `none`                                                            |
+
+For example:
 
 ```bash
-DJL_STREAM_TRUSTED_PROXIES="203.0.113.10, 2001:db8:10::/48" ./djl-stream
+DJL_STREAM_TRUSTED_PROXIES="cloudflare" ./djl-stream
 ```
 
-Without that, everyone behind that proxy appears to have the proxy's address, and banning one of them bans them all. The log has a warning when this happens. Set it to `none` if visitors reach the server directly, without a proxy.
+Set `none` in particular when the server runs in Docker, another container system or Kubernetes with its port open to visitors. Their connections can then seem to come from a private address, and a visitor could make up any other. If you do have a proxy in another container, you can name its address, such as `172.18.0.5`. As soon as you name a private address, other private addresses are no longer trusted.
+
+If a proxy is missing from the list, everyone behind it appears to have its address, and banning one of them bans them all. The server logs a warning when it gets a forwarded address from a proxy it doesn't trust, or when a request seems to have come through Cloudflare or a similar network that you have not named. Not every setup can be recognized, so check once while several people are watching: open `/api/admin/viewers` as the admin and see that the addresses differ.
 
 ## Storage
 
@@ -194,6 +203,8 @@ Plugins can only reach public addresses on the internet. If one needs a device o
 ```bash
 DJL_STREAM_PLUGIN_PRIVATE_HOSTS="homeassistant.local, 192.168.1.20" ./djl-stream
 ```
+
+If the server has to use a proxy to get to the internet, set `HTTP_PROXY` and `HTTPS_PROXY`, and plugins go through it. The server still looks up the address of each host first and keeps plugins away from private ones. If it can't look up public names by itself, name the hosts that your plugins need in the same option.
 
 The catalog and the plugin format come from the wider ecosystem of compatible servers. Set `DJL_STREAM_PLUGIN_REGISTRY` to use a different catalog.
 

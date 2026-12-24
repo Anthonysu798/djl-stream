@@ -6,6 +6,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
+	"github.com/Anthonysu798/djl-stream/auth/credentials"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/transcoder"
 	"github.com/Anthonysu798/djl-stream/utils"
@@ -76,7 +77,11 @@ func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 		ChatSlurFilterEnabled:     configRepository.GetChatSlurFilterEnabled(),
 		ChatRequireAuthentication: configRepository.GetChatRequireAuthentication(),
 		HideViewerCount:           configRepository.GetHideViewerCount(),
-		DisableSearchIndexing:     configRepository.GetDisableSearchIndexing(),
+		AdminPasswordIsDefault:    credentials.HasKnownPassword(configRepository),
+		// Set by every upload. The file name says nothing: a new server and an
+		// uploaded PNG both have logo.png.
+		LogoIsDefault:         configRepository.GetLogoUniquenessString() == "",
+		DisableSearchIndexing: configRepository.GetDisableSearchIndexing(),
 		VideoSettings: videoSettings{
 			VideoQualityVariants: videoQualityVariants,
 			LatencyLevel:         configRepository.GetStreamLatencyLevel().Level,
@@ -163,6 +168,8 @@ type serverConfigAdminResponse struct {
 	DisableSearchIndexing     bool                        `json:"disableSearchIndexing"`
 	StreamKeyOverridden       bool                        `json:"streamKeyOverridden"`
 	HideViewerCount           bool                        `json:"hideViewerCount"`
+	AdminPasswordIsDefault    bool                        `json:"adminPasswordIsDefault"`
+	LogoIsDefault             bool                        `json:"logoIsDefault"`
 }
 
 type videoSettings struct {

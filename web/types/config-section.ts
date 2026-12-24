@@ -163,6 +163,9 @@ export interface ConfigDetails {
   streamKeys: StreamKey[];
   streamKeyOverridden: boolean;
   adminPassword: string;
+  // The password itself only comes as a hash. Missing from servers that do not tell.
+  adminPasswordIsDefault?: boolean;
+  logoIsDefault?: boolean;
   videoSettings: VideoSettingsFields;
   webServerPort: string;
   socketHostOverride: string;

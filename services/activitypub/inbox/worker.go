@@ -302,7 +302,7 @@ func (s *Service) Verify(request *http.Request, body []byte) (*url.URL, error) {
 		return nil, errors.New("public key has no owner")
 	}
 
-	if !strings.EqualFold(pubKeyID.Hostname(), publicKeyActorIRI.Hostname()) {
+	if !strings.EqualFold(pubKeyID.Host, publicKeyActorIRI.Host) {
 		return nil, fmt.Errorf("public key host does not match key owner host")
 	}
 
@@ -313,6 +313,10 @@ func (s *Service) Verify(request *http.Request, body []byte) (*url.URL, error) {
 
 	// If actor is specifically blocked, then fail validation.
 	if blocked, err := s.isBlockedActor(publicKeyActorIRI); err != nil || blocked {
+		return nil, err
+	}
+
+	if err := s.resolver.ConfirmKeyOwner(publicKey, pubKeyID, publicKeyActorIRI); err != nil {
 		return nil, err
 	}
 

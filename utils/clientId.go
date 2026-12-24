@@ -23,10 +23,8 @@ func GetIPAddressFromRequest(req *http.Request) string {
 	if peer == nil {
 		return ""
 	}
-	forwarded := req.Header.Values("X-Forwarded-For")
 	proxies := configuredProxies()
-	if len(forwarded) > 0 && !proxies.none && !proxies.trusts(peer) {
-		warnUntrustedProxy(peer)
-	}
-	return proxies.clientAddress(peer, forwarded).String()
+	client := proxies.clientAddress(peer, req.Header.Values(forwardedForHeader))
+	proxies.warnAboutSetup(req, peer, client)
+	return client.String()
 }

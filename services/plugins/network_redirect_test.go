@@ -242,3 +242,48 @@ func TestNetworkFetchChecksRedirects(t *testing.T) {
 		t.Errorf("status = %d, private page reached = %v", resp.StatusCode, reached.Load())
 	}
 }
+
+// A proxy that the owner configured is used, wherever it runs, and does not
+// open the way into private networks.
+func TestNetworkFetchUsesTheConfiguredProxy(t *testing.T) {
+	var asked []string
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.String())
+		_, _ = w.Write([]byte("through the proxy"))
+	}))
+	defer proxy.Close()
+	proxyURL, err := url.Parse(proxy.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	transport := newPluginTransport("")
+	transport.proxy = http.ProxyURL(proxyURL)
+	transport.direct = &http.Transport{Proxy: transport.proxy}
+	client := &http.Client{Transport: transport, CheckRedirect: checkPluginRedirect}
+	ctx := context.WithValue(context.Background(), extism.PluginCtxKey("plugin"), &extism.Plugin{AllowedHosts: []string{"*"}})
+
+	for target, want := range map[string]int{
+		"http://1.1.1.1/public":            http.StatusOK,
+		"http://10.0.0.1/private":          http.StatusForbidden,
+		"http://169.254.169.254/latest":    http.StatusForbidden,
+		"http://localhost/private":         http.StatusForbidden,
+		"http://name-of-nothing.invalid./": http.StatusForbidden,
+	} {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Errorf("%s: status = %d, want %d", target, resp.StatusCode, want)
+		}
+	}
+	if len(asked) != 1 || asked[0] != "http://1.1.1.1/public" {
+		t.Errorf("the proxy was asked for %v", asked)
+	}
+}

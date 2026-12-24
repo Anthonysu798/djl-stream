@@ -3,6 +3,7 @@ package chat
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/Anthonysu798/djl-stream/config"
@@ -161,5 +162,43 @@ func TestSendSystemActionDoesNotReactivateSanitizedDisplayName(t *testing.T) {
 	const want = "<p><strong>Alice</strong> has been removed from chat.</p>\n"
 	if payload.Body != want {
 		t.Fatalf("action body = %q, want %q", payload.Body, want)
+	}
+}
+
+// Visitors choose their names, so a name shows up as it was written.
+func TestNamesInServerMessagesAreText(t *testing.T) {
+	for name, want := range map[string]string{
+		"Alice":                    "Alice",
+		"a_b_c *d* [e]":            "a_b_c *d* [e]",
+		"![](https://e.vil/p.png)": "![](https://e.vil/p.png)",
+		"[x](https://e.vil)":       "[x](https://e.vil)",
+		"https://e.vil/":           "https://e.vil/",
+		"www.e.vil":                "www.e.vil",
+		"a** b `c` ~d~ <e> &amp;":  "a** b `c` ~d~ &lt;e&gt; &amp;amp;",
+		`back\slash\`:              `back\slash\`,
+		"two\n\n# lines":           "two # lines",
+		"Zoë 日本 🎉":                 "Zoë 日本 🎉",
+	} {
+		message := events.SystemMessageEvent{MessageEvent: events.MessageEvent{
+			Body: fmt.Sprintf("**%s** has been removed from chat.", events.EscapeMarkdown(name)),
+		}}
+		message.RenderBody()
+		if want := "<p><strong>" + want + "</strong> has been removed from chat.</p>\n"; message.Body != want {
+			t.Errorf("%q: body = %q, want %q", name, message.Body, want)
+		}
+	}
+}
+
+func TestFontSizeIsBounded(t *testing.T) {
+	for size, kept := range map[string]bool{
+		"18px": true, "32px": true, "1.5rem": true, "24pt": true, "large": true, "X-Large": true,
+		"33px": false, "9999px": false, "3rem": false, "100pt": false, "2em": false, "200%": false,
+		"larger": false, "xxx-large": false, "calc(1px * 9999)": false, "-1px": false, "1e9px": false,
+	} {
+		message := events.SystemMessageEvent{MessageEvent: events.MessageEvent{Body: `<div style="font-size:` + size + `">a</div>`}}
+		message.RenderBody()
+		if got := strings.Contains(message.Body, "font-size"); got != kept {
+			t.Errorf("%s: body = %q, kept = %v, want %v", size, message.Body, got, kept)
+		}
 	}
 }

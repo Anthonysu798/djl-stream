@@ -30,6 +30,7 @@ type OTPRegistration struct {
 // stranger caused is in the owner's inbox and works for them.
 type accountCode struct {
 	code    string
+	sent    time.Time
 	expires time.Time
 	// failures counts the wrong codes entered for the account, whoever
 	// entered them.
@@ -40,24 +41,35 @@ type accountCode struct {
 
 const (
 	registrationTimeout = time.Minute * 10
-	maxPendingRequests  = 1000
 	maxOTPAttempts      = 5
 
-	// maxAccountFailures closes an account to guesses until its next code. A
-	// code is one of 2^40, so this can be high enough that a stranger needs
-	// dozens of addresses to close an account on purpose.
-	maxAccountFailures = 2000
+	// A code is thrown away after maxCodeFailures wrong guesses, and the next
+	// request gets another. A guess hits one of 2^40 codes, so this can be so
+	// high that a stranger needs thousands of requests, from hundreds of
+	// addresses, to waste one code or to cause one more message.
+	maxCodeFailures = 5000
+
+	// minCodeAge is how long after a message to an account the next one can
+	// follow, even when its code was thrown away.
+	minCodeAge = time.Minute
 
 	// An account gets a new code every registrationTimeout. After quickCodes
 	// that nobody used, a code lasts for slowCodeTimeout instead.
 	quickCodes      = 3
 	slowCodeTimeout = time.Hour
 
-	maxAccounts = 10000
+	// The requests and accounts that are remembered. The oldest one makes room
+	// for a new one, so that nobody can use them up and keep others out.
+	maxPendingRequests = 10000
+	maxAccounts        = 10000
 
-	// One address can ask for requestsPerAddress codes per requestPeriod.
-	requestsPerAddress = 10
-	requestPeriod      = 6 * time.Hour
+	// One address can ask for requestsPerAddress codes per requestPeriod, which
+	// leaves room for a school. sharedRequests is for all visitors together
+	// when the server can't tell them apart, see utils.RateLimitKey. The
+	// limits above are what protects an account.
+	requestsPerAddress = 30
+	sharedRequests     = 600
+	requestPeriod      = time.Hour
 
 	// codeAlphabet leaves out 0, 1, I and O, which are easy to mix up. Its
 	// length has to divide 256 for every character to be equally likely.
@@ -71,10 +83,9 @@ const (
 var accountFormat = regexp.MustCompile(`^@?[^@\s/?#]+@[\p{L}\p{N}._-]+(:[1-9]\d{0,4})?$`)
 
 var (
-	errInvalidAccount  = errors.New("the account has to look like name@server")
-	errTooManyRequests = errors.New("too many pending requests, please try again later")
-	errAddressLimit    = errors.New("too many codes were requested from your address, please try again later")
-	errAccountLimit    = errors.New("too many wrong codes were entered for this account, please try again later")
+	errInvalidAccount = errors.New("the account has to look like name@server")
+	errAddressLimit   = errors.New("too many codes were requested from your address, please try again later")
+	errJustSent       = errors.New("this account was sent a code a moment ago, please try again in a minute")
 )
 
 // Service bundles the per-instance state for the Fediverse OTP flow.
@@ -96,7 +107,7 @@ func New() *Service {
 	return &Service{
 		pendingAuthRequests: make(map[string]OTPRegistration),
 		accounts:            make(map[string]accountCode),
-		addresses:           utils.NewRateLimiter(requestsPerAddress, requestPeriod),
+		addresses:           utils.NewRateLimiter(requestsPerAddress, sharedRequests, requestPeriod),
 		now:                 time.Now,
 	}
 }
@@ -160,14 +171,8 @@ func (s *Service) RegisterFediverseOTP(accessToken, userID, userDisplayName, acc
 	if valid && exists && existing.Account == account && s.now().Sub(existing.Timestamp) < registrationTimeout {
 		return existing, false, nil
 	}
-	if valid && current.failures >= maxAccountFailures {
-		return OTPRegistration{}, false, errAccountLimit
-	}
-
-	// Only the global cap applies when adding a new entry; replacing one does
-	// not grow the map.
-	if !exists && len(s.pendingAuthRequests) >= maxPendingRequests {
-		return OTPRegistration{}, false, errTooManyRequests
+	if !valid && s.now().Sub(current.sent) < minCodeAge {
+		return OTPRegistration{}, false, errJustSent
 	}
 	if !s.addresses.Allow(addressKey) {
 		return OTPRegistration{}, false, errAddressLimit
@@ -187,6 +192,9 @@ func (s *Service) RegisterFediverseOTP(accessToken, userID, userDisplayName, acc
 		Account:         account,
 		Timestamp:       s.now(),
 	}
+	if !exists && len(s.pendingAuthRequests) >= maxPendingRequests {
+		dropOldest(s.pendingAuthRequests, func(r OTPRegistration) time.Time { return r.Timestamp })
+	}
 	s.pendingAuthRequests[accessToken] = r
 
 	return r, !valid, nil
@@ -197,23 +205,32 @@ func (s *Service) newCode(account string) (accountCode, error) {
 	key := accountKey(account)
 	previous, known := s.accounts[key]
 	if !known && len(s.accounts) >= maxAccounts {
-		s.prune()
-		if len(s.accounts) >= maxAccounts {
-			return accountCode{}, errTooManyRequests
-		}
+		dropOldest(s.accounts, func(a accountCode) time.Time { return a.expires })
 	}
 
 	code, err := createCode()
 	if err != nil {
 		return accountCode{}, err
 	}
-	next := accountCode{code: code, unused: previous.unused + 1}
+	next := accountCode{code: code, sent: s.now(), unused: previous.unused + 1}
 	next.expires = s.now().Add(registrationTimeout)
 	if next.unused > quickCodes {
 		next.expires = s.now().Add(slowCodeTimeout)
 	}
 	s.accounts[key] = next
 	return next, nil
+}
+
+// dropOldest removes the entry with the earliest time.
+func dropOldest[V any](entries map[string]V, timeOf func(V) time.Time) {
+	var oldest string
+	var since time.Time
+	for key, entry := range entries {
+		if at := timeOf(entry); since.IsZero() || at.Before(since) {
+			oldest, since = key, at
+		}
+	}
+	delete(entries, oldest)
 }
 
 // CancelFediverseOTP forgets a code that could not be sent, so that the next
@@ -241,12 +258,11 @@ func (s *Service) ValidateFediverseOTP(accessToken, code string) (bool, *OTPRegi
 		delete(s.pendingAuthRequests, accessToken)
 		return false, nil
 	}
-	if current.failures >= maxAccountFailures {
-		return false, nil
-	}
-
 	if subtle.ConstantTimeCompare([]byte(current.code), []byte(normalizeCode(code))) != 1 {
 		current.failures++
+		if current.failures >= maxCodeFailures {
+			current.expires = s.now()
+		}
 		s.accounts[accountKey(request.Account)] = current
 
 		request.FailedAttempts++

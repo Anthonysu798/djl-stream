@@ -1,6 +1,8 @@
 package utils
 
 import (
+	"context"
+	"errors"
 	"net"
 	"testing"
 )
@@ -54,5 +56,18 @@ func TestPublicIPAddressesFiltersNonPublic(t *testing.T) {
 	})
 	if len(public) != 1 || public[0].IP.String() != "93.184.216.34" {
 		t.Fatalf("publicIPAddresses returned %v, want only 93.184.216.34", public)
+	}
+}
+
+func TestCheckPublicHost(t *testing.T) {
+	for host, public := range map[string]bool{
+		"1.1.1.1": true, "2606:4700::1111": true,
+		"127.0.0.1": false, "10.0.0.1": false, "::1": false, "::ffff:10.0.0.1": false, "localhost": false,
+	} {
+		if err := CheckPublicHost(context.Background(), host); (err == nil) != public {
+			t.Errorf("%s: %v, want public = %v", host, err, public)
+		} else if err != nil && !errors.Is(err, ErrNotPublic) {
+			t.Errorf("%s: %v is not ErrNotPublic", host, err)
+		}
 	}
 }

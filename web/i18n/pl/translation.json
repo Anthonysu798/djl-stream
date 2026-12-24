@@ -196,6 +196,10 @@
 			"timestamp": "Znacznik czasu",
 			"warning": "Ostrzeżenie"
 		},
+		"Offline": {
+			"checkPassword": "Zmień domyślne hasło administratora",
+			"checkPasswordHint": "Każdy, kto zna domyślne hasło, może się tu zalogować i wszystko zmienić."
+		},
 		"PlaybackClients": {
 			"description": "Każdy klient aktualnie odtwarza film, przy czym mierzone jest najnowsze zdrowie odtwarzania. Klienci, którzy zgłosili swoje własne odtwarzanie, dostarczają więcej szczegółów niż te które serwer może obserwować. Jakość to przepływność reklamowana na Twojej liście odtwarzania strumieniowego, która zawiera dźwięk, więc znajduje się niedaleko, ale nie dokładnie na bitrate wideo, który skonfigurowałeś.",
 			"errors": "Błędy",

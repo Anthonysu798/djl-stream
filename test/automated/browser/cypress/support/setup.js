@@ -3,7 +3,10 @@
 // The captured error text is included in the assertion failure, so a failing
 // run tells you exactly what the application logged, not just that
 // "a spy was called".
-export function setup() {
+//
+// A spec that provokes an error on purpose names a part of its text in
+// `ignoredErrors`.
+export function setup({ ignoredErrors = [] } = {}) {
 	let consoleErrors = [];
 
 	Cypress.on('window:before:load', (win) => {
@@ -39,7 +42,9 @@ export function setup() {
 			// Give any in-flight async work a beat to surface console errors
 			// before asserting. Kept short: this runs after every single test.
 			cy.wait(300).then(() => {
-				const errors = consoleErrors;
+				const errors = consoleErrors.filter(
+					(error) => !ignoredErrors.some((text) => error.includes(text)),
+				);
 				consoleErrors = [];
 				expect(
 					errors,

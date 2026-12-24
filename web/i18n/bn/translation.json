@@ -175,6 +175,10 @@
 			"timestamp": "টাইমস্ট্যাম্প",
 			"warning": "সতর্কতা"
 		},
+		"Offline": {
+			"checkPassword": "ডিফল্ট অ্যাডমিন পাসওয়ার্ড বদলান",
+			"checkPasswordHint": "ডিফল্ট পাসওয়ার্ড জানা যে কেউ এখানে সাইন ইন করে সবকিছু পরিবর্তন করতে পারে।"
+		},
 		"PlaybackClients": {
 			"description": "",
 			"errors": "",
