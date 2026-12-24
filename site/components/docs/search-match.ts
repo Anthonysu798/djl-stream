@@ -76,6 +76,9 @@ export const excerpt = (text: string, query: string, length = 140) => {
     .filter(at => at >= 0);
   const first = places.length ? Math.min(...places) : 0;
   const start = first < 60 ? 0 : text.indexOf(' ', first - 50) + 1;
-  const end = start + length >= text.length ? text.length : text.lastIndexOf(' ', start + length);
+  const space = text.lastIndexOf(' ', start + length);
+  // Without a space in reach, such as in a long address, it ends in the word.
+  const cut = space > start ? space : start + length;
+  const end = start + length >= text.length ? text.length : cut;
   return `${start ? '… ' : ''}${text.slice(start, end)}${end < text.length ? ' …' : ''}`;
 };

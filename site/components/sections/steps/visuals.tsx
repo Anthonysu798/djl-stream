@@ -14,6 +14,7 @@ const made = [
   ['Stream key:', 'SIYPMNC2642JK27R4VFMRTWDQV'],
 ];
 const printed = [
+  'Made an admin password for this new server and printed it once. To set another one, start with -adminpassword.',
   'RTMP is accepting inbound streams on port 1935.',
   'plugins: 0 discovered',
   'Web server is listening on port 8080.',
@@ -66,7 +67,7 @@ export const Terminal = () => (
       </div>
     </div>
     <figcaption className="px-4 pt-2.5 pb-1 text-[0.8125rem] text-text-3 sm:px-5 md:px-7">
-      Output of a first start, with the times left out
+      Output of a first start, with the times and the commit left out
     </figcaption>
   </figure>
 );

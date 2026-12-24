@@ -15,6 +15,7 @@ export const GoLiveButton = () => {
           end();
           return;
         }
+        if (status === 'asking') return;
         document.getElementById('stage')?.scrollIntoView({ block: 'nearest' });
         void goLive();
       }}

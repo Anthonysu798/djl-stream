@@ -43,7 +43,12 @@ const useCurrent = () => {
       cancelAnimationFrame(frame);
     };
   }, [pathname]);
-  return pathname.startsWith('/docs') ? '/docs/' : section && `/#${section}`;
+  // A missing page is made without knowing its address, so the docs count only
+  // once the page is running.
+  const [running, setRunning] = useState(false);
+  useEffect(() => setRunning(true), []);
+  if (pathname === '/') return section && `/#${section}`;
+  return running && pathname.startsWith('/docs') ? '/docs/' : '';
 };
 
 const Brand = ({ ref }: { ref: Ref<HTMLAnchorElement> }) => (
@@ -146,7 +151,7 @@ export const Navbar = () => {
             </button>
           )}
           {/* The docs have a search field of their own. */}
-          {current !== '/docs/' && <SearchButton look="icon" className="max-sm:hidden" />}
+          <SearchButton look="icon" className="max-sm:hidden in-[body:has([data-docs])]:hidden" />
           <ButtonLink href={site.repo} variant="quiet" className="max-xl:hidden">
             GitHub
           </ButtonLink>

@@ -74,6 +74,12 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
         camera?.getTracks().forEach(track => track.stop());
         return;
       }
+      // The answer can come while the visitor is in another tab.
+      if (document.visibilityState === 'hidden') {
+        camera?.getTracks().forEach(track => track.stop());
+        setStatus('offline');
+        return;
+      }
     }
     // Unplugged, or permission taken back in the browser's own controls.
     camera?.getVideoTracks()[0]?.addEventListener('ended', () => mine === turn.current && end());

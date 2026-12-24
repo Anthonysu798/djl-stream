@@ -46,7 +46,7 @@ export const groups: { title: string; rows: Row[] }[] = [
         name: 'Finding an audience',
         own: {
           short: 'Up to you',
-          more: 'Nobody browses past. People come by your link or the Fediverse.',
+          more: 'People come by your link, the Fediverse or a public directory you can join.',
         },
         hosted: { short: 'Built in', more: 'People already there may find you.' },
         parts: { short: 'Up to you', more: 'The same as running your own.' },

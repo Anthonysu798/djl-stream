@@ -46,10 +46,12 @@ export const StageChat = () => {
   const next = useRef(0);
   const sampling = status === 'offline' || status === 'asking';
   const said = useSampleChat(useInView(list) && sampling);
-  const shown = sampling ? said : messages;
+  // Going live again, the visitor's own chat stays until the new one starts.
+  const shown = sampling && !messages.length ? said : messages;
 
-  // Every show starts with an empty chat.
+  // Every show starts with an empty chat. What was said stays until then.
   useEffect(() => {
+    if (!startedAt) return;
     setMessages([]);
     setDraft('');
   }, [startedAt]);
@@ -81,7 +83,7 @@ export const StageChat = () => {
       >
         <p className="mt-auto px-2 text-[0.8125rem] text-text-3">
           {live && 'You joined the chat. Say something.'}
-          {sampling && 'A sample chat. Go live to write in it.'}
+          {sampling && !messages.length && 'A sample chat. Go live to write in it.'}
           {status === 'ended' && 'The chat has ended.'}
         </p>
         <AnimatePresence initial={false}>

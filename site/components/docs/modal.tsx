@@ -11,8 +11,11 @@ type Props = {
   children: ReactNode;
 };
 
+// Dialogs can lie on top of each other, so the page is let go with the last one.
+let locks = 0;
 export const lock = (locked: boolean) => {
-  document.documentElement.style.overflow = locked ? 'hidden' : '';
+  locks = Math.max(0, locks + (locked ? 1 : -1));
+  document.documentElement.style.overflow = locks ? 'hidden' : '';
 };
 
 // The browser's own dialog keeps focus inside, closes on Escape and hides the

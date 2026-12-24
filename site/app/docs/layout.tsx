@@ -10,7 +10,10 @@ const nav: NavGroup[] = groups.map(({ title, pages }) => ({
 }));
 
 const DocsLayout = ({ children }: { children: ReactNode }) => (
-  <div className="shell grid gap-x-12 pt-24 pb-20 md:pt-28 lg:grid-cols-[14.5rem_minmax(0,1fr)]">
+  <div
+    data-docs
+    className="shell grid gap-x-12 pt-24 pb-20 md:pt-28 lg:grid-cols-[14.5rem_minmax(0,1fr)]"
+  >
     <div className="hidden lg:block">
       <div className="sticky top-24 -ml-3 max-h-[calc(100dvh-6rem)] overflow-y-auto py-1 pr-1 pb-8 pl-1">
         <SearchButton className="mb-7 w-full" />
