@@ -100,6 +100,7 @@ jobs:
           prepare: pkg_add go
           # OpenBSD's default datasize limit starves the Go toolchain; raise
           # it for this shell before building.
+          # Its Go package lags go.mod and is set not to fetch another version.
           run: |
             ulimit -d $(ulimit -H -d) || true
-            go test -timeout 30m ./...
+            GOTOOLCHAIN=auto go test -timeout 30m ./...
