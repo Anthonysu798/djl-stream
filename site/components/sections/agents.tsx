@@ -1,5 +1,6 @@
 import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
 import type { ReactNode } from 'react';
+import { Guard } from '@/components/ui/guard';
 import { Icon } from '@/components/ui/icon';
 import { Section } from '@/components/ui/section';
 import { asset, site } from '@/lib/site';
@@ -28,6 +29,8 @@ export const Agents = () => (
       </>
     }
   >
-    <Illustration />
+    <Guard>
+      <Illustration />
+    </Guard>
   </Section>
 );

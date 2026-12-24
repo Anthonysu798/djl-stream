@@ -1,4 +1,5 @@
 import { ButtonLink } from '@/components/ui/button';
+import { Guard } from '@/components/ui/guard';
 import { GoLiveButton } from './go-live-button';
 import { Lamp } from './lamp';
 import { Stage } from './stage';
@@ -27,7 +28,9 @@ export const Hero = () => (
       </div>
     </div>
     <div id="stage" className="shell mt-8 scroll-mt-24 md:mt-10 min-[1800px]:max-w-[93rem]">
-      <Stage />
+      <Guard>
+        <Stage />
+      </Guard>
     </div>
   </section>
 );

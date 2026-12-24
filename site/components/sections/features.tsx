@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Guard } from '@/components/ui/guard';
 import { Reveal } from '@/components/ui/reveal';
 import { Section } from '@/components/ui/section';
 import { cn } from '@/lib/cn';
@@ -25,7 +26,7 @@ const Tile = ({ title, text, className, children }: TileProps) => (
         <h3 className="text-xl tracking-[-0.015em]">{title}</h3>
         <p className="mt-2 max-w-xl text-[0.9375rem] text-text-2">{text}</p>
       </div>
-      {children}
+      <Guard>{children}</Guard>
     </article>
   </Reveal>
 );
@@ -86,7 +87,9 @@ export const Features = () => (
         </p>
       </div>
       <TryIt about="change the colors of a page">
-        <Appearance />
+        <Guard>
+          <Appearance />
+        </Guard>
       </TryIt>
     </Reveal>
 

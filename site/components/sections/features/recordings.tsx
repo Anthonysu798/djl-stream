@@ -16,10 +16,14 @@ const Slider = ({ label, shown, onChange, ...range }: SliderProps) => {
   const id = useId();
   return (
     <div data-idle>
-      <label htmlFor={id} className="flex justify-between gap-4 text-[0.9375rem] font-medium">
-        {label}
-        <span className="font-normal text-text-2 tabular-nums">{shown}</span>
-      </label>
+      <div className="flex justify-between gap-4 text-[0.9375rem]">
+        <label htmlFor={id} className="font-medium">
+          {label}
+        </label>
+        <span aria-hidden="true" className="text-text-2 tabular-nums">
+          {shown}
+        </span>
+      </div>
       <input
         id={id}
         type="range"
@@ -40,7 +44,7 @@ export const Recordings = () => {
   const [hours, setHours] = useState(2);
   return (
     <div className="flex flex-1 flex-col justify-between gap-6">
-      <div className="border-y py-4" aria-live="polite">
+      <div className="border-y py-4" role="status" aria-atomic="true">
         <p className="text-[0.875rem] text-text-2">Space for this show</p>
         <p className="mt-0.5 text-[2.5rem] leading-tight font-semibold tracking-[-0.03em] tabular-nums">
           {gigabytes(kbps, hours).toFixed(1)} GB

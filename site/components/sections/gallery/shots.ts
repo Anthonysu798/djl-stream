@@ -7,7 +7,10 @@ export type Shot = {
   alt: string;
 };
 
-// Taken from what became v0.5.0, with a test stream, made-up people and a script for an audience.
+// The version in the pictures. Change it only when they are taken again.
+export const takenFrom = '0.5.0';
+
+// Taken with a test stream, made-up people and a script for an audience.
 export const shots: Shot[] = [
   {
     file: 'viewer.webp',

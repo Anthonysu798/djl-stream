@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { LiveProvider } from '@/components/live/live-provider';
 import { Footer } from '@/components/shell/footer';
 import { Navbar } from '@/components/shell/navbar';
+import { MotionSettings } from '@/components/ui/motion-settings';
 import { absolute, site } from '@/lib/site';
 import './globals.css';
 
@@ -51,11 +52,13 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
       >
         Skip to content
       </a>
-      <LiveProvider>
-        <Navbar />
-        <main id="main">{children}</main>
-        <Footer />
-      </LiveProvider>
+      <MotionSettings>
+        <LiveProvider>
+          <Navbar />
+          <main id="main">{children}</main>
+          <Footer />
+        </LiveProvider>
+      </MotionSettings>
     </body>
   </html>
 );

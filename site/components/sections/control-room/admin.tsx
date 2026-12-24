@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { LiveBadge } from '@/components/ui/live-badge';
 import { cn } from '@/lib/cn';
-import { isOnAir, TITLE_LIMIT, type Message, type State, type Step } from './state';
+import { isOnAir, TITLE_LIMIT, type Message, type Phase, type State, type Step } from './state';
 
 // Shows where a step of the checklist is done, also to people using a mouse.
 export const cueRing = 'outline-2 outline-offset-3 outline-text';
@@ -131,17 +131,49 @@ const Audience = ({ values }: { values: number[] }) => {
   );
 };
 
-type HealthProps = { live: boolean; lost: boolean; measured: boolean };
+const WAIT = 20;
 
-const Health = ({ live, lost, measured }: HealthProps) => {
+// The server says how much time is left, and the admin counts on.
+const useCountdown = (counting: boolean) => {
+  const [left, setLeft] = useState(WAIT);
+  useEffect(() => {
+    if (!counting) return undefined;
+    const timer = setInterval(() => setLeft(now => Math.max(1, now - 1)), 1000);
+    return () => {
+      clearInterval(timer);
+      setLeft(WAIT);
+    };
+  }, [counting]);
+  return left;
+};
+
+type HealthProps = { phase: Phase; live: boolean; measured: boolean };
+
+// The words are those of the admin. It keeps the last score while a connection
+// is lost, in the color of a warning.
+const Health = ({ phase, live, measured }: HealthProps) => {
   const known = live && measured;
-  const [title, reason] = lost
-    ? ['Reconnecting', 'Viewers see a note about it.']
-    : known
-      ? ['Everything looks good', '100% of players are playing without errors.']
-      : live
-        ? ['Waiting for viewers', "Health is measured by your viewers' players."]
-        : ['Off air', 'Health is measured while you are live.'];
+  const left = useCountdown(phase === 'lost');
+  const warns = phase === 'lost' || phase === 'back';
+  const verdict = () => {
+    if (phase === 'lost') {
+      return [
+        'Waiting for your software',
+        `The connection was lost. The stream goes on if your software is back within ${left} seconds. Viewers see that it is reconnecting.`,
+      ];
+    }
+    if (phase === 'back') {
+      return [
+        'Reconnecting',
+        'Your software is back. Viewers see the picture again within seconds.',
+      ];
+    }
+    if (known) return ['Everything looks good', '100% of players are playing without errors.'];
+    return live
+      ? ['Waiting for viewers', "Health is measured by your viewers' players."]
+      : ['Off air', 'Health is measured while you are live.'];
+  };
+  const [title, reason] = verdict();
   return (
     <>
       <dd className="mt-0.5 text-2xl leading-8 font-semibold tracking-[-0.02em]">
@@ -154,7 +186,8 @@ const Health = ({ live, lost, measured }: HealthProps) => {
             style={{ transitionDelay: known ? `${index * 12}ms` : '0ms' }}
             className={cn(
               'min-w-0 flex-1 rounded-[2px] transition-colors duration-200',
-              known ? 'bg-ok' : 'bg-white/10',
+              !known && 'bg-white/10',
+              known && (warns ? 'bg-warning' : 'bg-ok'),
             )}
           />
         ))}
@@ -231,7 +264,7 @@ type NoticeProps = {
 // What the admin shows at the top of its pages when something needs attention.
 const Notice = ({ state: { phase }, cue, again, onAllow }: NoticeProps) => (
   <AnimatePresence initial={false}>
-    {phase !== 'live' && phase !== 'off' && (
+    {(phase === 'ended' || phase === 'returning') && (
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -241,26 +274,21 @@ const Notice = ({ state: { phase }, cue, again, onAllow }: NoticeProps) => (
       >
         <Icon icon={Alert02Icon} size={18} className="mt-0.5 shrink-0 text-warning" />
         <div className="min-w-0 flex-1 basis-56 text-sm leading-5">
-          <p className="font-semibold">
-            {phase === 'lost' ? 'Waiting for your software' : 'Your software is still sending'}
-          </p>
+          <p className="font-semibold">Your software is still sending</p>
           <p className="mt-0.5 text-text-2">
-            {phase === 'lost'
-              ? 'The connection was lost. The stream goes on if your software is back within 20 seconds.'
-              : 'You ended this stream, so nobody sees it. Stop it in your software too, or go live again.'}
+            You ended this stream, so nobody sees it. Stop it in your software too, or go live
+            again.
           </p>
         </div>
-        {phase !== 'lost' && (
-          <Button
-            ref={again}
-            variant="secondary"
-            aria-disabled={phase === 'returning'}
-            onClick={() => phase === 'ended' && onAllow()}
-            className={cn('px-4', cue === 'restart' && cueRing)}
-          >
-            Go live again
-          </Button>
-        )}
+        <Button
+          ref={again}
+          variant="secondary"
+          aria-disabled={phase === 'returning'}
+          onClick={() => phase === 'ended' && onAllow()}
+          className={cn('px-4', cue === 'restart' && cueRing)}
+        >
+          Go live again
+        </Button>
       </motion.div>
     )}
   </AnimatePresence>
@@ -340,9 +368,9 @@ export const Admin = ({
 }: Props) => {
   const { phase, startedAt, measured, title, entries, audience, round } = state;
   const live = isOnAir(state);
-  const [asked, setAsked] = useState(false);
-  // The question goes away with the stream it is about.
-  const asking = asked && live;
+  // Which stream the question is about, so that it is gone for good with it.
+  const [askedAbout, setAskedAbout] = useState<number | null>(null);
+  const asking = live && askedAbout !== null && askedAbout === startedAt;
   const messages = entries.filter(entry => entry.kind === 'message').reverse();
   const hidden = messages.filter(message => message.hidden).length;
   // The step points at the message that most obviously has to go.
@@ -351,7 +379,7 @@ export const Admin = ({
     messages.find(message => !message.hidden);
 
   const keep = () => {
-    flushSync(() => setAsked(false));
+    flushSync(() => setAskedAbout(null));
     endButton.current?.focus({ preventScroll: true });
   };
 
@@ -362,7 +390,7 @@ export const Admin = ({
           <Confirm
             onCancel={keep}
             onEnd={() => {
-              setAsked(false);
+              setAskedAbout(null);
               onEnd();
             }}
           />
@@ -372,14 +400,14 @@ export const Admin = ({
         <div className="flex h-14 shrink-0 items-center gap-3 border-b pr-2 pl-4 text-text-2">
           <LiveBadge live={live} />
           {live && startedAt && <Uptime since={startedAt} />}
-          {phase === 'lost' && (
+          {(phase === 'lost' || phase === 'back') && (
             <span className="truncate text-[0.8125rem] max-sm:hidden">Reconnecting</span>
           )}
           {live && (
             <Button
               ref={endButton}
               variant="secondary"
-              onClick={() => setAsked(true)}
+              onClick={() => setAskedAbout(startedAt)}
               className={cn('ml-auto px-4 text-sm md:h-9', cue === 'restart' && cueRing)}
             >
               <Icon icon={StopCircleIcon} size={16} />
@@ -401,7 +429,7 @@ export const Admin = ({
           </div>
           <div className="px-4 py-3.5">
             <dt className="text-[0.8125rem] text-text-2">Players without errors</dt>
-            <Health live={live} lost={phase === 'lost'} measured={measured} />
+            <Health phase={phase} live={live} measured={measured} />
           </div>
         </dl>
         <div className="flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-1.5">

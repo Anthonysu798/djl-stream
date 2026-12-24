@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Guard } from '@/components/ui/guard';
 import { Section } from '@/components/ui/section';
 import { site } from '@/lib/site';
 import { Code } from './developers/code';
@@ -105,13 +106,17 @@ export const Developers = () => (
     }
   >
     <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-16 lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]">
-      <Tabs
-        label="Examples"
-        tabs={tabs}
-        listClassName="mb-3"
-        className="[&_[data-tab-panel]]:self-start [&_[data-tab-panel]]:rounded-panel [&_[data-tab-panel]]:bg-tray [&_[data-tab-panel]]:shadow-[inset_0_0_0_1px_var(--color-line)]"
-      />
-      <Plugins />
+      <Guard>
+        <Tabs
+          label="Examples"
+          tabs={tabs}
+          listClassName="mb-3"
+          className="[&_[data-tab-panel]]:self-start [&_[data-tab-panel]]:rounded-panel [&_[data-tab-panel]]:bg-tray [&_[data-tab-panel]]:shadow-[inset_0_0_0_1px_var(--color-line)]"
+        />
+      </Guard>
+      <Guard>
+        <Plugins />
+      </Guard>
     </div>
   </Section>
 );

@@ -1,8 +1,9 @@
 export type Step = 'send' | 'hide' | 'cut' | 'restart';
 
-// Where the stream is. After "ended" the software goes on sending, which nobody
+// Where the stream is. After "lost" the software is "back" a moment before its
+// picture is. After "ended" the software goes on sending, which nobody
 // sees, until it is stopped there or the admin lets it return.
-export type Phase = 'live' | 'lost' | 'ended' | 'returning' | 'off';
+export type Phase = 'live' | 'lost' | 'back' | 'ended' | 'returning' | 'off';
 
 export type Message = {
   kind: 'message';
@@ -37,7 +38,8 @@ export type State = {
 };
 
 // A lost connection doesn't end the stream.
-export const isOnAir = ({ phase }: State) => phase === 'live' || phase === 'lost';
+export const isOnAir = ({ phase }: State) =>
+  phase === 'live' || phase === 'lost' || phase === 'back';
 
 export const SERVER = 'Lamplight Radio';
 export const YOU = 'zen-archimedes';
@@ -88,6 +90,7 @@ export type Event =
   | { type: 'renamed'; title: string }
   | { type: 'lost' }
   | { type: 'ranDry' }
+  | { type: 'connected' }
   | { type: 'returned' }
   | { type: 'ended' }
   | { type: 'allowed' }
@@ -163,6 +166,8 @@ export const reduce = (state: State, event: Event): State => {
       };
     case 'ranDry':
       return state.phase === 'lost' ? { ...state, dry: true } : state;
+    case 'connected':
+      return { ...state, phase: 'back' };
     case 'returned':
       return {
         ...state,
