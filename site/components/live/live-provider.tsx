@@ -19,10 +19,10 @@ export type LiveSource = 'camera' | 'sample';
 type Live = {
   status: LiveStatus;
   source: LiveSource | null;
-  // Set while the camera is on. Null for the sample picture.
+  // Set while the camera is on. Null when there is none, or it was refused.
   stream: MediaStream | null;
   startedAt: number | null;
-  goLive: (source?: LiveSource) => Promise<void>;
+  goLive: () => Promise<void>;
   end: () => void;
 };
 
@@ -57,35 +57,32 @@ export const LiveProvider = ({ children }: { children: ReactNode }) => {
     setStatus('ended');
   }, [release]);
 
-  const goLive = useCallback(
-    async (wanted: LiveSource = 'camera') => {
-      turn.current += 1;
-      const mine = turn.current;
-      release();
-      let camera: MediaStream | null = null;
-      if (wanted === 'camera' && navigator.mediaDevices?.getUserMedia) {
-        setStatus('asking');
-        camera = await navigator.mediaDevices
-          .getUserMedia({
-            video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false,
-          })
-          .catch(() => null);
-        if (mine !== turn.current) {
-          camera?.getTracks().forEach(track => track.stop());
-          return;
-        }
+  const goLive = useCallback(async () => {
+    turn.current += 1;
+    const mine = turn.current;
+    release();
+    let camera: MediaStream | null = null;
+    if (navigator.mediaDevices?.getUserMedia) {
+      setStatus('asking');
+      camera = await navigator.mediaDevices
+        .getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        })
+        .catch(() => null);
+      if (mine !== turn.current) {
+        camera?.getTracks().forEach(track => track.stop());
+        return;
       }
-      // Unplugged, or permission taken back in the browser's own controls.
-      camera?.getVideoTracks()[0]?.addEventListener('ended', () => mine === turn.current && end());
-      current.current = camera;
-      setStream(camera);
-      setSource(camera ? 'camera' : 'sample');
-      setStartedAt(Date.now());
-      setStatus('live');
-    },
-    [end, release],
-  );
+    }
+    // Unplugged, or permission taken back in the browser's own controls.
+    camera?.getVideoTracks()[0]?.addEventListener('ended', () => mine === turn.current && end());
+    current.current = camera;
+    setStream(camera);
+    setSource(camera ? 'camera' : 'sample');
+    setStartedAt(Date.now());
+    setStatus('live');
+  }, [end, release]);
 
   // A camera should not stay on behind another tab, or after leaving the page.
   useEffect(() => {

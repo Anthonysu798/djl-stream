@@ -16,7 +16,7 @@ export const GoLiveButton = () => {
           return;
         }
         document.getElementById('stage')?.scrollIntoView({ block: 'nearest' });
-        void goLive('camera');
+        void goLive();
       }}
     >
       {live ? 'End stream' : 'Go live on this page'}

@@ -59,15 +59,23 @@ export const Navbar = () => {
   const current = useCurrent();
   const { status, startedAt, end } = useLive();
   const [floating, setFloating] = useState(false);
+  const [past, setPast] = useState(false);
   const sheet = useRef<HTMLDialogElement>(null);
   const live = status === 'live' && startedAt;
 
   useEffect(() => {
-    const onScroll = () => setFloating(window.scrollY > 12);
+    const onScroll = () => {
+      setFloating(window.scrollY > 12);
+      setPast(window.scrollY > window.innerHeight * 0.6);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  // A search from the menu ends on another page.
+  const pathname = usePathname();
+  useEffect(() => sheet.current?.close(), [pathname]);
 
   // Growing the window past the phone layout would leave the sheet behind.
   useEffect(() => {
@@ -81,13 +89,16 @@ export const Navbar = () => {
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3">
       <div
         className={cn(
-          'relative mx-auto flex h-14 max-w-[74rem] items-center justify-between gap-4 rounded-full pr-2 pl-4',
+          'relative mx-auto flex h-14 max-w-[74rem] items-center justify-between gap-4 rounded-full pr-2 pl-6 max-sm:pl-4',
           'before:absolute before:inset-0 before:-z-10 before:rounded-full before:bg-[rgb(24_23_20/88%)] before:shadow-[inset_0_0_0_1px_var(--color-line),var(--shadow-panel)] before:backdrop-blur-xl before:transition-opacity before:duration-200',
           floating ? 'before:opacity-100' : 'before:opacity-0',
         )}
       >
         <Brand />
-        <nav aria-label="Main" className="hidden items-center lg:flex">
+        <nav
+          aria-label="Main"
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center lg:flex"
+        >
           {nav.map(item => {
             const active = current === item.href;
             return (
@@ -126,11 +137,15 @@ export const Navbar = () => {
             </button>
           )}
           {/* The docs have a search field of their own. */}
-          {current !== '/docs/' && <SearchButton look="icon" />}
+          {current !== '/docs/' && <SearchButton look="icon" className="max-sm:hidden" />}
           <ButtonLink href={site.repo} variant="quiet" className="max-xl:hidden">
             GitHub
           </ButtonLink>
-          <ButtonLink href="/#install" className="max-sm:hidden">
+          {/* On a phone it joins once the buttons of the first screen are gone. */}
+          <ButtonLink
+            href="/#install"
+            className={cn('max-sm:h-10 max-sm:px-4', (live || !past) && 'max-sm:hidden')}
+          >
             Install
           </ButtonLink>
           <button
@@ -163,6 +178,7 @@ export const Navbar = () => {
               <Icon icon={Cancel01Icon} size={22} />
             </button>
           </div>
+          <SearchButton look="field" className="mt-2 w-full" />
           <nav aria-label="Menu" className="mt-2 grid">
             {[...nav, { label: 'GitHub', href: site.repo }].map(item => (
               <Link
