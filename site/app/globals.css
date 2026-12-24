@@ -1,0 +1,249 @@
+@import 'tailwindcss';
+
+/* The look of the server, carried over from DESIGN.md at the root of the
+   repository. Ember means on air and is used for nothing else. */
+@theme {
+  --color-bg: #100f0d;
+  --color-surface: #181714;
+  --color-raised: #26241f;
+  --color-tray: #171613;
+  --color-text: #f2f0e9;
+  --color-text-2: #c3c0b7;
+  --color-text-3: #a19e94;
+  --color-line: rgb(242 240 233 / 10%);
+  --color-line-strong: rgb(242 240 233 / 20%);
+  --color-wash: rgb(242 240 233 / 5%);
+  --color-live: #ff7a33;
+  --color-on-live: #1a0c03;
+  --color-ok: #4cc38a;
+  --color-warning: #f2b84b;
+  --color-error: #ff6b7d;
+  --color-user-1: #ff8f80;
+  --color-user-2: #f2c55c;
+  --color-user-3: #66d4c8;
+  --color-user-4: #7cbaff;
+  --color-user-5: #b0abff;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-chip: 8px;
+  --radius-control: 12px;
+  --radius-panel: 20px;
+
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-both: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 6%);
+  --shadow-panel:
+    inset 0 1px 0 rgb(255 255 255 / 6%), 0 1px 2px rgb(0 0 0 / 28%),
+    0 24px 60px -28px rgb(0 0 0 / 80%);
+
+  --animate-ping-slow: ping-slow 2.4s var(--ease-enter) infinite;
+
+  @keyframes ping-slow {
+    0% {
+      opacity: 0.7;
+      transform: scale(1);
+    }
+    70%,
+    100% {
+      opacity: 0;
+      transform: scale(2.6);
+    }
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+    background: var(--color-bg);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button,
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: rgb(242 240 233 / 24%);
+  }
+}
+
+@utility shell {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+/* Double-edged frame for things to look at: video, charts, screenshots. The
+   inner radius is the outer one minus the gap. */
+@utility tray {
+  padding: 0.5rem;
+  border-radius: var(--radius-panel);
+  background: var(--color-tray);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    var(--shadow-panel);
+
+  & > * {
+    border-radius: var(--radius-control);
+  }
+}
+
+@utility panel {
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    var(--shadow-edge);
+}
+
+@utility dots {
+  background-image: radial-gradient(circle, rgb(242 240 233 / 20%) 1px, transparent 1.2px);
+  background-position: center top;
+  background-size: 18px 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* One lamp over the stage. While the page is live the room dims and the light
+   comes from the picture. */
+.lamp {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 64rem;
+  background:
+    radial-gradient(ellipse 38rem 26rem at 50% -4rem, rgb(255 226 190 / 13%), transparent),
+    radial-gradient(ellipse 70rem 44rem at 50% -12rem, rgb(255 226 190 / 7%), transparent);
+  pointer-events: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60rem 30rem at 50% 62%, rgb(255 122 51 / 16%), transparent);
+    opacity: 0;
+    transition: opacity 900ms var(--ease-enter);
+  }
+
+  &[data-live]::after {
+    opacity: 1;
+  }
+}
+
+/* Runs around the frame while the picture is live, and only then. */
+@property --beam {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.live-beam {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-panel) !important;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--beam),
+    transparent 62%,
+    var(--color-live) 88%,
+    #ffd2b5 94%,
+    transparent
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: beam 5s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes beam {
+  to {
+    --beam: 360deg;
+  }
+}
+
+.nav-sheet {
+  width: calc(100% - 1rem);
+  max-width: 32rem;
+  margin: auto auto 0.5rem;
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    var(--shadow-panel);
+  opacity: 0;
+  transform: translateY(1.5rem);
+  transition:
+    opacity 180ms var(--ease-enter),
+    transform 280ms var(--ease-enter),
+    overlay 280ms allow-discrete,
+    display 280ms allow-discrete;
+
+  &[open] {
+    opacity: 1;
+    transform: none;
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+  }
+
+  &::backdrop {
+    background: rgb(8 7 6 / 64%);
+  }
+}

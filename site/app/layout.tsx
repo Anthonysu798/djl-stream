@@ -1,0 +1,55 @@
+import type { Metadata, Viewport } from 'next';
+import { GeistMono } from 'geist/font/mono';
+import { GeistSans } from 'geist/font/sans';
+import type { ReactNode } from 'react';
+import { LiveProvider } from '@/components/live/live-provider';
+import { Footer } from '@/components/shell/footer';
+import { Navbar } from '@/components/shell/navbar';
+import { absolute, site } from '@/lib/site';
+import './globals.css';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(absolute('/')),
+  title: { default: site.title, template: `%s | ${site.name}` },
+  description: site.description,
+  applicationName: site.name,
+  openGraph: {
+    type: 'website',
+    siteName: site.name,
+    locale: 'en_US',
+    images: [
+      {
+        url: absolute('/og.png'),
+        width: 1200,
+        height: 630,
+        alt: 'DJL Stream, the live streaming server you own',
+      },
+    ],
+  },
+  twitter: { card: 'summary_large_image' },
+};
+
+export const viewport: Viewport = { themeColor: '#100f0d', colorScheme: 'dark' };
+
+const RootLayout = ({ children }: { children: ReactNode }) => (
+  <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
+    <body>
+      <noscript>
+        <style>{'[data-reveal]{opacity:1!important;transform:none!important}'}</style>
+      </noscript>
+      <a
+        href="#main"
+        className="fixed top-3 left-3 z-[60] -translate-y-20 rounded-full bg-text px-5 py-2.5 font-medium text-bg focus:translate-y-0"
+      >
+        Skip to content
+      </a>
+      <LiveProvider>
+        <Navbar />
+        <main id="main">{children}</main>
+        <Footer />
+      </LiveProvider>
+    </body>
+  </html>
+);
+
+export default RootLayout;
