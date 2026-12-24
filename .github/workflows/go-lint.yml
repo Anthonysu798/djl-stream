@@ -25,7 +25,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # tools/go.mod needs a newer Go than go.mod does.
       - uses: actions/setup-go@v7
         with:
           go-version-file: tools/go.mod

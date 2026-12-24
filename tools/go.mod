@@ -1,6 +1,6 @@
 module github.com/Anthonysu798/djl-stream/tools
 
-go 1.26.6
+go 1.26.12
 
 require (
 	github.com/evilmartians/lefthook/v2 v2.1.14
