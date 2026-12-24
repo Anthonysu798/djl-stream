@@ -11,7 +11,9 @@ import (
 // redirect to the main DJL Stream page if it doesn't match.
 func (m *Middleware) RequireActivityPubOrRedirect(handler http.HandlerFunc) http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !m.configRepository.GetFederationEnabled() {
+		// While the stream is private, federation is paused and not off: the
+		// handlers decide what still answers.
+		if !m.configRepository.GetFederationSetting() {
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return
 		}
