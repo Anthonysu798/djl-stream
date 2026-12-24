@@ -6,7 +6,7 @@ import type { Step } from './state';
 const steps: { id: Step; label: string }[] = [
   { id: 'send', label: 'Send a message' },
   { id: 'hide', label: 'Hide a message' },
-  { id: 'rename', label: 'Rename the stream' },
+  { id: 'cut', label: 'Lose the connection' },
   { id: 'restart', label: 'End the stream and start again' },
 ];
 

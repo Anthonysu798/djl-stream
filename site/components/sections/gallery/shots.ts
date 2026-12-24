@@ -7,7 +7,7 @@ export type Shot = {
   alt: string;
 };
 
-// Taken from v0.4.0 with a test stream, made-up people and a script for an audience.
+// Taken from what became v0.5.0, with a test stream, made-up people and a script for an audience.
 export const shots: Shot[] = [
   {
     file: 'viewer.webp',
@@ -22,8 +22,16 @@ export const shots: Shot[] = [
     width: 1920,
     height: 1200,
     title: 'Admin, while live',
-    text: 'The latest still, who is watching, how playback goes, and what comes in and goes out.',
+    text: 'The latest still, who is watching, how playback goes, and a button that ends the stream.',
     alt: 'The overview in the admin during a stream, with a still of the video, the number of people watching and the state of the stream.',
+  },
+  {
+    file: 'recordings.webp',
+    width: 1920,
+    height: 1200,
+    title: 'Recordings',
+    text: 'Turn them on, see how much space is left, and download or delete what you have kept.',
+    alt: 'The recordings page in the admin, with a switch to record streams, the space left on the disk and a list of four recordings, one of them still running.',
   },
   {
     file: 'health.webp',
@@ -48,13 +56,5 @@ export const shots: Shot[] = [
     title: 'Appearance',
     text: 'Change colors and corners next to a preview. Nothing is public until you save.',
     alt: 'The appearance settings with color fields for the page and a preview beside them.',
-  },
-  {
-    file: 'signin.webp',
-    width: 1920,
-    height: 1200,
-    title: 'Sign-in',
-    text: 'One password for the admin. The stream shows beside it while you are on air.',
-    alt: 'The admin sign-in page with a password field on the left and the live picture on the right.',
   },
 ];

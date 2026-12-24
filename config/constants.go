@@ -6,7 +6,7 @@ const (
 	// ProjectURL is the public home of this project.
 	ProjectURL = "https://github.com/Anthonysu798/djl-stream"
 	// StaticVersionNumber is the version of DJL Stream that is used when it's not overwritten via build-time settings.
-	StaticVersionNumber = "0.4.0" // Shown when you build from develop
+	StaticVersionNumber = "0.5.0" // Shown when you build from develop
 	// FfmpegSuggestedVersion is the version of ffmpeg we suggest.
 	FfmpegSuggestedVersion = "v4.1.5" // Requires the v
 	// DataDirectory is the directory we save data to.

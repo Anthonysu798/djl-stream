@@ -14,12 +14,6 @@ export const faq: Question[] = [
     more: { label: 'Read the documentation', href: '/docs/' },
   },
   {
-    question: 'How do I install it?',
-    answer:
-      'Download the archive for your system, unpack it into a directory of its own and start the program. It needs ffmpeg on your system. The container image already includes ffmpeg, so there one command is enough. The first start makes up an admin password and a stream key and prints them once, so save both.',
-    more: { label: 'Install it', href: '/docs/install/' },
-  },
-  {
     question: 'Does it work with OBS?',
     answer:
       'Yes, and with any other software that can stream to a custom RTMP server. In OBS, choose Custom as the service, enter the address of your server and paste a stream key from the admin. Your page switches to the live video after a few seconds. Use H.264 video, AAC audio and a keyframe interval of 2 seconds.',
@@ -44,16 +38,16 @@ export const faq: Question[] = [
     more: { label: 'Use S3 storage', href: '/docs/storage/' },
   },
   {
-    question: 'Does it record my streams?',
+    question: 'Can I stream to a private audience?',
     answer:
-      'No. DJL Stream is made for live playback, and the video it keeps on the server or on S3-compatible storage is only there for people who are watching now. To keep a show, record it on your own side while you stream, for example with your broadcasting software if it can do that.',
-    more: { label: 'Read about storage', href: '/docs/storage/' },
+      'Yes. Set one password, and visitors have to enter it before they get your page, the video or the chat. Or send a guest link, which opens the stream without the password until you replace it. Use HTTPS, so that nobody on the way can read along, and keep the video on your own server: files on S3-compatible storage are not protected.',
+    more: { label: 'Set up a private stream', href: '/docs/private-stream/' },
   },
   {
-    question: 'How do I get HTTPS?',
+    question: 'Does it record my streams?',
     answer:
-      'Put a web server that handles certificates in front of DJL Stream, which speaks plain HTTP. With Caddy that takes three lines of configuration. Then enter your https:// address as the server URL in the admin. The port for incoming video, 1935, is not HTTP and has to be reachable directly.',
-    more: { label: 'Set up HTTPS', href: '/docs/https/' },
+      'Yes, if you turn it on. The server then keeps every stream as an MP4 on its own disk, in the quality your software sends. At 6000 kbps that takes about 2.7 GB an hour. Only you can list and download the files, in the admin. Viewers do not see them, and there are no replays on your page.',
+    more: { label: 'Read about recordings', href: '/docs/recordings/' },
   },
   {
     question: 'Can I put the stream on my own website?',

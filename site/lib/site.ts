@@ -8,7 +8,7 @@ export const site = {
   title: 'DJL Stream: the live streaming server you own',
   description:
     'Open source live streaming server. Run one program, connect OBS over RTMP, and get your own page with a player, chat and an admin. MIT licensed.',
-  version: '0.4.0',
+  version: '0.5.0',
   repo: 'https://github.com/Anthonysu798/djl-stream',
   image: 'ghcr.io/anthonysu798/djl-stream',
 } as const;

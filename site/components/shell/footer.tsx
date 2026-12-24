@@ -10,6 +10,7 @@ const columns = [
     links: [
       { label: 'Install', href: '/docs/install/' },
       { label: 'Go live from OBS', href: '/docs/obs/' },
+      { label: 'Stream in private', href: '/docs/private-stream/' },
       { label: 'Set up HTTPS', href: '/docs/https/' },
       { label: 'Troubleshooting', href: '/docs/troubleshooting/' },
     ],

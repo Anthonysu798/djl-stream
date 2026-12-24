@@ -15,7 +15,10 @@ export const groups: { title: string; rows: Row[] }[] = [
     rows: [
       {
         name: 'Rules',
-        own: { short: 'Yours', more: 'You decide what is on the page and who may chat.' },
+        own: {
+          short: 'Yours',
+          more: 'You decide what is on the page, who may watch and who may chat.',
+        },
         hosted: { short: 'Theirs', more: 'Their terms decide what stays up.' },
         parts: { short: 'Yours', more: 'The same freedom.' },
       },
@@ -26,10 +29,10 @@ export const groups: { title: string; rows: Row[] }[] = [
         parts: { short: 'Yours to place', more: 'Spread over the parts you picked.' },
       },
       {
-        name: 'Setting up',
-        own: { short: 'One program', more: 'Start it, save the password and key, connect OBS.' },
-        hosted: { short: 'An account', more: 'The quickest way to a first stream.' },
-        parts: { short: 'A project', more: 'Video, player, page and chat, joined by you.' },
+        name: 'Recordings',
+        own: { short: 'On your disk', more: 'Off until you want them. Only you get the files.' },
+        hosted: { short: 'Often included', more: 'How long they are kept is up to the platform.' },
+        parts: { short: 'If you add them', more: 'Many media servers can write files.' },
       },
     ],
   },
@@ -52,14 +55,8 @@ export const groups: { title: string; rows: Row[] }[] = [
         parts: { short: 'Up to you', more: 'The same as running your own.' },
       },
       {
-        name: 'Recordings',
-        own: { short: 'None', more: 'Live only. Record on your side if you want to keep a show.' },
-        hosted: { short: 'Often included', more: 'How long they are kept is up to the platform.' },
-        parts: { short: 'If you add it', more: 'Many media servers can write files.' },
-      },
-      {
         name: 'When it breaks',
-        own: { short: 'You fix it', more: 'With logs, a health page and the documentation.' },
+        own: { short: 'You fix it', more: 'The admin says what is wrong and what to do about it.' },
         hosted: { short: 'They fix it', more: 'You can report it and wait.' },
         parts: { short: 'You fix it', more: 'After finding out which part it was.' },
       },

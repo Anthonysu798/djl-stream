@@ -7,36 +7,30 @@ import { Chat } from './features/chat';
 import { Embeds } from './features/embeds';
 import { Health } from './features/health';
 import { Notifications } from './features/notifications';
-import { Qualities } from './features/qualities';
+import { Private } from './features/private';
+import { Recordings } from './features/recordings';
 import { TryIt } from './features/try-it';
 
 type TileProps = {
   title: string;
   text: string;
   className?: string;
-  // Words and demo side by side once there is room.
-  wide?: boolean;
   children: ReactNode;
 };
 
-const Tile = ({ title, text, className, wide, children }: TileProps) => (
+const Tile = ({ title, text, className, children }: TileProps) => (
   <Reveal className={cn('min-w-0', className)}>
-    <article
-      className={cn(
-        'panel flex h-full flex-col gap-5 p-5 md:gap-6 md:p-7',
-        wide && 'lg:flex-row lg:items-center lg:gap-14',
-      )}
-    >
-      <div className={cn(wide && 'lg:w-72 lg:shrink-0')}>
+    <article className="panel flex h-full flex-col gap-5 p-5 md:p-6 lg:p-7">
+      <div>
         <h3 className="text-xl tracking-[-0.015em]">{title}</h3>
-        <p className="mt-2 max-w-md text-[0.9375rem] text-text-2">{text}</p>
+        <p className="mt-2 max-w-xl text-[0.9375rem] text-text-2">{text}</p>
       </div>
       {children}
     </article>
   </Reveal>
 );
 
-const grid = 'grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-12';
+const grid = 'grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-12';
 
 export const Features = () => (
   <Section
@@ -46,32 +40,42 @@ export const Features = () => (
   >
     <div className={grid}>
       <Tile
-        title="Chat, and who gets to use it"
-        text="Decide who can write before a crowd arrives. Moderators you choose can hide messages and block people right from your page."
-        className="lg:col-span-7"
+        title="Private, with one password"
+        text="For a family, a class or a rehearsal. Without the password nobody gets the page, the chat or the video, as long as your own server sends it."
+        className="md:col-span-12 lg:col-span-7"
       >
-        <Chat />
+        <Private />
+      </Tile>
+      <Tile
+        title="Keep your shows"
+        text="Turn on recording, and every stream is kept as an MP4 on the disk of your server, in the quality your software sends. The files are for you: there are no replays on your page."
+        className="md:col-span-6 lg:col-span-5"
+      >
+        <TryIt about="work out the space for a recording">
+          <Recordings />
+        </TryIt>
       </Tile>
       <Tile
         title="Stream health"
-        text="Players report how playback goes, so you see trouble before someone writes about it."
-        className="lg:col-span-5"
+        text="Players report how playback goes, so you see trouble before someone writes about it. The admin also warns about a full disk, a busy processor or a refused broadcast."
+        className="md:col-span-6 lg:col-span-5"
       >
-        <Health />
+        <TryIt about="see how healthy a stream is">
+          <Health />
+        </TryIt>
       </Tile>
       <Tile
-        title="Video qualities"
-        text="Offer several, or pass your broadcast on untouched. Each one is encoded while you are live."
-        className="lg:col-span-12"
-        wide
+        title="Chat, on your terms"
+        text="Block words, and let newcomers read before they write. Moderators you choose can hide messages, time people out and block them right from your page."
+        className="md:col-span-12 lg:col-span-7"
       >
-        <TryIt about="choose video qualities">
-          <Qualities />
+        <TryIt about="set rules for a chat">
+          <Chat />
         </TryIt>
       </Tile>
     </div>
 
-    <Reveal className="my-12 flex flex-col gap-5 md:my-16 md:gap-8">
+    <Reveal className="my-12 flex flex-col gap-5 md:gap-7">
       <div className="gap-x-16 lg:flex lg:items-end lg:justify-between">
         <h3 className="text-2xl tracking-[-0.02em] md:text-[2rem] md:leading-tight">
           Your colors, your CSS
@@ -90,7 +94,7 @@ export const Features = () => (
       <Tile
         title="On your website too"
         text="The player and the chat each have an address for an iframe."
-        className="lg:col-span-7"
+        className="md:col-span-12 lg:col-span-7"
       >
         <TryIt about="see what you can embed">
           <Embeds />
@@ -99,7 +103,7 @@ export const Features = () => (
       <Tile
         title="Tell people when you go live"
         text="Three ways, each optional. Your server has its own address on the Fediverse, so people can follow it from Mastodon."
-        className="lg:col-span-5"
+        className="md:col-span-12 lg:col-span-5"
       >
         <Notifications />
       </Tile>
