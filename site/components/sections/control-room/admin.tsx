@@ -58,14 +58,14 @@ const TitleField = ({ title, onRename, input }: TitleProps) => {
             <button
               type="button"
               onClick={cancel}
-              className="h-9 rounded-chip px-2.5 text-text-2 transition-colors duration-150 hover:bg-wash hover:text-text"
+              className="h-11 rounded-chip px-2.5 md:h-9 text-text-2 transition-colors duration-150 hover:bg-wash hover:text-text"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!next}
-              className="h-9 rounded-chip bg-text px-3 text-bg transition-[background-color,transform] duration-150 enabled:hover:bg-white enabled:active:scale-[0.97] disabled:opacity-50"
+              className="h-11 rounded-chip bg-text px-3 md:h-9 text-bg transition-[background-color,transform] duration-150 enabled:hover:bg-white enabled:active:scale-[0.97] disabled:opacity-50"
             >
               Save
             </button>
@@ -212,7 +212,7 @@ export const Admin = ({ state, cued, onRename, onVisibility, titleInput, list }:
   const hidden = messages.filter(message => message.hidden).length;
   // The step points at the message that most obviously has to go.
   const target =
-    messages.find(message => message.author === 'tapehead' && !message.hidden) ??
+    messages.find(message => message.author === 'win-big-now' && !message.hidden) ??
     messages.find(message => !message.hidden);
 
   return (

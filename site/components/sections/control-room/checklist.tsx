@@ -35,7 +35,7 @@ export const Checklist = ({ done, onPick }: Props) => (
                 'grid size-5 shrink-0 place-items-center rounded-full transition-[background-color,box-shadow,color] duration-200',
                 ticked
                   ? 'bg-ok/18 text-ok'
-                  : 'text-transparent shadow-[inset_0_0_0_1.5px_var(--color-text-3)]',
+                  : 'text-transparent shadow-[inset_0_0_0_1.5px_var(--color-text-3)] forced-colors:border',
               )}
             >
               <Icon

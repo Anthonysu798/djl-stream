@@ -63,7 +63,7 @@ export const Table = () => {
               <th
                 role="rowheader"
                 scope="rowgroup"
-                className="border-t border-line-strong pt-8 pb-3 font-medium max-md:block max-md:text-xl max-md:tracking-[-0.015em] md:text-[0.9375rem] md:text-text-2"
+                className="border-t border-line-strong pt-7 pb-3 font-medium max-md:block max-md:text-xl max-md:tracking-[-0.015em] md:text-[0.9375rem] md:text-text-2"
               >
                 {title}
               </th>
@@ -87,7 +87,7 @@ export const Table = () => {
                 <th
                   role="rowheader"
                   scope="row"
-                  className="font-medium max-md:col-span-2 max-md:text-[0.875rem] max-md:font-normal max-md:text-text-2 md:border-t md:py-5 md:pr-4"
+                  className="font-medium max-md:col-span-2 max-md:text-[0.875rem] max-md:font-normal max-md:text-text-2 md:border-t md:py-4 md:pr-4"
                 >
                   {row.name}
                 </th>
@@ -96,7 +96,7 @@ export const Table = () => {
                     key={column}
                     role="cell"
                     className={cn(
-                      'md:border-t md:px-6 md:py-5',
+                      'md:border-t md:px-6 md:py-4',
                       column === 'own' && 'md:bg-surface',
                       column === 'own' &&
                         g === groups.length - 1 &&

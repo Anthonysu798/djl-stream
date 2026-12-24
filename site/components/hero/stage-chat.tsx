@@ -13,11 +13,11 @@ const you = { name: 'You', color: 'text-user-1' };
 
 // What people say during the sample show.
 const sample: Message[] = [
-  { name: 'marlow', color: 'text-user-5', text: 'evening all' },
+  { name: 'Marlow', color: 'text-user-5', text: 'evening all' },
   { name: 'ines k', color: 'text-user-2', text: 'made it in time for side B' },
   { name: 'tapehead', color: 'text-user-3', text: 'what pressing is it?' },
-  { name: 'Ruth', color: 'text-user-4', text: 'the green label one, I think' },
-  { name: 'marlow', color: 'text-user-5', text: 'turning the lights off for this one' },
+  { name: 'Ruth Adeyemi', color: 'text-user-4', text: 'the green label one, I think' },
+  { name: 'Marlow', color: 'text-user-5', text: 'turning the lights off for this one' },
 ].map((message, index) => ({ ...message, id: -1 - index }));
 
 // Two are there from the start and the others arrive one by one, once.

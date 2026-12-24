@@ -6,6 +6,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { CopyButton } from '@/components/ui/copy-button';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/cn';
+import { Wrapped } from '../developers/code';
 import {
   curl,
   run,
@@ -44,22 +45,21 @@ const Code = ({
       <p className="text-[0.8125rem] text-text-2">{label}</p>
       {action}
     </div>
-    <pre className="rounded-control bg-bg px-3.5 py-3 font-mono text-[0.8125rem] leading-5 wrap-anywhere whitespace-pre-wrap text-text-2">
-      {children}
+    <pre className="rounded-control bg-bg px-3.5 py-3 font-mono text-[0.8125rem] leading-5 whitespace-pre-wrap text-text-2">
+      <Wrapped code={children} />
     </pre>
   </div>
 );
 
 type FoldProps = {
-  open?: boolean;
   title: string;
   code: string;
   result?: Outcome;
   children: ReactNode;
 };
 
-const Fold = ({ open, title, code, result, children }: FoldProps) => (
-  <details open={open} className="group border-t">
+const Fold = ({ title, code, result, children }: FoldProps) => (
+  <details className="group border-t">
     <summary className="grid list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 -outline-offset-2 transition-colors duration-150 hover:bg-wash sm:px-5 [&::-webkit-details-marker]:hidden">
       <span className="flex flex-wrap items-baseline justify-between gap-x-4">
         <span className="font-medium">{title}</span>
@@ -86,14 +86,14 @@ const Fold = ({ open, title, code, result, children }: FoldProps) => (
   </details>
 );
 
-const CallFold = ({ call, result, open }: { call: Call; result: Outcome; open: boolean }) => {
+const CallFold = ({ call, result }: { call: Call; result: Outcome }) => {
   const request = [
     `${call.method} ${call.path}`,
     'Authorization: Bearer $DJL_STREAM_TOKEN',
     ...(call.body ? ['Content-Type: application/json', '', call.body] : []),
   ].join('\n');
   return (
-    <Fold open={open} title={call.does} code={`${call.method} ${call.path}`} result={result}>
+    <Fold title={call.does} code={`${call.method} ${call.path}`} result={result}>
       <Code
         label="Request"
         action={
@@ -134,7 +134,7 @@ const ChatLine = ({ line }: { line: Line }) => {
       <div className="rounded-control bg-raised px-3 pt-2 pb-2.5 text-[0.9375rem] leading-[1.45]">
         <p className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-text-2">
           <Icon icon={Megaphone01Icon} size={15} />
-          Back Room Radio
+          Lamplight Radio
         </p>
         <p>{line.text}</p>
       </div>
@@ -178,7 +178,7 @@ const Exchange = ({ scenario, allowed }: { scenario: Scenario; allowed: Scope[] 
         <p className="mt-1 text-xl leading-snug font-semibold tracking-[-0.02em]">{ask}</p>
       </div>
       {calls.map((call, index) => (
-        <CallFold key={call.id} call={call} result={results[index]} open={index === 0} />
+        <CallFold key={call.id} call={call} result={results[index]} />
       ))}
       {hook && ok[hook.after] && (
         <Fold title="Your server reports back" code={`Webhook ${hook.event}`}>
@@ -225,7 +225,7 @@ export const Illustration = () => {
   return (
     <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div className="space-y-8 lg:sticky lg:top-28">
-        <fieldset>
+        <fieldset data-idle>
           <legend className="mb-2 font-semibold">Pick a request</legend>
           <div className="space-y-0.5">
             {scenarios.map(({ id, ask }) => (
@@ -234,7 +234,7 @@ export const Illustration = () => {
                   <motion.span
                     layoutId="assistants-picked"
                     transition={{ duration: 0.24, ease }}
-                    className="absolute inset-0 rounded-control bg-surface shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
+                    className="absolute inset-0 rounded-control bg-surface shadow-[inset_0_0_0_1px_var(--color-line-strong)] forced-colors:border-2 forced-colors:border-[Highlight]"
                   />
                 )}
                 <input
@@ -243,7 +243,7 @@ export const Illustration = () => {
                   value={id}
                   checked={picked === id}
                   onChange={() => setPicked(id)}
-                  className="relative mt-[0.1875rem] size-[1.125rem] shrink-0 appearance-none rounded-full outline-none shadow-[inset_0_0_0_1.5px_var(--color-text-3)] transition-shadow duration-150 checked:shadow-[inset_0_0_0_5px_var(--color-text)]"
+                  className="relative mt-[0.1875rem] size-[1.125rem] shrink-0 appearance-none rounded-full outline-none shadow-[inset_0_0_0_1.5px_var(--color-text-3)] transition-shadow duration-150 checked:shadow-[inset_0_0_0_5px_var(--color-text)] forced-colors:appearance-auto"
                 />
                 <span className="relative">{ask}</span>
               </label>
@@ -251,7 +251,7 @@ export const Illustration = () => {
           </div>
         </fieldset>
 
-        <fieldset>
+        <fieldset data-idle>
           <legend className="font-semibold">What its access token may do</legend>
           <p className="mt-0.5 mb-2 text-[0.9375rem] text-text-2">
             Take a permission away and see what the server refuses.
@@ -265,12 +265,12 @@ export const Illustration = () => {
                     checked={allowed.includes(value)}
                     onChange={() => toggle(value)}
                     aria-describedby={`assistants-${value}`}
-                    className="peer col-start-1 row-start-1 size-5 appearance-none rounded-md outline-none shadow-[inset_0_0_0_1.5px_var(--color-text-3)] transition-[background-color,box-shadow] duration-150 checked:bg-text checked:shadow-none"
+                    className="peer col-start-1 row-start-1 size-5 appearance-none rounded-md outline-none shadow-[inset_0_0_0_1.5px_var(--color-text-3)] transition-[background-color,box-shadow] duration-150 checked:bg-text checked:shadow-none forced-colors:appearance-auto"
                   />
                   <Icon
                     icon={Tick02Icon}
                     size={16}
-                    className="pointer-events-none col-start-1 row-start-1 scale-50 text-bg opacity-0 transition-[opacity,scale] duration-150 peer-checked:scale-100 peer-checked:opacity-100"
+                    className="pointer-events-none col-start-1 row-start-1 scale-50 text-bg opacity-0 transition-[opacity,scale] duration-150 peer-checked:scale-100 peer-checked:opacity-100 forced-colors:hidden"
                   />
                 </span>
                 <span>
@@ -295,7 +295,7 @@ export const Illustration = () => {
         <div className="panel overflow-hidden">
           <Exchange key={scenario.id} scenario={scenario} allowed={allowed} />
         </div>
-        <p className="mt-3 px-1 text-[0.8125rem] text-text-2">
+        <p className="mt-3 text-[0.8125rem] text-text-2">
           An illustration. No assistant runs here and no request is sent.
         </p>
       </div>

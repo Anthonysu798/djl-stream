@@ -20,18 +20,6 @@ export const groups: { title: string; rows: Row[] }[] = [
         parts: { short: 'Yours', more: 'The same freedom.' },
       },
       {
-        name: 'Look of the page',
-        own: { short: 'Open', more: 'Name, colors, content, and your own CSS and JavaScript.' },
-        hosted: { short: 'Mostly theirs', more: 'Your channel inside their design.' },
-        parts: { short: 'Open', more: 'Once you have made the page.' },
-      },
-      {
-        name: 'Chat',
-        own: { short: 'Included', more: 'With moderators, filters and your own emoji.' },
-        hosted: { short: 'Included', more: 'With their accounts and rules.' },
-        parts: { short: 'Another part', more: 'To choose, run and connect.' },
-      },
-      {
         name: 'Data about viewers',
         own: { short: 'On your server', more: 'In a directory you can copy or delete.' },
         hosted: { short: 'On theirs', more: 'You see what the platform shares.' },
@@ -39,7 +27,7 @@ export const groups: { title: string; rows: Row[] }[] = [
       },
       {
         name: 'Setting up',
-        own: { short: 'One program', more: 'Start it, change the password and key, connect OBS.' },
+        own: { short: 'One program', more: 'Start it, save the password and key, connect OBS.' },
         hosted: { short: 'An account', more: 'The quickest way to a first stream.' },
         parts: { short: 'A project', more: 'Video, player, page and chat, joined by you.' },
       },
@@ -53,12 +41,6 @@ export const groups: { title: string; rows: Row[] }[] = [
         own: { short: 'You pay', more: 'Every viewer adds to it. S3-compatible storage can help.' },
         hosted: { short: 'They pay', more: 'Usually no matter how many people come.' },
         parts: { short: 'You pay', more: 'The same, or a delivery network on top.' },
-      },
-      {
-        name: 'Upgrades',
-        own: { short: 'You do them', more: 'Replace the program. The database updates itself.' },
-        hosted: { short: 'Done for you', more: 'New versions arrive on their schedule.' },
-        parts: { short: 'You do them', more: 'For each part, and for how they fit.' },
       },
       {
         name: 'Finding an audience',

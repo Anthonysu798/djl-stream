@@ -74,6 +74,7 @@ export const Chat = () => {
     if (established && person.minutes < 15) return TOO_NEW;
     return signIn && !person.signedIn ? SIGN_IN : null;
   };
+  const writers = people.filter(person => refusal(person) === null).length;
   const answers = [...new Set(people.map(refusal).filter(answer => answer !== null))];
 
   return (
@@ -81,7 +82,7 @@ export const Chat = () => {
       <div className="grid gap-x-8 gap-y-2 border-y py-3 sm:grid-cols-2">
         <Switch
           label="Established users only"
-          hint="People here for less than 15 minutes can read"
+          hint="New visitors can only read for their first 15 minutes"
           checked={established}
           onChange={setEstablished}
         />
@@ -92,11 +93,14 @@ export const Chat = () => {
           onChange={setSignIn}
         />
       </div>
-      <ul className="mt-5 grid gap-5" aria-live="polite">
+      <ul className="flex flex-1 flex-col divide-y">
         {people.map(person => {
           const refused = refusal(person) !== null;
           return (
-            <li key={person.name} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">
+            <li
+              key={person.name}
+              className="grid flex-1 grid-cols-[minmax(0,1fr)_auto] content-center gap-x-4 py-3"
+            >
               <div className="min-w-0">
                 <p className="flex flex-wrap items-baseline gap-x-2.5 leading-snug">
                   <span className={cn('font-semibold', person.color)}>{person.name}</span>
@@ -118,7 +122,7 @@ export const Chat = () => {
           );
         })}
       </ul>
-      <div className="mt-auto grid pt-7" aria-live="polite">
+      <div className="grid border-t pt-4">
         <AnimatePresence initial={false} mode="popLayout">
           <motion.div
             key={answers.join()}
@@ -126,13 +130,13 @@ export const Chat = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-control bg-bg p-4 text-[0.875rem] text-text-2 sm:min-h-29"
+            className="text-[0.875rem] text-text-2 sm:min-h-22"
           >
             {answers.length === 0 ? (
               'Everyone who opens your page can write.'
             ) : (
               <>
-                <p className="mb-1 text-text-3">What the server tells them</p>
+                <p className="mb-0.5 font-medium text-text">What the server tells them</p>
                 {answers.map(answer => (
                   <p key={answer}>{answer}</p>
                 ))}
@@ -141,6 +145,9 @@ export const Chat = () => {
           </motion.div>
         </AnimatePresence>
       </div>
+      <p role="status" className="sr-only">
+        {writers} of {people.length} people can write.
+      </p>
     </div>
   );
 };

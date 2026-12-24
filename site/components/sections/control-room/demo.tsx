@@ -18,7 +18,7 @@ const sides: { id: Side; label: string }[] = [
 ];
 
 const Caption = ({ title, address }: { title: string; address: string }) => (
-  <div className="mb-3 flex items-baseline justify-between gap-3 px-1 max-lg:sr-only">
+  <div className="mb-3 flex items-baseline justify-between gap-3 max-lg:sr-only">
     <h3 className="text-[0.9375rem]">{title}</h3>
     <p className="truncate text-[0.8125rem] text-text-3">{address}</p>
   </div>
@@ -57,7 +57,7 @@ export const Demo = () => {
   const send = (text: string) => {
     if (!state.done.includes('send')) {
       later(1600, () =>
-        dispatch({ type: 'said', author: 'marlow', text: `hey ${YOU}, good to see you here` }),
+        dispatch({ type: 'said', author: 'Marlow', text: `hey ${YOU}, good to see you here` }),
       );
     }
     dispatch({ type: 'said', author: YOU, text });
@@ -97,13 +97,13 @@ export const Demo = () => {
     if (wanted === 'restart') streamButton.current?.focus();
     if (wanted === 'hide') {
       const buttons = messageList.current?.querySelectorAll<HTMLElement>('[data-hide]') ?? [];
-      const spam = [...buttons].find(button => button.ariaLabel?.includes('tapehead'));
+      const spam = [...buttons].find(button => button.ariaLabel?.includes('win-big-now'));
       (spam ?? buttons[0] ?? messageList.current)?.focus();
     }
   };
 
   return (
-    <div>
+    <div data-idle>
       <Checklist done={state.done} onPick={goTo} />
 
       <div className="mt-3 mb-5 flex flex-col gap-x-6 gap-y-1 border-t pt-4 text-[0.9375rem] lg:mb-7 lg:flex-row lg:items-center lg:justify-between">
@@ -132,7 +132,7 @@ export const Demo = () => {
       <div
         role="group"
         aria-label="Side to show"
-        className="mb-3 grid grid-cols-2 rounded-full bg-surface p-1 shadow-[inset_0_0_0_1px_var(--color-line)] lg:hidden"
+        className="mb-3 grid grid-cols-2 rounded-full bg-surface p-1 shadow-[inset_0_0_0_1px_var(--color-line)] lg:hidden forced-colors:border"
       >
         {sides.map(({ id, label }) => (
           <button
@@ -149,7 +149,7 @@ export const Demo = () => {
               <motion.span
                 layoutId="control-side"
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute inset-0 rounded-full bg-raised shadow-[inset_0_0_0_1px_var(--color-line-strong)]"
+                className="absolute inset-0 rounded-full bg-raised shadow-[inset_0_0_0_1px_var(--color-line-strong)] forced-colors:border-2 forced-colors:border-[Highlight]"
               />
             )}
             <span className="relative">{label}</span>
@@ -157,7 +157,7 @@ export const Demo = () => {
         ))}
       </div>
 
-      <div className="grid gap-5 lg:h-[49rem] lg:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:h-[49rem] min-[1800px]:-mx-24 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)]">
         <div
           role="group"
           aria-label="Viewer page"

@@ -53,7 +53,7 @@ const purple = 'var(--color-user-5)';
 
 const status = `{
   "versionNumber": "0.4.0",
-  "streamTitle": "Friday night set",
+  "streamTitle": "Side B: two hours of dub and tape loops",
   "viewerCount": 48,
   "online": true
 }`;
@@ -83,7 +83,7 @@ export const scenarios: Scenario[] = [
       },
     ],
     chat: ([title, system]) => [
-      { kind: 'message', author: 'marlow', color: purple, text: 'is there more tonight?' },
+      { kind: 'message', author: 'Marlow', color: purple, text: 'is there more tonight?' },
       ...(title
         ? [{ kind: 'action', text: 'Stream title changed to', strong: 'Late set' } as const]
         : []),
@@ -101,7 +101,7 @@ export const scenarios: Scenario[] = [
       after: 0,
       body: `{
   "eventData": {
-    "name": "Back Room Radio",
+    "name": "Lamplight Radio",
     "serverURL": "https://stream.example.com",
     "streamTitle": "Late set"
   },
@@ -124,7 +124,7 @@ export const scenarios: Scenario[] = [
   {
     "type": "CHAT",
     "id": "vK3xQ2mNg",
-    "user": { "displayName": "tapehead" },
+    "user": { "displayName": "win-big-now" },
     "body": "<p>cheap followers at spam.example</p>"
   }
 ]`,
@@ -141,20 +141,20 @@ export const scenarios: Scenario[] = [
       },
     ],
     chat: ([, hidden]) => [
-      { kind: 'message', author: 'marlow', color: purple, text: 'is there more tonight?' },
+      { kind: 'message', author: 'Marlow', color: purple, text: 'is there more tonight?' },
       ...(hidden
         ? []
         : [
             {
               kind: 'message',
-              author: 'tapehead',
+              author: 'win-big-now',
               color: 'var(--color-user-1)',
               text: 'cheap followers at spam.example',
             } as const,
           ]),
       {
         kind: 'message',
-        author: 'Ines K',
+        author: 'ines k',
         color: 'var(--color-user-2)',
         text: 'one more hour please',
       },
@@ -185,7 +185,7 @@ export const scenarios: Scenario[] = [
       },
     ],
     chat: ([, said]) => [
-      { kind: 'message', author: 'marlow', color: purple, text: 'how many of us are here?' },
+      { kind: 'message', author: 'Marlow', color: purple, text: 'how many of us are here?' },
       ...(said
         ? [
             {

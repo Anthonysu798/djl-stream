@@ -8,8 +8,8 @@ export type Tab = { id: string; label: string; panel: ReactNode };
 
 type Props = { label: string; tabs: Tab[]; className?: string; listClassName?: string };
 
-// The panels share one grid cell, so the page doesn't jump when a taller one
-// opens. Without JavaScript they are all shown, one under the other.
+// From a tablet up the panels share one grid cell, so the page doesn't jump when
+// a taller one opens. Without JavaScript they are all shown, one under the other.
 export const Tabs = ({ label, tabs, className, listClassName }: Props) => {
   const id = useId();
   const [active, setActive] = useState(0);
@@ -31,15 +31,8 @@ export const Tabs = ({ label, tabs, className, listClassName }: Props) => {
 
   return (
     <div className={className}>
-      <noscript>
-        <style>
-          {
-            '[data-tabs]{display:none!important}[data-tab-panel]{visibility:visible!important;opacity:1!important;grid-area:auto!important}[data-tab-panel]+[data-tab-panel]{margin-top:1rem}'
-          }
-        </style>
-      </noscript>
       <div
-        data-tabs
+        data-script
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
@@ -67,7 +60,7 @@ export const Tabs = ({ label, tabs, className, listClassName }: Props) => {
               <motion.span
                 layoutId={`${id}-pill`}
                 transition={{ type: 'spring', duration: 0.32, bounce: 0 }}
-                className="absolute inset-0 -z-10 rounded-full bg-raised shadow-[inset_0_0_0_1px_var(--color-line)]"
+                className="absolute inset-0 -z-10 rounded-full bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] forced-colors:border-2 forced-colors:border-[Highlight]"
               />
             )}
             {tab.label}
@@ -84,7 +77,7 @@ export const Tabs = ({ label, tabs, className, listClassName }: Props) => {
             aria-labelledby={`${id}-${tab.id}`}
             className={cn(
               'transition-opacity duration-200 [grid-area:1/1]',
-              i === active ? 'opacity-100' : 'invisible opacity-0',
+              i === active ? 'opacity-100' : 'invisible opacity-0 max-md:hidden',
             )}
           >
             {tab.panel}

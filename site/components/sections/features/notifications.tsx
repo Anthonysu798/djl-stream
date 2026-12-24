@@ -1,59 +1,101 @@
-import { BrowserIcon, DiscordIcon, MastodonIcon } from '@hugeicons/core-free-icons';
+'use client';
+
 import Image from 'next/image';
-import { Icon } from '@/components/ui/icon';
+import { useState, type ReactNode } from 'react';
+import { cn } from '@/lib/cn';
 import { asset } from '@/lib/site';
+import { Segments } from './controls';
 
-const channels = [
-  {
-    icon: BrowserIcon,
-    name: 'In the browser',
-    text: 'Visitors turn it on from your page. Needs HTTPS.',
-  },
-  {
-    icon: DiscordIcon,
-    name: 'On Discord',
-    text: 'A message in your channel. Paste the address of a webhook.',
-  },
-  {
-    icon: MastodonIcon,
-    name: 'On the Fediverse',
-    text: 'A post to your followers. Needs HTTPS on port 443.',
-  },
-];
+type Channel = 'fediverse' | 'browser' | 'discord';
 
-export const Notifications = () => (
-  <div className="grid flex-1 items-center gap-x-12 gap-y-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-    <ul className="divide-y">
-      {channels.map(({ icon, name, text }) => (
-        <li key={name} className="flex gap-4 py-3.5 first:pt-0 last:pb-0">
-          <Icon icon={icon} size={22} className="mt-0.5 shrink-0 text-text-2" />
-          <div>
-            <p className="font-medium">{name}</p>
-            <p className="text-[0.875rem] text-text-2">{text}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
-    <figure className="dots grid min-h-52 place-items-center self-stretch rounded-control bg-bg p-5">
-      <div className="flex w-full max-w-sm items-center gap-3.5 rounded-control bg-raised p-3.5 shadow-(--shadow-panel)">
-        <Image
-          src={asset('/img/mark.png')}
-          width={44}
-          height={44}
-          alt=""
-          className="size-11 shrink-0 rounded-chip bg-bg object-contain p-1.5"
-        />
-        <div className="min-w-0 flex-1 leading-snug">
-          <p className="flex items-baseline justify-between gap-3">
-            <span className="truncate font-medium">Lamplight Radio</span>
-            <span className="text-[0.8125rem] text-text-2">now</span>
-          </p>
-          <p className="text-[0.9375rem] text-text-2">On air, come and listen</p>
-        </div>
-      </div>
-      <figcaption className="sr-only">
-        A browser notification: the name of the server and a message you write yourself.
-      </figcaption>
-    </figure>
-  </div>
+const TITLE = 'Side B: two hours of dub and tape loops';
+const ADDRESS = 'https://stream.example.com';
+
+const Address = () => (
+  <p className="truncate text-text-2 underline decoration-line-strong underline-offset-4">
+    {ADDRESS}
+  </p>
 );
+
+// The parts of each message, in the order the server writes them.
+const channels: Record<Channel, { label: string; from: string; note: string; body: ReactNode }> = {
+  fediverse: {
+    label: 'Mastodon',
+    from: '@lamplight@stream.example.com',
+    note: 'A post to everyone who follows your server. Needs HTTPS on port 443.',
+    body: (
+      <>
+        <p>I’ve gone live!</p>
+        <p>{TITLE}</p>
+        <p className="text-text-2">#music #vinyl #ambient</p>
+        <Address />
+      </>
+    ),
+  },
+  browser: {
+    label: 'Browser',
+    from: 'Browser notification',
+    note: 'Visitors turn it on from your page. Needs HTTPS.',
+    body: <p>On air, come and listen</p>,
+  },
+  discord: {
+    label: 'Discord',
+    from: 'Message in your channel',
+    note: 'Paste the address of a webhook from your Discord channel.',
+    body: (
+      <>
+        <p>On air, come and listen</p>
+        <p>{TITLE}</p>
+        <Address />
+      </>
+    ),
+  },
+};
+
+const order = Object.keys(channels) as Channel[];
+
+export const Notifications = () => {
+  const [picked, setPicked] = useState<Channel>('fediverse');
+  return (
+    <div className="flex flex-1 flex-col gap-5">
+      <Segments
+        label="Way to tell people"
+        value={picked}
+        options={order.map(value => ({ value, label: channels[value].label }))}
+        onChange={setPicked}
+      />
+      <div className="grid flex-1 grid-cols-[minmax(0,1fr)]" aria-live="polite">
+        {order.map(channel => {
+          const { from, note, body } = channels[channel];
+          return (
+            <div
+              key={channel}
+              className={cn(
+                'flex flex-col justify-between gap-5 transition-opacity duration-200 [grid-area:1/1]',
+                channel === picked ? 'opacity-100' : 'invisible opacity-0',
+              )}
+            >
+              <div className="rounded-control bg-raised p-4 text-[0.9375rem]">
+                <div className="mb-3 flex items-center gap-3 leading-snug">
+                  <Image
+                    src={asset('/img/mark.png')}
+                    width={40}
+                    height={40}
+                    alt=""
+                    className="size-10 shrink-0 object-contain"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-medium">Lamplight Radio</p>
+                    <p className="truncate text-[0.8125rem] text-text-2">{from}</p>
+                  </div>
+                </div>
+                <div className="grid gap-1">{body}</div>
+              </div>
+              <p className="text-[0.875rem] text-text-2">{note}</p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

@@ -14,9 +14,9 @@ export const Section = ({ id, title, lead, align = 'left', className, children }
   <section
     id={id}
     aria-labelledby={`${id}-title`}
-    className={cn('shell py-20 md:py-32', className)}
+    className={cn('shell py-14 md:py-24', className)}
   >
-    <div className={cn('mb-10 max-w-2xl md:mb-14', align === 'center' && 'mx-auto text-center')}>
+    <div className={cn('mb-8 max-w-2xl md:mb-12', align === 'center' && 'mx-auto text-center')}>
       <h2
         id={`${id}-title`}
         className="text-[clamp(1.875rem,1.3rem+2.4vw,3.25rem)] leading-[1.08] tracking-[-0.03em]"

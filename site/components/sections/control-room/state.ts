@@ -30,16 +30,16 @@ export type State = {
   count: number;
 };
 
-export const SERVER = 'Back Room Radio';
+export const SERVER = 'Lamplight Radio';
 export const YOU = 'zen-archimedes';
 export const TITLE_LIMIT = 100;
 export const MESSAGE_LIMIT = 300;
 const KEPT = 40;
 
 const people = {
-  marlow: 'var(--color-user-5)',
-  tapehead: 'var(--color-user-1)',
-  'Ines K': 'var(--color-user-2)',
+  Marlow: 'var(--color-user-5)',
+  'win-big-now': 'var(--color-user-1)',
+  'ines k': 'var(--color-user-2)',
   [YOU]: 'var(--color-user-3)',
 } as const;
 
@@ -57,11 +57,11 @@ const seed = (id: string, author: Person, text: string): Message => ({
 export const initial: State = {
   live: true,
   startedAt: null,
-  title: 'Friday night set',
+  title: 'Side B: two hours of dub and tape loops',
   entries: [
-    seed('s1', 'Ines K', 'that last transition was so smooth'),
-    seed('s2', 'marlow', 'turning the lights off for this one'),
-    seed('s3', 'tapehead', 'cheap followers at spam.example'),
+    seed('s1', 'ines k', 'that last transition was so smooth'),
+    seed('s2', 'Marlow', 'turning the lights off for this one'),
+    seed('s3', 'win-big-now', 'cheap followers at spam.example'),
   ],
   audience: [1, 2, 2, 3, 4],
   measured: true,

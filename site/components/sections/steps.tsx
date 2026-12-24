@@ -1,6 +1,7 @@
 import { Section } from '@/components/ui/section';
 import { Rail } from './steps/rail';
 import { Terminal, Obs, Page } from './steps/visuals';
+import { WithoutScripts } from './without-scripts';
 
 export const Steps = () => (
   <Section
@@ -8,16 +9,17 @@ export const Steps = () => (
     title="From a download to on air"
     lead="Three steps on a computer or server of your own. There is no account to make first."
   >
+    <WithoutScripts />
     <Rail
       steps={[
         {
           title: 'Run it',
-          text: 'Unpack the download and start the program, or run the container. It opens a web page on port 8080 and waits for video on port 1935. The admin is at /admin.',
+          text: 'Unpack the download and start the program, or run the container. The first start makes up an admin password and a stream key and shows them once. Your page is on port 8080, the admin at /admin.',
           visual: <Terminal />,
         },
         {
           title: 'Connect OBS',
-          text: 'In the stream settings, choose Custom, enter the address of your server and paste a stream key from the admin. Any software that sends RTMP works the same way.',
+          text: 'In the stream settings, choose Custom, enter the address of your server and paste the stream key. Any software that sends RTMP works the same way.',
           visual: <Obs />,
         },
         {

@@ -15,14 +15,14 @@ export const Qualities = () => {
   const [on, setOn] = useState(['720', '480']);
   return (
     <div className="flex flex-1 flex-col">
-      <div className="divide-y border-y">
+      <div className="max-md:divide-y max-md:border-y md:grid md:grid-cols-3 md:divide-x">
         {offered.map(({ id, label, hint }) => {
           const only = on.length === 1 && on[0] === id;
           return (
-            <div key={id} className="py-1.5">
+            <div key={id} className="py-1.5 md:px-6 md:first:pl-0 md:last:pr-0">
               <Switch
                 label={label}
-                hint={only ? `${hint}. Your last one stays on` : hint}
+                hint={only ? `${hint}. Stays on` : hint}
                 checked={on.includes(id)}
                 disabled={only}
                 onChange={checked =>

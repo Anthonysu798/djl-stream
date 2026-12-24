@@ -16,6 +16,7 @@ export const Switch = ({ label, hint, checked, disabled, onChange }: SwitchProps
   const id = useId();
   return (
     <button
+      data-idle
       type="button"
       role="switch"
       aria-checked={checked}
@@ -41,15 +42,19 @@ export const Switch = ({ label, hint, checked, disabled, onChange }: SwitchProps
       <span
         aria-hidden="true"
         className={cn(
-          'relative h-6 w-10 shrink-0 rounded-full transition-colors duration-180',
-          checked ? 'bg-text' : 'bg-raised shadow-[inset_0_0_0_1px_var(--color-line-strong)]',
+          'relative h-6 w-10 shrink-0 rounded-full transition-colors duration-180 forced-colors:outline-1 forced-colors:outline-[ButtonText]',
+          checked
+            ? 'bg-text forced-colors:bg-[Highlight]'
+            : 'bg-raised shadow-[inset_0_0_0_1px_var(--color-line-strong)]',
           disabled && 'opacity-50',
         )}
       >
         <span
           className={cn(
             'absolute top-1 left-1 size-4 rounded-full transition-[transform,background-color] duration-180 ease-enter',
-            checked ? 'translate-x-4 bg-bg' : 'bg-text-2',
+            checked
+              ? 'translate-x-4 bg-bg forced-colors:bg-[HighlightText]'
+              : 'bg-text-2 forced-colors:bg-[ButtonText]',
           )}
         />
       </span>
@@ -75,14 +80,14 @@ export const Segments = <T extends string>({
 }: SegmentsProps<T>) => {
   const id = useId();
   return (
-    <fieldset className={cn('min-w-0', className)}>
+    <fieldset data-script className={cn('min-w-0', className)}>
       <legend className="sr-only">{label}</legend>
-      <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-[1.375rem] bg-bg p-1 shadow-[inset_0_0_0_1px_var(--color-line)]">
+      <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-[1.375rem] bg-bg p-1 shadow-[inset_0_0_0_1px_var(--color-line)] forced-colors:border">
         {options.map(option => (
           <label
             key={option.value}
             className={cn(
-              'relative isolate flex h-10 cursor-pointer items-center rounded-full px-3.5 text-[0.875rem] font-medium transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text md:h-8',
+              'relative isolate flex h-11 cursor-pointer items-center rounded-full px-3.5 text-[0.875rem] font-medium transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text md:h-8',
               option.value === value ? 'text-text' : 'text-text-2 hover:text-text',
             )}
           >
@@ -97,7 +102,7 @@ export const Segments = <T extends string>({
               <motion.span
                 layoutId={id}
                 transition={{ type: 'spring', duration: 0.3, bounce: 0 }}
-                className="absolute inset-0 -z-10 rounded-full bg-raised shadow-[inset_0_0_0_1px_var(--color-line)]"
+                className="absolute inset-0 -z-10 rounded-full bg-raised shadow-[inset_0_0_0_1px_var(--color-line)] forced-colors:border-2 forced-colors:border-[Highlight]"
               />
             )}
             {option.label}

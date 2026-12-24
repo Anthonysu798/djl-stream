@@ -50,25 +50,9 @@ const request = `djl-stream-signature: t=1798103019.s=62b481928bcf…
   }
 }`;
 
-const embed = `<iframe
-  src="https://your-server/embed/video"
-  width="720" height="405" allowfullscreen
-></iframe>
-<iframe
-  src="https://your-server/embed/chat/readwrite"
-  width="360" height="600"
-></iframe>`;
-
-const addresses = [
-  ['/embed/video', 'The player'],
-  ['/embed/chat/readwrite', 'The chat'],
-  ['/embed/chat/readonly', 'The chat without a place to write'],
-  ['/hls/stream.m3u8', 'The video itself, for players such as VLC'],
-];
-
 const Below = ({ title, children }: { title: string; children: ReactNode }) => (
   <div className="border-t">
-    <p className="px-5 pt-4 text-[0.8125rem] text-text-2">{title}</p>
+    <p className="px-4 pt-4 text-[0.8125rem] text-text-2 sm:px-5">{title}</p>
     {children}
   </div>
 );
@@ -79,19 +63,21 @@ const tabs = [
     label: 'API',
     panel: (
       <>
-        <Code code={call} label="A request that sends a chat message" copy />
-        <Below title="Answer, status 200">
-          <Code code={answer} label="The answer" className="-mt-2" />
+        <Code code={call} label="A request that sends a chat message" copy wrap />
+        <Below title="Response, 200">
+          <Code code={answer} label="The answer" wrap className="-mt-2" />
         </Below>
-        <div className="border-t">
-          <Code code={read} label="A request that asks how the stream is doing" copy />
+        <div className="max-md:hidden">
+          <div className="border-t">
+            <Code code={read} label="A request that asks how the stream is doing" copy wrap />
+          </div>
+          <Below title="Response, shortened">
+            <Code code={status} label="The answer about the stream" wrap className="-mt-2" />
+          </Below>
         </div>
-        <Below title="Answer, shortened">
-          <Code code={status} label="The answer about the stream" className="-mt-2" />
-        </Below>
-        <p className="border-t px-5 py-4 text-[0.9375rem] text-text-2">
+        <p className="border-t px-4 py-4 sm:px-5 text-[0.9375rem] text-text-2">
           Make the token in the admin under Integrations, Access tokens. It may only do what you
-          tick: chat as itself for the first request, manage the server for the second.
+          tick, such as chat as itself or manage the server.
         </p>
       </>
     ),
@@ -103,29 +89,7 @@ const tabs = [
       <>
         <Code code={check} label="A function that checks the signature of a webhook" copy />
         <Below title="What your server sends, shortened">
-          <Code code={request} label="A webhook request" className="-mt-2" />
-        </Below>
-      </>
-    ),
-  },
-  {
-    id: 'embed',
-    label: 'Embed',
-    panel: (
-      <>
-        <Code code={embed} label="Two iframes, one for the player and one for the chat" copy />
-        <Below title="Addresses you can use">
-          <dl className="px-5 pt-1 pb-5">
-            {addresses.map(([path, what]) => (
-              <div
-                key={path}
-                className="grid gap-x-6 border-b py-2.5 last:border-b-0 sm:grid-cols-[14rem_minmax(0,1fr)]"
-              >
-                <dt className="font-mono text-[0.8125rem] leading-6">{path}</dt>
-                <dd className="text-[0.9375rem] text-text-2">{what}</dd>
-              </div>
-            ))}
-          </dl>
+          <Code code={request} label="A webhook request" wrap className="-mt-2" />
         </Below>
       </>
     ),
@@ -138,7 +102,7 @@ export const Developers = () => (
     title="Connect it to the rest of your setup"
     lead={
       <>
-        An API with tokens, signed webhooks, and iframes for the player and chat. The{' '}
+        An API with access tokens, and signed webhooks that tell your scripts what happens. The{' '}
         <a
           href={`${site.repo}/blob/develop/openapi.yaml`}
           className="text-text underline decoration-line-strong underline-offset-4 transition-colors duration-150 hover:decoration-text"

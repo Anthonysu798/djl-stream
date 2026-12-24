@@ -8,7 +8,7 @@ export const Faq = () => (
   <section
     id="faq"
     aria-labelledby="faq-title"
-    className="shell grid gap-x-16 gap-y-10 py-20 md:py-32 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]"
+    className="shell grid gap-x-16 gap-y-10 py-14 md:py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]"
   >
     <div className="lg:sticky lg:top-28 lg:self-start">
       <h2
@@ -29,11 +29,10 @@ export const Faq = () => (
       </p>
     </div>
     <div className="border-t">
-      {faq.map(({ question, answer, more }, i) => (
+      {faq.map(({ question, answer, more }) => (
         <details
           key={question}
           name="faq"
-          open={i === 0}
           className="group border-b [&::details-content]:opacity-0 [&::details-content]:transition-opacity [&::details-content]:duration-200 open:[&::details-content]:opacity-100"
         >
           <summary className="flex min-h-16 list-none items-center justify-between gap-6 py-4 text-[1.0625rem] font-medium md:text-lg [&::-webkit-details-marker]:hidden">
@@ -46,7 +45,7 @@ export const Faq = () => (
             <p className="text-text-2">{answer}</p>
             <Link
               href={more.href}
-              className="mt-2 -mb-2 inline-flex items-center gap-1 py-2 font-medium underline decoration-line-strong underline-offset-4 transition-colors duration-150 hover:decoration-text"
+              className="mt-1 -mb-2 inline-flex min-h-11 items-center gap-1 font-medium underline decoration-line-strong underline-offset-4 transition-colors duration-150 hover:decoration-text"
             >
               {more.label}
               <Icon icon={ArrowRight01Icon} size={16} />

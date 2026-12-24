@@ -16,7 +16,7 @@ export const faq: Question[] = [
   {
     question: 'How do I install it?',
     answer:
-      'Download the archive for your system, unpack it into a directory of its own and start the program. It needs ffmpeg on your system. The container image already includes ffmpeg, so there one command is enough. Then open the admin and change the first password and the stream key before the server can be reached from the internet.',
+      'Download the archive for your system, unpack it into a directory of its own and start the program. It needs ffmpeg on your system. The container image already includes ffmpeg, so there one command is enough. The first start makes up an admin password and a stream key and prints them once, so save both.',
     more: { label: 'Install it', href: '/docs/install/' },
   },
   {

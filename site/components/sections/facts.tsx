@@ -10,7 +10,7 @@ const facts = [
     note: 'Anything that sends RTMP',
     href: file('docs/guide.md#going-live'),
   },
-  { name: 'HLS playback', note: 'VLC can open it too', href: file('docs/guide.md#viewers') },
+  { name: 'Plays in the browser', note: 'And in VLC', href: file('docs/guide.md#viewers') },
   { name: 'S3 storage', note: 'For video, if you want it', href: file('docs/guide.md#storage') },
   { name: 'The Fediverse', note: 'Followable from Mastodon', href: file('FEDERATION.md') },
 ];

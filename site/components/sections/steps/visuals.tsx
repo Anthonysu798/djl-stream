@@ -1,46 +1,78 @@
 import Image from 'next/image';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { CopyButton } from '@/components/ui/copy-button';
 import { asset } from '@/lib/site';
+import { Wrapped } from '../developers/code';
 
 const typed = ['unzip djl-stream-*.zip -d djl-stream', 'cd djl-stream', './djl-stream'];
 
-// What v0.4.0 prints on a first start, without the times.
+// What a new server prints on its first start, without the times. The password
+// and the key were made up by a test server that is gone.
+const rule = '-'.repeat(60);
+const made = [
+  ['Admin password:', 'UORFARAWA6RKDLNZYOHCI3OM6G'],
+  ['Stream key:', 'SIYPMNC2642JK27R4VFMRTWDQV'],
+];
 const printed = [
-  'DJL Stream v0.4.0-linux-64bit',
   'RTMP is accepting inbound streams on port 1935.',
   'plugins: 0 discovered',
   'Web server is listening on port 8080.',
   'Configure this server by visiting /admin.',
 ];
 
+const Info = ({ children }: { children: ReactNode }) => (
+  <p className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+    <span className="text-text-3">INFO</span>
+    <span>{children}</span>
+  </p>
+);
+
+const Rule = () => (
+  <p aria-hidden="true" className="overflow-hidden whitespace-nowrap text-text-3">
+    {rule}
+  </p>
+);
+
 export const Terminal = () => (
   <figure className="tray">
-    <div className="bg-bg p-5 font-mono text-[0.8125rem] leading-[1.9] md:p-7 md:text-sm md:leading-[1.95]">
+    <div className="bg-bg p-4 font-mono text-[0.75rem] leading-[1.7] sm:p-5 sm:text-[0.8125rem] md:px-7">
       {typed.map(line => (
-        <p key={line} className="break-words">
-          <span className="text-text-3 select-none">$ </span>
-          {line}
+        <p key={line} className="flex gap-2">
+          <span className="text-text-3 select-none">$</span>
+          <span className="min-w-0">
+            <Wrapped code={line} />
+          </span>
         </p>
       ))}
-      <div className="mt-4 text-text-2">
+      <div className="mt-3 text-text-2">
+        <Info>DJL Stream v0.4.0-linux-64bit</Info>
+        <div className="my-3">
+          <Rule />
+          <p>This is a new server. Save these now, they are shown once:</p>
+          <dl className="my-3 grid gap-x-3 gap-y-1 pl-[2ch] text-text sm:grid-cols-[auto_minmax(0,1fr)]">
+            {made.map(([name, value]) => (
+              <Fragment key={name}>
+                <dt>{name}</dt>
+                <dd className="font-medium">{value}</dd>
+              </Fragment>
+            ))}
+          </dl>
+          <p>You can change them in the admin, under Configure, Server.</p>
+          <Rule />
+        </div>
         {printed.map(line => (
-          <p key={line} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-            <span className="text-text-3">INFO</span>
-            <span className="break-words">{line}</span>
-          </p>
+          <Info key={line}>{line}</Info>
         ))}
       </div>
-      <span aria-hidden="true" className="mt-2 block h-[1.1em] w-[0.55em] bg-text-2" />
     </div>
-    <figcaption className="px-3 pt-2.5 pb-1 text-[0.8125rem] text-text-3">
+    <figcaption className="px-4 pt-2.5 pb-1 text-[0.8125rem] text-text-3 sm:px-5 md:px-7">
       Output of a first start, with the times left out
     </figcaption>
   </figure>
 );
 
 const Field = ({ name, children }: { name: string; children: ReactNode }) => (
-  <div className="grid gap-x-5 gap-y-1.5 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-center">
+  <div className="grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-1.5 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:items-center">
     <dt className="text-[0.9375rem] text-text-2 sm:text-right">{name}</dt>
     <dd className="flex min-h-11 items-center justify-between gap-2 rounded-control bg-raised pl-4 text-[0.9375rem] shadow-[inset_0_0_0_1px_var(--color-line)]">
       {children}
@@ -57,21 +89,22 @@ const settings = [
 
 export const Obs = () => (
   <figure className="tray">
-    <div className="bg-bg p-5 md:p-7">
+    <div className="bg-bg p-4 sm:p-5 md:p-7">
       <p className="mb-5 font-medium">Settings, Stream</p>
-      <dl className="grid gap-4">
+      <dl className="grid grid-cols-[minmax(0,1fr)] gap-4">
         <Field name="Service">Custom</Field>
         <Field name="Server">
-          <span className="min-w-0 truncate font-mono text-[0.8125rem] md:text-sm">
-            rtmp://your-server:1935/live
+          <span className="min-w-0 flex-1 py-2 font-mono text-[0.8125rem] leading-snug md:text-sm">
+            <Wrapped code="rtmp://your-server:1935/live" />
           </span>
           <CopyButton text="rtmp://your-server:1935/live" label="Copy the server address" />
         </Field>
         <Field name="Stream key">
-          <span className="tracking-[0.2em]" aria-label="Hidden">
-            ••••••••••••
+          <span aria-hidden="true" className="overflow-hidden tracking-[0.2em]">
+            ••••••••
           </span>
-          <span className="pr-4 text-[0.8125rem] text-text-3">From your admin</span>
+          <span className="sr-only">Hidden.</span>
+          <span className="shrink-0 pr-4 text-[0.8125rem] text-text-3">From the first start</span>
         </Field>
       </dl>
       <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-3 border-t pt-5 sm:grid-cols-4">
@@ -83,7 +116,7 @@ export const Obs = () => (
         ))}
       </dl>
     </div>
-    <figcaption className="px-3 pt-2.5 pb-1 text-[0.8125rem] text-text-3">
+    <figcaption className="px-4 pt-2.5 pb-1 text-[0.8125rem] text-text-3 sm:px-5 md:px-7">
       The fields to fill in, and the output settings that work best
     </figcaption>
   </figure>
@@ -103,9 +136,9 @@ export const Page = () => (
       width={780}
       height={1688}
       alt="A public page on a phone while live: the picture at the top, with the title and a Live badge below it."
-      className="aspect-[4/5] w-full object-cover object-top sm:hidden"
+      className="aspect-square w-full object-cover object-top sm:hidden"
     />
-    <figcaption className="px-3 pt-2.5 pb-1 text-[0.8125rem] text-text-3">
+    <figcaption className="pt-2.5 pb-1 text-[0.8125rem] text-text-3">
       Your page, seconds after you start streaming
     </figcaption>
   </figure>

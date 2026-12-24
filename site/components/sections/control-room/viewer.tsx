@@ -158,7 +158,7 @@ export const Viewer = ({ state, shown, onSend, input }: Props) => {
         )}
       />
       <div className="flex items-center gap-2.5 px-3.5 py-2.5">
-        <img src={asset('/img/logo.png')} alt="" width={28} height={28} className="rounded-full" />
+        <img src={asset('/img/mark.png')} alt="" width={32} height={25} loading="lazy" />
         <p className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold">{SERVER}</p>
         <p className="flex min-w-0 items-center gap-2 text-[0.8125rem] text-text-2">
           <span

@@ -137,7 +137,7 @@ export const Stage = () => {
             <div className="flex min-h-[4.75rem] items-center justify-between gap-3 px-4 py-3 sm:px-5">
               <div className="min-w-0">
                 <p className="truncate text-[1.0625rem] font-semibold">
-                  {live ? 'My first stream' : 'Friday night set'}
+                  {live ? 'My first stream' : 'Side B: two hours of dub and tape loops'}
                 </p>
                 <div className="mt-1 flex min-h-[1.625rem] items-center gap-3 text-text-2">
                   {live && startedAt ? (

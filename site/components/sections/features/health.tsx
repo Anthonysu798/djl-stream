@@ -37,15 +37,15 @@ const words: Record<View, { title: string; text: string }> = {
 };
 
 export const Health = () => {
-  const [view, setView] = useState<View>('fine');
+  const [view, setView] = useState<View>('slow');
   return (
     <div className="flex flex-1 flex-col">
       <Segments
         label="Show an example"
         value={view}
         options={[
-          { value: 'fine', label: 'A good night' },
           { value: 'slow', label: 'One slow viewer' },
+          { value: 'fine', label: 'A good night' },
         ]}
         onChange={setView}
       />
@@ -69,7 +69,8 @@ export const Health = () => {
           </div>
         ))}
       </div>
-      <div className="mt-auto pt-6">
+      <div className="flex flex-1 flex-col pt-5">
+        <p className="mb-3 text-[0.8125rem] font-medium">Connection speed of your viewers</p>
         <div
           role="img"
           aria-label={
@@ -77,9 +78,13 @@ export const Health = () => {
               ? 'Chart of viewer connection speed: the slowest viewer stays near 4000 kbps, above the 1200 kbps your lowest quality needs.'
               : 'Chart of viewer connection speed: the slowest viewer falls from 4000 to 900 kbps, below the 1200 kbps your lowest quality needs.'
           }
-          className="relative"
+          className="relative mb-3 min-h-28 flex-1"
         >
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-28 w-full">
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            preserveAspectRatio="none"
+            className="absolute inset-0 size-full"
+          >
             {[0, 0.5].map(at => (
               <line
                 key={at}
@@ -119,24 +124,26 @@ export const Health = () => {
               />
             ))}
           </svg>
+          <span
+            style={{ top: `${(y(1200) / H) * 100}%` }}
+            className="absolute left-0 pt-1 text-[0.75rem] leading-none text-text-2"
+          >
+            1200 kbps, your lowest quality
+          </span>
         </div>
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.8125rem] text-text-2">
           <li className="flex items-center gap-2">
-            <span className="h-0.5 w-4 bg-text-3" />
+            <span className="h-0.5 w-4 bg-text-3 forced-color-adjust-none" />
             Typical
           </li>
           <li className="flex items-center gap-2">
             <span
               className={cn(
-                'h-0.5 w-4 transition-colors duration-280',
+                'h-0.5 w-4 forced-color-adjust-none transition-colors duration-280',
                 view === 'fine' ? 'bg-text' : 'bg-warning',
               )}
             />
             Slowest
-          </li>
-          <li className="flex items-center gap-2">
-            <span className="w-4 border-t border-dashed border-text-3" />
-            Your lowest quality
           </li>
         </ul>
       </div>

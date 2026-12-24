@@ -5,7 +5,7 @@ export const Compare = () => (
   <Section
     id="compare"
     title="Is running your own right for you?"
-    lead="It gives you control and hands you some work. Here is both, next to a hosted platform and to putting a server together from separate parts."
+    lead="Here is how it compares with a hosted platform and with building your own from parts."
   >
     <Table />
   </Section>

@@ -1,10 +1,10 @@
 'use client';
 
-import Image from 'next/image';
 import { useState } from 'react';
 import { CopyButton } from '@/components/ui/copy-button';
 import { cn } from '@/lib/cn';
-import { asset } from '@/lib/site';
+import { Picture } from '../control-room/picture';
+import { Wrapped } from '../developers/code';
 import { Segments } from './controls';
 
 type Kind = 'video' | 'readwrite' | 'readonly';
@@ -31,9 +31,9 @@ const kinds: Record<Kind, { label: string; path: string; size: string; note: str
 };
 
 const lines = [
-  ['Marlow', 'text-user-2', 'evening all'],
-  ['ines k', 'text-user-5', 'made it in time for side B'],
-  ['tapehead', 'text-user-4', 'the low end on this is lovely'],
+  ['Marlow', 'text-user-5', 'evening all'],
+  ['ines k', 'text-user-2', 'made it in time for side B'],
+  ['tapehead', 'text-user-3', 'the low end on this is lovely'],
 ];
 
 const Text = ({ className }: { className?: string }) => (
@@ -59,7 +59,7 @@ export const Embeds = () => {
       {/* A page of someone else's, with the frame in it. */}
       <div
         aria-hidden="true"
-        className="grid flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] content-center gap-x-6 gap-y-4 overflow-hidden rounded-control bg-bg p-5 max-sm:grid-cols-[minmax(0,1fr)] md:p-6"
+        className="grid flex-1 grid-cols-[minmax(0,5fr)_minmax(0,7fr)] content-center gap-x-7 border-t pt-6 max-sm:grid-cols-[minmax(0,1fr)]"
       >
         <div className="grid content-start gap-3 max-sm:hidden">
           <p className="mb-1 text-[0.9375rem] font-medium">Notes from the record shop</p>
@@ -72,21 +72,15 @@ export const Embeds = () => {
         <div className="grid min-h-44">
           <div
             className={cn(
-              'relative self-center overflow-hidden rounded-chip transition-opacity duration-200 [grid-area:1/1]',
+              'relative aspect-video self-center overflow-hidden rounded-chip transition-opacity duration-200 [grid-area:1/1]',
               kind !== 'video' && 'opacity-0',
             )}
           >
-            <Image
-              src={asset('/shots/still.webp')}
-              width={960}
-              height={540}
-              alt=""
-              className="h-auto w-full"
-            />
+            <Picture playing={false} />
           </div>
           <div
             className={cn(
-              'flex flex-col justify-end gap-2 rounded-chip bg-surface p-3 text-[0.8125rem] leading-snug shadow-[inset_0_0_0_1px_var(--color-line)] transition-opacity duration-200 [grid-area:1/1]',
+              'flex flex-col justify-end gap-2 rounded-chip bg-bg p-3 text-[0.8125rem] leading-snug shadow-[inset_0_0_0_1px_var(--color-line)] transition-opacity duration-200 [grid-area:1/1]',
               kind === 'video' && 'opacity-0',
             )}
           >
@@ -107,13 +101,13 @@ export const Embeds = () => {
           </div>
         </div>
       </div>
-      <div>
-        <p className="mb-3 text-[0.875rem] text-text-2" aria-live="polite">
+      <div className="border-t pt-4">
+        <p className="text-[0.875rem] text-text-2" aria-live="polite">
           {note}
         </p>
-        <div className="flex items-start gap-2 rounded-control bg-bg py-1.5 pr-1.5 pl-4">
-          <code className="min-w-0 flex-1 py-2 font-mono text-[0.8125rem] leading-relaxed break-words text-text-2">
-            {code}
+        <div className="mt-1 -mr-2 flex items-start gap-2">
+          <code className="min-w-0 flex-1 py-2.5 font-mono text-[0.8125rem] leading-relaxed text-text-2 md:py-1.5">
+            <Wrapped code={code} />
           </code>
           <CopyButton text={code} label="Copy the iframe" />
         </div>

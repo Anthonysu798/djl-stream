@@ -4,6 +4,8 @@ import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/ui/copy-button';
 import { cn } from '@/lib/cn';
+import { Picture } from '../control-room/picture';
+import { Wrapped } from '../developers/code';
 
 type Color = { name: string; value: string; on: string };
 
@@ -22,6 +24,13 @@ const grounds: Color[] = [
   { name: 'Plum', value: '#1d1020', on: '#f2f0e9' },
 ];
 
+const chat = [
+  ['Marlow', 'text-user-5', 'evening all'],
+  ['ines k', 'text-user-2', 'made it in time for side B'],
+  ['tapehead', 'text-user-3', 'the low end on this is lovely'],
+  ['Marlow', 'text-user-5', 'turning the lights off for this one'],
+];
+
 const Swatches = ({
   label,
   colors,
@@ -35,7 +44,7 @@ const Swatches = ({
 }) => {
   const id = useId();
   return (
-    <fieldset>
+    <fieldset data-idle>
       <legend className="text-[0.9375rem] font-medium">
         {label}
         <span className="ml-2 font-normal text-text-2">{value.name}</span>
@@ -57,10 +66,10 @@ const Swatches = ({
             <span
               style={{ background: color.value }}
               className={cn(
-                'pointer-events-none size-7 rounded-full transition-[box-shadow,transform] duration-180 ease-enter',
+                'pointer-events-none size-7 rounded-full forced-color-adjust-none transition-[box-shadow,transform] duration-180 ease-enter',
                 color === value
-                  ? 'shadow-[0_0_0_3px_var(--color-surface),0_0_0_4.5px_var(--color-text)]'
-                  : 'shadow-[inset_0_0_0_1px_var(--color-line-strong)] peer-hover:scale-110',
+                  ? 'shadow-[0_0_0_3px_var(--color-bg),0_0_0_4.5px_var(--color-text)] forced-colors:outline-3 forced-colors:outline-offset-3 forced-colors:outline-[Highlight]'
+                  : 'shadow-[inset_0_0_0_1px_var(--color-line-strong)] peer-hover:scale-110 forced-colors:outline-1 forced-colors:outline-[ButtonText]',
               )}
             />
           </label>
@@ -84,11 +93,11 @@ export const Appearance = () => {
 }`;
 
   return (
-    <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-7 md:grid-cols-[13.5rem_minmax(0,1fr)]">
-      <div className="flex flex-col gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-8 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <div className="flex flex-col gap-6">
         <Swatches label="Page background" colors={grounds} value={ground} onChange={setGround} />
         <Swatches label="Action" colors={actions} value={action} onChange={setAction} />
-        <div>
+        <div data-idle>
           <label htmlFor={slider} className="flex justify-between text-[0.9375rem] font-medium">
             Corner radius
             <span className="font-normal text-text-2 tabular-nums">{corners} px</span>
@@ -103,61 +112,96 @@ export const Appearance = () => {
             className="mt-1 h-11 w-full cursor-pointer rounded-chip accent-text md:h-8"
           />
         </div>
+        <div className="border-t pt-4">
+          <div className="-mr-2 flex items-center justify-between">
+            <p className="text-[0.9375rem] font-medium">The same as custom CSS</p>
+            <CopyButton text={css} label="Copy the CSS" />
+          </div>
+          <pre className="font-mono text-[0.75rem] leading-relaxed whitespace-pre-wrap text-text-2">
+            <code>
+              <Wrapped code={css} />
+            </code>
+          </pre>
+        </div>
         <Button
+          data-script
           variant="quiet"
           onClick={() => {
             setAction(actions[0]);
             setGround(grounds[0]);
             setCorners(12);
           }}
-          disabled={!changed}
-          className="-ml-4 self-start px-4"
+          // Not disabled for real: that would drop the focus of whoever pressed it.
+          aria-disabled={!changed}
+          className="aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-text-2 -ml-4 self-start px-4 lg:mt-auto"
         >
           Reset to defaults
         </Button>
       </div>
-      <div className="flex min-w-0 flex-col gap-4">
-        <div
-          aria-hidden="true"
-          style={{ background: ground.value, color: ground.on }}
-          className="grid flex-1 content-between gap-6 rounded-control p-5 shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors duration-280 md:p-6"
-        >
-          <div className="flex items-center justify-between gap-4">
-            <span className="font-semibold">Lamplight Radio</span>
-            <span
-              style={{ background: action.value, color: action.on, borderRadius: corners }}
-              className="px-4 py-2 text-[0.875rem] font-medium transition-[background-color,color] duration-280"
+
+      {/* A viewer page in miniature. */}
+      <div
+        aria-hidden="true"
+        style={{ background: ground.value, color: ground.on }}
+        className="overflow-hidden rounded-panel forced-color-adjust-none shadow-[inset_0_0_0_1px_var(--color-line-strong),var(--shadow-panel)] transition-colors duration-280 max-lg:order-first"
+      >
+        <div className="flex items-center gap-3 px-5 py-3.5 md:px-6">
+          <span
+            style={{ background: action.value }}
+            className="size-6 rounded-full transition-colors duration-280"
+          />
+          <span className="font-semibold">Lamplight Radio</span>
+        </div>
+        <div className="grid px-3 pb-3 md:grid-cols-[minmax(0,1fr)_15rem] md:gap-x-3">
+          <div>
+            <div
+              style={{ borderRadius: corners }}
+              className="relative aspect-video overflow-hidden"
             >
-              Follow
-            </span>
+              <Picture playing={false} />
+            </div>
+            <div className="flex items-center justify-between gap-4 px-2 py-4">
+              <p className="text-lg leading-snug font-semibold tracking-[-0.015em] md:text-xl">
+                Side B: two hours of dub and tape loops
+              </p>
+              <span
+                style={{ background: action.value, color: action.on, borderRadius: corners }}
+                className="shrink-0 px-5 py-2.5 text-[0.9375rem] font-medium transition-[background-color,color] duration-280"
+              >
+                Follow
+              </span>
+            </div>
+            <div style={{ borderRadius: corners }} className="bg-white/6 p-4 text-[0.9375rem]">
+              <p className="font-medium">About the show</p>
+              <p className="mt-0.5 opacity-80">
+                Two crates and no plan. The record list is{' '}
+                <span
+                  style={{ color: action.value }}
+                  className="underline underline-offset-3 transition-colors duration-280"
+                >
+                  on this page
+                </span>{' '}
+                after each show.
+              </p>
+            </div>
           </div>
           <div
             style={{ borderRadius: corners }}
-            className="bg-white/6 p-4 text-[0.875rem] leading-relaxed"
+            className="flex flex-col justify-end gap-3.5 bg-white/6 p-4 text-[0.9375rem] leading-snug max-md:hidden"
           >
-            <p className="font-medium">About the show</p>
-            <p className="opacity-75">
-              Two crates and no plan. The record list is{' '}
-              <span
-                style={{ color: action.value }}
-                className="underline underline-offset-3 transition-colors duration-280"
-              >
-                on this page
-              </span>{' '}
-              after each show.
-            </p>
+            {chat.map(([name, color, text]) => (
+              <p key={text}>
+                <span className={cn('block text-sm font-semibold', color)}>{name}</span>
+                {text}
+              </p>
+            ))}
+            <span
+              style={{ borderRadius: corners }}
+              className="mt-1 bg-white/8 px-3.5 py-2.5 opacity-70"
+            >
+              Send a message
+            </span>
           </div>
-        </div>
-        <div className="flex items-start rounded-control bg-bg">
-          <pre
-            role="region"
-            aria-label="The same choices as custom CSS"
-            tabIndex={0}
-            className="min-w-0 flex-1 overflow-x-auto p-4 pr-2 font-mono text-[0.8125rem] leading-relaxed text-text-2 -outline-offset-2 [scrollbar-width:thin]"
-          >
-            <code>{css}</code>
-          </pre>
-          <CopyButton text={css} label="Copy the CSS" className="m-1.5" />
         </div>
       </div>
     </div>

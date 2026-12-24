@@ -6,7 +6,7 @@ import { Code } from './developers/code';
 import { Tabs } from './developers/tabs';
 
 const List = ({ head, rows }: { head: [string, string]; rows: [string, string][] }) => (
-  <dl className="border-t px-5 pt-4 pb-5">
+  <dl className="border-t px-4 pt-4 pb-5 sm:px-5">
     <div className="mb-2 flex justify-between gap-4 text-[0.8125rem] text-text-3">
       <dt>{head[0]}</dt>
       <dd>{head[1]}</dd>
@@ -28,12 +28,24 @@ cd djl-stream`;
 
 const tabs = [
   {
-    id: 'container',
-    label: 'Container',
+    id: 'docker',
+    label: 'Docker',
     panel: (
       <>
         <Code code={dockerCommand} label="The command to run the container" copy wrap />
-        <p className="border-t px-5 py-4 text-[0.9375rem] text-text-2">
+        <div className="border-t">
+          <p className="px-4 pt-3.5 text-[0.8125rem] text-text-2 sm:px-5">
+            Show the first password and stream key
+          </p>
+          <Code
+            code="docker logs djl-stream"
+            label="The command that shows the first password and stream key"
+            copy
+            wrap
+            className="-my-1.5"
+          />
+        </div>
+        <p className="border-t px-4 py-4 sm:px-5 text-[0.9375rem] text-text-2">
           The image includes ffmpeg. Everything the server stores goes into the volume{' '}
           <code className="font-mono text-[0.8125rem] text-text">djl-stream-data</code>.
         </p>
@@ -89,7 +101,7 @@ const tabs = [
             ['Intel', 'macOS-64bit.zip'],
           ]}
         />
-        <p className="px-5 pb-5 text-[0.9375rem] text-text-2">
+        <p className="px-4 pb-5 sm:px-5 text-[0.9375rem] text-text-2">
           The files are not signed by Apple. The line with{' '}
           <code className="font-mono text-[0.8125rem] text-text">xattr</code> allows the program
           once, and a browser download needs it.
@@ -103,12 +115,12 @@ const first = [
   {
     icon: LockPasswordIcon,
     name: 'Admin password',
-    where: 'Configure, Server, on the General tab',
+    use: 'Sign in with it at /admin',
   },
   {
     icon: Key01Icon,
     name: 'Stream key',
-    where: 'Configure, Server, on the Stream keys tab',
+    use: 'Paste it into OBS. The admin shows it too',
   },
 ];
 
@@ -119,7 +131,7 @@ export const Install = () => (
   <section
     id="install"
     aria-labelledby="install-title"
-    className="shell pt-8 pb-20 md:pt-12 md:pb-32"
+    className="shell pt-6 pb-16 md:pt-8 md:pb-24"
   >
     <div className="panel grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 p-5 md:p-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)] lg:p-14">
       <div className="flex flex-col">
@@ -143,24 +155,22 @@ export const Install = () => (
           </ButtonLink>
         </div>
         <div className="mt-10 lg:mt-auto lg:pt-12">
-          <h3 className="font-medium">Change these two before anyone else can reach it</h3>
+          <h3 className="font-medium">The first start shows two things, once</h3>
           <ul className="mt-3 divide-y border-y">
-            {first.map(({ icon, name, where }) => (
+            {first.map(({ icon, name, use }) => (
               <li key={name} className="flex items-center gap-4 py-3.5">
                 <Icon icon={icon} size={22} className="shrink-0 text-text-2" />
                 <div className="min-w-0 flex-1 leading-snug">
                   <p className="font-medium">{name}</p>
-                  <p className="text-[0.875rem] text-text-2">{where}</p>
+                  <p className="text-[0.875rem] text-text-2">{use}</p>
                 </div>
-                <p className="text-right text-[0.8125rem] text-text-2">
-                  At first{' '}
-                  <code className="ml-1 rounded-chip bg-raised px-2 py-1 font-mono text-text">
-                    abc123
-                  </code>
-                </p>
               </li>
             ))}
           </ul>
+          <p className="mt-3 max-w-md text-[0.875rem] text-text-2">
+            Save both. The server makes them up for you, and you can change them under Configure,
+            Server.
+          </p>
         </div>
       </div>
       <div className="flex min-w-0 flex-col">
