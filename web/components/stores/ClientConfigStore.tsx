@@ -1,6 +1,7 @@
 import { FC, useContext, useEffect, useRef } from 'react';
 import { atom, useAtom, useAtomValue, useSetAtom, useStore } from 'jotai';
 import { useMachine } from '@xstate/react';
+import escapeHtml from 'lodash/escape';
 import { makeEmptyClientConfig, ClientConfig } from '../../interfaces/client-config.model';
 import { ClientConfigServiceContext } from '../../services/client-config-service';
 import { ChatServiceContext } from '../../services/chat-service';
@@ -14,6 +15,7 @@ import appStateModel, {
   makeEmptyAppState,
   metaForSnapshot,
 } from './application-state';
+import { watchTimeLeft } from '../../utils/chatTimeout';
 import { setLocalStorage, getLocalStorage } from '../../utils/localStorage';
 import { getDisplayNameFromQuery } from '../../utils/displayNameValidation';
 import {
@@ -296,7 +298,12 @@ export const ClientConfigStore: FC = () => {
     try {
       sendEvent([AppStateEvent.NeedsRegister]);
       const response = await ChatService.registerUser(optionalDisplayName);
-      const { accessToken: newAccessToken, displayName: newDisplayName, displayColor } = response;
+      const {
+        accessToken: newAccessToken,
+        displayName: newDisplayName,
+        displayColor,
+        message,
+      } = response;
       if (!newAccessToken) {
         return;
       }
@@ -306,6 +313,16 @@ export const ClientConfigStore: FC = () => {
         displayName: newDisplayName,
         displayColor,
       });
+      if (message) {
+        // Shown like the server's other answers to one person.
+        const answer = {
+          id: `registration-${response.id}`,
+          type: MessageType.CHAT_ACTION,
+          timestamp: new Date(Date.now() + Number(store.get(clockSkewAtom))),
+          body: escapeHtml(message),
+        } as ChatEvent;
+        setChatMessages(currentState => [...currentState, answer]);
+      }
       setAccessToken(newAccessToken);
       setLocalStorage(ACCESS_TOKEN_KEY, newAccessToken);
       await updateClientConfig();
@@ -534,8 +551,9 @@ export const ClientConfigStore: FC = () => {
   // A timeout ends by itself: nothing arrives from the server then.
   useEffect(() => {
     if (!chatTimeoutEnd) return undefined;
-    const timer = setTimeout(() => setChatTimeoutEnd(null), chatTimeoutEnd - Date.now());
-    return () => clearTimeout(timer);
+    return watchTimeLeft(chatTimeoutEnd, left => {
+      if (left === 0) setChatTimeoutEnd(null);
+    });
   }, [chatTimeoutEnd]);
 
   useEffect(() => () => clearTimeout(historyRetry.current.timer), []);

@@ -1478,7 +1478,7 @@ func (q *Queries) GetUserDisplayNameByToken(ctx context.Context, token string) (
 }
 
 const getUsers = `-- name: GetUsers :many
-SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot FROM users ORDER BY created_at DESC
+SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot FROM users ORDER BY julianday(created_at) DESC, rowid DESC
 `
 
 type GetUsersRow struct {
@@ -1541,7 +1541,7 @@ WHERE display_name LIKE '%' || ?1 || '%'
     OR (?2 = 'active' AND disabled_at IS NULL)
     OR (?2 = 'bots' AND type = 'API')
   )
-ORDER BY created_at DESC
+ORDER BY julianday(created_at) DESC, rowid DESC
 LIMIT ?4 OFFSET ?3
 `
 
@@ -1575,7 +1575,8 @@ type GetUsersPaginatedRow struct {
 // GetDisabledUsers and GetModeratorUsers instead, since those need every match
 // rather than a page. GetUsersPaginatedAsc is the oldest-first counterpart;
 // the two exist as separate queries because sqlc can't bind a sort direction
-// into ORDER BY.
+// into ORDER BY. created_at is in the server's time zone for people and in UTC
+// for API integrations, so it has to be read as a time and not as text.
 func (q *Queries) GetUsersPaginated(ctx context.Context, arg GetUsersPaginatedParams) ([]GetUsersPaginatedRow, error) {
 	rows, err := q.db.QueryContext(ctx, getUsersPaginated,
 		arg.Search,
@@ -1626,7 +1627,7 @@ WHERE display_name LIKE '%' || ?1 || '%'
     OR (?2 = 'active' AND disabled_at IS NULL)
     OR (?2 = 'bots' AND type = 'API')
   )
-ORDER BY created_at ASC
+ORDER BY julianday(created_at) ASC, rowid ASC
 LIMIT ?4 OFFSET ?3
 `
 

@@ -755,6 +755,9 @@ type ServerInterface interface {
 	// GetUserDetails Get a user's details
 	// (GET /moderation/chat/user/{userId})
 	GetUserDetails(w http.ResponseWriter, r *http.Request, userId string, params GetUserDetailsParams)
+	// GetUserTimeout Get until when a user is timed out
+	// (GET /moderation/chat/user/{userId}/timeout)
+	GetUserTimeout(w http.ResponseWriter, r *http.Request, userId string, params GetUserTimeoutParams)
 	// RegisterForLiveNotifications Register for notifications
 	// (POST /notifications/register)
 	RegisterForLiveNotifications(w http.ResponseWriter, r *http.Request, params RegisterForLiveNotificationsParams)
@@ -2146,6 +2149,12 @@ func (_ Unimplemented) ReportPlaybackMetrics(w http.ResponseWriter, r *http.Requ
 // GetUserDetails Get a user's details
 // (GET /moderation/chat/user/{userId})
 func (_ Unimplemented) GetUserDetails(w http.ResponseWriter, r *http.Request, userId string, params GetUserDetailsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetUserTimeout Get until when a user is timed out
+// (GET /moderation/chat/user/{userId}/timeout)
+func (_ Unimplemented) GetUserTimeout(w http.ResponseWriter, r *http.Request, userId string, params GetUserTimeoutParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6165,6 +6174,48 @@ func (siw *ServerInterfaceWrapper) GetUserDetails(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetUserTimeout operation middleware
+func (siw *ServerInterfaceWrapper) GetUserTimeout(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetUserTimeoutParams
+
+	// ------------- Required query parameter "accessToken" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "accessToken", r.URL.Query(), &params.AccessToken, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "accessToken"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accessToken", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUserTimeout(w, r, userId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RegisterForLiveNotifications operation middleware
 func (siw *ServerInterfaceWrapper) RegisterForLiveNotifications(w http.ResponseWriter, r *http.Request) {
 
@@ -7132,6 +7183,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/moderation/chat/user/{userId}", wrapper.GetUserDetails)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/moderation/chat/user/{userId}/timeout", wrapper.GetUserTimeout)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/indieauth", wrapper.StartIndieAuthFlow)

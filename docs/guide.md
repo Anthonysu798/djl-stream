@@ -96,10 +96,10 @@ Under **Configure, Chat settings, Blocked words** you list what visitors can't w
 
 - **Whole words** count, in upper or lower case. `ass` doesn't block "class".
 - **`*`** stands for any letters or none: `stream*` also covers "streaming", and `*stream*` also covers "livestreams". An entry can be several words.
-- **Disguises** are recognized as long as they can't be another word: "sh1t", "$hit", "s.h.i.t", "shiiiit" and letters from other alphabets that look the same. Accented letters are different letters, so list both spellings if you need them.
+- **Disguises** are recognized as long as they can't be another word: "sh1t", "$hit", "s.h.i.t", "s - h - i - t", "shiiiit" and letters from other alphabets that look the same. Accented letters are different letters, so list both spellings if you need them.
 - **Japanese, Chinese, Thai** and other languages without spaces have no whole words to go by, so an entry counts wherever it appears. Choose longer entries if a short one is part of harmless words. In Korean, add `*` to include endings.
 
-The list holds up to 500 entries of up to 50 characters. It doesn't check names: use **Forbidden usernames** on the same page for those.
+The list holds up to 500 entries of up to 50 characters. A name with one of the words is refused too, and its owner is told so. Names that people already have stay. **Forbidden usernames** on the same page is stricter: it also refuses names that only contain a word, and it holds for moderators as well.
 
 ## Custom emoji
 

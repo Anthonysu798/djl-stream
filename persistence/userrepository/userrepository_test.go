@@ -113,6 +113,55 @@ func TestTimeoutIsPartOfTheUser(t *testing.T) {
 	}
 }
 
+// The database fills in when a bot was created, in another format and time zone
+// than the server does for people.
+func TestUsersAreSortedByWhenTheyWereCreated(t *testing.T) {
+	r := newTestRepo(t)
+	zone := time.FixedZone("behind", -5*60*60)
+	start := time.Date(2026, 1, 2, 3, 0, 0, 0, time.UTC)
+
+	created := map[string]any{
+		"1 person": start.In(zone),
+		"2 bot":    "2026-01-02 03:00:30",
+		"3 person": start.Add(time.Minute + time.Millisecond).In(time.FixedZone("ahead", 9*60*60)),
+		"4 bot":    "2026-01-02 03:02:00",
+		"5 person": start.Add(3 * time.Minute).UTC(),
+	}
+	for name, at := range created {
+		if err := r.InsertExternalAPIUser("token "+name, name, 0, nil); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := r.datastore.DB.Exec("UPDATE users SET created_at = ? WHERE display_name = ?", at, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	names := func(users []*models.User) string {
+		var names string
+		for _, user := range users {
+			names += user.DisplayName[:1]
+		}
+		return names
+	}
+	oldest, _, err := r.GetUsersPaginated(0, 10, "", "", "asc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	newest, _, err := r.GetUsersPaginated(0, 10, "", "", "desc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := names(oldest); got != "12345" {
+		t.Errorf("oldest first = %s", got)
+	}
+	if got := names(newest); got != "54321" {
+		t.Errorf("newest first = %s", got)
+	}
+	if got := names(r.GetUsers()); got != "54321" {
+		t.Errorf("all users = %s", got)
+	}
+}
+
 // grantSession is confined to users a plugin registered. UserRegisteredByPlugin
 // is the durable ownership check behind that, matching the plugin.auth identity
 // RegisterUser stores with provider=<slug>.

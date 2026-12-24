@@ -90,6 +90,14 @@ func (s *Service) userNameChanged(eventData chatClientEvent) {
 		return
 	}
 
+	if !savedUser.IsModerator() && s.UsesBlockedWord(proposedUsername) {
+		s.sendActionToClient(eventData.client, fmt.Sprintf("You cannot change your name to **%s**.", events.EscapeMarkdown(proposedUsername)))
+
+		// Resend the client's user so their username is in sync.
+		eventData.client.sendConnectedClientInfo()
+		return
+	}
+
 	// Save the new name
 	if err := s.userRepository.ChangeUsername(eventData.client.User.ID, proposedUsername); err != nil {
 		log.Errorln("error changing username", err)

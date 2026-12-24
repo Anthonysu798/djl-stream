@@ -5,7 +5,7 @@ import { uniq } from 'lodash';
 import { useTranslation } from '../../utils/useTranslation';
 import { User, UserConnectionInfo } from '../../types/chat';
 import { Localization } from '../../types/localization';
-import { timeoutEnd } from '../../utils/chatTimeout';
+import { useClockSkew } from '../../utils/serverClock';
 import { formatUAstring } from '../../utils/format';
 import { TimeoutControl } from '../chat/TimeoutControl/TimeoutControl';
 import { BanUserButton } from './BanUserButton';
@@ -80,6 +80,7 @@ export const UserDetailsModal: FC<UserDetailsModalProps> = ({
   ];
 
   const { timeOut } = useUserActions(user);
+  const clockSkew = useClockSkew(open && !!user.timeoutUntil);
   const canBeTimedOut = !user.isBot && !disabledAt;
 
   const changed = () => {
@@ -120,7 +121,8 @@ export const UserDetailsModal: FC<UserDetailsModalProps> = ({
       </dl>
       {canBeTimedOut && (
         <TimeoutControl
-          endsAt={timeoutEnd(user.timeoutUntil)}
+          timeoutUntil={user.timeoutUntil}
+          clockSkew={clockSkew}
           onChange={async minutes => {
             if (await timeOut(minutes)) changed();
           }}

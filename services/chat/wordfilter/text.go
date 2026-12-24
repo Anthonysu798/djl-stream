@@ -17,10 +17,7 @@ var unspaced = []*unicode.RangeTable{
 	unicode.Thai, unicode.Lao, unicode.Khmer, unicode.Myanmar,
 }
 
-// unspacedClass is unspaced for use inside a regular expression's brackets.
 // The mark that lengthens a vowel in Japanese belongs to no script.
-const unspacedClass = `\p{Han}\p{Hiragana}\p{Katakana}\p{Bopomofo}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}ー`
-
 func isUnspaced(r rune) bool { return r == 'ー' || unicode.In(r, unspaced...) }
 
 func isWordRune(r rune) bool { return unicode.In(r, unicode.L, unicode.N, unicode.M) }
@@ -55,38 +52,15 @@ func fold(text string) string {
 	}, text)
 }
 
-// form is one way to read a word.
-type form struct {
-	text     string
-	runes    []rune
-	skeleton string
-	// plain has only letters of one alphabet, so nothing stands for another.
-	plain bool
-	// stretched has a letter that is repeated more often than words do.
-	stretched bool
-}
+// span is where a word starts and ends in a text.
+type span struct{ start, end int }
 
-func newForm(runes []rune) form {
-	return form{
-		text:      string(runes),
-		runes:     runes,
-		skeleton:  skeleton(runes),
-		stretched: len(squeeze(runes, stretched-1)) < len(runes),
-		plain: !slices.ContainsFunc(runes, func(r rune) bool {
-			return r != apostrophe && (!unicode.IsLetter(r) || alphabet(r) != alphabet(runes[0]))
-		}),
-	}
-}
-
-// token is a word of a message, which ends at the given position.
-type token struct {
-	forms      []form
-	start, end int
-}
+// token is a word of a message, in each way it can be read.
+type token []*form
 
 // tokenize finds the words of scripts that put something between them. With
 // symbols, "$" and the like are letters too.
-func tokenize(text []rune, symbols bool) []token {
+func tokenize(text []rune, symbols bool) []span {
 	inWord := func(i int) bool {
 		r := text[i]
 		if r == apostrophe {
@@ -95,78 +69,93 @@ func tokenize(text []rune, symbols bool) []token {
 		return isSpacedRune(r) || (symbols && isSymbol(r))
 	}
 
-	var tokens []token
+	var words []span
 	for i := 0; i < len(text); i++ {
 		if !inWord(i) {
 			continue
 		}
-		start := i
+		word := span{start: i}
 		for i < len(text) && inWord(i) {
 			i++
 		}
-		first, last := start, i
+		word.end = i
 		if symbols {
-			first, last = trimSymbols(text, start, i)
+			word = trimSymbols(text, word)
 		}
-		if first < last {
-			tokens = append(tokens, token{start: first, end: last, forms: formsOf(text[first:last])})
+		if word.start < word.end {
+			words = append(words, word)
 		}
 	}
-	return tokens
+	return words
 }
 
 // trimSymbols leaves out the ones that end a sentence or surround a word.
-func trimSymbols(text []rune, start, end int) (int, int) {
-	if end-start == 1 {
-		return start, end
+func trimSymbols(text []rune, word span) span {
+	if word.end-word.start == 1 {
+		return word
 	}
-	for start < end && text[start] == '|' {
-		start++
+	for word.start < word.end && text[word.start] == '|' {
+		word.start++
 	}
-	for end > start && (text[end-1] == '!' || text[end-1] == '|') {
-		end--
+	for word.end > word.start && (text[word.end-1] == '!' || text[word.end-1] == '|') {
+		word.end--
 	}
-	return start, end
+	return word
 }
 
-// formsOf also reads a word without what an apostrophe adds to it: "name's"
-// and "l'homme", but not "can't".
-func formsOf(word []rune) []form {
-	forms := []form{newForm(word)}
+// readings also has a word without what an apostrophe adds to it: "name's" and
+// "l'homme", but not "can't".
+func readings(word []rune) [][]rune {
 	i := slices.Index(word, apostrophe)
 	if i < 0 {
-		return forms
+		return [][]rune{word}
 	}
 	before, after := word[:i], word[i+1:]
-	if string(after) == "s" {
-		forms = append(forms, newForm(before))
-	} else if len(after) >= 3 {
-		forms = append(forms, newForm(after))
+	switch {
+	case string(after) == "s":
+		return [][]rune{word, before}
+	case len(after) >= 3:
+		return [][]rune{word, after}
 	}
-	return forms
+	return [][]rune{word}
 }
 
-// spelledOut joins single letters with one character between them: "w.o.r.d".
-func spelledOut(text []rune, tokens []token) []token {
-	var joined []token
-	for i := 0; i < len(tokens); i++ {
-		first := i
-		for i+1 < len(tokens) && isLetterBefore(text, tokens[i], tokens[i+1]) {
-			i++
-		}
-		if i-first < 2 {
+// maxSeparator is how many characters can be between spelled out letters.
+const maxSeparator = 3
+
+// spelledOut joins single letters: "w.o.r.d" and "w - o - r - d".
+func spelledOut(text []rune, words []span) [][]rune {
+	var joined [][]rune
+	for i := 0; i < len(words); i++ {
+		if words[i].end-words[i].start != 1 {
 			continue
 		}
-		word := make([]rune, 0, i-first+1)
-		for _, letter := range tokens[first : i+1] {
-			word = append(word, text[letter.start])
+		letters := []rune{text[words[i].start]}
+		listed := false
+		for i+1 < len(words) && words[i+1].end-words[i+1].start == 1 {
+			separator := text[words[i].end:words[i+1].start]
+			if len(separator) > maxSeparator || slices.ContainsFunc(separator, isWordRune) {
+				break
+			}
+			listed = listed || isListSeparator(separator)
+			i++
+			letters = append(letters, text[words[i].start])
 		}
-		joined = append(joined, token{start: tokens[first].start, end: tokens[i].end, forms: []form{newForm(word)}})
+		// Three initials or items of a list can be any word by chance.
+		if len(letters) >= longWord || (len(letters) == longWord-1 && !listed) {
+			joined = append(joined, letters)
+		}
 	}
 	return joined
 }
 
-func isLetterBefore(text []rune, letter, next token) bool {
-	return letter.end-letter.start == 1 && next.end-next.start == 1 &&
-		next.start-letter.end == 1 && !isWordRune(text[letter.end])
+// isListSeparator tells what is between initials, "A. B.", or the items of a
+// list, "a, b", from one character that is repeated or has a space around it.
+func isListSeparator(separator []rune) bool {
+	same := func(a, b rune) bool { return a == b || (unicode.IsSpace(a) && unicode.IsSpace(b)) }
+	first, last := separator[0], separator[len(separator)-1]
+	if len(separator) == maxSeparator && unicode.IsSpace(first) && unicode.IsSpace(last) {
+		return false
+	}
+	return slices.ContainsFunc(separator, func(r rune) bool { return !same(r, first) })
 }

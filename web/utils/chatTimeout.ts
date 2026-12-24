@@ -26,23 +26,31 @@ export const timeoutEnd = (until?: string | null, clockSkew = 0) => {
   return end > Date.now() ? end : null;
 };
 
+// Calls back with the milliseconds that are left until a moment: now, every
+// second and when it is over. Goes by the clock, since timers stand still while
+// a computer sleeps. Returns a function that stops it.
+export const watchTimeLeft = (endsAt: number, onChange: (left: number) => void) => {
+  let timer: ReturnType<typeof setTimeout>;
+  const tick = () => {
+    clearTimeout(timer);
+    const left = Math.max(0, endsAt - Date.now());
+    if (left > 0) timer = setTimeout(tick, left % SECOND || SECOND);
+    onChange(left);
+  };
+  document.addEventListener('visibilitychange', tick);
+  tick();
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener('visibilitychange', tick);
+  };
+};
+
 // The milliseconds until a moment, counting down every second. 0 once it is
 // over, or without one.
 export const useTimeLeft = (endsAt?: number | null) => {
   const [now, setNow] = useState(() => Date.now());
 
-  useEffect(() => {
-    if (!endsAt) return undefined;
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      const current = Date.now();
-      setNow(current);
-      const left = endsAt - current;
-      if (left > 0) timer = setTimeout(tick, left % SECOND || SECOND);
-    };
-    tick();
-    return () => clearTimeout(timer);
-  }, [endsAt]);
+  useEffect(() => (endsAt ? watchTimeLeft(endsAt, () => setNow(Date.now())) : undefined), [endsAt]);
 
   return endsAt ? Math.max(0, endsAt - now) : 0;
 };

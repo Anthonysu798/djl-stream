@@ -62,12 +62,22 @@ export const banUser = (userId: string, accessToken: string) =>
 export const timeOutUser = (userId: string, minutes: number, accessToken: string) =>
   post('/api/chat/users/settimeout', accessToken, { userId, minutes });
 
+async function get(path: string, accessToken: string) {
+  const response = await fetch(`${path}?accessToken=${accessToken}`);
+  if (!response.ok) throw new Error(`${path} responded with ${response.status}`);
+  return response.json();
+}
+
+// When somebody can write again. Undefined unless they are timed out.
+export const getUserTimeout = async (
+  userId: string,
+  accessToken: string,
+): Promise<string | undefined> =>
+  (await get(`/api/moderation/chat/user/${userId}/timeout`, accessToken)).timeoutUntil;
+
 export async function getUserDetails(userId: string, accessToken: string): Promise<UserDetails> {
-  const response = await fetch(`/api/moderation/chat/user/${userId}?accessToken=${accessToken}`);
-  const details = await response.json();
-  if (!response.ok || !details?.user) {
-    throw new Error(details?.message || `User details responded with ${response.status}`);
-  }
+  const details = await get(`/api/moderation/chat/user/${userId}`, accessToken);
+  if (!details?.user) throw new Error('no user details');
   return {
     ...details,
     connectedClients: details.connectedClients ?? [],

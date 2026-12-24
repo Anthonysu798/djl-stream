@@ -2,6 +2,7 @@ package chat
 
 import (
 	"encoding/json"
+	"net/url"
 	"strings"
 
 	goaway "github.com/TwiN/go-away"
@@ -37,30 +38,46 @@ func (c *Client) usesBlockedWord(data []byte) bool {
 	if err := json.Unmarshal(data, &event); err != nil || event.Body == "" {
 		return false
 	}
-	return filter.Blocks(visibleText(events.RenderAndSanitize(event.Body)))
+	text, addresses := readableText(events.RenderAndSanitize(event.Body))
+	return filter.Blocks(text) || filter.Blocks(addresses)
 }
 
-// visibleText returns what people read in a rendered message, so that markup
-// inside a word doesn't hide it. The targets of links and names of emoji count.
-func visibleText(rendered string) string {
-	var text strings.Builder
+// UsesBlockedWord reports whether text that a visitor chose, such as a name,
+// has a word that the streamer has blocked.
+func (s *Service) UsesBlockedWord(text string) bool {
+	return s != nil && s.blockedWords.Load().Blocks(text)
+}
+
+// readableText returns what people read in a rendered message, so that markup
+// inside a word doesn't hide it. The addresses of links and the names of
+// pictures come separately, because they are not part of the words around them.
+func readableText(rendered string) (text, addresses string) {
+	var visible, hidden strings.Builder
 	tokenizer := html.NewTokenizer(strings.NewReader(rendered))
 	for {
 		switch tokenizer.Next() {
 		case html.ErrorToken:
-			return text.String()
+			return visible.String(), hidden.String()
 		case html.TextToken:
-			text.Write(tokenizer.Text())
+			visible.Write(tokenizer.Text())
 		case html.StartTagToken, html.SelfClosingTagToken, html.EndTagToken:
 			token := tokenizer.Token()
 			switch token.Data {
-			case "strong", "em", "code":
-				continue
+			case "p", "pre", "br":
+				// These start a line. Everything else that a message can have
+				// leaves the letters around it next to each other.
+				visible.WriteByte(' ')
 			}
-			text.WriteByte(' ')
 			for _, attribute := range token.Attr {
-				if attribute.Key == "href" || attribute.Key == "alt" {
-					text.WriteString(attribute.Val + " ")
+				switch attribute.Key {
+				case "href":
+					address, err := url.PathUnescape(attribute.Val)
+					if err != nil {
+						address = attribute.Val
+					}
+					hidden.WriteString(address + "\n")
+				case "alt":
+					hidden.WriteString(attribute.Val + "\n")
 				}
 			}
 		}

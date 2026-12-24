@@ -8,6 +8,7 @@ import {
   UserBlock01Icon,
 } from '@hugeicons/core-free-icons';
 import { formatTimeLeft, timeoutEnd, useTimeLeft } from '../../../utils/chatTimeout';
+import { useClockSkew } from '../../../utils/serverClock';
 import { User } from '../../../types/chat';
 import { Localization } from '../../../types/localization';
 import { Pill, PillGroup } from './Pill';
@@ -21,7 +22,9 @@ export const UserPills: FC<{ user: User; showAuth?: boolean }> = ({ user, showAu
   const isModerator = user.scopes?.includes('MODERATOR');
   const providers = showAuth ? user.authProviders : undefined;
   const authenticated = showAuth && (user.authenticated || providers?.length > 0);
-  const timeoutLeft = useTimeLeft(user.disabledAt ? null : timeoutEnd(user.timeoutUntil));
+  const timeoutUntil = user.disabledAt ? undefined : user.timeoutUntil;
+  const clockSkew = useClockSkew(!!timeoutUntil);
+  const timeoutLeft = useTimeLeft(timeoutEnd(timeoutUntil, clockSkew));
   if (!user.disabledAt && !timeoutLeft && !isModerator && !user.isBot && !authenticated)
     return null;
 

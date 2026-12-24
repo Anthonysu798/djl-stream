@@ -58,14 +58,18 @@ describe('ChatTimeoutNotice', () => {
 
 describe('ChatModerationActionMenu', () => {
   const requests: [string, unknown][] = [];
+  const loaded: string[] = [];
   let timeoutUntil: string | undefined;
 
   beforeEach(() => {
     requests.length = 0;
+    loaded.length = 0;
     timeoutUntil = undefined;
     globalThis.fetch = jest.fn(async (url: string, init?: RequestInit) => {
-      if (init?.body) requests.push([new URL(url).pathname, JSON.parse(init.body as string)]);
-      return { ok: true, json: async () => ({ success: true, user: { timeoutUntil } }) };
+      const { pathname } = new URL(url, window.location.origin);
+      if (init?.body) requests.push([pathname, JSON.parse(init.body as string)]);
+      else loaded.push(pathname);
+      return { ok: true, json: async () => ({ success: true, timeoutUntil }) };
     }) as unknown as typeof fetch;
   });
 
@@ -103,6 +107,22 @@ describe('ChatModerationActionMenu', () => {
     fireEvent.click(screen.getByText('endTimeout'));
     await waitFor(() =>
       expect(requests).toEqual([['/api/chat/users/settimeout', { userId: 'visitor', minutes: 0 }]]),
+    );
+  });
+
+  it('asks only for the timeout, not for everything somebody wrote', async () => {
+    await open();
+    await waitFor(() => expect(loaded).toEqual(['/api/moderation/chat/user/visitor/timeout']));
+  });
+
+  it('can end a timeout that is over on a clock that is fast', async () => {
+    timeoutUntil = new Date(Date.now() - 5 * MINUTE).toISOString();
+    await open();
+    await waitFor(() => expect(loaded).toHaveLength(1));
+    await act(async () => {});
+    expect(screen.getByText('endTimeout').closest('li')).not.toHaveAttribute(
+      'aria-disabled',
+      'true',
     );
   });
 

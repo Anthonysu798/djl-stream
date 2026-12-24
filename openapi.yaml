@@ -4083,6 +4083,37 @@ paths:
           $ref: '#/components/responses/404'
         default:
           $ref: '#/components/responses/Default'
+  /moderation/chat/user/{userId}/timeout:
+    get:
+      summary: Get until when a user is timed out
+      operationId: GetUserTimeout
+      tags: ['Chat']
+      parameters:
+        - in: path
+          name: userId
+          schema:
+            type: string
+          description: The ID of the user to find
+          required: true
+        - $ref: '#/components/parameters/AccessToken'
+      responses:
+        '200':
+          description: The user's timeout
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  timeoutUntil:
+                    type: string
+                    format: date-time
+                    description: Absent without a running timeout.
+        '401':
+          $ref: '#/components/responses/401'
+        '404':
+          $ref: '#/components/responses/404'
+        default:
+          $ref: '#/components/responses/Default'
   /auth/indieauth:
     post:
       summary: Begins auth flow
@@ -4273,6 +4304,9 @@ components:
           type: string
         displayName:
           type: string
+        message:
+          type: string
+          description: Says why the user did not get the name they asked for. Absent if they did.
     User:
       type: object
       properties:

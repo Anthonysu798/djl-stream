@@ -1,6 +1,6 @@
 import { FC, useState } from 'react';
 import { Button } from 'antd';
-import { formatTimeLeft, TIMEOUTS, useTimeLeft } from '../../../utils/chatTimeout';
+import { formatTimeLeft, timeoutEnd, TIMEOUTS, useTimeLeft } from '../../../utils/chatTimeout';
 import { useTranslation } from '../../../utils/useTranslation';
 import { Localization } from '../../../types/localization';
 import styles from './TimeoutControl.module.scss';
@@ -8,16 +8,18 @@ import styles from './TimeoutControl.module.scss';
 const copy = Localization.Frontend.Moderation;
 
 export type TimeoutControlProps = {
-  // When the current timeout ends, or null without one.
-  endsAt: number | null;
+  // When the current timeout ends by the server's clock. Missing without one.
+  timeoutUntil?: string;
+  // How many milliseconds that clock is ahead of this one.
+  clockSkew: number;
   // Gets the length in minutes, or 0 to end the timeout.
   onChange: (minutes: number) => Promise<unknown>;
 };
 
 // Times somebody out, and says for how long they already are.
-export const TimeoutControl: FC<TimeoutControlProps> = ({ endsAt, onChange }) => {
+export const TimeoutControl: FC<TimeoutControlProps> = ({ timeoutUntil, clockSkew, onChange }) => {
   const { t } = useTranslation();
-  const left = useTimeLeft(endsAt);
+  const left = useTimeLeft(timeoutEnd(timeoutUntil, clockSkew));
   const [saving, setSaving] = useState<number | null>(null);
 
   const change = async (minutes: number) => {
@@ -43,7 +45,8 @@ export const TimeoutControl: FC<TimeoutControlProps> = ({ endsAt, onChange }) =>
             {t(label)}
           </Button>
         ))}
-        {left > 0 && (
+        {/* Whatever the clocks say: the server only reports a timeout that runs. */}
+        {timeoutUntil && (
           <Button
             size="small"
             type="primary"

@@ -7,6 +7,24 @@ import (
 	"time"
 )
 
+// Whatever the list and the message are, the work is limited, and a message
+// that needs more than that is not let through.
+func TestWorkIsLimited(t *testing.T) {
+	list := make([]string, MaxWords)
+	for i := range list {
+		list[i] = "*" + strings.Repeat("a*", 20) + fmt.Sprint("z", i)
+	}
+	// Longer than the server accepts, because nothing shorter gets this far.
+	message := numbered(200_000, func(i int) string { return strings.Repeat("a", 50) + fmt.Sprint("y", i) })
+	c := New(list).newCheck()
+	if !c.blocks(message) {
+		t.Error("let through")
+	}
+	if c.work > maxWork+10_000 {
+		t.Errorf("%d steps, want at most %d", c.work, maxWork)
+	}
+}
+
 func TestBlocks(t *testing.T) {
 	tests := []struct {
 		word    string
@@ -73,6 +91,51 @@ func TestBlocks(t *testing.T) {
 	}
 }
 
+func TestSpelledOut(t *testing.T) {
+	filter := New([]string{"shit", "ass", "tit", "bad", "ace", "hell", "wtf", "bade", "imo"})
+
+	for _, text := range []string{
+		"s h i t", "s  h  i  t", "s   h   i   t", "s..h..i..t", "s...h...i...t", "s - h - i - t",
+		"s__h__i__t", "S. H. I. T.", "s, h, i, t", "s h  i.t", "$  h  1  t", "a  s  s", "a..s..s",
+		"you t - i - t", "s\nh\ni\nt", "w...t...f",
+	} {
+		if !filter.Blocks(text) {
+			t.Errorf("%q should be blocked", text)
+		}
+	}
+	for _, text := range []string{
+		"The novel by A. S. S. Byatt is great", "T. I. T. Smith wrote it", "I got B, A, D and an F",
+		"vitamins A, C, E and K", "options a, s, s or d", "I... I... I am not sure", "Well... a... b... c",
+		"J. R. R. Tolkien and C. S. Lewis", "plan A - B - C - D", "a) b) c) d)", "1, 2, 3, 4",
+		"s    h    i    t", "a s l", "c l a s s", "Was it her? He: I. T. was down", "so... he... is... tired",
+	} {
+		if filter.Blocks(text) {
+			t.Errorf("%q should not be blocked", text)
+		}
+	}
+}
+
+// An ordinary message is never refused for being too much work.
+func TestLongOrdinaryMessage(t *testing.T) {
+	var list []string
+	for i := range MaxWords / 4 {
+		word := fmt.Sprintf("%c%cx%cz", 'a'+i%26, 'a'+i/26, 'a'+i%7)
+		list = append(list, word, "*"+word+"*", word+" "+word, "死"+word)
+	}
+	var message strings.Builder
+	for i := 0; message.Len() < 2000; i++ {
+		message.WriteString([]string{"hello", "everyone", "what", "a", "great", "stream", "tonight,", "I", "can't", "wait!", "ha", "2nite", "$5"}[i%13])
+		fmt.Fprintf(&message, " w%cord%c ", 'a'+i%26, 'a'+i/26%26)
+	}
+	c := New(list).newCheck()
+	if c.blocks(message.String()) {
+		t.Error("refused")
+	}
+	if c.work > maxWork/10 {
+		t.Errorf("took %d of %d steps", c.work, maxWork)
+	}
+}
+
 func TestNoWords(t *testing.T) {
 	var missing *Filter
 	for _, filter := range []*Filter{missing, New(nil), New([]string{"", " ", "*", "a*"})} {
@@ -102,6 +165,15 @@ func TestClean(t *testing.T) {
 	}
 }
 
+// numbered joins different words up to a size.
+func numbered(size int, word func(i int) string) string {
+	var text strings.Builder
+	for i := 0; text.Len() < size-len(word(i)); i++ {
+		text.WriteString(word(i) + " ")
+	}
+	return text.String()
+}
+
 // The slowest messages somebody can send against the longest list.
 func TestCostIsBounded(t *testing.T) {
 	const size = 2048
@@ -113,20 +185,45 @@ func TestCostIsBounded(t *testing.T) {
 		"wildcards": func(i int) string { return "*a*a*a*a*a*" + word(i) },
 		"phrases":   func(i int) string { return "a a a a a " + word(i) },
 		"parts":     func(i int) string { return "死*a*a*a" + word(i) },
+		"same shape": func(i int) string {
+			letters := []byte(strings.Repeat("i", 49))
+			for bit := range 9 {
+				if i>>bit&1 == 1 {
+					letters[bit*5] = 'l'
+				}
+			}
+			return string(letters) + "t"
+		},
+		"one letter many times":       func(i int) string { return strings.Repeat("*a", 20) + "*" + word(i) + "*" },
+		"one sign and many wildcards": func(i int) string { return "死" + strings.Repeat("*a", 22) + word(i) },
+		"wide":                        func(i int) string { return "*" + word(i) + "*e*" + word(i/2) + "*" },
+		"signs":                       func(i int) string { return "死*a*" + word(i) + "*b" },
 	}
 	var words strings.Builder
 	for i := 0; words.Len() < size; i++ {
 		words.WriteString(word(i) + " ")
 	}
 	messages := map[string]string{
-		"one letter":   strings.Repeat("a", size),
-		"letters":      strings.Repeat("a ", size/2),
-		"digits":       "a" + strings.Repeat("1!il", size/4),
-		"disguised":    strings.Repeat("a1a@", size/4),
-		"expanding":    strings.Repeat("ﷺ", size/3),
-		"words":        words.String(),
-		"unspaced":     strings.Repeat("死a", size/4),
-		"apostrophes":  strings.Repeat("a'", size/2),
+		"one letter":  strings.Repeat("a", size),
+		"letters":     strings.Repeat("a ", size/2),
+		"digits":      "a" + strings.Repeat("1!il", size/4),
+		"disguised":   strings.Repeat("a1a@", size/4),
+		"expanding":   strings.Repeat("ﷺ", size/3),
+		"words":       words.String(),
+		"unspaced":    strings.Repeat("死a", size/4),
+		"apostrophes": strings.Repeat("a'", size/2),
+		// Fits all but the end of the words of the same shape.
+		"near misses": numbered(size, func(i int) string {
+			return strings.Repeat("i", 1+i%4) + strings.Repeat("1", 40) + strings.Repeat("l", 1+i/4) + "t"
+		}),
+		"mixed strokes": numbered(size, func(i int) string {
+			return strings.Repeat("1!", 50+i) + "iitt"
+		}),
+		"wide words":   numbered(size, func(i int) string { return strings.Repeat("a4@", 60) + word(i) }),
+		"many strokes": numbered(size, func(i int) string { return strings.Repeat("1!|", 40) + word(i) + "t" }),
+		"disguised a":  numbered(size, func(i int) string { return "a4@a4@a4@a4@a4@a4@" + word(i) }),
+		"one sign":     "死" + strings.Repeat("a", size-3),
+		"all letters":  "死" + strings.Repeat("abcdefghijklmnopqrstuvwxyz", size/26-1),
 		"many accents": "a" + strings.Repeat("\u0301", size/2),
 	}
 
@@ -142,7 +239,7 @@ func TestCostIsBounded(t *testing.T) {
 			took := time.Since(start)
 			t.Logf("%s, %s: %s", listName, name, took)
 			// Far more than it takes, so that a busy machine passes.
-			if took > 2*time.Second {
+			if took > time.Second {
 				t.Errorf("%s against %s took %s", name, listName, took)
 			}
 		}

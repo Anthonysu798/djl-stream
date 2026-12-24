@@ -367,6 +367,9 @@ type AnonymousUser struct {
 	AccessToken *string `json:"accessToken,omitempty"`
 	DisplayName *string `json:"displayName,omitempty"`
 	Id          *string `json:"id,omitempty"`
+
+	// Message Says why the user did not get the name they asked for. Absent if they did.
+	Message *string `json:"message,omitempty"`
 }
 
 // AuthenticationConfig defines model for AuthenticationConfig.
@@ -1390,6 +1393,11 @@ type ReportCmcdQueryParams struct {
 
 // GetUserDetailsParams defines parameters for GetUserDetails.
 type GetUserDetailsParams struct {
+	AccessToken AccessToken `form:"accessToken" json:"accessToken"`
+}
+
+// GetUserTimeoutParams defines parameters for GetUserTimeout.
+type GetUserTimeoutParams struct {
 	AccessToken AccessToken `form:"accessToken" json:"accessToken"`
 }
 

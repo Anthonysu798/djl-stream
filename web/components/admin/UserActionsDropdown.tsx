@@ -9,7 +9,7 @@ import {
   UserBlock01Icon,
   UserCheck01Icon,
 } from '@hugeicons/core-free-icons';
-import { timeoutEnd, TIMEOUTS, useTimeLeft } from '../../utils/chatTimeout';
+import { TIMEOUTS } from '../../utils/chatTimeout';
 import { returnMenuFocus } from '../../utils/returnMenuFocus';
 import { useTranslation } from '../../utils/useTranslation';
 import { User } from '../../types/chat';
@@ -29,7 +29,6 @@ export const UserActionsDropdown: FC<UserActionsDropdownProps> = ({ user, onChan
   const { Users } = Localization.Admin;
   const { Moderation } = Localization.Frontend;
   const { toggleBan, toggleModerator, timeOut, remove } = useUserActions(user, onChanged);
-  const timeoutLeft = useTimeLeft(timeoutEnd(user.timeoutUntil));
 
   const timeoutItems: MenuProps['items'] = [
     { type: 'divider' },
@@ -48,7 +47,7 @@ export const UserActionsDropdown: FC<UserActionsDropdownProps> = ({ user, onChan
           key: 'timeout-0',
           icon: <Icon icon={UndoIcon} size={16} />,
           label: t(Moderation.endTimeout),
-          disabled: timeoutLeft === 0,
+          disabled: !user.timeoutUntil,
           onClick: () => timeOut(0),
         },
       ],

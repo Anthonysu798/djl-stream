@@ -29,16 +29,28 @@ const (
 	// A word can be stretched, or start or end with a digit, from this length
 	// on. "A55" is a road and "goood" is not "god".
 	longWord = 4
-	// Longer than any word on the list, even with stretched letters.
-	maxLookalikeLength = MaxWordLength * stretched
 )
+
+// standIns has the letters that something can be written for, and those of
+// another alphabet that look like it.
+var standIns = func() map[rune][]rune {
+	result := map[rune][]rune{}
+	for written, letters := range lookalikes {
+		for _, letter := range letters {
+			result[written] = append(result[written], letter)
+			if unicode.IsLetter(written) {
+				result[letter] = append(result[letter], written)
+			}
+		}
+	}
+	return result
+}()
 
 func isSymbol(r rune) bool { return !isWordRune(r) && lookalikes[r] != "" }
 
 // standsFor reports whether text can be written for the letter.
 func standsFor(text, letter rune) bool {
-	return text == letter || strings.ContainsRune(lookalikes[text], letter) ||
-		(unicode.IsLetter(letter) && strings.ContainsRune(lookalikes[letter], text))
+	return text == letter || slices.Contains(standIns[text], letter)
 }
 
 // skeleton is the same for every spelling of a word that looksLike accepts.
@@ -94,79 +106,134 @@ func shorten(word []rune, count int) []rune {
 	return result
 }
 
-// looksLike reports whether text is another spelling of word.
-func looksLike(text, word []rune) bool {
-	text = squeeze(text, stretched)
-	if len(text) > maxLookalikeLength || !isDisguise(text, word) {
-		return false
-	}
+// letterRun is a letter and how often it is repeated.
+type letterRun struct {
+	letter rune
+	count  int
+	// stretches allows any higher number from stretched on.
+	stretches bool
+}
 
+func letterRuns(word []rune) []letterRun {
+	word = squeeze(word, stretched)
+	var runs []letterRun
+	for i, r := range word {
+		if i > 0 && r == word[i-1] {
+			runs[len(runs)-1].count++
+			runs[len(runs)-1].stretches = true
+			continue
+		}
+		runs = append(runs, letterRun{letter: r, count: 1, stretches: len(word) >= longWord})
+	}
+	return runs
+}
+
+// looksLike reports whether text is another spelling of a word.
+func looksLike(text []rune, word []letterRun) bool {
 	// The positions in text up to which the letters so far can reach. More
 	// than one, since "1" can be the last "i" or the first "l".
-	word = squeeze(word, stretched)
 	reached := make([]bool, len(text)+1)
 	reached[0] = true
-	for i := 0; i < len(word); {
-		letter, count := word[i], 1
-		for i+count < len(word) && word[i+count] == letter {
-			count++
+	for _, run := range word {
+		next := make([]bool, len(reached))
+		if !run.advance(text, reached, next) {
+			return false
 		}
-		reached = advance(text, reached, letter, count, count > 1 || len(word) >= longWord)
-		i += count
+		reached = next
 	}
 	return reached[len(text)]
 }
 
-func advance(text []rune, reached []bool, letter rune, count int, stretches bool) []bool {
-	next := make([]bool, len(reached))
-	for start, ok := range reached {
-		if !ok {
+func (run letterRun) advance(text []rune, reached, next []bool) bool {
+	moved := false
+	// Since start, every character can stand for the letter.
+	start, isLong := 0, false
+	for end := 1; end <= len(text); end++ {
+		if !standsFor(text[end-1], run.letter) {
+			start, isLong = end, false
 			continue
 		}
-		for end := start; end < len(text) && standsFor(text[end], letter); end++ {
-			length := end - start + 1
-			if length == count || (stretches && length >= stretched) {
-				next[end+1] = true
-			}
-		}
+		isLong = isLong || (end-stretched >= start && reached[end-stretched])
+		next[end] = (end-run.count >= start && reached[end-run.count]) || (isLong && run.stretches)
+		moved = moved || next[end]
 	}
-	return next
+	return moved
 }
 
-// alphabet tells apart the ones whose letters look the same.
-func alphabet(r rune) *unicode.RangeTable {
-	for _, table := range []*unicode.RangeTable{unicode.Latin, unicode.Cyrillic, unicode.Greek} {
+// alphabets are the ones whose letters look the same.
+var alphabets = []*unicode.RangeTable{unicode.Latin, unicode.Cyrillic, unicode.Greek}
+
+// alphabet returns an index of alphabets, or one more for all others.
+func alphabet(r rune) int {
+	for i, table := range alphabets {
 		if unicode.Is(table, r) {
-			return table
+			return i
 		}
 	}
-	return nil
+	return len(alphabets)
 }
 
-// isDisguise reports whether what replaces letters in text was put there to
-// hide a word, going by how much of it is still written normally. "1080p" and
-// words of another alphabet are not disguises.
-func isDisguise(text, word []rune) bool {
-	normal, others, symbols := 0, 0, 0
-	digitAtEdge := false
-	for i, r := range text {
+// form is a word of a message and what is needed to compare it.
+type form struct {
+	text     string
+	runes    []rune
+	squeezed []rune
+	skeleton string
+	// How many of the letters are of each alphabet, how many digits there are,
+	// and how many symbols that stand for a letter.
+	letters         [4]int
+	digits, symbols int
+	digitAtEdge     bool
+}
+
+func newForm(text string, runes []rune) *form {
+	word := &form{text: text, runes: runes, squeezed: squeeze(runes, stretched), skeleton: skeleton(runes)}
+	for i, r := range runes {
 		switch {
+		case r == apostrophe:
 		case isSymbol(r):
-			symbols++
+			word.symbols++
 		case unicode.IsDigit(r):
-			others++
-			digitAtEdge = digitAtEdge || i == 0 || i == len(text)-1
-		case alphabet(r) != alphabet(word[0]):
-			others++
+			word.digits++
+			word.digitAtEdge = word.digitAtEdge || i == 0 || i == len(runes)-1
 		default:
-			normal++
+			word.letters[alphabet(r)]++
 		}
 	}
+	return word
+}
 
+func (f *form) isStretched() bool {
+	return len(squeeze(f.squeezed, stretched-1)) < len(f.squeezed)
+}
+
+// canLookLike rules out what a glance at the length and the letters can.
+func (f *form) canLookLike(p *pattern) bool {
+	if len(f.squeezed) < p.size || len(f.squeezed) > p.size*stretched {
+		return false
+	}
+	isPlain := f.symbols+f.digits+f.foreign(p.letters) == 0
+	return (isPlain && f.isStretched()) || f.isDisguise(p.letters)
+}
+
+// foreign counts the letters of another alphabet than the word's.
+func (f *form) foreign(word []rune) int {
+	total := 0
+	for _, count := range f.letters {
+		total += count
+	}
+	return total - f.letters[alphabet(word[0])]
+}
+
+// isDisguise reports whether what replaces letters was put there to hide a
+// word, going by how much of it is still written normally. "1080p" and words of
+// another alphabet are not disguises.
+func (f *form) isDisguise(word []rune) bool {
+	normal, others := f.letters[alphabet(word[0])], f.digits+f.foreign(word)
 	switch {
-	case symbols+others == 0:
-		return true
-	case len(word) < 3, digitAtEdge && len(word) < longWord:
+	case f.symbols+others == 0:
+		return false
+	case len(word) < longWord-1, f.digitAtEdge && len(word) < longWord:
 		return false
 	case slices.ContainsFunc(word, func(r rune) bool { return !unicode.IsLetter(r) }):
 		// The word has digits or symbols of its own.

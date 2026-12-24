@@ -16,7 +16,7 @@ import { clockSkewAtom } from '../../stores/ClientConfigStore';
 import { Icon } from '../../ui/Icon/Icon';
 import { Modal } from '../../ui/Modal/Modal';
 import { ChatModerationDetailsModal } from '../ChatModerationDetailsModal/ChatModerationDetailsModal';
-import { banUser, getUserDetails, setMessageVisibility, timeOutUser } from '../moderationActions';
+import { banUser, getUserTimeout, setMessageVisibility, timeOutUser } from '../moderationActions';
 import { Localization } from '../../../types/localization';
 import styles from './ChatModerationActionMenu.module.scss';
 
@@ -45,8 +45,8 @@ export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
   const [showBan, setShowBan] = useState(false);
   const [banning, setBanning] = useState(false);
   // Asked for when the menu opens: undefined until the answer is here.
-  const [timeoutEndsAt, setTimeoutEndsAt] = useState<number | null>();
-  const timeoutLeft = useTimeLeft(timeoutEndsAt);
+  const [timeout, setTimeoutState] = useState<{ until?: string }>();
+  const timeoutLeft = useTimeLeft(timeoutEnd(timeout?.until, Number(clockSkew)));
 
   const reportFailure = (error: Error) => {
     console.error(error);
@@ -99,10 +99,9 @@ export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
   const onOpenChange: DropdownProps['onOpenChange'] = async (open, info) => {
     returnMenuFocus(open, info);
     if (!open || !canTimeOut) return;
-    setTimeoutEndsAt(undefined);
+    setTimeoutState(undefined);
     try {
-      const { user } = await getUserDetails(userID, accessToken);
-      setTimeoutEndsAt(timeoutEnd(user.timeoutUntil, Number(clockSkew)));
+      setTimeoutState({ until: await getUserTimeout(userID, accessToken) });
     } catch (error) {
       // The menu works without knowing.
       console.error(error);
@@ -167,7 +166,7 @@ export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
           icon: <Icon icon={UndoIcon} size={16} />,
           label: t(copy.endTimeout),
           // Always in its place, so that nothing moves when the answer comes.
-          disabled: timeoutEndsAt !== undefined && timeoutLeft === 0,
+          disabled: timeout && !timeout.until,
           onClick: () => timeOut(0),
         },
       ],

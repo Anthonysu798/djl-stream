@@ -13,7 +13,6 @@ import {
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { useTranslation } from '../../../utils/useTranslation';
 import styles from './ChatModerationDetailsModal.module.scss';
-import { timeoutEnd } from '../../../utils/chatTimeout';
 import { formatUAstring } from '../../../utils/format';
 import { clockSkewAtom } from '../../stores/ClientConfigStore';
 import { ComponentError } from '../../ui/ComponentError/ComponentError';
@@ -144,7 +143,8 @@ const Details = ({ details, accessToken, onChanged }: DetailsProps) => {
 
       {canBeTimedOut && (
         <TimeoutControl
-          endsAt={timeoutEnd(user.timeoutUntil, Number(clockSkew))}
+          timeoutUntil={user.timeoutUntil}
+          clockSkew={Number(clockSkew)}
           onChange={timeOut}
         />
       )}

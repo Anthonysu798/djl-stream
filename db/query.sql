@@ -229,7 +229,7 @@ SELECT users.id, display_name, display_color, users.created_at, disabled_at, dis
 SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot FROM users WHERE id = ?;
 
 -- name: GetUsers :many
-SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot FROM users ORDER BY created_at DESC;
+SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot FROM users ORDER BY julianday(created_at) DESC, rowid DESC;
 
 -- name: GetUserDisplayNameByToken :one
 SELECT display_name FROM users JOIN user_access_tokens ON users.id = user_access_tokens.user_id WHERE token = ? AND users.disabled_at IS NULL;
@@ -267,7 +267,8 @@ SELECT id, timeout_until FROM users WHERE timeout_until > ?;
 -- GetDisabledUsers and GetModeratorUsers instead, since those need every match
 -- rather than a page. GetUsersPaginatedAsc is the oldest-first counterpart;
 -- the two exist as separate queries because sqlc can't bind a sort direction
--- into ORDER BY.
+-- into ORDER BY. created_at is in the server's time zone for people and in UTC
+-- for API integrations, so it has to be read as a time and not as text.
 SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot
 FROM users
 WHERE display_name LIKE '%' || @search || '%'
@@ -276,7 +277,7 @@ WHERE display_name LIKE '%' || @search || '%'
     OR (@status = 'active' AND disabled_at IS NULL)
     OR (@status = 'bots' AND type = 'API')
   )
-ORDER BY created_at DESC
+ORDER BY julianday(created_at) DESC, rowid DESC
 LIMIT @page_limit OFFSET @page_offset;
 
 -- name: GetUsersPaginatedAsc :many
@@ -290,7 +291,7 @@ WHERE display_name LIKE '%' || @search || '%'
     OR (@status = 'active' AND disabled_at IS NULL)
     OR (@status = 'bots' AND type = 'API')
   )
-ORDER BY created_at ASC
+ORDER BY julianday(created_at) ASC, rowid ASC
 LIMIT @page_limit OFFSET @page_offset;
 
 -- name: CountUsers :one

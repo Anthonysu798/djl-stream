@@ -108,6 +108,18 @@ test('only the admin and moderators see that somebody is timed out', async () =>
 		.expect(200);
 	expect(details.body.user.timeoutUntil).toBeTruthy();
 
+	const timeout = await request
+		.get(
+			`/api/moderation/chat/user/${visitor.id}/timeout?accessToken=${moderator.accessToken}`,
+		)
+		.expect(200);
+	expect(Object.keys(timeout.body)).toStrictEqual(['timeoutUntil']);
+	await request
+		.get(
+			`/api/moderation/chat/user/${visitor.id}/timeout?accessToken=${visitor.accessToken}`,
+		)
+		.expect(401);
+
 	const history = await request
 		.get(`/api/chat?accessToken=${visitor.accessToken}`)
 		.expect(200);
@@ -152,6 +164,22 @@ test('moderators can only time out visitors', async () => {
 	});
 });
 
+test('bots cannot be timed out', async () => {
+	const response = await sendAdminPayload('accesstokens/create', {
+		name: 'timeout bot ' + randomString(5),
+		scopes: ['CAN_SEND_MESSAGES'],
+	});
+	const users = await getAdminResponse('users?limit=100&status=bots');
+	const bot = users.body.results.find(
+		(user) => user.displayName === response.body.displayName,
+	);
+	await request
+		.post('/api/admin/chat/users/settimeout')
+		.auth('admin', 'abc123')
+		.send({ userId: bot.id, minutes: 1 })
+		.expect(400);
+});
+
 test('a timeout has one of the known lengths', async () => {
 	for (const minutes of [2, -1, 100000, undefined]) {
 		await timeOut(visitor.id, minutes, moderator.accessToken).expect(400);
@@ -171,6 +199,7 @@ test('blocked words are refused for visitors only', async () => {
 	for (const body of [
 		`a ${blockedWord.toUpperCase()}!`,
 		blockedWord.replace('p', '**p**'),
+		blockedWord.replace('p', '[p](https://example.com)'),
 		'これは禁止語です',
 	]) {
 		const refusals = writer.events.filter(isRefusal('not allowed')).length;
@@ -191,6 +220,25 @@ test('blocked words are refused for visitors only', async () => {
 	expect(other.events.filter(isRefusal('not allowed'))).toHaveLength(0);
 	writer.close();
 	other.close();
+});
+
+test('blocked words are refused in names', async () => {
+	const writer = await connectChat(visitor.accessToken);
+	const other = await connectChat(moderator.accessToken);
+	writer.send({ type: 'NAME_CHANGE', newName: `x ${blockedWord}` });
+	await writer.waitFor(isRefusal('You cannot change your name'));
+	writer.send({ type: 'CHAT', body: 'still here' });
+	await other.waitFor(isFrom('still here'));
+	expect(other.events.filter((e) => e.type === 'NAME_CHANGE')).toHaveLength(0);
+	writer.close();
+	other.close();
+
+	const response = await request
+		.post('/api/chat/register')
+		.send({ displayName: `x ${blockedWord}` })
+		.expect(200);
+	expect(response.body.displayName).not.toContain(blockedWord);
+	expect(response.body.message).toContain('is not allowed in this chat');
 });
 
 test('only the admin gets the list of blocked words', async () => {

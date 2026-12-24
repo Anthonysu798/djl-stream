@@ -51,6 +51,7 @@ const meta = {
   parameters: {
     msw: {
       handlers: [
+        http.get('/api/moderation/chat/user/*/timeout', () => HttpResponse.json({})),
         http.get('/api/moderation/chat/user/*', () => {
           return HttpResponse.json(mockUserData);
         }),
