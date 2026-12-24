@@ -28,6 +28,8 @@ const (
 	s3StorageConfigKey              = "s3_storage_config"
 	videoLatencyLevel               = "video_latency_level"
 	videoReconnectWaitKey           = "video_reconnect_wait"
+	recordingsEnabledKey            = "recordings_enabled"
+	recordingsLimitKey              = "recordings_limit_gigabytes"
 	videoStreamOutputVariantsKey    = "video_stream_output_variants"
 	chatDisabledKey                 = "chat_disabled"
 	externalActionsKey              = "external_actions"

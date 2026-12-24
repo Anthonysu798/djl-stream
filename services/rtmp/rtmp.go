@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/nareix/joy5/av"
 	"github.com/nareix/joy5/format/flv"
 	"github.com/nareix/joy5/format/flv/flvio"
 	"github.com/nareix/joy5/format/rtmp"
@@ -117,7 +118,7 @@ func (s *Service) handleConn(c *rtmp.Conn, nc net.Conn) {
 	if err := s.goLive(in); err != nil {
 		s.refuse(nc, err)
 	} else {
-		forwardPackets(in, nc, rtmpIn)
+		forwardPackets(in, nc, rtmpIn, in.broadcast.OnPacket)
 	}
 
 	if s.isHeld(streamKey) {
@@ -163,8 +164,8 @@ func (s *Service) matchStreamKey(path string) (string, bool) {
 }
 
 // forwardPackets hands the inbound video to the transcoder until the
-// broadcaster disconnects or the transcoder stops reading.
-func forwardPackets(c packetReader, nc net.Conn, rtmpIn io.Writer) {
+// broadcaster disconnects or the transcoder stops reading. onPacket can be nil.
+func forwardPackets(c packetReader, nc net.Conn, rtmpIn io.Writer, onPacket func(av.Packet)) {
 	w := flv.NewMuxer(rtmpIn)
 
 	for {
@@ -185,6 +186,9 @@ func forwardPackets(c packetReader, nc net.Conn, rtmpIn io.Writer) {
 				log.Errorln("unable to write rtmp packet", err)
 			}
 			return
+		}
+		if onPacket != nil {
+			onPacket(pkt)
 		}
 	}
 }

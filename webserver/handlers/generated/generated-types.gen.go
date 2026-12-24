@@ -92,6 +92,30 @@ func (e PlaybackClientHealthSource) Valid() bool {
 	}
 }
 
+// Defines values for RecordingState.
+const (
+	RecordingStateReady      RecordingState = "ready"
+	RecordingStateRecording  RecordingState = "recording"
+	RecordingStateRepairing  RecordingState = "repairing"
+	RecordingStateUnfinished RecordingState = "unfinished"
+)
+
+// Valid indicates whether the value is a known member of the RecordingState enum.
+func (e RecordingState) Valid() bool {
+	switch e {
+	case RecordingStateReady:
+		return true
+	case RecordingStateRecording:
+		return true
+	case RecordingStateRepairing:
+		return true
+	case RecordingStateUnfinished:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WebhookEventType.
 const (
 	CHAT                      WebhookEventType = "CHAT"
@@ -255,6 +279,15 @@ type AdminNotificationsConfig struct {
 	Discord *DiscordNotificationConfiguration `json:"discord,omitempty"`
 }
 
+// AdminRecordingSettings defines model for AdminRecordingSettings.
+type AdminRecordingSettings struct {
+	// Enabled Whether streams are recorded.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// LimitGigabytes What all recordings may take together. 0 keeps all of them.
+	LimitGigabytes *int64 `json:"limitGigabytes,omitempty"`
+}
+
 // AdminServerConfig defines model for AdminServerConfig.
 type AdminServerConfig struct {
 	AdminPassword *string `json:"adminPassword,omitempty"`
@@ -275,6 +308,7 @@ type AdminServerConfig struct {
 	// LogoIsDefault Whether no logo has been uploaded yet.
 	LogoIsDefault        *bool                     `json:"logoIsDefault,omitempty"`
 	Notifications        *AdminNotificationsConfig `json:"notifications,omitempty"`
+	Recordings           *AdminRecordingSettings   `json:"recordings,omitempty"`
 	RtmpServerAddress    *string                   `json:"rtmpServerAddress,omitempty"`
 	RtmpServerPort       *int                      `json:"rtmpServerPort,omitempty"`
 	S3                   *S3Info                   `json:"s3,omitempty"`
@@ -831,6 +865,48 @@ type PublicFederatedServer struct {
 	ThumbnailUrl      *string   `json:"thumbnailUrl,omitempty"`
 }
 
+// Recording defines model for Recording.
+type Recording struct {
+	// DurationSeconds 0 for a recording whose length is not known.
+	DurationSeconds float32 `json:"durationSeconds"`
+
+	// Id Date and time of the stream on the server's clock, such as `2026-12-24_19-30-05`.
+	Id string `json:"id"`
+
+	// Part Counts the files of a stream that was recorded in several. Missing when there is only one.
+	Part      *int      `json:"part,omitempty"`
+	SizeBytes int64     `json:"sizeBytes"`
+	StartTime time.Time `json:"startTime"`
+
+	// State - `recording`: the file is being written.
+	// - `repairing`: the server stopped while the file was being written, and is now finishing it.
+	// - `ready`: the file is complete.
+	// - `unfinished`: the file was cut off and could not be finished. Most players can still play it.
+	State RecordingState `json:"state"`
+
+	// Title The title of the stream when the recording ended.
+	Title string `json:"title"`
+}
+
+// RecordingState - `recording`: the file is being written.
+// - `repairing`: the server stopped while the file was being written, and is now finishing it.
+// - `ready`: the file is complete.
+// - `unfinished`: the file was cut off and could not be finished. Most players can still play it.
+type RecordingState string
+
+// RecordingList defines model for RecordingList.
+type RecordingList struct {
+	// Disk The disk that the recordings are on. Missing if its space can't be read.
+	Disk *struct {
+		FreeBytes int64 `json:"freeBytes"`
+
+		// ReservedBytes Recording stops when no more than this is free.
+		ReservedBytes int64 `json:"reservedBytes"`
+		TotalBytes    int64 `json:"totalBytes"`
+	} `json:"disk,omitempty"`
+	Recordings []Recording `json:"recordings"`
+}
+
 // S3Info defines model for S3Info.
 type S3Info struct {
 	AccessKey      *string `json:"accessKey,omitempty"`
@@ -858,6 +934,9 @@ type ServerWarning struct {
 	// - `refusedStreamKey`: a broadcast with a wrong stream key was refused in the last ten minutes. Always the last one, because any stranger can cause it. Has `address` and `time`.
 	// - `refusedVideo`: a broadcast without H.264 video was refused in the last ten minutes. Has `address` and `time`.
 	// - `streamHeld`: the stream was ended on the server, and the broadcasting software is still sending.
+	// - `recordingDiskFull`: recording is turned on, but has stopped because the disk is almost full. Has `freeBytes`. It goes on by itself when there is space again.
+	// - `recordingFailed`: a recording could not be written in the last ten minutes.
+	// - `recordingGap`: in the last ten minutes the disk was too slow, and a piece of a recording is missing.
 	Code      string  `json:"code"`
 	FreeBytes *int64  `json:"freeBytes,omitempty"`
 	Percent   *int    `json:"percent,omitempty"`
@@ -1075,6 +1154,9 @@ type Limit = int
 
 // Offset The number of items to skip before starting to collect the result set
 type Offset = int
+
+// RecordingID defines model for RecordingID.
+type RecordingID = string
 
 // N400 Simple API response
 type N400 = BaseAPIResponse
@@ -1514,6 +1596,12 @@ type SetCustomOfflineMessageJSONRequestBody = AdminConfigValue
 
 // SetExtraPageContentJSONRequestBody defines body for SetExtraPageContent for application/json ContentType.
 type SetExtraPageContentJSONRequestBody = AdminConfigValue
+
+// SetRecordingsEnabledJSONRequestBody defines body for SetRecordingsEnabled for application/json ContentType.
+type SetRecordingsEnabledJSONRequestBody = AdminConfigValue
+
+// SetRecordingsLimitJSONRequestBody defines body for SetRecordingsLimit for application/json ContentType.
+type SetRecordingsLimitJSONRequestBody = AdminConfigValue
 
 // SetRTMPServerBindAddressJSONRequestBody defines body for SetRTMPServerBindAddress for application/json ContentType.
 type SetRTMPServerBindAddressJSONRequestBody = AdminConfigValue

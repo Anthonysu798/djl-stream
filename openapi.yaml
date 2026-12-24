@@ -2057,6 +2057,177 @@ paths:
       responses:
         '204':
           $ref: '#/components/responses/204'
+  /admin/config/recordings/enabled:
+    post:
+      summary: Turn the recording of streams on or off
+      description: |-
+        Also applies to a stream that is live: its recording starts or ends right away.
+      operationId: SetRecordingsEnabled
+      tags: ['Internal', 'Admin', 'Video']
+      security:
+        - BasicAuth: []
+      requestBody:
+        $ref: '#/components/requestBodies/AdminConfigValue'
+      responses:
+        '200':
+          description: Recording of streams updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: SetRecordingsEnabledOptions
+      x-internal: true
+      tags: ['Objects', 'Internal', 'Admin', 'Video']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
+  /admin/config/recordings/limit:
+    post:
+      summary: Set how much space recordings may take
+      description: |-
+        Whole gigabytes that all recordings may take together. While a stream is recorded, the oldest recordings are deleted to stay below it, but never the ones of that stream. 0 keeps all of them.
+      operationId: SetRecordingsLimit
+      tags: ['Internal', 'Admin', 'Video']
+      security:
+        - BasicAuth: []
+      requestBody:
+        $ref: '#/components/requestBodies/AdminConfigValue'
+      responses:
+        '200':
+          description: Limit for recordings updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: SetRecordingsLimitOptions
+      x-internal: true
+      tags: ['Objects', 'Internal', 'Admin', 'Video']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
+  /admin/recordings:
+    get:
+      summary: Get the recordings of streams and the space on their disk
+      operationId: GetRecordings
+      tags: ['Internal', 'Admin', 'Video']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: All recordings, the latest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordingList'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: GetRecordingsOptions
+      x-internal: true
+      tags: ['Objects', 'Internal', 'Admin', 'Video']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
+  /admin/recordings/{recordingId}:
+    get:
+      summary: Download a recording
+      description: |-
+        The video as an MP4 file. Supports range requests, so an interrupted download can go on. A recording that is still being written can't be downloaded.
+      operationId: DownloadRecording
+      tags: ['Internal', 'Admin', 'Video']
+      security:
+        - BasicAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordingID'
+      responses:
+        '200':
+          description: The whole file
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        '206':
+          description: The part of the file that was asked for
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        '404':
+          description: There is no such recording
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '409':
+          description: The recording is still being written
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        default:
+          $ref: '#/components/responses/Default'
+    delete:
+      summary: Delete a recording
+      description: |-
+        Deletes the file for good. A recording that is still being written can't be deleted.
+      operationId: DeleteRecording
+      tags: ['Internal', 'Admin', 'Video']
+      security:
+        - BasicAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RecordingID'
+      responses:
+        '200':
+          description: The recording was deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        '404':
+          description: There is no such recording
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '409':
+          description: The recording is still being written
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: RecordingOptions
+      x-internal: true
+      tags: ['Objects', 'Internal', 'Admin', 'Video']
+      parameters:
+        - $ref: '#/components/parameters/RecordingID'
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
   /admin/config/video/streamoutputvariants:
     post:
       summary: Set an array of video output configurations
@@ -5214,6 +5385,9 @@ components:
             - `refusedStreamKey`: a broadcast with a wrong stream key was refused in the last ten minutes. Always the last one, because any stranger can cause it. Has `address` and `time`.
             - `refusedVideo`: a broadcast without H.264 video was refused in the last ten minutes. Has `address` and `time`.
             - `streamHeld`: the stream was ended on the server, and the broadcasting software is still sending.
+            - `recordingDiskFull`: recording is turned on, but has stopped because the disk is almost full. Has `freeBytes`. It goes on by itself when there is space again.
+            - `recordingFailed`: a recording could not be written in the last ten minutes.
+            - `recordingGap`: in the last ten minutes the disk was too slow, and a piece of a recording is missing.
         percent:
           type: integer
         freeBytes:
@@ -5276,6 +5450,8 @@ components:
             $ref: '#/components/schemas/StreamKey'
         videoSettings:
           $ref: '#/components/schemas/AdminVideoSettings'
+        recordings:
+          $ref: '#/components/schemas/AdminRecordingSettings'
         rtmpServerPort:
           type: integer
         rtmpServerAddress:
@@ -5368,6 +5544,79 @@ components:
           type: boolean
         hideFollowersTab:
           type: boolean
+    RecordingList:
+      type: object
+      required:
+        - recordings
+      properties:
+        recordings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recording'
+        disk:
+          type: object
+          description: The disk that the recordings are on. Missing if its space can't be read.
+          required:
+            - freeBytes
+            - totalBytes
+            - reservedBytes
+          properties:
+            freeBytes:
+              type: integer
+              format: int64
+            totalBytes:
+              type: integer
+              format: int64
+            reservedBytes:
+              type: integer
+              format: int64
+              description: Recording stops when no more than this is free.
+    Recording:
+      type: object
+      required:
+        - id
+        - title
+        - startTime
+        - durationSeconds
+        - sizeBytes
+        - state
+      properties:
+        id:
+          type: string
+          description: Date and time of the stream on the server's clock, such as `2026-12-24_19-30-05`.
+        title:
+          type: string
+          description: The title of the stream when the recording ended.
+        startTime:
+          type: string
+          format: date-time
+        durationSeconds:
+          type: number
+          description: 0 for a recording whose length is not known.
+        sizeBytes:
+          type: integer
+          format: int64
+        part:
+          type: integer
+          description: Counts the files of a stream that was recorded in several. Missing when there is only one.
+        state:
+          type: string
+          enum: [recording, repairing, ready, unfinished]
+          description: |-
+            - `recording`: the file is being written.
+            - `repairing`: the server stopped while the file was being written, and is now finishing it.
+            - `ready`: the file is complete.
+            - `unfinished`: the file was cut off and could not be finished. Most players can still play it.
+    AdminRecordingSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: Whether streams are recorded.
+        limitGigabytes:
+          type: integer
+          format: int64
+          description: What all recordings may take together. 0 keeps all of them.
     AdminVideoSettings:
       type: object
       properties:
@@ -5553,6 +5802,13 @@ components:
             $ref: '#/components/schemas/Error'
 
   parameters:
+    RecordingID:
+      in: path
+      name: recordingId
+      required: true
+      description: The `id` from the list of recordings
+      schema:
+        type: string
     Offset:
       in: query
       name: offset

@@ -521,6 +521,36 @@ func (r *SqlConfigRepository) SetReconnectWait(seconds float64) error {
 	return r.datastore.SetNumber(videoReconnectWaitKey, seconds)
 }
 
+// GetRecordingsEnabled returns whether streams are recorded.
+func (r *SqlConfigRepository) GetRecordingsEnabled() bool {
+	enabled, _ := r.datastore.GetBool(recordingsEnabledKey)
+	return enabled
+}
+
+// SetRecordingsEnabled sets whether streams are recorded.
+func (r *SqlConfigRepository) SetRecordingsEnabled(enabled bool) error {
+	return r.datastore.SetBool(recordingsEnabledKey, enabled)
+}
+
+// maxRecordingsLimit is a petabyte, in gigabytes.
+const maxRecordingsLimit = 1 << 20
+
+// GetRecordingsLimit returns how many bytes all recordings may take together.
+// Zero means that there is no limit.
+func (r *SqlConfigRepository) GetRecordingsLimit() int64 {
+	gigabytes, _ := r.datastore.GetNumber(recordingsLimitKey)
+	return int64(gigabytes) << 30
+}
+
+// SetRecordingsLimit sets how many gigabytes all recordings may take together.
+// Zero means that there is no limit.
+func (r *SqlConfigRepository) SetRecordingsLimit(gigabytes float64) error {
+	if gigabytes < 0 || gigabytes > maxRecordingsLimit || gigabytes != math.Trunc(gigabytes) {
+		return errors.Errorf("the limit for recordings has to be from 0 to %d whole gigabytes", maxRecordingsLimit)
+	}
+	return r.datastore.SetNumber(recordingsLimitKey, gigabytes)
+}
+
 // GetStreamOutputVariants will return all of the stream output variants.
 func (r *SqlConfigRepository) GetStreamOutputVariants() []models.StreamOutputVariant {
 	configEntry, err := r.datastore.Get(videoStreamOutputVariantsKey)

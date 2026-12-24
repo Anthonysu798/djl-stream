@@ -16,6 +16,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/recordings"
 	"github.com/Anthonysu798/djl-stream/services/stream"
 )
 
@@ -62,6 +63,7 @@ type CollectedMetrics struct {
 // Deps lists the explicit dependencies of the metrics Service.
 type Deps struct {
 	Stream                *stream.Service
+	Recordings            *recordings.Service
 	Chat                  *chat.Service
 	ConfigRepository      configrepository.ConfigRepository
 	ChatMessageRepository chatmessagerepository.ChatMessageRepository
@@ -74,6 +76,7 @@ type Deps struct {
 // launch the collection goroutines.
 type Service struct {
 	stream                *stream.Service
+	recordings            *recordings.Service
 	chat                  *chat.Service
 	configRepository      configrepository.ConfigRepository
 	chatMessageRepository chatmessagerepository.ChatMessageRepository
@@ -135,6 +138,7 @@ func New(deps Deps) *Service {
 		lastAlerts:                    map[string]time.Time{},
 		wasInterrupted:                deps.Stream.WasInterrupted,
 		stream:                        deps.Stream,
+		recordings:                    deps.Recordings,
 		chat:                          deps.Chat,
 		configRepository:              deps.ConfigRepository,
 		chatMessageRepository:         deps.ChatMessageRepository,

@@ -37,6 +37,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/chat"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/services/recordings"
 	"github.com/Anthonysu798/djl-stream/services/rtmp"
 	"github.com/Anthonysu798/djl-stream/services/stalefeaturedcheckservice"
 	"github.com/Anthonysu798/djl-stream/services/stream"
@@ -72,7 +73,7 @@ var (
 const (
 	shutdownLimit     = 9 * time.Second
 	endBroadcastLimit = 4 * time.Second
-	webhooksLimit     = 2 * time.Second
+	finishLimit       = 2 * time.Second
 )
 
 // nolint:cyclop
@@ -238,6 +239,11 @@ func main() {
 		Config:           cfg,
 	})
 
+	// Keeps streams as files. Started before the stream service, so that what a
+	// crash cut off is repaired and not taken for a new recording.
+	recordingsSvc := recordings.New(recordings.Deps{Settings: configRepository, Directory: config.RecordingsPath})
+	recordingsSvc.Start()
+
 	// Shared in-process event dispatcher. Constructed before its producers
 	// and consumers so they all receive it via Deps (no post-construction
 	// wiring): webhooks publishes events to it, chat runs inbound messages
@@ -291,6 +297,7 @@ func main() {
 		Datastore:        dataStore,
 		ConfigRepository: configRepository,
 		Config:           cfg,
+		Recorder:         recordingsSvc,
 	})
 
 	// Stage 7: resolve the stream-status cycle. webhooks/chat/yp each
@@ -313,6 +320,7 @@ func main() {
 	// owns OTP state for the chat-side handler.
 	metricsSvc := metrics.New(metrics.Deps{
 		Stream:                streamSvc,
+		Recordings:            recordingsSvc,
 		Chat:                  chatSvc,
 		ConfigRepository:      configRepository,
 		ChatMessageRepository: chatMessageRepository,
@@ -376,6 +384,7 @@ func main() {
 
 	adminHandlers := admin.New(admin.Deps{
 		Stream:                  streamSvc,
+		Recordings:              recordingsSvc,
 		Activitypub:             apSvc,
 		Webhooks:                webhooksSvc,
 		Chat:                    chatSvc,
@@ -447,14 +456,17 @@ func main() {
 	}
 
 	// Requests have ended. End the broadcast, then deliver the webhooks it
-	// caused. The deferred calls above stop the rest.
+	// caused and finish the recording. The deferred calls above stop the rest.
 	streamCtx, cancelStream := context.WithTimeout(ctx, endBroadcastLimit)
 	defer cancelStream()
 	streamSvc.Stop(streamCtx)
 
-	webhooksCtx, cancelWebhooks := context.WithTimeout(ctx, webhooksLimit)
-	defer cancelWebhooks()
-	webhooksSvc.Stop(webhooksCtx)
+	// The recording is finished in the background since the broadcast has ended,
+	// so one limit is enough for both.
+	finishCtx, cancelFinish := context.WithTimeout(ctx, finishLimit)
+	defer cancelFinish()
+	webhooksSvc.Stop(finishCtx)
+	recordingsSvc.Stop(finishCtx)
 }
 
 // notifyShutdown returns a context that ends when the process is asked to stop.

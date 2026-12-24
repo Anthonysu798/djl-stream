@@ -154,7 +154,7 @@ func TestStopRightAfterTheHoldBegins(t *testing.T) {
 	}
 	s.Hold("key")
 	in.packets = &recorded{err: errEndedBySoftware}
-	forwardPackets(in, in.conn, io.Discard)
+	forwardPackets(in, in.conn, io.Discard, nil)
 
 	in.packets = &recorded{err: io.EOF}
 	s.ignore(in)

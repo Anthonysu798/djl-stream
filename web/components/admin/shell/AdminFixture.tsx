@@ -45,6 +45,7 @@ type AdminFixtureProps = {
   reconnectSecondsLeft?: number;
   warnings?: ServerWarning[];
   adminPasswordIsDefault?: boolean;
+  recordings?: { enabled: boolean; limitGigabytes: number };
   children: ReactNode;
 };
 
@@ -58,6 +59,7 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
   reconnectSecondsLeft = 12,
   warnings = [],
   adminPasswordIsDefault,
+  recordings = { enabled: false, limitGigabytes: 0 },
   children,
 }) => (
   <ToastStackProvider>
@@ -75,6 +77,7 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
             ...defaults.serverConfig,
             rtmpServerPort: 1935,
             adminPasswordIsDefault,
+            recordings,
             logoIsDefault: true,
             streamKeys: [{ key: 'abc123', comment: 'Default' }],
             instanceDetails: {

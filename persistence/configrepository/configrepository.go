@@ -62,6 +62,10 @@ type ConfigRepository interface {
 	SetStreamLatencyLevel(level float64) error
 	GetReconnectWait() time.Duration
 	SetReconnectWait(seconds float64) error
+	GetRecordingsEnabled() bool
+	SetRecordingsEnabled(enabled bool) error
+	GetRecordingsLimit() int64
+	SetRecordingsLimit(gigabytes float64) error
 	GetStreamOutputVariants() []models.StreamOutputVariant
 	SetStreamOutputVariants(variants []models.StreamOutputVariant) error
 	SetChatDisabled(disabled bool) error

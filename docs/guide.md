@@ -5,6 +5,7 @@ How to set up a DJL Stream server, go live and make it your own. Settings mentio
 - [Quick start](#quick-start)
 - [Going live](#going-live)
 - [Video](#video)
+- [Recordings](#recordings)
 - [Your page](#your-page)
 - [Chat](#chat)
 - [Custom emoji](#custom-emoji)
@@ -60,7 +61,7 @@ Use H.264 video and AAC audio, constant bitrate, and a keyframe interval of 2 se
 
 Stop streaming in your software, and viewers see the end at once.
 
-**End stream** on the admin's home page and in its top bar does the same when you can't get to that software. The software isn't told, because it would take a closed connection for a fault and connect again by itself. It goes on sending, but the server throws that away: nobody sees it and nothing is stored. Stop it there as well when you can.
+**End stream** on the admin's home page and in its top bar does the same when you can't get to that software. The software isn't told, because it would take a closed connection for a fault and connect again by itself. It goes on sending, but the server throws that away: nobody sees it and it is not recorded. Stop it there as well when you can.
 
 To go live again, stop and start the stream in your software, or choose **Go live again** in the admin. If the software crashed or lost its network in the meantime, its stream key also works again once nothing has used it for two minutes. Restarting the server lifts the block as well, so stop the software before you do that.
 
@@ -86,6 +87,23 @@ Every quality you offer is encoded separately while you are live, so each one co
 - **Video passthrough** sends your broadcast on untouched. It costs almost nothing, but viewers get whatever your software sends, and some of them may not be able to play it. Keep your broadcast to H.264 and a bitrate that viewers can receive.
 - **Latency** sets how far viewers are behind you. A higher level survives poor connections; a lower one suits conversation.
 - **Codecs**: x264 runs on any processor. Hardware codecs (NVENC, VA-API, QuickSync, VideoToolbox, V4L2, OMX) are listed when your ffmpeg supports them, and need the matching hardware and drivers. Test a private stream after switching.
+
+## Recordings
+
+The server can keep your streams as video files. Turn on **Record streams** under **Recordings** in the admin. It is off until you do, and also works for a stream that is already live: the recording then starts right away.
+
+A recording is the video as your software sends it, in full quality and whatever outputs you offer to viewers. Nothing is encoded again, so it takes almost no processing, but it takes space: a stream with 6000 kbps needs about 2.7 GB an hour. The files are ordinary MP4s that players and editors open.
+
+Only the admin can list, download and delete recordings. Viewers don't see them, and there are no replays on your page.
+
+- **A lost connection** doesn't split a recording. The time without video is left out. If you come back with another resolution or other sound settings, the recording goes on in a second file, marked as a part of the same stream.
+- **If the server stops without warning**, the recording is repaired at the next start and at most a few seconds at its end are missing. A power cut can cost about half a minute. A file that can't be repaired is listed as unfinished.
+- **If the disk fills up**, recording stops while some space is left: 2 GB, or less on a disk under 40 GB. The stream goes on, the admin says so, and recording starts again in a new file once you have made room.
+- **If the disk is too slow**, a piece of the recording is missing, and the admin says that too. The stream doesn't wait for the disk.
+
+With **Space for recordings** the server deletes the oldest recordings when all of them take more than that many gigabytes. It does so while it records, and never touches the stream that is being recorded. With 0, which is the default, it never deletes anything.
+
+The files are in `data/recordings`, named after the date and time on the server's clock. You can copy or delete them there as well, but leave the one that is being written alone. To keep them on another disk, stop the server, move the directory there and put a symbolic link with its name in its place. In Docker, mount a volume at `/app/data/recordings`.
 
 ## Your page
 
@@ -190,7 +208,7 @@ If a proxy is missing from the list, everyone behind it appears to have its addr
 
 Live video is served by the server itself. With many viewers, bandwidth usually runs out first. You can then keep the video on S3-compatible storage, set up on the **Storage** tab under **Configure, Server**.
 
-Create a bucket whose files can be read publicly, allow your page's address in its CORS rules, and enter the endpoint, region, bucket and keys. A wrong setting can stop playback, so test it before a show. This is for live playback; it doesn't record your streams.
+Create a bucket whose files can be read publicly, allow your page's address in its CORS rules, and enter the endpoint, region, bucket and keys. A wrong setting can stop playback, so test it before a show. This is for live playback only: [recordings](#recordings) stay on the server's own disk.
 
 ## Plugins
 
@@ -218,7 +236,7 @@ The catalog and the plugin format come from the wider ecosystem of compatible se
 
 ## Backups and upgrades
 
-Everything about your server is in the `data` directory. Stop the server and copy the directory to back it up. The server also writes a copy of the database to `data/backup` every hour and keeps the most recent older copies beside it. To restore one, stop the server and run:
+Everything about your server is in the `data` directory. Stop the server and copy the directory to back it up. That includes your [recordings](#recordings), which can be large. Leave out `data/recordings` if you keep them elsewhere. The server also writes a copy of the database, without recordings, to `data/backup` every hour and keeps the most recent older copies beside it. To restore one, stop the server and run:
 
 ```bash
 ./djl-stream -restoreDatabase data/backup/djl-stream-db.bak
@@ -232,7 +250,7 @@ The database is `data/djl-stream.db`. A server that was set up before the projec
 
 ## Troubleshooting
 
-The admin shows what is wrong right now at the top of every page, with what to do about it, and lists everything on **Stream health**: a broadcast that was refused, little space on the disk that holds the `data` directory, a busy processor or full memory while you are live, and many viewers with playback errors. Each one goes away when it is resolved. A refused broadcast is shown until one goes live, or for ten minutes.
+The admin shows what is wrong right now at the top of every page, with what to do about it, and lists everything on **Stream health**: a broadcast that was refused, little space on the disk that holds the `data` directory, a [recording](#recordings) that stopped or has a gap, a busy processor or full memory while you are live, and many viewers with playback errors. Each one goes away when it is resolved. A refused broadcast is shown until one goes live, or for ten minutes.
 
 A wrong stream key is only mentioned on **Stream health** and, while you are off air, on the home page. Programs that scan the internet try keys at every open port 1935, so an address you don't know is nothing to worry about.
 

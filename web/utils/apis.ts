@@ -46,6 +46,13 @@ export const SERVER_CONFIG = `${API_LOCATION}serverconfig`;
 // Base url to update config settings
 export const SERVER_CONFIG_UPDATE_URL = `${API_LOCATION}config`;
 
+// Get the recordings of streams, and the space on their disk
+export const RECORDINGS = `${API_LOCATION}recordings`;
+
+// Download (GET) or delete (DELETE) a recording. Relative like the plugin
+// addresses below, so that a download goes with the session of the browser.
+export const recordingUrl = (id: string) => `/api/admin/recordings/${encodeURIComponent(id)}`;
+
 // Get viewer count over time
 export const VIEWERS_OVER_TIME = `${API_LOCATION}viewersOverTime`;
 

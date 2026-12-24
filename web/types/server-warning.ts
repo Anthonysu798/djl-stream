@@ -7,7 +7,10 @@ export type ServerWarningCode =
   | 'storageSettings'
   | 'refusedStreamKey'
   | 'refusedVideo'
-  | 'streamHeld';
+  | 'streamHeld'
+  | 'recordingDiskFull'
+  | 'recordingFailed'
+  | 'recordingGap';
 
 // A problem that exists right now, as /api/admin/status reports it. The fields
 // next to the code are only there where they mean something.

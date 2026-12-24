@@ -62,6 +62,10 @@ const initialServerConfigState: ConfigDetails = {
     cpuUsageLevel: 3,
     videoQualityVariants: [DEFAULT_VARIANT_STATE],
   },
+  recordings: {
+    enabled: false,
+    limitGigabytes: 0,
+  },
   federation: {
     enabled: false,
     isPrivate: false,

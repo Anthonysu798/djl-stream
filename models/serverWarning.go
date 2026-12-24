@@ -31,6 +31,14 @@ const (
 	// WarningStreamHeld means that the stream was ended on the server and the
 	// broadcasting software is still sending.
 	WarningStreamHeld ServerWarningCode = "streamHeld"
+	// WarningRecordingDiskFull means that the stream is not recorded because the
+	// disk is almost full.
+	WarningRecordingDiskFull ServerWarningCode = "recordingDiskFull"
+	// WarningRecordingFailed means that a recording could not be written.
+	WarningRecordingFailed ServerWarningCode = "recordingFailed"
+	// WarningRecordingGap means that the disk was too slow to record all of the
+	// stream.
+	WarningRecordingGap ServerWarningCode = "recordingGap"
 )
 
 // ServerWarning is a problem that exists right now. The fields next to the code

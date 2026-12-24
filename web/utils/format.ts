@@ -71,6 +71,16 @@ export function parseSecondsToDurationString(seconds = 0) {
   return daysString + hoursString + minString + secsString;
 }
 
+// As much of a size as it takes to compare it: whole megabytes, or one decimal
+// where there are few.
+export function readableBytes(bytes = 0): string {
+  const gigabytes = bytes / 1024 ** 3;
+  if (gigabytes >= 1000) return `${(gigabytes / 1024).toFixed(1)} TB`;
+  if (gigabytes >= 1) return `${gigabytes.toFixed(1)} GB`;
+  const megabytes = gigabytes * 1024;
+  return `${megabytes.toFixed(megabytes > 0 && megabytes < 10 ? 1 : 0)} MB`;
+}
+
 export function formatUAstring(uaString: string) {
   const { browser, os, platform } = Bowser.parse(uaString);
   const name =

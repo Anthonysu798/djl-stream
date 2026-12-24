@@ -43,8 +43,7 @@ func (s *Service) Start(_ context.Context) error {
 	}
 
 	// The HLS handler takes the written HLS playlists and segments and
-	// makes storage decisions. Rather simple right now but will play more
-	// useful when recordings come into play.
+	// makes storage decisions.
 	if err := s.setupStorage(); err != nil {
 		log.Errorln("Broadcasts are refused until the storage settings are corrected in the admin:", err)
 		// The offline page still needs somewhere to keep its video.
@@ -252,6 +251,9 @@ func (s *Service) transcode(current *localBroadcast, continues bool) {
 		s.StreamDisconnected(err)
 		current.close()
 	}
+	if s.recorder != nil {
+		current.inbound.OnPacket = s.recorder.Connect(continues, current.inbound.HasAudio)
+	}
 	go current.transcoder.Start(true)
 }
 
@@ -320,6 +322,9 @@ func (s *Service) applyStreamOnline() {
 // broadcast settings. Implements StreamEvents; the local engine calls it when
 // the transcoder exits, a remote engine when its stream goes offline.
 func (s *Service) StreamDisconnected(_ error) {
+	if s.recorder != nil {
+		s.recorder.End()
+	}
 	s.applyStreamOffline()
 	s.setCurrentBroadcast(nil)
 }
