@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -20,7 +21,7 @@ func newPrivateHandlers(t *testing.T) *Handlers {
 	t.Cleanup(func() { _ = repository.SetPrivateStream(models.PrivateStream{}) })
 	private := privatestream.New(privatestream.Deps{
 		ConfigRepository: repository,
-		HasAdminSession:  func(*http.Request) bool { return false },
+		HasAdminSession:  func(r *http.Request) bool { return r.Header.Get("X-Test-Admin") != "" },
 	})
 	on, password := true, streamPassword
 	if err := private.Update(privatestream.Change{Enabled: &on, Password: &password}); err != nil {
@@ -108,9 +109,53 @@ func TestNotificationsRememberHowTheVisitorGotIn(t *testing.T) {
 		for _, cookie := range tc.cookies {
 			r.AddCookie(cookie)
 		}
+		if tc.cookies == nil {
+			r.Header.Set("X-Test-Admin", "1")
+		}
 		h.RegisterForLiveNotifications(models.User{}, httptest.NewRecorder(), r)
 		if repo.addedDestination == "" || !strings.HasPrefix(repo.addedSession, tc.want) || (tc.want == "") != (repo.addedSession == "") {
 			t.Errorf("%s is remembered as %q, want %q", name, repo.addedSession, tc.want)
 		}
+	}
+}
+
+// readerFunc runs before the body is read.
+type readerFunc func()
+
+func (f readerFunc) Read([]byte) (int, error) {
+	f()
+	return 0, io.EOF
+}
+
+// A guest can send the request so slowly that the link is gone before its end.
+// It must not be kept as one of somebody who still gets in.
+func TestNotificationsRefuseAGuestWhoseLinkEndedMeanwhile(t *testing.T) {
+	h := newPrivateHandlers(t)
+	if err := h.privateStream.MakeGuestLink(); err != nil {
+		t.Fatal(err)
+	}
+	guest := sendSignIn(h, "x", `{"guestKey":"`+h.privateStream.Settings().GuestKey+`"}`, nil).Result().Cookies()
+	repo := &notificationRepositoryStub{}
+	h.notificationsRepository = repo
+
+	destination := `{"endpoint":"https://93.184.216.34/push","keys":{"auth":"auth","p256dh":"key"}}`
+	body := io.MultiReader(
+		strings.NewReader(`{"channel":"`+notificationsrepository.BrowserPushNotification+`",`),
+		readerFunc(func() {
+			if err := h.privateStream.MakeGuestLink(); err != nil {
+				t.Error(err)
+			}
+		}),
+		strings.NewReader(`"destination":`+strconv.Quote(destination)+`}`),
+	)
+	r := httptest.NewRequest(http.MethodPost, "/api/notifications/register", body)
+	for _, cookie := range guest {
+		r.AddCookie(cookie)
+	}
+	w := httptest.NewRecorder()
+	h.RegisterForLiveNotifications(models.User{}, w, r)
+
+	if w.Code != http.StatusUnauthorized || repo.addedDestination != "" {
+		t.Errorf("status %d, kept %q as %q", w.Code, repo.addedDestination, repo.addedSession)
 	}
 }

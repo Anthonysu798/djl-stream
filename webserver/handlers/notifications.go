@@ -50,7 +50,15 @@ func (h *Handlers) RegisterForLiveNotifications(u models.User, w http.ResponseWr
 		return
 	}
 
-	if err := h.notificationsRepository.AddNotification(req.Channel, req.Destination, h.privateStream.Access().SessionOf(r)); err != nil {
+	// The gate let the visitor in when the request began. By the end of it, the
+	// link they came with can be gone, so look again, and keep what was seen.
+	access := h.privateStream.Access()
+	if !access.Admits(r) || r.Context().Err() != nil {
+		http.Error(w, "This stream is private.", http.StatusUnauthorized)
+		return
+	}
+
+	if err := h.notificationsRepository.AddNotification(req.Channel, req.Destination, access.SessionOf(r)); err != nil {
 		log.Errorln(err)
 		webutils.WriteSimpleResponse(w, false, "unable to save notification")
 		return
