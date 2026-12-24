@@ -676,6 +676,8 @@
 			"checkLogoHint": "Also used as your icon in chat apps and link previews.",
 			"checkName": "Name your server",
 			"checkNameHint": "Shown at the top of your page and when links are shared.",
+			"checkPassword": "Replace the default admin password",
+			"checkPasswordHint": "Anyone who knows the default can sign in here and change everything.",
 			"checklist": "Before the first show",
 			"checklistProgress": "{{done}} of {{total}} done",
 			"connect": "Connect your software",
