@@ -59,8 +59,9 @@ test('no admin page can be shown inside another website', async () => {
 		'/admin/authorize/',
 		'/admin/authorize/index.html',
 		'/admin/%61uthorize/',
+		'/%61dmin/authorize/',
 	]) {
-		const r = await request.get(path).auth('admin', 'abc123');
+		const r = await request.get(path).auth('admin', 'abc123').redirects(2);
 		expect([path, r.headers['x-frame-options']]).toEqual([path, 'DENY']);
 	}
 });

@@ -71,7 +71,7 @@ func Start(cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, 
 	r.HandleFunc("/hls/*", h.HandleHLSRequest)
 
 	// The admin web app. Its sign-in page is the one part open to everyone.
-	// Covering all of it leaves no spelling of an address that can be framed.
+	// None of it can be shown inside another website.
 	adminApp := middleware.DenyFraming(h.IndexHandler)
 	r.HandleFunc("/admin/login", mw.AdminSignInPage(adminApp))
 	r.HandleFunc("/admin/login/", mw.AdminSignInPage(adminApp))
@@ -91,7 +91,7 @@ func Start(cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, 
 	}
 
 	// The primary web app.
-	r.HandleFunc("/*", h.IndexHandler)
+	r.HandleFunc("/*", middleware.CanonicalAdminPath(h.IndexHandler))
 
 	// mount the api
 	r.Mount("/api/", handlers.New(h).Handler())
