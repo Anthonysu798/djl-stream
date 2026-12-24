@@ -31,7 +31,7 @@ test('waits for the page to load and the browser to be idle', () => {
   expect(register).not.toHaveBeenCalled();
 
   idle();
-  expect(register.mock.calls).toEqual([['/sw.js']]);
+  expect(register.mock.calls).toEqual([['/sw.js', { updateViaCache: 'none' }]]);
 });
 
 test('works in browsers without an idle callback', () => {

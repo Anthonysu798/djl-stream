@@ -1,6 +1,8 @@
 async function register() {
   try {
-    await navigator.serviceWorker.register('/sw.js');
+    // It imports the push handlers. Without this, a browser may use a copy of
+    // them that is up to 30 days old.
+    await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
   } catch (error) {
     // Browsers refuse it in some embeds. The page works without it.
     console.warn('The service worker could not be registered:', error);
