@@ -14,7 +14,7 @@ import styles from './FediAuthModal.module.scss';
 import { Localization } from '../../../types/localization';
 
 const copy = Localization.Frontend.FediAuthModal;
-const CODE_LENGTH = 6;
+const CODE_LENGTH = 8;
 
 export type FediAuthModalProps = {
   authenticated: boolean;

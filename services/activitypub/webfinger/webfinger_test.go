@@ -1,6 +1,7 @@
 package webfinger
 
 import (
+	"compress/gzip"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -80,5 +81,19 @@ func TestGetWebfingerLinksRejectsMalformedAccount(t *testing.T) {
 		if _, err := GetWebfingerLinks(account); err == nil {
 			t.Errorf("GetWebfingerLinks(%q) returned nil error", account)
 		}
+	}
+}
+
+func TestGetWebfingerLinksLimitsTheResponse(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Encoding", "gzip")
+		zipped := gzip.NewWriter(w)
+		_, _ = zipped.Write([]byte(`{"links":[],"padding":"` + strings.Repeat("a", 5<<20) + `"}`))
+		_ = zipped.Close()
+	}))
+	defer server.Close()
+
+	if _, err := GetWebfingerLinks("user@" + strings.TrimPrefix(server.URL, "https://")); err == nil {
+		t.Fatal("a response of 5 MiB was accepted")
 	}
 }

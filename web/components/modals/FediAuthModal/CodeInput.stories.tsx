@@ -22,5 +22,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {};
-export const Partial: Story = { args: { value: '4829' } };
-export const Invalid: Story = { args: { value: '482910', invalid: true } };
+export const Partial: Story = { args: { value: 'K7PM' } };
+export const Invalid: Story = { args: { value: 'K7PM42XQ', invalid: true } };

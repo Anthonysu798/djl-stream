@@ -18,6 +18,8 @@ func TestBuildRequestEnvelope_RedactsTokenAndForwardsUser(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/plugins/demo/api/me?accessToken=secret&keep=yes", nil)
 	req.Header.Set("Cookie", "djl_stream_chat_token=secret; theme=dark")
 	req.Header.Set("X-Demo", "hi")
+	req.SetBasicAuth("admin", "secret")
+	req.Header.Set("Proxy-Authorization", "Basic secret")
 
 	raw, err := s.buildRequestEnvelope(req, "/api/me", false, nil)
 	if err != nil {
@@ -39,6 +41,12 @@ func TestBuildRequestEnvelope_RedactsTokenAndForwardsUser(t *testing.T) {
 	}
 	if _, ok := env.Headers["Cookie"]; ok {
 		t.Error("Cookie header was not redacted")
+	}
+
+	for _, name := range []string{"Authorization", "Proxy-Authorization"} {
+		if _, ok := env.Headers[name]; ok {
+			t.Errorf("%s header was not redacted", name)
+		}
 	}
 
 	// Non-sensitive query params and headers still pass through.

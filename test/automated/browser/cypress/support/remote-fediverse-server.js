@@ -284,21 +284,21 @@ const tasks = {
 	},
 
 	// Wait for a direct message (Create/Note) to arrive for the named actor
-	// and extract the 6-digit one-time code from it. Returns the code string.
+	// and extract the one-time code, written as XXXX-XXXX, from it. Returns the code string.
 	async 'fediverse:waitForOTPCode'({ actorName, timeoutMs = 20000 }) {
 		const actor = getActorOrThrow(actorName);
 		const create = await waitForInboxActivity(
 			actor,
 			'the one-time-code direct message',
 			(a) =>
-				a.type === 'Create' && /\d{6}/.test(JSON.stringify(a.object || '')),
+				a.type === 'Create' && /[2-9A-Z]{4}-[2-9A-Z]{4}\./.test(JSON.stringify(a.object || '')),
 			timeoutMs,
 		);
 		const content =
 			typeof create.object === 'object'
 				? create.object.content
 				: String(create.object);
-		return content.match(/(\d{6})/)[1];
+		return content.match(/([2-9A-Z]{4}-[2-9A-Z]{4})\./)[1];
 	},
 };
 

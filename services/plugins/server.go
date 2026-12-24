@@ -579,9 +579,12 @@ func (s *Server) buildRequestEnvelope(r *http.Request, requestPath string, authe
 	// sees the raw access token. Identity reaches the plugin only via the
 	// host-resolved, trusted req.user below. The Cookie header carries the
 	// chat identity cookie (and admin session); the accessToken query param
-	// is the legacy token source.
+	// is the legacy token source. Authorization holds the admin's password when
+	// they use Basic Auth.
 	headers := flattenValues(r.Header)
 	delete(headers, "Cookie")
+	delete(headers, "Authorization")
+	delete(headers, "Proxy-Authorization")
 	query := flattenValues(r.URL.Query())
 	delete(query, "accessToken")
 

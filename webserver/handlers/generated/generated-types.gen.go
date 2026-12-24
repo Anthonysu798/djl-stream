@@ -1038,6 +1038,9 @@ type Offset = int
 // N400 Simple API response
 type N400 = BaseAPIResponse
 
+// N429 Simple API response
+type N429 = BaseAPIResponse
+
 // N500 Structure for an error response
 type N500 = Error
 

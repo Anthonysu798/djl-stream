@@ -48,7 +48,7 @@ filterTests(['desktop'], () => {
 				cy.task('fediverse:waitForOTPCode', { actorName: actor.name }).then(
 					(code) => {
 						cy.get('.ant-modal .ant-tabs-content-active').within(() => {
-							cy.get('input[placeholder="123456"]').type(code);
+							cy.get('#fediauth-code').type(code);
 							cy.contains('button', 'Verify code').click();
 						});
 					},

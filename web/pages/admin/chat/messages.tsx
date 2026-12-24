@@ -1,6 +1,7 @@
 import { ReactElement, useEffect, useMemo, useState } from 'react';
 import { Button, Select } from 'antd';
 import cn from 'classnames';
+import { Interweave } from 'interweave';
 import { format } from 'date-fns';
 import { BubbleChatIcon, ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
 import { useTranslation } from '../../../utils/useTranslation';
@@ -150,10 +151,10 @@ export default function Chat() {
       narrow: 'block',
       render: (body, message) => (
         <div className={styles.message}>
-          <div
+          <Interweave
+            tagName="div"
             className={cn('message-contents', styles.body)}
-            // eslint-disable-next-line react/no-danger
-            dangerouslySetInnerHTML={{ __html: body }}
+            content={body}
           />
           {!isShown(message) && <Pill icon={ViewOffSlashIcon}>{t(M.hidden)}</Pill>}
         </div>

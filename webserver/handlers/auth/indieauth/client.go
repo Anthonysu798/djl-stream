@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	log "github.com/sirupsen/logrus"
 
@@ -22,7 +23,15 @@ type Handler struct {
 	chat           *chat.Service
 	userRepository userrepository.UserRepository
 	indieAuth      *ia.Service
+	// signIns limits how many sign-ins one address can start. Each makes this
+	// server fetch a page of the visitor's choice.
+	signIns *utils.RateLimiter
 }
+
+const (
+	signInsPerAddress = 20
+	signInPeriod      = 10 * time.Minute
+)
 
 // Deps lists the dependencies of the IndieAuth Handler.
 type Deps struct {
@@ -37,6 +46,7 @@ func New(deps Deps) *Handler {
 		chat:           deps.Chat,
 		userRepository: deps.UserRepository,
 		indieAuth:      deps.IndieAuth,
+		signIns:        utils.NewRateLimiter(signInsPerAddress, signInPeriod),
 	}
 }
 
@@ -59,6 +69,11 @@ func (h *Handler) StartAuthFlow(u models.User, w http.ResponseWriter, r *http.Re
 
 	if err := json.Unmarshal(p, &authRequest); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
+		return
+	}
+
+	if !h.signIns.Allow(utils.RateLimitKey(r)) {
+		webutils.WriteTooManyRequests(w)
 		return
 	}
 

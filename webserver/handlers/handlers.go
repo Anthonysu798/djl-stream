@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/jellydator/ttlcache/v3"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/cache"
 	"github.com/Anthonysu798/djl-stream/services/chat"
 	"github.com/Anthonysu798/djl-stream/services/stream"
+	"github.com/Anthonysu798/djl-stream/utils"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/admin"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/auth/fediverse"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/auth/indieauth"
@@ -91,6 +93,9 @@ type Handlers struct {
 	// every request.
 	previewThumbCache *ttlcache.Cache[string, []byte]
 
+	// registrations limits how many chat users one address can create.
+	registrations *utils.RateLimiter
+
 	// hasWarnedSVGLogo gates the one-time warning logged when an
 	// external site requests an SVG logo via /logo/external.
 	hasWarnedSVGLogoLock sync.Mutex
@@ -148,10 +153,19 @@ func (h *Handlers) HandleWebsocketConnection(w http.ResponseWriter, r *http.Requ
 	h.chat.HandleWebsocketConnection(w, r)
 }
 
+// One address can create registrationsPerAddress chat users per
+// registrationPeriod. A browser creates one and keeps it, so this leaves room
+// for a school or a mobile network.
+const (
+	registrationsPerAddress = 200
+	registrationPeriod      = 10 * time.Minute
+)
+
 // NewHandlers constructs the dependency-bearing handler set.
 func NewHandlers(deps Deps) *Handlers {
 	return &Handlers{
 		cache:                   deps.Cache,
+		registrations:           utils.NewRateLimiter(registrationsPerAddress, registrationPeriod),
 		stream:                  deps.Stream,
 		chat:                    deps.Chat,
 		admin:                   deps.Admin,

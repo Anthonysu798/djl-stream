@@ -14,6 +14,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/utils"
 
 	log "github.com/sirupsen/logrus"
 )
@@ -157,9 +158,10 @@ func (yp *YP) ping() {
 	}
 
 	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
+	body, err := utils.ReadLimited(resp.Body, utils.MaxResponseBytes)
 	if err != nil {
 		log.Errorln(err)
+		return
 	}
 
 	pingResponse := ypPingResponse{}

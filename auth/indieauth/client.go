@@ -3,7 +3,6 @@ package indieauth
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -91,14 +90,14 @@ func (s *Service) HandleCallbackCode(code, state string) (*Request, *Response, e
 		return nil, nil, err
 	}
 	defer res.Body.Close()
-	body, err := io.ReadAll(res.Body)
+	body, err := utils.ReadLimited(res.Body, utils.MaxResponseBytes)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	var response Response
 	if err := json.Unmarshal(body, &response); err != nil {
-		return nil, nil, errors.Wrap(err, "unable to parse IndieAuth response: "+string(body))
+		return nil, nil, errors.Wrap(err, "unable to parse IndieAuth response")
 	}
 
 	if response.Error != "" || response.ErrorDescription != "" {

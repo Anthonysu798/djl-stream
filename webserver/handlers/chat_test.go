@@ -169,3 +169,36 @@ func TestRegisterAnonymousChatUserGateSessionDisabledUser(t *testing.T) {
 		t.Errorf("user count changed from %d to %d — anonymous user must not be created", countBefore, got)
 	}
 }
+
+// A crowd behind one address gets in, a script that never stops does not, and
+// neither affects anybody else.
+func TestRegisteringChatUsersIsLimited(t *testing.T) {
+	previous := testHandlers.registrations
+	testHandlers.registrations = utils.NewRateLimiter(3, registrationPeriod)
+	t.Cleanup(func() { testHandlers.registrations = previous })
+
+	register := func(address string) int {
+		req := httptest.NewRequest(http.MethodPost, "/api/chat/register", strings.NewReader(`{}`))
+		req.RemoteAddr = address
+		w := httptest.NewRecorder()
+		testHandlers.RegisterAnonymousChatUser(w, req)
+		return w.Code
+	}
+
+	for i := range 3 {
+		if got := register("198.51.100.7:80"); got != http.StatusOK {
+			t.Fatalf("registration %d: status = %d", i+1, got)
+		}
+	}
+	if got := register("198.51.100.7:81"); got != http.StatusTooManyRequests {
+		t.Errorf("status over the limit = %d, want %d", got, http.StatusTooManyRequests)
+	}
+	if got := register("198.51.100.8:80"); got != http.StatusOK {
+		t.Errorf("another address: status = %d", got)
+	}
+	for range 5 {
+		if got := register("172.17.0.1:80"); got != http.StatusOK {
+			t.Fatalf("behind a proxy that names nobody: status = %d", got)
+		}
+	}
+}

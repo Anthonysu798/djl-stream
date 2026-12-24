@@ -18,8 +18,12 @@ const defaultOfflineMessage = '';
 const defaultServerSummary =
 	'This is a new live video streaming server powered by DJL Stream.';
 const defaultAdminPassword = 'abc123';
+// Every new server makes up its own stream key.
 const defaultStreamKeys = [
-	{ key: defaultAdminPassword, comment: 'Default stream key' },
+	{
+		key: expect.stringMatching(/^[A-Z2-7]{26}$/),
+		comment: 'Default stream key',
+	},
 ];
 const defaultTags = ['djlstream', 'streaming'];
 const defaultYPConfig = {
@@ -157,7 +161,7 @@ test('verify default admin configuration', async () => {
 		defaultSocialHandlesAdmin,
 	);
 	expect(res.body.forbiddenUsernames).toStrictEqual(defaultForbiddenUsernames);
-	expect(res.body.streamKeys).toStrictEqual(defaultStreamKeys);
+	expect(res.body.streamKeys).toEqual(defaultStreamKeys);
 
 	expect(res.body.yp.enabled).toBe(defaultYPConfig.enabled);
 	// expect(res.body.yp.instanceUrl).toBe(defaultYPConfig.instanceUrl);

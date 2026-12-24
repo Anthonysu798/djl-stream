@@ -59,6 +59,9 @@ func GetHTTPTransportWithTLS(baseTransport *http.Transport) *http.Transport {
 	return baseTransport
 }
 
+// ErrNotPublic is why a restricted client refuses to connect to a host.
+var ErrNotPublic = errors.New("it resolves only to non-public addresses")
+
 type restrictedDialer struct {
 	allowInternal bool
 	lookupIP      func(context.Context, string) ([]net.IPAddr, error)
@@ -99,7 +102,7 @@ func (d *restrictedDialer) DialContext(ctx context.Context, network, address str
 	if !d.allowInternal {
 		public := publicIPAddresses(addresses)
 		if len(public) == 0 {
-			return nil, fmt.Errorf("refusing to connect to host %q: it resolves only to non-public addresses", host)
+			return nil, fmt.Errorf("refusing to connect to host %q: %w", host, ErrNotPublic)
 		}
 		addresses = public
 	}
@@ -162,17 +165,26 @@ func interleaveAddressFamilies(addresses []net.IPAddr) []net.IPAddr {
 	return interleaved
 }
 
-func newOutboundHTTPClient(allowInternal bool) *http.Client {
-	transport := GetHTTPTransportWithTLS(&http.Transport{
+func newOutboundTransport(allowInternal bool) *http.Transport {
+	return GetHTTPTransportWithTLS(&http.Transport{
 		DialContext:         newRestrictedDialer(allowInternal).DialContext,
 		ForceAttemptHTTP2:   true,
 		MaxIdleConns:        20,
 		MaxIdleConnsPerHost: 2,
 		IdleConnTimeout:     10 * time.Second,
 	})
+}
 
+// GetPublicHTTPTransport returns a transport that can connect only to publicly
+// routable addresses. Each connection is checked when it is made, after the
+// name was resolved.
+func GetPublicHTTPTransport() *http.Transport {
+	return newOutboundTransport(false)
+}
+
+func newOutboundHTTPClient(allowInternal bool) *http.Client {
 	return &http.Client{
-		Transport:     transport,
+		Transport:     newOutboundTransport(allowInternal),
 		Timeout:       8 * time.Second,
 		CheckRedirect: outboundRedirectPolicy(allowInternal),
 	}

@@ -3,11 +3,7 @@ package utils
 import (
 	"crypto/md5" //nolint
 	"encoding/hex"
-	"net"
 	"net/http"
-	"strings"
-
-	log "github.com/sirupsen/logrus"
 )
 
 // GenerateClientIDFromRequest generates a client id from the provided request.
@@ -20,32 +16,17 @@ func GenerateClientIDFromRequest(req *http.Request) string {
 	return hex.EncodeToString(b[:])
 }
 
-// GetIPAddressFromRequest returns the IP address from a http request.
+// GetIPAddressFromRequest returns the IP address a request came from. Behind a
+// proxy that is the visitor's address, not the proxy's.
 func GetIPAddressFromRequest(req *http.Request) string {
-	ipAddressString := req.RemoteAddr
-
-	xForwardedFor := req.Header.Get("X-FORWARDED-FOR")
-	if xForwardedFor != "" {
-		ipAddressString = strings.Split(xForwardedFor, ", ")[0]
-	}
-
-	if !strings.Contains(ipAddressString, ":") {
-		return ipAddressString
-	}
-
-	if isIPv6(ipAddressString) && !strings.Contains(ipAddressString, "[") {
-		return ipAddressString
-	}
-
-	ip, _, err := net.SplitHostPort(ipAddressString)
-	if err != nil {
-		log.Errorln(err)
+	peer := parseAddress(req.RemoteAddr)
+	if peer == nil {
 		return ""
 	}
-
-	return ip
-}
-
-func isIPv6(address string) bool {
-	return strings.Count(address, ":") >= 2
+	forwarded := req.Header.Values("X-Forwarded-For")
+	proxies := configuredProxies()
+	if len(forwarded) > 0 && !proxies.none && !proxies.trusts(peer) {
+		warnUntrustedProxy(peer)
+	}
+	return proxies.clientAddress(peer, forwarded).String()
 }

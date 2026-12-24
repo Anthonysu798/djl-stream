@@ -10,6 +10,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
+	"github.com/Anthonysu798/djl-stream/auth/credentials"
 	fediverseauth "github.com/Anthonysu798/djl-stream/auth/fediverse"
 	indieauthlib "github.com/Anthonysu798/djl-stream/auth/indieauth"
 	"github.com/Anthonysu798/djl-stream/logging"
@@ -179,7 +180,11 @@ func main() {
 	configrepository.SetGlobalInstance(configRepository)
 	federatedserversrepository.SetGlobalInstance(federatedServersRepository)
 
+	if err := credentials.CreateFirst(configRepository, *newAdminPassword, *newStreamKey, os.Stdout); err != nil {
+		log.Fatalln("unable to create the first admin password and stream key", err)
+	}
 	handleCommandLineFlags(cfg, configRepository)
+	credentials.WarnAboutKnown(cfg, configRepository)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

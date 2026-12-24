@@ -65,6 +65,62 @@ func TestAllowHTML(t *testing.T) {
 	}
 }
 
+// Messages from the server, plugins and integrations keep the formatting they
+// use, and nothing that a browser would run.
+func TestServerMessagesAreSanitized(t *testing.T) {
+	tests := map[string]struct{ body, want string }{
+		"markdown":        {"**Hi** _there_", "<p><strong>Hi</strong> <em>there</em></p>\n"},
+		"emoji":           {`<img class="emoji" src="/img/emoji/bananadance.gif">`, `<img class="emoji" src="/img/emoji/bananadance.gif">`},
+		"picture":         {`<img src="https://example.com/cat.gif" width="200">`, `<img src="https://example.com/cat.gif" width="200">`},
+		"list":            {"- one\n- two", "<ul>\n<li>one</li>\n<li>two</li>\n</ul>\n"},
+		"class and style": {`<div class="note" style="color: red">x</div>`, `<div class="note" style="color: red">x</div>`},
+		"link":            {"[docs](https://example.com/)", `<p><a href="https://example.com/" rel="nofollow noreferrer noopener" target="_blank">docs</a></p>` + "\n"},
+		"link to a page":  {"[docs](/plugins/x/)", `<p><a href="/plugins/x/" rel="nofollow noreferrer">docs</a></p>` + "\n"},
+		"script":          {`<div>a<script>alert(1)</script></div>`, `<div>a</div>`},
+		"event handler":   {`<div>a<img src="/x.png" onerror="alert(1)"></div>`, `<div>a<img src="/x.png"></div>`},
+		"script link":     {`<div><a href="javascript:alert(1)">a</a></div>`, `<div>a</div>`},
+		"markdown script": {"[a](javascript:alert(1))", "<p>a</p>\n"},
+		"svg":             {`<div>a<svg onload="alert(1)"></svg></div>`, `<div>a</div>`},
+		"iframe":          {`<div>a<iframe srcdoc="x"></iframe></div>`, `<div>a</div>`},
+		"form":            {`<div>a<form action="/x"><input name="password"></form></div>`, `<div>a</div>`},
+		"covering style":  {`<div style="position:fixed;inset:0;color:red">a</div>`, `<div style="color: red">a</div>`},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			message := events.SystemMessageEvent{MessageEvent: events.MessageEvent{Body: test.body}}
+			message.RenderBody()
+			if message.Body != test.want {
+				t.Errorf("body = %q, want %q", message.Body, test.want)
+			}
+		})
+	}
+}
+
+func TestFediverseMessagesAreSanitized(t *testing.T) {
+	message := events.FediverseEngagementEvent{
+		MessageEvent: events.MessageEvent{Body: `Alice <b>followed</b><img src=x onerror=alert(1)> & shared`},
+		Link:         "javascript:alert(1)",
+	}
+	message.SetDefaults()
+
+	if want := `Alice followed &amp; shared`; message.Body != want {
+		t.Errorf("body = %q, want %q", message.Body, want)
+	}
+	if message.Link != "" {
+		t.Errorf("link = %q, want none", message.Link)
+	}
+	if message.ID == "" || message.Timestamp.IsZero() {
+		t.Error("the message has no ID or time")
+	}
+
+	message.Link = "https://example.com/@alice"
+	message.SetDefaults()
+	if message.Link != "https://example.com/@alice" {
+		t.Errorf("link = %q", message.Link)
+	}
+}
+
 func TestSendSystemActionRendersTrustedHTML(t *testing.T) {
 	client := &Client{send: make(chan []byte, 1)}
 	service := &Service{clients: map[uint]*Client{1: client}}
@@ -80,7 +136,7 @@ func TestSendSystemActionRendersTrustedHTML(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	const want = "<p><span class=\"trusted\" style=\"color:red\">Status</span></p>\n"
+	const want = "<p><span class=\"trusted\" style=\"color: red\">Status</span></p>\n"
 	if payload.Body != want {
 		t.Fatalf("action body = %q, want %q", payload.Body, want)
 	}

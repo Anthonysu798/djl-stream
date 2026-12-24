@@ -1,0 +1,86 @@
+// Package credentials sets the admin password and stream key that a new server
+// starts with.
+package credentials
+
+import (
+	"crypto/rand"
+	"fmt"
+	"io"
+	"strings"
+
+	log "github.com/sirupsen/logrus"
+
+	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/utils"
+)
+
+// knownCredential was the first admin password and stream key of every server
+// before they were made up for each one.
+const knownCredential = "abc123"
+
+// CreateFirst gives a new server a stream key and, unless one was
+// set with -adminpassword, an admin password. It does nothing for a server
+// that has a password already.
+//
+// They are written to out and not to the log, which is kept in a file and
+// shown in the admin. Only a hash of the password is stored.
+func CreateFirst(configRepository configrepository.ConfigRepository, chosenPassword, temporaryStreamKey string, out io.Writer) error {
+	if configRepository.GetAdminPassword() != "" {
+		return nil
+	}
+
+	streamKey := rand.Text()
+	comment := "Default stream key"
+	if err := configRepository.SetStreamKeys([]models.StreamKey{{Key: &streamKey, Comment: &comment}}); err != nil {
+		return err
+	}
+
+	var lines []string
+	// The password is saved last, because having one marks the server as set up.
+	if chosenPassword == "" {
+		password := rand.Text()
+		if err := configRepository.SetAdminPassword(password); err != nil {
+			return err
+		}
+		lines = append(lines, "  Admin password:  "+password+"   (sign in at /admin)")
+	}
+	if temporaryStreamKey == "" {
+		lines = append(lines, "  Stream key:      "+streamKey)
+	}
+	if len(lines) == 0 {
+		return nil
+	}
+
+	_, err := fmt.Fprintf(out, `
+------------------------------------------------------------
+This is a new server. Save these now, they are shown once:
+
+%s
+
+You can change them in the admin, under Configure, Server.
+------------------------------------------------------------
+
+`, strings.Join(lines, "\n"))
+	return err
+}
+
+// WarnAboutKnown reminds the owner of an older server, at every
+// start, that anyone can guess its first password or stream key.
+func WarnAboutKnown(cfg *config.Config, configRepository configrepository.ConfigRepository) {
+	if utils.CompareHash(configRepository.GetAdminPassword(), knownCredential) == nil {
+		log.Warnf("The admin password is still %q, which everyone knows. Change it in the admin under Configure, Server, or start once with -adminpassword.", knownCredential)
+	}
+
+	streamKeys := configRepository.GetStreamKeys()
+	if cfg.TemporaryStreamKey != "" {
+		streamKeys = []models.StreamKey{{Key: &cfg.TemporaryStreamKey}}
+	}
+	for _, streamKey := range streamKeys {
+		if streamKey.Key != nil && *streamKey.Key == knownCredential {
+			log.Warnf("The stream key %q is in use, which everyone knows. Replace it in the admin under Configure, Server, Stream keys.", knownCredential)
+			return
+		}
+	}
+}

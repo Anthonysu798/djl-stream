@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"slices"
@@ -97,7 +96,7 @@ func FetchNodeInfo(serverURL string) (*NodeInfoV2, error) {
 		} `json:"links"`
 	}
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := netutils.ReadLimited(resp.Body, netutils.MaxResponseBytes)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read well-known response: %w", err)
 	}
@@ -134,7 +133,7 @@ func FetchNodeInfo(serverURL string) (*NodeInfoV2, error) {
 		return nil, fmt.Errorf("unexpected status code %d from nodeinfo", resp2.StatusCode)
 	}
 
-	body2, err := io.ReadAll(resp2.Body)
+	body2, err := netutils.ReadLimited(resp2.Body, netutils.MaxResponseBytes)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read nodeinfo response: %w", err)
 	}

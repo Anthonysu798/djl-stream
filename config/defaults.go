@@ -24,8 +24,6 @@ type Defaults struct {
 	FederationUsername string
 	WebServerIP        string
 	Name               string
-	AdminPassword      string
-	StreamKeys         []models.StreamKey
 
 	StreamVariants []models.StreamOutputVariant
 
@@ -44,17 +42,11 @@ type Defaults struct {
 
 // GetDefaults will return default configuration values.
 func GetDefaults() Defaults {
-	defaultStreamKey := "abc123"
-	defaultStreamKeyComment := "Default stream key"
 	return Defaults{
 		Name:                 "New DJL Stream server",
 		Summary:              "This is a new live video streaming server powered by DJL Stream.",
 		ServerWelcomeMessage: "",
 		Logo:                 "logo.svg",
-		AdminPassword:        "abc123",
-		StreamKeys: []models.StreamKey{
-			{Key: &defaultStreamKey, Comment: &defaultStreamKeyComment},
-		},
 		Tags: []string{
 			"djlstream",
 			"streaming",

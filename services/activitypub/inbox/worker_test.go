@@ -164,6 +164,31 @@ func TestHandleVerifiedIngress(t *testing.T) {
 			keyOwner: "https://remote.example/users/alice#main-key",
 		},
 		{
+			name:     "another user of the same server",
+			body:     `{"type":"Like","actor":"https://remote.example/users/bob"}`,
+			keyOwner: "https://remote.example/users/alice#main-key",
+		},
+		{
+			name:     "another user in a second spelling of the property",
+			body:     `{"type":"Like","actor":"https://forged.example/users/bob","Actor":"https://remote.example/users/alice"}`,
+			keyOwner: "https://remote.example/users/alice",
+		},
+		{
+			name:     "another user in a second spelling of the id",
+			body:     `{"type":"Like","actor":{"type":"Person","id":"https://forged.example/users/bob","ID":"https://remote.example/users/alice"}}`,
+			keyOwner: "https://remote.example/users/alice",
+		},
+		{
+			name:     "another user behind an alias",
+			body:     `{"@context":{"https://www.w3.org/ns/activitystreams":"as"},"type":"as:Like","actor":"https://remote.example/users/alice","as:actor":"https://forged.example/users/bob"}`,
+			keyOwner: "https://remote.example/users/alice",
+		},
+		{
+			name:     "a second actor",
+			body:     `{"type":"Like","actor":["https://remote.example/users/alice","https://forged.example/users/bob"]}`,
+			keyOwner: "https://remote.example/users/alice",
+		},
+		{
 			name:     "malformed activity",
 			body:     `{"type":"Like","actor":`,
 			keyOwner: "https://remote.example/users/alice#main-key",

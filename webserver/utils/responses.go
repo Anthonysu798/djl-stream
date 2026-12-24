@@ -58,6 +58,15 @@ func WriteSimpleResponseWithCode(w http.ResponseWriter, success bool, message st
 	writeSimpleResponse(w, response)
 }
 
+// WriteTooManyRequests turns away a visitor who has reached a rate limit.
+func WriteTooManyRequests(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusTooManyRequests)
+	if err := json.NewEncoder(w).Encode(models.BaseAPIResponse{Message: "Too many requests from your address. Please try again later."}); err != nil {
+		log.Debugln("unable to answer a request over the limit:", err)
+	}
+}
+
 func writeSimpleResponse(w http.ResponseWriter, response models.BaseAPIResponse) {
 	w.Header().Set("Content-Type", "application/json")
 
