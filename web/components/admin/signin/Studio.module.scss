@@ -7,6 +7,9 @@
 
   position: relative;
   display: grid;
+
+  // Not the width of the picture, which Safari would take it from.
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-width: 0;
   margin: 0;

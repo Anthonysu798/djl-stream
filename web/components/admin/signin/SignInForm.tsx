@@ -81,6 +81,7 @@ export const SignInForm: FC<SignInFormProps> = ({
           name="password"
           size="large"
           autoComplete="current-password"
+          enterKeyHint="go"
           // The page has one job, and this is it.
           autoFocus
           value={password}
