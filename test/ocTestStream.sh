@@ -7,7 +7,12 @@
 #   readlink
 
 # Example: ./test/ocTestStream.sh ~/Downloads/*.mp4 rtmp://127.0.0.1/live/abc123
+#
+# Without a destination it streams to the local server with the key abc123. Start
+# that server with `-streamkey abc123`, or set STREAM_KEY to the key it uses.
 
+
+STREAM_KEY="${STREAM_KEY:-abc123}"
 
 ffmpeg_execs=( 'ffmpeg' 'ffmpeg.exe' )
 ffmpeg_paths=( '' )
@@ -25,7 +30,8 @@ if [[ ${*: -1} == "--help" ]]; then
   echo "ocTestStream is used for sending pre-recorded or internal test content to an RTMP server."
   echo "Usage: ./ocTestStream.sh [VIDEO_FILES] [RTMP_DESINATION]"
   echo "VIDEO_FILES: path to one or multiple videos for sending to the RTMP server (optional)"
-  echo "RTMP_DESINATION: URL of RTMP server with key (optional; default: rtmp://127.0.0.1/live/abc123)"
+  echo "RTMP_DESINATION: URL of RTMP server with key (optional; default: rtmp://127.0.0.1/live/${STREAM_KEY})"
+  echo "STREAM_KEY: environment variable with the key for the default destination (default: abc123, which the server needs to be started with: -streamkey abc123)"
   exit
 elif [[ ${*: -1} == *"rtmp://"* ]]; then
   echo "RTMP server is specified"
@@ -33,7 +39,7 @@ elif [[ ${*: -1} == *"rtmp://"* ]]; then
   FILE_COUNT=$(( ${#} - 1 ))
 else
   echo "RTMP server is not specified"
-  DESTINATION_HOST="rtmp://127.0.0.1/live/abc123"
+  DESTINATION_HOST="rtmp://127.0.0.1/live/${STREAM_KEY}"
   FILE_COUNT=${#}
 fi
 

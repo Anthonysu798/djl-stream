@@ -196,6 +196,10 @@
 			"timestamp": "Zeitstempel",
 			"warning": "Warnung"
 		},
+		"Offline": {
+			"checkPassword": "Ersetze das Standard-Admin-Passwort",
+			"checkPasswordHint": "Wer das Standardpasswort kennt, kann sich hier anmelden und alles ändern."
+		},
 		"PlaybackClients": {
 			"description": "Jeder Kunde spielt derzeit Ihr Video, wobei die neuste Wiedergabegesundheit dafür gemessen wird. Clients, die ihre eigene Wiedergabe melden, geben mehr Details als die, die der Server nur beobachten kann. Qualität ist die Bitrate, die in Ihrer Stream-Wiedergabeliste beworben wird, die Audio beinhaltet, so dass es in der Nähe, aber nicht genau auf der Video-Bitrate sitzt, die Sie konfiguriert haben.",
 			"errors": "Fehler",

@@ -46,7 +46,7 @@ func (s *Service) userNameChanged(eventData chatClientEvent) {
 	if blockedName, forbidden := ForbiddenUsername(proposedUsername, blocklist); forbidden {
 		// Denied.
 		log.Debugln(logSanitize(eventData.client.User.DisplayName), "blocked from changing name to", logSanitize(proposedUsername), "due to blocked name", blockedName)
-		message := fmt.Sprintf("You cannot change your name to **%s**.", proposedUsername)
+		message := fmt.Sprintf("You cannot change your name to **%s**.", events.EscapeMarkdown(proposedUsername))
 		s.sendActionToClient(eventData.client, message)
 
 		// Resend the client's user so their username is in sync.
@@ -60,7 +60,7 @@ func (s *Service) userNameChanged(eventData chatClientEvent) {
 		log.Errorln("error checking if name is available", err)
 		return
 	} else if !available {
-		message := fmt.Sprintf("The name **%s** has already been registered. If this is your name, please authenticate.", proposedUsername)
+		message := fmt.Sprintf("The name **%s** has already been registered. If this is your name, please authenticate.", events.EscapeMarkdown(proposedUsername))
 		s.sendActionToClient(eventData.client, message)
 
 		// Resend the client's user so their username is in sync.
@@ -70,6 +70,12 @@ func (s *Service) userNameChanged(eventData chatClientEvent) {
 	}
 
 	savedUser := s.userRepository.GetUserByToken(eventData.client.accessToken)
+
+	// Guard against nil users
+	if savedUser == nil {
+		log.Errorln("unable to look up the user that is changing their name")
+		return
+	}
 	oldName := savedUser.DisplayName
 
 	// Check that the new name is different from old.
@@ -81,6 +87,9 @@ func (s *Service) userNameChanged(eventData chatClientEvent) {
 	// Save the new name
 	if err := s.userRepository.ChangeUsername(eventData.client.User.ID, proposedUsername); err != nil {
 		log.Errorln("error changing username", err)
+		s.sendActionToClient(eventData.client, "Your name could not be changed. Please try again.")
+		eventData.client.sendConnectedClientInfo()
+		return
 	}
 
 	// Update the connected clients associated user with the new name

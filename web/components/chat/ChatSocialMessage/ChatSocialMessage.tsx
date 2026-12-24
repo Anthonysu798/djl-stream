@@ -1,6 +1,7 @@
 import { Avatar } from 'antd';
 import { FC } from 'react';
 import cn from 'classnames';
+import { Interweave } from 'interweave';
 import { FavouriteIcon, RepeatIcon, UserAdd01Icon } from '@hugeicons/core-free-icons';
 import { ChatSocialMessage as ChatMessage } from '../../../interfaces/chat-social-message.model';
 import { Icon } from '../../ui/Icon/Icon';
@@ -19,11 +20,13 @@ export interface ChatSocialMessageProps {
 export const ChatSocialMessage: FC<ChatSocialMessageProps> = ({ message }) => {
   const { body, title, image, link, type } = message;
   const icon = icons[type.toString()];
+  // Older messages in the history can hold any link.
+  const href = /^https?:\/\//i.test(link) ? link : undefined;
 
   return (
     <a
       className={cn([styles.social, 'chat-message_social'])}
-      href={link}
+      href={href}
       target="_blank"
       rel="noreferrer"
     >
@@ -39,8 +42,8 @@ export const ChatSocialMessage: FC<ChatSocialMessageProps> = ({ message }) => {
       </span>
       <span className={styles.text}>
         <span className={styles.account}>{title}</span>
-        {/* eslint-disable-next-line react/no-danger */}
-        <span className={styles.body} dangerouslySetInnerHTML={{ __html: body }} />
+        {/* The whole message is a link already. */}
+        <Interweave className={styles.body} content={body} blockList={['a']} />
       </span>
     </a>
   );

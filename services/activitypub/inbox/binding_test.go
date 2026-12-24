@@ -57,7 +57,7 @@ func TestActorIRIFromActivity(t *testing.T) {
 	}
 }
 
-func TestSameActorOrigin(t *testing.T) {
+func TestIsKeyOwner(t *testing.T) {
 	keyOwner, _ := url.Parse("https://remote.example/federation/user/streamer")
 
 	tests := []struct {
@@ -71,14 +71,24 @@ func TestSameActorOrigin(t *testing.T) {
 			want:     true,
 		},
 		{
-			name:     "same host different path",
+			name:     "another user of the same host",
 			actorIRI: "https://remote.example/federation/user/someoneelse",
-			want:     true,
+			want:     false,
 		},
 		{
 			name:     "same host case-insensitive",
 			actorIRI: "https://REMOTE.example/federation/user/streamer",
 			want:     true,
+		},
+		{
+			name:     "the same path in another case",
+			actorIRI: "https://remote.example/federation/user/Streamer",
+			want:     false,
+		},
+		{
+			name:     "with a query",
+			actorIRI: "https://remote.example/federation/user/streamer?x",
+			want:     false,
 		},
 		{
 			// The core spoofing case: a different host claiming to be us.
@@ -100,8 +110,8 @@ func TestSameActorOrigin(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := sameActorOrigin(tt.actorIRI, keyOwner); got != tt.want {
-				t.Errorf("sameActorOrigin(%q) = %v, want %v", tt.actorIRI, got, tt.want)
+			if got := isKeyOwner(tt.actorIRI, keyOwner); got != tt.want {
+				t.Errorf("isKeyOwner(%q) = %v, want %v", tt.actorIRI, got, tt.want)
 			}
 		})
 	}

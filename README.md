@@ -39,6 +39,7 @@ The macOS files are not signed by Apple, so macOS refuses to open one that came 
 
 ```bash
 docker run -d --name djl-stream -p 8080:8080 -p 1935:1935 -v djl-stream-data:/app/data ghcr.io/anthonysu798/djl-stream:latest
+docker logs djl-stream         # shows the first admin password and stream key
 ```
 
 ### Build from source
@@ -57,9 +58,9 @@ The web interface is compiled into the binary. If you skip `bundleWeb.sh` you ge
 
 ### First steps
 
-1. Open `http://localhost:8080` for the public page and `http://localhost:8080/admin` for the admin. Its first password is `abc123`.
-2. Change the admin password and the stream key before you put the server on the internet.
-3. In OBS or any other software that streams over RTMP, set the server to `rtmp://localhost:1935/live` and the stream key to the one from the admin (`abc123` until you change it).
+1. The first start makes up an admin password and a stream key and prints them once. In a container, read them with `docker logs djl-stream`. To choose the password yourself, start with `-adminpassword "your password"`.
+2. Open `http://localhost:8080` for the public page and `http://localhost:8080/admin` for the admin, and sign in with that password.
+3. In OBS or any other software that streams over RTMP, set the server to `rtmp://localhost:1935/live` and the stream key to the one that was printed. The admin shows it too.
 
 `./djl-stream -help` lists the options, including `-webserverport`, `-rtmpport` and `-database`.
 
@@ -70,12 +71,12 @@ Windows is not supported directly. [This guide](contrib/djl-stream-for-windows.m
 Run the server and the web dev server side by side:
 
 ```bash
-go run main.go                 # terminal 1, http://localhost:8080
+go run main.go -adminpassword abc123 -streamkey abc123   # terminal 1, http://localhost:8080
 cd web && npm install          # terminal 2
 npm run dev                    # http://localhost:3000
 ```
 
-Work against `http://localhost:3000`. Port 8080 serves the bundle inside the binary, so your changes won't show up there.
+Work against `http://localhost:3000`. Port 8080 serves the bundle inside the binary, so your changes won't show up there. The web dev server and `./test/ocTestStream.sh` expect the password and the stream key used here.
 
 | Task                         | Command                       |
 | ---------------------------- | ----------------------------- |

@@ -12,24 +12,24 @@ import (
 // drives it, without binding a real socket.
 type fakeRTMP struct {
 	started       chan struct{}
-	onConnect     func(*io.PipeReader)
+	onConnect     func(*io.PipeReader) error
 	onBroadcaster func(models.Broadcaster)
-	disconnected  bool
+	stopped       bool
 }
 
-func (f *fakeRTMP) Start(onConnect func(*io.PipeReader), onBroadcaster func(models.Broadcaster)) {
+func (f *fakeRTMP) Start(onConnect func(*io.PipeReader) error, onBroadcaster func(models.Broadcaster)) {
 	f.onConnect = onConnect
 	f.onBroadcaster = onBroadcaster
 	close(f.started)
 }
 
-func (f *fakeRTMP) Disconnect() { f.disconnected = true }
+func (f *fakeRTMP) Stop() { f.stopped = true }
 
 var _ rtmpListener = (*fakeRTMP)(nil)
 
 // TestLocalStreamEngineDrivesRTMP proves the local engine starts ingest by
 // delegating to the RTMP listener with the service's own callbacks, and tears
-// down by disconnecting it.
+// down by stopping it.
 func TestLocalStreamEngineDrivesRTMP(t *testing.T) {
 	f := &fakeRTMP{started: make(chan struct{})}
 
@@ -37,7 +37,7 @@ func TestLocalStreamEngineDrivesRTMP(t *testing.T) {
 	broadcasterCalled := false
 	e := &localStreamEngine{
 		rtmp:          f,
-		onConnect:     func(*io.PipeReader) { connectCalled = true },
+		onConnect:     func(*io.PipeReader) error { connectCalled = true; return nil },
 		onBroadcaster: func(models.Broadcaster) { broadcasterCalled = true },
 	}
 
@@ -52,7 +52,9 @@ func TestLocalStreamEngineDrivesRTMP(t *testing.T) {
 	}
 
 	// The listener must have received the engine's own callbacks verbatim.
-	f.onConnect(nil)
+	if err := f.onConnect(nil); err != nil {
+		t.Errorf("onConnect: %v", err)
+	}
 	f.onBroadcaster(models.Broadcaster{})
 	if !connectCalled {
 		t.Error("engine did not wire onConnect through to the listener")
@@ -64,8 +66,8 @@ func TestLocalStreamEngineDrivesRTMP(t *testing.T) {
 	if err := e.Stop(); err != nil {
 		t.Fatalf("Stop: %v", err)
 	}
-	if !f.disconnected {
-		t.Error("Stop did not disconnect the RTMP listener")
+	if !f.stopped {
+		t.Error("Stop did not stop the RTMP listener")
 	}
 }
 

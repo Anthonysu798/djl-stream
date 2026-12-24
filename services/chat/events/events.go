@@ -3,6 +3,7 @@ package events
 import (
 	"bytes"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"text/template"
@@ -195,10 +196,20 @@ func (m *MessageEvent) Empty() bool {
 	return m.Body == ""
 }
 
-// RenderBody will render markdown to html without any sanitization.
+// RenderBody will render the markdown of a message that the server, a plugin or
+// an integration sends. It keeps more formatting than a visitor's message, but
+// nothing that a browser would run.
 func (m *MessageEvent) RenderBody() {
 	m.RawBody = m.Body
-	m.Body = RenderMarkdown(m.RawBody)
+	m.Body = sanitizeServerMessage(RenderMarkdown(m.RawBody))
+}
+
+var _markdownPunctuation = regexp.MustCompile("[!-/:-@\\[-`{-~]")
+
+// EscapeMarkdown makes text show up as it was written when it is put into a
+// message that is rendered, such as a name that a visitor chose.
+func EscapeMarkdown(text string) string {
+	return _markdownPunctuation.ReplaceAllString(strings.Join(strings.Fields(text), " "), `\$0`)
 }
 
 // RenderAndSanitize will turn markdown into HTML, sanitize raw user-supplied HTML and standardize
@@ -261,6 +272,47 @@ var (
 )
 
 func sanitize(raw string) string {
+	return messagePolicy().Sanitize(raw)
+}
+
+// sanitizeServerMessage also allows pictures, lists, headings, tables and
+// styled text, which integrations use in their messages.
+func sanitizeServerMessage(raw string) string {
+	p := messagePolicy()
+
+	p.AllowElements("b", "i", "u", "s", "del", "small", "sub", "sup", "hr", "blockquote", "div", "span")
+	p.AllowElements("h1", "h2", "h3", "h4", "h5", "h6")
+	p.AllowLists()
+	p.AllowTables()
+	p.AllowImages()
+
+	p.AllowAttrs("class").Matching(bluemonday.SpaceSeparatedTokens).Globally()
+	// Not position, which could cover the page with a message.
+	p.AllowStyles("color", "background-color", "font-style", "font-weight", "text-align", "text-decoration").Globally()
+	p.AllowStyles("font-size").MatchingHandler(isModestFontSize).Globally()
+
+	return p.Sanitize(raw)
+}
+
+var _absoluteFontSize = regexp.MustCompile(`^(\d{1,4}(?:\.\d{1,4})?)(px|pt|rem)$`)
+
+// isModestFontSize allows sizes up to twice that of the page's text. Sizes that
+// are relative to the surrounding text are out, as they multiply when nested.
+func isModestFontSize(value string) bool {
+	value = strings.ToLower(strings.TrimSpace(value))
+	switch value {
+	case "xx-small", "x-small", "small", "medium", "large", "x-large":
+		return true
+	}
+	parts := _absoluteFontSize.FindStringSubmatch(value)
+	if parts == nil {
+		return false
+	}
+	size, err := strconv.ParseFloat(parts[1], 64)
+	return err == nil && size <= map[string]float64{"px": 32, "pt": 24, "rem": 2}[parts[2]]
+}
+
+func messagePolicy() *bluemonday.Policy {
 	p := bluemonday.StrictPolicy()
 
 	// Require URLs to be parseable by net/url.Parse
@@ -296,5 +348,5 @@ func sanitize(raw string) string {
 	p.AllowElements("code")
 	p.AllowElements("pre")
 
-	return p.Sanitize(raw)
+	return p
 }

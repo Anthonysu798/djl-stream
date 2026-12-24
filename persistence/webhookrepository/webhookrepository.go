@@ -44,6 +44,8 @@ func (r *SqlWebhookRepository) InsertWebhook(url string, events []models.EventTy
 	if err != nil {
 		return 0, err
 	}
+	defer tx.Rollback() //nolint:errcheck
+
 	stmt, err := tx.Prepare("INSERT INTO webhooks(url, events, secret) values(?, ?, ?)")
 	if err != nil {
 		return 0, err
@@ -75,6 +77,8 @@ func (r *SqlWebhookRepository) DeleteWebhook(id int) error {
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback() //nolint:errcheck
+
 	stmt, err := tx.Prepare("DELETE FROM webhooks WHERE id = ?")
 	if err != nil {
 		return err
@@ -87,7 +91,6 @@ func (r *SqlWebhookRepository) DeleteWebhook(id int) error {
 	}
 
 	if rowsDeleted, _ := result.RowsAffected(); rowsDeleted == 0 {
-		_ = tx.Rollback()
 		return errors.New(fmt.Sprint(id) + " not found")
 	}
 
@@ -117,8 +120,9 @@ func (r *SqlWebhookRepository) GetWebhooksForEvent(event models.EventType) []mod
 	  ) AS webhook WHERE event IS ?`
 
 	rows, err := r.datastore.DB.Query(query, event)
-	if err != nil || rows.Err() != nil {
-		log.Fatal(err)
+	if err != nil {
+		log.Errorln("unable to look up webhooks for", event, err)
+		return webhooks
 	}
 	defer rows.Close()
 
@@ -139,6 +143,11 @@ func (r *SqlWebhookRepository) GetWebhooksForEvent(event models.EventType) []mod
 
 		webhooks = append(webhooks, singleWebhook)
 	}
+
+	if err := rows.Err(); err != nil {
+		log.Errorln("unable to look up webhooks for", event, err)
+	}
+
 	return webhooks
 }
 
@@ -203,6 +212,8 @@ func (r *SqlWebhookRepository) SetWebhookAsUsed(webhook models.Webhook) error {
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback() //nolint:errcheck
+
 	stmt, err := tx.Prepare("UPDATE webhooks SET last_used = CURRENT_TIMESTAMP WHERE id = ?")
 	if err != nil {
 		return err

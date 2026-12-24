@@ -69,7 +69,7 @@ func TestMain(m *testing.M) {
 	})
 	testSvc.Start()
 
-	defer close(testSvc.queue)
+	defer testSvc.Stop(context.Background())
 
 	m.Run()
 }
@@ -77,8 +77,7 @@ func TestMain(m *testing.M) {
 // Because the other tests use `sendEventToWebhooks` with a `WaitGroup` to know when the test completes,
 // this test ensures that `SendToWebhooks` without a `WaitGroup` doesn't panic.
 func TestPublicSend(t *testing.T) {
-	// Send enough events to be sure at least one worker delivers a second event.
-	eventsCount := testSvc.workerPoolSize + 1
+	const eventsCount = 5
 
 	var wg sync.WaitGroup
 	wg.Add(eventsCount)
@@ -120,8 +119,9 @@ func TestMalformedWebhookURLReturnsError(t *testing.T) {
 	t.Cleanup(func() { _ = repo.DeleteWebhook(hook) })
 
 	err = testSvc.sendWebhook(Job{
-		payload: WebhookEvent{Type: models.MessageSent, EventData: struct{}{}},
-		webhook: models.Webhook{ID: hook, URL: "http://example.com/\x01"},
+		eventType: models.MessageSent,
+		body:      []byte("{}"),
+		webhook:   models.Webhook{ID: hook, URL: "http://example.com/\x01"},
 	})
 	if err == nil {
 		t.Fatal("expected malformed webhook URL to return an error")
@@ -337,57 +337,35 @@ func TestTimestamps(t *testing.T) {
 	}
 }
 
-// Make sure up to the expected number of events can be fired in parallel.
+// Make sure that different webhooks are called in parallel.
 func TestParallel(t *testing.T) {
-	var calls uint32
+	const times = 5
 
 	var wgStart sync.WaitGroup
-	finished := make(chan int)
-	wgStart.Add(testSvc.workerPoolSize)
-
+	wgStart.Add(times)
 	svr := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		myId := atomic.AddUint32(&calls, 1)
-
-		// We made it to the pool size + 1 event, so we're done with the test.
-		if myId == uint32(testSvc.workerPoolSize)+1 {
-			close(finished)
-			return
-		}
-
 		// Wait until all the handlers are started.
 		wgStart.Done()
 		wgStart.Wait()
-
-		// The first handler just returns so the pool size + 1 event can be handled.
-		if myId != 1 {
-			// The other handlers will wait for pool size + 1.
-			_ = <-finished
-		}
 	}))
 	defer svr.Close()
 
 	webhooksRepo := webhookrepository.New(testDatastore)
 
-	hook, err := webhooksRepo.InsertWebhook(svr.URL, []models.EventType{models.MessageSent}, "abc123")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if err := webhooksRepo.DeleteWebhook(hook); err != nil {
-			t.Error(err)
+	for range times {
+		hook, err := webhooksRepo.InsertWebhook(svr.URL, []models.EventType{models.MessageSent}, "abc123")
+		if err != nil {
+			t.Fatal(err)
 		}
-	}()
+		defer func() {
+			if err := webhooksRepo.DeleteWebhook(hook); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
 
 	var wgMessages sync.WaitGroup
-
-	for i := 0; i < testSvc.workerPoolSize+1; i++ {
-		wh := WebhookEvent{
-			EventData: struct{}{},
-			Type:      models.MessageSent,
-		}
-		testSvc.sendEventToWebhooks(wh, &wgMessages)
-	}
-
+	testSvc.sendEventToWebhooks(WebhookEvent{EventData: struct{}{}, Type: models.MessageSent}, &wgMessages)
 	wgMessages.Wait()
 }
 
@@ -446,7 +424,7 @@ func checkPayload(t *testing.T, eventType models.EventType, send func(), expecte
 
 func TestSendWebhookWithAuthentication(t *testing.T) {
 	secret := "abc123"
-	eventsCount := testSvc.workerPoolSize + 1
+	const eventsCount = 5
 
 	var wg sync.WaitGroup
 	wg.Add(eventsCount)

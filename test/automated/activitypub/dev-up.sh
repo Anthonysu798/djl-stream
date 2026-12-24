@@ -189,6 +189,8 @@ start_instance() {
             DJL_STREAM_INSECURE_SKIP_VERIFY=true \
             "${DJL_STREAM_BIN}" \
             -database "${db}" \
+            -adminpassword "${ADMIN_PASS}" \
+            -streamkey abc123 \
             -webserverport "${web_port}" \
             -rtmpport "${rtmp_port}" \
             -enableVerboseLogging
@@ -308,7 +310,7 @@ $(echo -e "${GREEN}=========================================================${NC
  curl -s http://localhost:${DJL_STREAM_PORT}/api/federation/servers | jq
 
  # Make B go live so A's entry flips to live:
- STREAM_KEY=abc123 ${REPO_ROOT}/test/ocTestStream.sh rtmp://localhost:${DJL_STREAM2_RTMP_PORT}/live
+ ${REPO_ROOT}/test/ocTestStream.sh rtmp://localhost:${DJL_STREAM2_RTMP_PORT}/live/abc123
 
  Ctrl-C to stop everything.
 

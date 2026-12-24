@@ -125,13 +125,19 @@ describe('application state machine', () => {
     expect(mergedMeta(snapshot)).toEqual(CHAT_USER_DISABLED_META);
   });
 
-  test('FAIL while loading reaches serverFailure and the machine is done', () => {
+  test('FAIL while loading reaches serverFailure, and LOADED leads out of it', () => {
     const actor = startActor();
     actor.send({ type: AppStateEvent.Fail });
-    const snapshot = actor.getSnapshot();
+    expect(actor.getSnapshot().matches('serverFailure')).toBe(true);
+    expect(actor.getSnapshot().status).toBe('active');
 
-    expect(snapshot.matches('serverFailure')).toBe(true);
-    expect(snapshot.status).toBe('done');
+    // Failing again changes nothing.
+    actor.send({ type: AppStateEvent.Fail });
+    expect(actor.getSnapshot().matches('serverFailure')).toBe(true);
+
+    actor.send({ type: AppStateEvent.Loaded });
+    actor.send({ type: AppStateEvent.Online });
+    expect(mergedMeta(actor.getSnapshot())).toEqual(ONLINE_META);
   });
 
   test('ONLINE while loading is ignored without error', () => {

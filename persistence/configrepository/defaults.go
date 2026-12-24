@@ -7,7 +7,8 @@ import (
 	"github.com/Anthonysu798/djl-stream/models"
 )
 
-// PopulateDefaults will set default values in the database.
+// PopulateDefaults will set default values in the database. The admin password
+// and the stream key have no default: main.go makes them up for a new server.
 func (r *SqlConfigRepository) PopulateDefaults() {
 	key := "HAS_POPULATED_DEFAULTS"
 
@@ -15,8 +16,6 @@ func (r *SqlConfigRepository) PopulateDefaults() {
 
 	defaults := config.GetDefaults()
 
-	_ = r.SetAdminPassword(defaults.AdminPassword)
-	_ = r.SetStreamKeys(defaults.StreamKeys)
 	_ = r.SetHTTPPortNumber(float64(defaults.WebServerPort))
 	_ = r.SetRTMPPortNumber(float64(defaults.RTMPServerPort))
 	_ = r.SetRTMPBindAddress("0.0.0.0")

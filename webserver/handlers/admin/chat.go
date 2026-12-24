@@ -94,7 +94,13 @@ func (a *Admin) UnBanIPAddress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := a.authRepository.RemoveIPAddressBan(configValue.Value.(string)); err != nil {
+	ipAddress, ok := configValue.Value.(string)
+	if !ok {
+		webutils.WriteSimpleResponse(w, false, "invalid IP address")
+		return
+	}
+
+	if err := a.authRepository.RemoveIPAddressBan(ipAddress); err != nil {
 		webutils.WriteSimpleResponse(w, false, "error removing IP address ban")
 		return
 	}
@@ -134,13 +140,27 @@ func (a *Admin) UpdateUserEnabled(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := a.updateUserStatus(request, middleware.UserFromRequest(r)); err != nil {
+	user := a.userRepository.GetUserByID(*request.UserId)
+	if user == nil {
+		webutils.WriteSimpleResponse(w, false, "user not found")
+		return
+	}
+
+	// Moderators can block visitors. Lifting a ban, which may be the admin's,
+	// and blocking other moderators is up to the admin.
+	moderator := middleware.UserFromRequest(r)
+	if moderator != nil && (*request.Enabled || user.IsModerator()) {
+		webutils.WriteSimpleResponse(w, false, "only the admin can do this")
+		return
+	}
+
+	if err := a.updateUserStatus(request, moderator); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
 
 	if !*request.Enabled {
-		if err := a.handleUserDisabling(*request.UserId); err != nil {
+		if err := a.handleUserDisabling(user); err != nil {
 			webutils.WriteSimpleResponse(w, false, err.Error())
 			return
 		}
@@ -169,8 +189,8 @@ func (a *Admin) updateUserStatus(request generated.UpdateUserEnabledJSONBody, mo
 	return nil
 }
 
-func (a *Admin) handleUserDisabling(userID string) error {
-	clients, err := a.chat.GetClientsForUser(userID)
+func (a *Admin) handleUserDisabling(disabledUser *models.User) error {
+	clients, err := a.chat.GetClientsForUser(disabledUser.ID)
 	if len(clients) == 0 {
 		return nil
 	}
@@ -181,9 +201,8 @@ func (a *Admin) handleUserDisabling(userID string) error {
 	}
 
 	a.chat.DisconnectClients(clients)
-	disconnectedUser := a.userRepository.GetUserByID(userID)
-	displayName := utils.MakeSafeStringOfLength(disconnectedUser.DisplayName, config.MaxChatDisplayNameLength)
-	_ = a.chat.SendSystemAction(fmt.Sprintf("**%s** has been removed from chat.", displayName), true)
+	displayName := utils.MakeSafeStringOfLength(disabledUser.DisplayName, config.MaxChatDisplayNameLength)
+	_ = a.chat.SendSystemAction(fmt.Sprintf("**%s** has been removed from chat.", events.EscapeMarkdown(displayName)), true)
 
 	localIP4Address := "127.0.0.1"
 	localIP6Address := "::1"
@@ -191,7 +210,7 @@ func (a *Admin) handleUserDisabling(userID string) error {
 	for _, client := range clients {
 		ipAddress := client.IPAddress
 		if ipAddress != localIP4Address && ipAddress != localIP6Address {
-			reason := fmt.Sprintf("Banning of %s", disconnectedUser.DisplayName)
+			reason := fmt.Sprintf("Banning of %s", disabledUser.DisplayName)
 			if err := a.authRepository.BanIPAddress(ipAddress, reason); err != nil {
 				log.Errorln("error banning IP address: ", err)
 			}
@@ -220,6 +239,15 @@ func (a *Admin) UpdateUserModerator(w http.ResponseWriter, r *http.Request) {
 
 	if err := decoder.Decode(&req); err != nil {
 		webutils.WriteSimpleResponse(w, false, "")
+		return
+	}
+
+	if req.UserId == nil || req.IsModerator == nil {
+		webutils.WriteSimpleResponse(w, false, "must provide userId and isModerator")
+		return
+	}
+	if a.userRepository.GetUserByID(*req.UserId) == nil {
+		webutils.WriteSimpleResponse(w, false, "user not found")
 		return
 	}
 

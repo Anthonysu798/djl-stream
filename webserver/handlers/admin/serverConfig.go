@@ -6,6 +6,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
+	"github.com/Anthonysu798/djl-stream/auth/credentials"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/transcoder"
 	"github.com/Anthonysu798/djl-stream/utils"
@@ -15,7 +16,15 @@ import (
 // GetServerConfig gets the config details of the server.
 func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 	configRepository := a.configRepository
-	ffmpeg := utils.ValidatedFfmpegPath(configRepository.GetFfMpegPath())
+	supportedCodecs := []string{}
+	ffmpeg, err := utils.ValidatedFfmpegPath(configRepository.GetFfMpegPath())
+	if err != nil {
+		// Show the configured path so it can be corrected. Startup and going
+		// live log the problem.
+		ffmpeg = configRepository.GetFfMpegPath()
+	} else {
+		supportedCodecs = transcoder.GetCodecs(ffmpeg)
+	}
 	usernameBlocklist := configRepository.GetForbiddenUsernameList()
 	usernameSuggestions := configRepository.GetSuggestedUsernamesList()
 
@@ -68,7 +77,11 @@ func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 		ChatSlurFilterEnabled:     configRepository.GetChatSlurFilterEnabled(),
 		ChatRequireAuthentication: configRepository.GetChatRequireAuthentication(),
 		HideViewerCount:           configRepository.GetHideViewerCount(),
-		DisableSearchIndexing:     configRepository.GetDisableSearchIndexing(),
+		AdminPasswordIsDefault:    credentials.HasKnownPassword(configRepository),
+		// Set by every upload. The file name says nothing: a new server and an
+		// uploaded PNG both have logo.png.
+		LogoIsDefault:         configRepository.GetLogoUniquenessString() == "",
+		DisableSearchIndexing: configRepository.GetDisableSearchIndexing(),
 		VideoSettings: videoSettings{
 			VideoQualityVariants: videoQualityVariants,
 			LatencyLevel:         configRepository.GetStreamLatencyLevel().Level,
@@ -80,7 +93,7 @@ func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 		S3:                 configRepository.GetS3Config(),
 		ExternalActions:    configRepository.GetExternalActions(),
 		StyleContributors:  a.styleContributorsOrEmpty(),
-		SupportedCodecs:    transcoder.GetCodecs(ffmpeg),
+		SupportedCodecs:    supportedCodecs,
 		VideoCodec:         configRepository.GetVideoCodec(),
 		ForbiddenUsernames: usernameBlocklist,
 		SuggestedUsernames: usernameSuggestions,
@@ -154,6 +167,8 @@ type serverConfigAdminResponse struct {
 	DisableSearchIndexing     bool                        `json:"disableSearchIndexing"`
 	StreamKeyOverridden       bool                        `json:"streamKeyOverridden"`
 	HideViewerCount           bool                        `json:"hideViewerCount"`
+	AdminPasswordIsDefault    bool                        `json:"adminPasswordIsDefault"`
+	LogoIsDefault             bool                        `json:"logoIsDefault"`
 }
 
 type videoSettings struct {

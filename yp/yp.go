@@ -9,11 +9,13 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sync"
 	"time"
 
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/utils"
 
 	log "github.com/sirupsen/logrus"
 )
@@ -22,8 +24,11 @@ const pingInterval = 4 * time.Minute
 
 // YP is a service for handling listing in the DJL Stream directory.
 type YP struct {
-	timer *time.Ticker
-	post  func(string, string, io.Reader) (*http.Response, error)
+	// stopPinging ends the pings of the current broadcast. stopMu guards it.
+	stopPinging func()
+	stopMu      sync.Mutex
+
+	post func(string, string, io.Reader) (*http.Response, error)
 
 	// getStatus returns the current stream status; consulted on each
 	// ping cycle to skip pings while offline.
@@ -82,17 +87,20 @@ func (yp *YP) SetDirectoryAvailable(fn func() bool) {
 
 // Start is run when a live stream begins to start pinging YP.
 func (yp *YP) Start() {
-	yp.timer = time.NewTicker(pingInterval)
-	for range yp.timer.C {
-		yp.ping()
-	}
+	yp.Stop()
 
-	yp.ping()
+	yp.stopMu.Lock()
+	defer yp.stopMu.Unlock()
+	yp.stopPinging = utils.RunEvery(pingInterval, yp.ping)
 }
 
 // Stop stops the pinging of YP.
 func (yp *YP) Stop() {
-	yp.timer.Stop()
+	yp.stopMu.Lock()
+	defer yp.stopMu.Unlock()
+	if yp.stopPinging != nil {
+		yp.stopPinging()
+	}
 }
 
 // shouldPing reports whether this instance is currently in a state where
@@ -157,9 +165,10 @@ func (yp *YP) ping() {
 	}
 
 	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
+	body, err := utils.ReadLimited(resp.Body, utils.MaxResponseBytes)
 	if err != nil {
 		log.Errorln(err)
+		return
 	}
 
 	pingResponse := ypPingResponse{}

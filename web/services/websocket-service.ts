@@ -5,6 +5,9 @@ export interface SocketMessage {
   data: any;
 }
 
+// How long a connection has to last to count as a good one.
+const STABLE_AFTER = 10_000;
+
 export default class WebsocketService {
   websocket: WebSocket;
 
@@ -19,6 +22,8 @@ export default class WebsocketService {
   isShutdown = false;
 
   backOff = 0;
+
+  openedAt: number | null = null;
 
   handleMessage?: (message: SocketEvent) => void;
 
@@ -66,8 +71,8 @@ export default class WebsocketService {
     if (this.websocketReconnectTimer) {
       clearTimeout(this.websocketReconnectTimer);
     }
+    this.openedAt = Date.now();
     this.socketConnected?.();
-    this.backOff = 0;
   }
 
   onClose() {
@@ -83,12 +88,20 @@ export default class WebsocketService {
       return;
     }
 
+    // Only a connection that lasted starts over, so one that keeps dropping
+    // right away is tried less and less often.
+    if (this.openedAt && Date.now() - this.openedAt >= STABLE_AFTER) {
+      this.backOff = 0;
+    }
+    this.openedAt = null;
+
     if (this.websocketReconnectTimer) {
       clearTimeout(this.websocketReconnectTimer);
     }
     this.websocketReconnectTimer = setTimeout(
       this.createAndConnect,
-      Math.min(this.backOff, 10_000),
+      // Spread out, because a restart disconnects every viewer at once.
+      Math.min(this.backOff, 10_000) + Math.random() * 1000,
     );
     this.backOff += 1000;
   }

@@ -4,8 +4,28 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"testing"
 )
+
+func TestRenderMarkdown(t *testing.T) {
+	const raw = "  **Hi** https://example.com ~~old~~ <b>x</b>\n"
+	const link = `<a href="https://example.com">https://example.com</a>`
+
+	// The renderers are shared, so ask from several places at once.
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			if got, want := RenderSimpleMarkdown(raw), "<p><strong>Hi</strong> "+link+" ~~old~~ <b>x</b></p>"; got != want {
+				t.Errorf("RenderSimpleMarkdown() = %q, want %q", got, want)
+			}
+			if got, want := RenderPageContentMarkdown(raw), "<p><strong>Hi</strong> "+link+" <del>old</del> <b>x</b></p>"; got != want {
+				t.Errorf("RenderPageContentMarkdown() = %q, want %q", got, want)
+			}
+		})
+	}
+	wg.Wait()
+}
 
 func TestGetHashtagsFromText(t *testing.T) {
 	text := `Some text with a #hashtag goes here.\n\n
@@ -60,7 +80,10 @@ func TestValidatedFfmpegPathPrefersLocalBinary(t *testing.T) {
 	defer os.Chdir(originalWd)
 
 	// Call ValidatedFfmpegPath with an empty string to trigger auto-detection.
-	result := ValidatedFfmpegPath("")
+	result, err := ValidatedFfmpegPath("")
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// The result should be the absolute path to our local fake ffmpeg,
 	// not the system ffmpeg in /usr/bin or similar.

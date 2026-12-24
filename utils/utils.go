@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mssola/user_agent"
@@ -151,25 +152,33 @@ func IsUserAgentABot(userAgent string) bool {
 	return ua.Bot()
 }
 
-// RenderSimpleMarkdown will return HTML without sanitization or specific formatting rules.
-func RenderSimpleMarkdown(raw string) string {
-	markdown := goldmark.New(
-		goldmark.WithRendererOptions(
-			html.WithUnsafe(),
-		),
-		goldmark.WithExtensions(
-			extension.NewLinkify(
-				extension.WithLinkifyAllowedProtocols([][]byte{
-					[]byte("http:"),
-					[]byte("https:"),
-				}),
-				extension.WithLinkifyURLRegexp(
-					xurls.Strict(),
-				),
-			),
+// The renderers are made once, since preparing the URL pattern costs far more
+// than rendering. They are safe for concurrent use.
+var (
+	simpleMarkdown      = sync.OnceValue(func() goldmark.Markdown { return newMarkdown() })
+	pageContentMarkdown = sync.OnceValue(func() goldmark.Markdown { return newMarkdown(extension.GFM) })
+)
+
+func newMarkdown(extensions ...goldmark.Extender) goldmark.Markdown {
+	linkify := extension.NewLinkify(
+		extension.WithLinkifyAllowedProtocols([][]byte{
+			[]byte("http:"),
+			[]byte("https:"),
+		}),
+		extension.WithLinkifyURLRegexp(
+			xurls.Strict(),
 		),
 	)
 
+	return goldmark.New(
+		goldmark.WithRendererOptions(
+			html.WithUnsafe(),
+		),
+		goldmark.WithExtensions(append(extensions, linkify)...),
+	)
+}
+
+func renderMarkdown(markdown goldmark.Markdown, raw string) string {
 	trimmed := strings.TrimSpace(raw)
 	var buf bytes.Buffer
 	if err := markdown.Convert([]byte(trimmed), &buf); err != nil {
@@ -179,33 +188,14 @@ func RenderSimpleMarkdown(raw string) string {
 	return strings.TrimSpace(buf.String())
 }
 
+// RenderSimpleMarkdown will return HTML without sanitization or specific formatting rules.
+func RenderSimpleMarkdown(raw string) string {
+	return renderMarkdown(simpleMarkdown(), raw)
+}
+
 // RenderPageContentMarkdown will return HTML specifically handled for the user-specified page content.
 func RenderPageContentMarkdown(raw string) string {
-	markdown := goldmark.New(
-		goldmark.WithRendererOptions(
-			html.WithUnsafe(),
-		),
-		goldmark.WithExtensions(
-			extension.GFM,
-			extension.NewLinkify(
-				extension.WithLinkifyAllowedProtocols([][]byte{
-					[]byte("http:"),
-					[]byte("https:"),
-				}),
-				extension.WithLinkifyURLRegexp(
-					xurls.Strict(),
-				),
-			),
-		),
-	)
-
-	trimmed := strings.TrimSpace(raw)
-	var buf bytes.Buffer
-	if err := markdown.Convert([]byte(trimmed), &buf); err != nil {
-		log.Fatalln(err)
-	}
-
-	return strings.TrimSpace(buf.String())
+	return renderMarkdown(pageContentMarkdown(), raw)
 }
 
 // GetCacheDurationSecondsForPath will return the number of seconds to cache an item.
@@ -252,11 +242,12 @@ func IsValidURL(urlToTest string) bool {
 	return true
 }
 
-// ValidatedFfmpegPath will take a proposed path to ffmpeg and return a validated path.
-func ValidatedFfmpegPath(ffmpegPath string) string {
+// ValidatedFfmpegPath will take a proposed path to ffmpeg and return a validated path,
+// or an error when there is no usable copy of ffmpeg.
+func ValidatedFfmpegPath(ffmpegPath string) (string, error) {
 	if ffmpegPath != "" {
 		if err := VerifyFFMpegPath(ffmpegPath); err == nil {
-			return ffmpegPath
+			return ffmpegPath, nil
 		}
 		log.Warnln(ffmpegPath, "is an invalid path to ffmpeg will try to use a copy in your path, if possible")
 	}
@@ -268,16 +259,16 @@ func ValidatedFfmpegPath(ffmpegPath string) string {
 		// Fall back to looking for ffmpeg in the system path.
 		ffmpegPath, err = exec.LookPath("ffmpeg")
 		if err != nil || VerifyFFMpegPath(ffmpegPath) != nil {
-			log.Fatalln("Unable to locate ffmpeg. Either install it globally on your system or put the ffmpeg binary in the same directory as DJL Stream. The binary must be named ffmpeg.")
+			return "", errors.New("unable to locate ffmpeg. Either install it globally on your system or put the ffmpeg binary in the same directory as DJL Stream. The binary must be named ffmpeg. You can also set the path to it in the admin")
 		}
 	}
 
 	// Resolve to an absolute path.
 	absPath, err := filepath.Abs(ffmpegPath)
 	if err != nil {
-		return ffmpegPath
+		return ffmpegPath, nil
 	}
-	return absPath
+	return absPath, nil
 }
 
 // VerifyFFMpegPath verifies that the path exists, is a file, and is executable.
@@ -308,22 +299,23 @@ func VerifyFFMpegPath(path string) error {
 	return nil
 }
 
-// CleanupDirectory removes all contents within the directory, or creates it if it does not exist. Throws fatal error on failure.
-func CleanupDirectory(path string) {
+// CleanupDirectory removes all contents within the directory, or creates it if it does not exist.
+func CleanupDirectory(path string) error {
 	log.Traceln("Cleaning", path)
 	if err := os.MkdirAll(path, 0o750); err != nil {
-		log.Fatalf("Unable to create '%s'. Please check the ownership and permissions: %s\n", path, err)
+		return fmt.Errorf("unable to create '%s'. Please check the ownership and permissions: %w", path, err)
 	}
 	entries, err := os.ReadDir(path)
 	if err != nil {
-		log.Fatalf("Unable to read contents of '%s'. Please check the ownership and permissions: %s\n", path, err)
+		return fmt.Errorf("unable to read contents of '%s'. Please check the ownership and permissions: %w", path, err)
 	}
 	for _, entry := range entries {
 		entryPath := filepath.Join(path, entry.Name())
 		if err := os.RemoveAll(entryPath); err != nil {
-			log.Fatalf("Unable to remove file or directory contained in '%s'. Please check the ownership and permissions: %s\n", path, err)
+			return fmt.Errorf("unable to remove file or directory contained in '%s'. Please check the ownership and permissions: %w", path, err)
 		}
 	}
+	return nil
 }
 
 // FindInSlice will return if a string is in a slice, and the index of that string.

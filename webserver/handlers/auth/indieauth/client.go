@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 
 	log "github.com/sirupsen/logrus"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
 	"github.com/Anthonysu798/djl-stream/utils"
 	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
@@ -22,7 +24,18 @@ type Handler struct {
 	chat           *chat.Service
 	userRepository userrepository.UserRepository
 	indieAuth      *ia.Service
+	// signIns limits how many sign-ins one address can start. Each makes this
+	// server fetch a page of the visitor's choice.
+	signIns *utils.RateLimiter
 }
+
+const (
+	signInsPerAddress = 20
+	// sharedSignIns is for all visitors together when the server can't tell
+	// them apart, see utils.RateLimitKey.
+	sharedSignIns = 300
+	signInPeriod  = 10 * time.Minute
+)
 
 // Deps lists the dependencies of the IndieAuth Handler.
 type Deps struct {
@@ -37,6 +50,7 @@ func New(deps Deps) *Handler {
 		chat:           deps.Chat,
 		userRepository: deps.UserRepository,
 		indieAuth:      deps.IndieAuth,
+		signIns:        utils.NewRateLimiter(signInsPerAddress, sharedSignIns, signInPeriod),
 	}
 }
 
@@ -59,6 +73,11 @@ func (h *Handler) StartAuthFlow(u models.User, w http.ResponseWriter, r *http.Re
 
 	if err := json.Unmarshal(p, &authRequest); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
+		return
+	}
+
+	if !h.signIns.Allow(utils.RateLimitKey(r)) {
+		webutils.WriteTooManyRequests(w)
 		return
 	}
 
@@ -111,7 +130,7 @@ func (h *Handler) HandleRedirect(w http.ResponseWriter, r *http.Request) {
 		displayName := utils.MakeSafeStringOfLength(request.DisplayName, config.MaxChatDisplayNameLength)
 		authenticatedDisplayName := utils.MakeSafeStringOfLength(u.DisplayName, config.MaxChatDisplayNameLength)
 		if displayName != authenticatedDisplayName {
-			loginMessage := fmt.Sprintf("**%s** is now authenticated as **%s**", displayName, authenticatedDisplayName)
+			loginMessage := fmt.Sprintf("**%s** is now authenticated as **%s**", events.EscapeMarkdown(displayName), events.EscapeMarkdown(authenticatedDisplayName))
 			if err := h.chat.SendSystemAction(loginMessage, true); err != nil {
 				log.Errorln(err)
 			}

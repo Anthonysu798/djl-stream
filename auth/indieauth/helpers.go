@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"fmt"
+	"io"
 	"net/url"
 	"strings"
 	"time"
@@ -14,6 +15,10 @@ import (
 
 	"github.com/Anthonysu798/djl-stream/utils"
 )
+
+// maxProfilePageBytes is how much of someone's page is searched for their
+// authorization endpoint, which belongs in its head.
+const maxProfilePageBytes = 2 << 20 // 2 MiB
 
 func createAuthRequest(authDestination, userID, displayName, accessToken, baseServer string) (*Request, error) {
 	authURL, err := url.Parse(authDestination)
@@ -89,7 +94,7 @@ func getAuthEndpointFromURL(urlstring string) (*url.URL, error) {
 	}
 	defer r.Body.Close()
 
-	scrapedHTMLDocument, err := html.Parse(r.Body)
+	scrapedHTMLDocument, err := html.Parse(io.LimitReader(r.Body, maxProfilePageBytes))
 	if err != nil {
 		return nil, errors.Wrap(err, "unable to parse html at remote auth host")
 	}

@@ -166,6 +166,7 @@ start_djl_stream() {
     DJL_STREAM_INSECURE_SKIP_VERIFY=true \
     "${DJL_STREAM_BIN}" \
         -database "${DJL_STREAM_DB}" \
+        -adminpassword "${ADMIN_PASS}" \
         -followervalidationinterval "${VALIDATION_INTERVAL}" \
         -enableVerboseLogging &
     DJL_STREAM_PID=$!

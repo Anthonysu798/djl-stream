@@ -1,6 +1,8 @@
 package router
 
 import (
+	"context"
+	"errors"
 	"net"
 	"net/http"
 	"strconv"
@@ -18,7 +20,13 @@ import (
 	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 )
 
-const pluginUploadReadTimeout = 5 * time.Minute
+const (
+	pluginUploadReadTimeout = 5 * time.Minute
+
+	// openRequestsLimit is how long a stopping server waits for the requests
+	// that are still open. Event streams never end by themselves.
+	openRequestsLimit = 2 * time.Second
+)
 
 func withPluginUploadReadTimeout(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -30,7 +38,8 @@ func withPluginUploadReadTimeout(next http.Handler) http.Handler {
 	})
 }
 
-// Start starts the router for the http, ws, and rtmp.
+// Start starts the router for the http, ws, and rtmp. It blocks until ctx ends
+// and the server has stopped.
 //
 // cfg supplies the bound port + IP for the public web server. h carries
 // dependency-injected handler methods. Free-function handlers (the
@@ -39,7 +48,7 @@ func withPluginUploadReadTimeout(next http.Handler) http.Handler {
 // mw carries the methodified HTTP middleware (admin basic-auth, federation
 // content-type gating). apc carries the methodified ActivityPub HTTP
 // handler set.
-func Start(cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, mw *middleware.Middleware, apc *apcontrollers.Controllers, pluginContent http.Handler, pluginAdmin http.Handler, viewerAuthGate func(http.Handler) http.Handler) error {
+func Start(ctx context.Context, cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, mw *middleware.Middleware, apc *apcontrollers.Controllers, pluginContent http.Handler, pluginAdmin http.Handler, viewerAuthGate func(http.Handler) http.Handler) error {
 	// @behlers New Router
 	r := chi.NewRouter()
 
@@ -65,7 +74,7 @@ func Start(cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, 
 
 	// serve files
 	fs := http.FileServer(http.Dir(config.PublicFilesPath))
-	r.Handle("/public/*", http.StripPrefix("/public/", fs))
+	r.Handle("/public/*", middleware.IsolatePublicFiles(http.StripPrefix("/public/", fs)))
 
 	// Return HLS video
 	r.HandleFunc("/hls/*", h.HandleHLSRequest)
@@ -94,7 +103,7 @@ func Start(cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, 
 	r.HandleFunc("/*", middleware.CanonicalAdminPath(h.IndexHandler))
 
 	// mount the api
-	r.Mount("/api/", handlers.New(h).Handler())
+	r.Mount("/api/", middleware.LimitAPIBody(handlers.New(h).Handler()))
 
 	// Create a custom mux handler to intercept the /debug/vars endpoint.
 	// This is a hack because Prometheus enables this endpoint by default
@@ -159,13 +168,78 @@ func Start(cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, 
 	}
 	log.Infoln("Configure this server by visiting /admin.")
 
-	return server.ListenAndServe()
+	return serve(ctx, server)
+}
+
+// serve runs the server until ctx ends, and returns nil once it has stopped.
+func serve(ctx context.Context, server *http.Server) error {
+	stopped := make(chan struct{})
+	context.AfterFunc(ctx, func() {
+		defer close(stopped)
+
+		limitCtx, cancel := context.WithTimeout(context.Background(), openRequestsLimit)
+		defer cancel()
+		if err := server.Shutdown(limitCtx); err != nil {
+			_ = server.Close()
+		}
+	})
+
+	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	<-stopped
+	return nil
+}
+
+// compressedTypes are the text formats worth compressing. Video, images and
+// fonts are compressed already. Event streams are left out on purpose, since a
+// compressor would hold events back.
+var compressedTypes = []string{
+	"text/html",
+	"text/css",
+	"text/plain",
+	"text/xml",
+	"text/csv",
+	"text/markdown",
+	"text/javascript",
+	"application/javascript",
+	"application/x-javascript",
+	"application/json",
+	"application/activity+json",
+	"application/jrd+json",
+	"application/ld+json",
+	"application/manifest+json",
+	"application/xml",
+	"application/xrd+xml",
+	"application/rss+xml",
+	"application/atom+xml",
+	"application/x-mpegurl",
+	"application/vnd.apple.mpegurl",
+	"audio/mpegurl",
+	"image/svg+xml",
 }
 
 func newHTTPCompressionAdapter() (func(http.Handler) http.Handler, error) {
-	return httpcompression.DefaultAdapter(
-		httpcompression.ContentTypes([]string{"text/event-stream"}, true),
+	compress, err := httpcompression.DefaultAdapter(
+		httpcompression.ContentTypes(compressedTypes, false),
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	return func(next http.Handler) http.Handler {
+		compressed := compress(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// The adapter drops the Range header of every request it handles
+			// and sends the whole file, even for types it does not compress.
+			if r.Header.Get("Range") != "" {
+				w.Header().Add("Vary", "Accept-Encoding")
+				next.ServeHTTP(w, r)
+				return
+			}
+			compressed.ServeHTTP(w, r)
+		})
+	}, nil
 }
 
 func addStaticFileEndpoints(r chi.Router, h *handlers.Handlers, apc *apcontrollers.Controllers) {

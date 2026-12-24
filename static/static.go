@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/pkg/errors"
 )
@@ -38,17 +39,17 @@ func GetEmoji() fs.FS {
 	return ef
 }
 
-// GetWebIndexTemplate will return the bot/scraper metadata template.
-func GetWebIndexTemplate() (*template.Template, error) {
-	webFiles := GetWeb()
-	name := "index.html"
-	t, err := template.ParseFS(webFiles, name)
-	if err != nil {
-		return nil, errors.Wrap(err, "unable to open index.html template")
-	}
+// parseWebIndex runs once: the page is large and embedded in the binary, so it
+// cannot change while the server runs.
+var parseWebIndex = sync.OnceValues(func() (*template.Template, error) {
+	t, err := template.ParseFS(GetWeb(), "index.html")
+	return t, errors.Wrap(err, "unable to open index.html template")
+})
 
-	tmpl := template.Must(t, err)
-	return tmpl, err
+// GetWebIndexTemplate will return the template of the web app's index page. All
+// callers share it, so only execute it.
+func GetWebIndexTemplate() (*template.Template, error) {
+	return parseWebIndex()
 }
 
 //go:embed offline-v2.ts

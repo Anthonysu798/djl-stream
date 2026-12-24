@@ -6,6 +6,8 @@ import (
 	"context"
 	"io"
 	"io/fs"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -381,5 +383,51 @@ func TestInstructionsBytes_NotDiscovered(t *testing.T) {
 	mgr := NewManager(t.TempDir(), &HostEnv{})
 	if _, err := mgr.InstructionsBytes("ghost"); err == nil {
 		t.Error("expected error for undiscovered plugin")
+	}
+}
+
+// A file of zeros takes up next to nothing in the package and all of its size
+// in memory.
+func TestPackageFilesAreLimited(t *testing.T) {
+	path := buildPkg(t, map[string][]byte{
+		"plugin.manifest.json": validManifestBytes(),
+		"plugin.js":            []byte("//"),
+		"public/bomb.html":     make([]byte, maxFileEntryBytes+1),
+		"public/page.html":     []byte("page"),
+	})
+	packageBytes, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(packageBytes) > 1<<20 {
+		t.Fatalf("the package is %d bytes, which tests nothing", len(packageBytes))
+	}
+
+	if _, err := validateUploadedPackage(context.Background(), &HostEnv{}, packageBytes); err == nil || !strings.Contains(err.Error(), "bomb.html exceeds") {
+		t.Errorf("installing it: %v", err)
+	}
+
+	// One that was installed before is not read into memory either.
+	zr, err := zip.OpenReader(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer zr.Close()
+	public, _ := fs.Sub(zr, "public")
+	files := limitFiles(public)
+	if data, err := fs.ReadFile(files, "bomb.html"); err == nil {
+		t.Errorf("read %d bytes", len(data))
+	}
+	if data, err := fs.ReadFile(files, "page.html"); err != nil || string(data) != "page" {
+		t.Errorf("read %q, %v", data, err)
+	}
+
+	server := NewServer([]*Loaded{{Manifest: &Manifest{Slug: "demo", Permissions: []string{PermHttpServe}}, PublicFS: files}})
+	for name, want := range map[string]int{"bomb.html": http.StatusNotFound, "page.html": http.StatusOK} {
+		rec := httptest.NewRecorder()
+		server.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/plugins/demo/"+name, nil))
+		if rec.Code != want {
+			t.Errorf("%s: status %d, want %d", name, rec.Code, want)
+		}
 	}
 }

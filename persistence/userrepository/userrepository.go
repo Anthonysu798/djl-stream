@@ -168,7 +168,7 @@ func (r *SqlUserRepository) create(user *models.User) error {
 
 	tx, err := r.datastore.DB.Begin()
 	if err != nil {
-		log.Debugln(err)
+		return err
 	}
 	defer func() {
 		_ = tx.Rollback()
@@ -176,7 +176,7 @@ func (r *SqlUserRepository) create(user *models.User) error {
 
 	stmt, err := tx.Prepare("INSERT INTO users(id, display_name, display_color, previous_names, created_at) values(?, ?, ?, ?, ?)")
 	if err != nil {
-		log.Debugln(err)
+		return err
 	}
 	defer stmt.Close()
 
@@ -757,6 +757,8 @@ func (r *SqlUserRepository) InsertExternalAPIUser(token string, name string, col
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback() //nolint:errcheck
+
 	stmt, err := tx.Prepare("INSERT INTO users(id, display_name, display_color, scopes, type, previous_names) values(?, ?, ?, ?, ?, ?)")
 	if err != nil {
 		return err
@@ -789,6 +791,8 @@ func (r *SqlUserRepository) DeleteExternalAPIUser(token string) error {
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback() //nolint:errcheck
+
 	stmt, err := tx.Prepare("UPDATE users SET disabled_at = CURRENT_TIMESTAMP WHERE id = (SELECT user_id FROM user_access_tokens WHERE token = ?)")
 	if err != nil {
 		return err
@@ -801,7 +805,6 @@ func (r *SqlUserRepository) DeleteExternalAPIUser(token string) error {
 	}
 
 	if rowsDeleted, _ := result.RowsAffected(); rowsDeleted == 0 {
-		tx.Rollback() //nolint
 		return errors.New(token + " not found")
 	}
 
@@ -931,6 +934,8 @@ func (r *SqlUserRepository) SetExternalAPIUserAccessTokenAsUsed(token string) er
 	if err != nil {
 		return err
 	}
+	defer tx.Rollback() //nolint:errcheck
+
 	stmt, err := tx.Prepare("UPDATE users SET last_used = CURRENT_TIMESTAMP WHERE id = (SELECT user_id FROM user_access_tokens WHERE token = ?)")
 	if err != nil {
 		return err

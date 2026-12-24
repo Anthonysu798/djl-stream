@@ -15,6 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"code.superseriousbusiness.org/activity/streams"
+	"code.superseriousbusiness.org/activity/streams/vocab"
 	"github.com/go-fed/httpsig"
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
@@ -53,7 +55,12 @@ func (s *Service) handleVerifiedIngress(ctx context.Context, body []byte, keyOwn
 		log.Warnf("rejecting inbound activity: actor %q has no signing key owner", actorIRI)
 		return false
 	}
-	if !sameActorOrigin(actorIRI, keyOwner) {
+	resolvedIRI, err := resolvedActorIRI(ctx, body)
+	if err != nil {
+		log.Warnln("rejecting inbound activity: unable to resolve its actor:", err)
+		return false
+	}
+	if !isKeyOwner(actorIRI, keyOwner) || (resolvedIRI != "" && !isKeyOwner(resolvedIRI, keyOwner)) {
 		log.Warnf("rejecting inbound activity: actor %q does not match signing key owner %q", actorIRI, keyOwner.String())
 		return false
 	}
@@ -65,15 +72,14 @@ func (s *Service) handleVerifiedIngress(ctx context.Context, body []byte, keyOwn
 
 // actorIRIFromActivity extracts the top-level "actor" IRI from a raw inbound
 // ActivityPub activity. The actor may be a string IRI, an object with an "id",
-// or an array of either; the first usable IRI is returned.
+// or an array of one of either. The names are matched exactly, as the resolver
+// does, and not in any case, as decoding into a struct would.
 func actorIRIFromActivity(body []byte) (string, error) {
-	var envelope struct {
-		Actor json.RawMessage `json:"actor"`
-	}
+	var envelope map[string]json.RawMessage
 	if err := json.Unmarshal(body, &envelope); err != nil {
 		return "", errors.Wrap(err, "unable to parse activity body")
 	}
-	return iriFromRawActor(envelope.Actor)
+	return iriFromRawActor(envelope["actor"])
 }
 
 func iriFromRawActor(raw json.RawMessage) (string, error) {
@@ -89,30 +95,57 @@ func iriFromRawActor(raw json.RawMessage) (string, error) {
 		return asString, nil
 	}
 
-	var asObject struct {
-		ID string `json:"id"`
-	}
-	if err := json.Unmarshal(raw, &asObject); err == nil && asObject.ID != "" {
-		return asObject.ID, nil
+	var asObject map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &asObject); err == nil {
+		var id string
+		if err := json.Unmarshal(asObject["id"], &id); err == nil && id != "" {
+			return id, nil
+		}
 	}
 
 	var asArray []json.RawMessage
-	if err := json.Unmarshal(raw, &asArray); err == nil && len(asArray) > 0 {
+	if err := json.Unmarshal(raw, &asArray); err == nil && len(asArray) == 1 {
 		return iriFromRawActor(asArray[0])
 	}
 
 	return "", errors.New("unable to determine actor IRI from activity")
 }
 
-// sameActorOrigin reports whether the activity actor IRI and the verified key
-// owner share the same host. Cross-host mismatches are rejected, which is what
-// prevents one server from forging activities as another.
-func sameActorOrigin(actorIRI string, keyOwner *url.URL) bool {
-	actor, err := url.Parse(actorIRI)
+// resolvedActorIRI returns the actor that the handlers will see. It can differ
+// from the one in the raw activity, whose context may give "actor" another
+// name. It is empty for a type of activity that no handler knows.
+func resolvedActorIRI(ctx context.Context, body []byte) (string, error) {
+	var activity map[string]interface{}
+	if err := json.Unmarshal(body, &activity); err != nil {
+		return "", err
+	}
+	resolved, err := streams.ToType(ctx, activity)
 	if err != nil {
+		// The handlers can't resolve it either.
+		return "", nil
+	}
+	withActor, ok := resolved.(interface {
+		GetActivityStreamsActor() vocab.ActivityStreamsActorProperty
+	})
+	if !ok {
+		return "", nil
+	}
+	return activityActorIRI(withActor.GetActivityStreamsActor())
+}
+
+// isKeyOwner reports whether the activity actor IRI is the verified key owner.
+// The host alone is not enough: any user of a server could then act as every
+// other user of it.
+func isKeyOwner(actorIRI string, keyOwner *url.URL) bool {
+	actor, err := url.Parse(actorIRI)
+	if err != nil || actor.Hostname() == "" {
 		return false
 	}
-	return actor.Hostname() != "" && strings.EqualFold(actor.Hostname(), keyOwner.Hostname())
+	return strings.EqualFold(actor.Scheme, keyOwner.Scheme) &&
+		strings.EqualFold(actor.Host, keyOwner.Host) &&
+		actor.EscapedPath() == keyOwner.EscapedPath() &&
+		actor.RawQuery == keyOwner.RawQuery &&
+		(actor.Fragment == "" || actor.Fragment == keyOwner.Fragment)
 }
 
 // maxRequestDateAge / maxRequestDateSkew bound how far an inbound request's
@@ -269,7 +302,7 @@ func (s *Service) Verify(request *http.Request, body []byte) (*url.URL, error) {
 		return nil, errors.New("public key has no owner")
 	}
 
-	if !strings.EqualFold(pubKeyID.Hostname(), publicKeyActorIRI.Hostname()) {
+	if !strings.EqualFold(pubKeyID.Host, publicKeyActorIRI.Host) {
 		return nil, fmt.Errorf("public key host does not match key owner host")
 	}
 
@@ -280,6 +313,10 @@ func (s *Service) Verify(request *http.Request, body []byte) (*url.URL, error) {
 
 	// If actor is specifically blocked, then fail validation.
 	if blocked, err := s.isBlockedActor(publicKeyActorIRI); err != nil || blocked {
+		return nil, err
+	}
+
+	if err := s.resolver.ConfirmKeyOwner(publicKey, pubKeyID, publicKeyActorIRI); err != nil {
 		return nil, err
 	}
 

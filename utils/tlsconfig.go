@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -59,6 +60,9 @@ func GetHTTPTransportWithTLS(baseTransport *http.Transport) *http.Transport {
 	return baseTransport
 }
 
+// ErrNotPublic is why a restricted client refuses to connect to a host.
+var ErrNotPublic = errors.New("it resolves only to non-public addresses")
+
 type restrictedDialer struct {
 	allowInternal bool
 	lookupIP      func(context.Context, string) ([]net.IPAddr, error)
@@ -99,7 +103,7 @@ func (d *restrictedDialer) DialContext(ctx context.Context, network, address str
 	if !d.allowInternal {
 		public := publicIPAddresses(addresses)
 		if len(public) == 0 {
-			return nil, fmt.Errorf("refusing to connect to host %q: it resolves only to non-public addresses", host)
+			return nil, fmt.Errorf("refusing to connect to host %q: %w", host, ErrNotPublic)
 		}
 		addresses = public
 	}
@@ -162,17 +166,26 @@ func interleaveAddressFamilies(addresses []net.IPAddr) []net.IPAddr {
 	return interleaved
 }
 
-func newOutboundHTTPClient(allowInternal bool) *http.Client {
-	transport := GetHTTPTransportWithTLS(&http.Transport{
+func newOutboundTransport(allowInternal bool) *http.Transport {
+	return GetHTTPTransportWithTLS(&http.Transport{
 		DialContext:         newRestrictedDialer(allowInternal).DialContext,
 		ForceAttemptHTTP2:   true,
 		MaxIdleConns:        20,
 		MaxIdleConnsPerHost: 2,
 		IdleConnTimeout:     10 * time.Second,
 	})
+}
 
+// GetPublicHTTPTransport returns a transport that can connect only to publicly
+// routable addresses. Each connection is checked when it is made, after the
+// name was resolved.
+func GetPublicHTTPTransport() *http.Transport {
+	return newOutboundTransport(false)
+}
+
+func newOutboundHTTPClient(allowInternal bool) *http.Client {
 	return &http.Client{
-		Transport:     transport,
+		Transport:     newOutboundTransport(allowInternal),
 		Timeout:       8 * time.Second,
 		CheckRedirect: outboundRedirectPolicy(allowInternal),
 	}
@@ -227,12 +240,34 @@ func GetFederationHTTPClient() *http.Client {
 // GetRetryableHTTPClient returns the federation HTTP client with retry logic
 // for transient 502, 503, and 504 responses.
 func GetRetryableHTTPClient() *http.Client {
+	return newRetryableHTTPClient(GetFederationHTTPClient())
+}
+
+// GetSameHostHTTPClient returns a client like that of GetRetryableHTTPClient,
+// except that it does not follow a redirect to another host. The caller gets
+// the redirect itself then.
+func GetSameHostHTTPClient() *http.Client {
+	client := GetFederationHTTPClient()
+	policy := client.CheckRedirect
+	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) > 0 && !strings.EqualFold(req.URL.Host, via[0].URL.Host) {
+			return http.ErrUseLastResponse
+		}
+		return policy(req, via)
+	}
+	retrying := newRetryableHTTPClient(client)
+	// This one wraps the other and would follow what it handed back.
+	retrying.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return retrying
+}
+
+func newRetryableHTTPClient(httpClient *http.Client) *http.Client {
 	retryClient := retryablehttp.NewClient()
 	retryClient.RetryMax = 3
 	retryClient.RetryWaitMin = 100 * time.Millisecond
 	retryClient.RetryWaitMax = 1 * time.Second
 	retryClient.Logger = nil
-	retryClient.HTTPClient = GetFederationHTTPClient()
+	retryClient.HTTPClient = httpClient
 	client := retryClient.StandardClient()
 	client.Timeout = 8 * time.Second
 	return client

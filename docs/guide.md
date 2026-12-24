@@ -22,8 +22,8 @@ How to set up a DJL Stream server, go live and make it your own. Settings mentio
 ## Quick start
 
 1. Install and start the server as described in the [README](../README.md#run-it).
-2. Open `http://localhost:8080/admin`. Sign in with the first password, `abc123`.
-3. Under **Configure, Server**, change the admin password on the **General** tab and replace the default stream key on the **Stream keys** tab. Do this before the server can be reached from the internet.
+2. The first start makes up an admin password and a stream key and prints them once, so save them. In a container they are in the output of `docker logs djl-stream`.
+3. Open `http://localhost:8080/admin` and sign in with that password. You can change it under **Configure, Server**, on the **General** tab, and the stream key on the **Stream keys** tab.
 4. Under **Configure, General**, set the server's name, logo and page content.
 5. [Go live](#going-live).
 
@@ -35,6 +35,15 @@ The server listens on two ports:
 | 1935 | Video coming in from your broadcast software | `-rtmpport`      |
 
 The server remembers a port you set this way, so you only need the option once.
+
+Two more options set the password and the key:
+
+| Option           | What it does                                                                      |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `-adminpassword` | Sets the admin password. The server remembers it.                                 |
+| `-streamkey`     | Accepts only this stream key until the server stops, in place of the admin's list |
+
+Older versions started every server with the password and the stream key `abc123`. An upgrade does not change them, but the server logs a warning at every start for as long as one of them is in use. Replace them before the server can be reached from the internet.
 
 ## Going live
 
@@ -93,6 +102,8 @@ The Fediverse is a network of independent servers that can follow each other, wi
 
 Turn it on under **Configure, Social features**. You need [HTTPS](#https) on the standard port 443 and a server URL. Choose the username and the URL carefully: other servers remember them, and followers are lost if either changes. In private mode you approve each follower.
 
+Visitors can then sign in to chat with a code that your server sends to their Fediverse account. An account usually gets at most one code every ten minutes, and fewer when nobody uses them.
+
 [FEDERATION.md](../FEDERATION.md) describes the protocol for developers.
 
 ## Viewers
@@ -122,9 +133,38 @@ stream.example.com {
 }
 ```
 
-With another proxy, make sure that WebSocket connections to `/ws` are passed on, the original `Host` header is kept, and `X-Forwarded-For` is set so that viewers don't all share one address. Port 1935 is not HTTP and has to be reachable directly.
+With another proxy, make sure that WebSocket connections to `/ws` are passed on, the original `Host` header is kept, and `X-Forwarded-For` is set so that viewers don't all share one address. nginx needs these lines:
+
+```
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+Port 1935 is not HTTP and has to be reachable directly.
 
 Then set the server URL in **Configure, General** to the `https://` address.
+
+### Visitors' addresses
+
+Bans, the viewer list and the limits on sign-ins go by a visitor's address. Behind a proxy, the server takes it from `X-Forwarded-For`, but only from a proxy it trusts, because a visitor can send that header too. What to set in `DJL_STREAM_TRUSTED_PROXIES` when you start the server depends on how visitors reach it:
+
+| Visitors reach the server through                          | Value                                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| Caddy or nginx on the same machine or in another container | Nothing. Loopback and private addresses are trusted               |
+| Cloudflare, with or without your own proxy behind it       | `cloudflare`                                                      |
+| Another proxy with a public address                        | Its addresses or ranges, such as `203.0.113.10, 2001:db8:10::/48` |
+| No proxy at all                                            | `none`                                                            |
+
+For example:
+
+```bash
+DJL_STREAM_TRUSTED_PROXIES="cloudflare" ./djl-stream
+```
+
+Set `none` in particular when the server runs in Docker, another container system or Kubernetes with its port open to visitors. Their connections can then seem to come from a private address, and a visitor could make up any other. If you do have a proxy in another container, you can name its address, such as `172.18.0.5`. As soon as you name a private address, other private addresses are no longer trusted.
+
+If a proxy is missing from the list, everyone behind it appears to have its address, and banning one of them bans them all. The server logs a warning when it gets a forwarded address from a proxy it doesn't trust, or when a request seems to have come through Cloudflare or a similar network that you have not named. Not every setup can be recognized, so check once while several people are watching: open `/api/admin/viewers` as the admin and see that the addresses differ.
 
 ## Storage
 
@@ -136,12 +176,22 @@ Create a bucket whose files can be read publicly, allow your page's address in i
 
 Plugins add features such as chat bots, overlays and login pages. Install them from **Plugins** in the admin, or upload a `.ocpkg` file. Each plugin lists the permissions it needs, and nothing runs until you approve them.
 
+The pages that a plugin adds belong to your server. When you open one while signed in to the admin, it can do what you can do, so only install plugins you trust. Files that a plugin uploads, and anything else in `data/public`, open as a separate website and can't.
+
+Plugins can only reach public addresses on the internet. If one needs a device or a service on your own network, name it when you start the server, separated by commas:
+
+```bash
+DJL_STREAM_PLUGIN_PRIVATE_HOSTS="homeassistant.local, 192.168.1.20" ./djl-stream
+```
+
+If the server has to use a proxy to get to the internet, set `HTTP_PROXY` and `HTTPS_PROXY`, and plugins go through it. The server still looks up the address of each host first and keeps plugins away from private ones. If it can't look up public names by itself, name the hosts that your plugins need in the same option.
+
 The catalog and the plugin format come from the wider ecosystem of compatible servers. Set `DJL_STREAM_PLUGIN_REGISTRY` to use a different catalog.
 
 ## Integrations
 
 - **External actions** add buttons to your page that open a link or a page inside a window.
-- **Webhooks** send a request to your address when something happens, such as a chat message or the start of a stream. The `djl-stream-signature` header lets you check that a request came from your server.
+- **Webhooks** send a request to your address when something happens, such as a chat message or the start of a stream. The `djl-stream-signature` header lets you check that a request came from your server. Answer with a status from 200 to 299: anything else, or no answer within 30 seconds, is logged as a failure. Each address gets its events one at a time and in order. If one stops answering, up to 1000 of its requests wait and further ones are dropped, which is also logged. Your other addresses aren't affected.
 - **Access tokens** let other software use the API under `/api/integrations`, for example to send chat messages. A token has only the permissions you choose.
 
 [openapi.yaml](../openapi.yaml) describes the API.
@@ -154,15 +204,17 @@ Everything about your server is in the `data` directory. Stop the server and cop
 ./djl-stream -restoreDatabase data/backup/djl-stream-db.bak
 ```
 
+Run it as the user that runs the server. The backup is checked first, and if it is damaged or incomplete your database stays as it was. Otherwise the database you had is kept beside the restored one, with `before-restore` and the time in its name. Delete it once everything looks right.
+
 To upgrade, stop the server, replace the `djl-stream` program and start it again. The database is updated on its own.
 
 The database is `data/djl-stream.db`. A server that was set up before the project had this name keeps using the database file it already has.
 
 ## Troubleshooting
 
-**The server doesn't start.** Read the output, or `data/logs/djl-stream.log`. Usually another program is using port 8080 or 1935, or ffmpeg isn't installed.
+**The server doesn't start.** Read the output, or `data/logs/djl-stream.log`. Usually another program is using port 8080 or 1935.
 
-**The broadcast software can't connect.** Check the address (`rtmp://`, port 1935, ending in `/live`), the stream key, and that port 1935 is open in the firewall.
+**The broadcast software can't connect.** Check the address (`rtmp://`, port 1935, ending in `/live`), the stream key, and that port 1935 is open in the firewall. The server also refuses a broadcast when ffmpeg is missing or the [storage](#storage) settings are incomplete. **Logs** in the admin says which. Install ffmpeg, or set its path under **Configure, Server**, and start the broadcast again. The server doesn't need a restart.
 
 **The video buffers.** If every viewer is affected, the server is short on processing power or bandwidth: lower the hardware use, remove an output, or use [storage](#storage). If only some are, offer a lower quality.
 
@@ -170,6 +222,6 @@ The database is `data/djl-stream.db`. A server that was set up before the projec
 
 **Viewers can't see the video over HTTPS.** The page and the video have to use the same protocol. Check the server URL and the address of your storage.
 
-**You forgot the admin password.** Start the server once with `-adminpassword "a new password"`.
+**You forgot the admin password, or missed the first one.** Start the server once with `-adminpassword "a new password"`. The stream key is in the admin under **Configure, Server**.
 
 The **Help** page in the admin has a summary of your settings, without passwords or keys, that you can copy when you ask someone for help.

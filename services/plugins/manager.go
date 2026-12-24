@@ -786,6 +786,9 @@ func validateUploadedPackage(ctx context.Context, env *HostEnv, packageBytes []b
 	if err != nil {
 		return nil, fmt.Errorf("not a valid .ocpkg: %w", err)
 	}
+	if err := checkFileSizes(zr); err != nil {
+		return nil, err
+	}
 	manifestBytes, err := readZipFile(zr, pkgManifestFilename, maxManifestEntryBytes)
 	if err != nil {
 		return nil, fmt.Errorf("missing manifest: %w", err)
@@ -813,7 +816,7 @@ func validateUploadedPackage(ctx context.Context, env *HostEnv, packageBytes []b
 	var assetsFS fs.FS
 	if hasZipDir(zr, pkgAssetsPrefix) {
 		if sub, err := fs.Sub(zr, strings.TrimSuffix(pkgAssetsPrefix, "/")); err == nil {
-			assetsFS = sub
+			assetsFS = limitFiles(sub)
 		}
 	}
 	// The plugin registry is process-global and keyed by slug: loadFromBytes
@@ -1248,7 +1251,7 @@ func loadByPath(ctx context.Context, env *HostEnv, path string) (*Loaded, error)
 		}
 		parent := filepath.Dir(path)
 		if pub := filepath.Join(parent, "public"); dirExists(pub) {
-			loaded.PublicFS = os.DirFS(pub)
+			loaded.PublicFS = limitFiles(os.DirFS(pub))
 		}
 		// AssetsFS is already set by LoadPlugin from the assets/ sibling dir.
 		return loaded, nil
@@ -1614,7 +1617,7 @@ func LoadPlugin(ctx context.Context, env *HostEnv, artifactPath, manifestPath st
 	displayName := strings.TrimSuffix(base, filepath.Ext(base))
 	var assetsFS fs.FS
 	if as := filepath.Join(filepath.Dir(artifactPath), "assets"); dirExists(as) {
-		assetsFS = os.DirFS(as)
+		assetsFS = limitFiles(os.DirFS(as))
 	}
 	loaded, err := loadFromBytes(ctx, env, manifestBytes, artifactBytes, runtimeType, displayName, assetsFS)
 	if err != nil {

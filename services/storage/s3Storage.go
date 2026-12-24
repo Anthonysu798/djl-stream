@@ -32,7 +32,7 @@ import (
 // S3Storage is the s3 implementation of a storage provider.
 type S3Storage struct {
 	// If we try to upload a playlist but it is not yet on disk
-	// then keep a reference to it here.
+	// then keep a reference to it here. lock guards it.
 	queuedPlaylistUpdates map[string]string
 
 	s3Client *s3.Client
@@ -72,6 +72,9 @@ func NewS3Storage(configRepository models.EngineConfig) *S3Storage {
 func (s *S3Storage) Setup() error {
 	log.Trace("Setting up S3 for external storage of video...")
 	s3Config := s.configRepository.GetS3Config()
+	if err := validateS3Config(s3Config); err != nil {
+		return err
+	}
 	customVideoServingEndpoint := s.configRepository.GetVideoServingEndpoint()
 
 	if customVideoServingEndpoint != "" {
@@ -92,6 +95,21 @@ func (s *S3Storage) Setup() error {
 
 	s.s3Client = s.createS3Client()
 
+	return nil
+}
+
+// validateS3Config reports settings that no upload can succeed with.
+func validateS3Config(s3Config models.S3) error {
+	switch {
+	case !utils.IsValidURL(s3Config.Endpoint):
+		return errors.New("the endpoint of the object storage is not a valid address")
+	case s3Config.AccessKey == "" || s3Config.Secret == "":
+		return errors.New("the object storage has no access key or secret")
+	case s3Config.Region == "":
+		return errors.New("the object storage has no region")
+	case s3Config.Bucket == "":
+		return errors.New("the object storage has no bucket")
+	}
 	return nil
 }
 
@@ -121,7 +139,7 @@ func (s *S3Storage) SegmentWritten(localFilePath string) {
 	playlistPath := filepath.Join(filepath.Dir(localFilePath), "stream.m3u8")
 
 	if _, err := s.Save(playlistPath, 0); err != nil {
-		s.queuedPlaylistUpdates[playlistPath] = playlistPath
+		s.queuePlaylistUpdate(playlistPath)
 		if pErr, ok := err.(*os.PathError); ok {
 			log.Debugln(pErr.Path, "does not yet exist locally when trying to upload to S3 storage.")
 			return
@@ -134,15 +152,29 @@ func (s *S3Storage) VariantPlaylistWritten(localFilePath string) {
 	// We are uploading the variant playlist after uploading the segment
 	// to make sure we're not referring to files in a playlist that don't
 	// yet exist.  See SegmentWritten.
+	if !s.takePlaylistUpdate(localFilePath) {
+		return
+	}
+	if _, err := s.Save(localFilePath, 0); err != nil {
+		log.Errorln(err)
+		s.queuePlaylistUpdate(localFilePath)
+	}
+}
+
+func (s *S3Storage) queuePlaylistUpdate(localFilePath string) {
 	s.lock.Lock()
 	defer s.lock.Unlock()
-	if _, ok := s.queuedPlaylistUpdates[localFilePath]; ok {
-		if _, err := s.Save(localFilePath, 0); err != nil {
-			log.Errorln(err)
-			s.queuedPlaylistUpdates[localFilePath] = localFilePath
-		}
-		delete(s.queuedPlaylistUpdates, localFilePath)
-	}
+	s.queuedPlaylistUpdates[localFilePath] = localFilePath
+}
+
+// takePlaylistUpdate reports whether an update of the playlist was queued, and
+// removes it from the queue.
+func (s *S3Storage) takePlaylistUpdate(localFilePath string) bool {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+	_, queued := s.queuedPlaylistUpdates[localFilePath]
+	delete(s.queuedPlaylistUpdates, localFilePath)
+	return queued
 }
 
 // MasterPlaylistWritten is called when the master hls playlist is written.

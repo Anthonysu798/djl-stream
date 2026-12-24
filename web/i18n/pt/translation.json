@@ -196,6 +196,10 @@
 			"timestamp": "Timestamp",
 			"warning": "ATENÇÃO"
 		},
+		"Offline": {
+			"checkPassword": "Substitua a senha de administrador padrão",
+			"checkPasswordHint": "Qualquer pessoa que saiba a senha padrão pode entrar aqui e mudar tudo."
+		},
 		"PlaybackClients": {
 			"description": "Cada cliente que joga seu vídeo atualmente, com a vida de reprodução mais recente medida para ele. Os clientes que relatam a sua própria reprodução fornecem mais detalhes do que aqueles que o servidor só pode observar. A qualidade é a taxa de bits publicitada na sua lista de reprodução, que inclui áudio, de modo que fica perto mas não exatamente da taxa de bits de vídeo configurada.",
 			"errors": "Erros",

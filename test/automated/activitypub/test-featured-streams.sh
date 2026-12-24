@@ -69,7 +69,7 @@ SNAC_PORT="${SNAC_PORT:-9080}"
 
 ADMIN_USER="admin"
 ADMIN_PASS="abc123"
-# Default stream key for a fresh DJL Stream instance (config/defaults.go).
+# Stream key that the instances are started with.
 STREAM_KEY="${STREAM_KEY:-abc123}"
 CI="${CI:-false}"
 
@@ -307,6 +307,8 @@ start_djl_stream_instance() {
             DJL_STREAM_INSECURE_SKIP_VERIFY=true \
             "${DJL_STREAM_BIN}" \
             -database "${db}" \
+            -adminpassword "${ADMIN_PASS}" \
+            -streamkey "${STREAM_KEY}" \
             -webserverport "${web_port}" \
             -rtmpport "${rtmp_port}" \
             -enableVerboseLogging

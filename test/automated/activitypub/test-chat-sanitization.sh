@@ -286,7 +286,7 @@ start_djl_stream() {
     log_info "Starting DJL Stream..."
     DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true \
     DJL_STREAM_INSECURE_SKIP_VERIFY=true \
-    "${REPO_ROOT}/djl-stream" -database "${DJL_STREAM_DB}" &
+    "${REPO_ROOT}/djl-stream" -database "${DJL_STREAM_DB}" -adminpassword "${ADMIN_PASS}" &
     DJL_STREAM_PID=$!
 
     local max_attempts=30

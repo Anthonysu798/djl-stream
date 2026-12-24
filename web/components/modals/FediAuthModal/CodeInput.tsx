@@ -15,7 +15,7 @@ export type CodeInputProps = {
 export const CodeInput: FC<CodeInputProps> = ({
   id,
   value,
-  length = 6,
+  length = 8,
   invalid = false,
   autoFocus = false,
   onChange,
@@ -59,12 +59,21 @@ export const CodeInput: FC<CodeInputProps> = ({
         id={id}
         className={styles.input}
         value={value}
-        placeholder="123456"
-        inputMode="numeric"
+        placeholder="ABCD2345"
+        inputMode="text"
+        autoCapitalize="characters"
+        autoCorrect="off"
         autoComplete="one-time-code"
         spellCheck={false}
         aria-invalid={invalid}
-        onChange={event => onChange(event.target.value.replace(/\s/g, '').slice(0, length))}
+        onChange={event =>
+          onChange(
+            event.target.value
+              .replace(/[^a-z0-9]/gi, '')
+              .toUpperCase()
+              .slice(0, length),
+          )
+        }
         onSelect={holdCaret}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
