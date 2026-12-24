@@ -148,7 +148,7 @@ start_djl_stream() {
 	log_info "Starting DJL Stream..."
 	DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true \
 		DJL_STREAM_INSECURE_SKIP_VERIFY=true \
-		"${DJL_STREAM_BIN}" -database "${DJL_STREAM_DB}" >"${TEMP_DIR}/djl-stream.log" 2>&1 &
+		"${DJL_STREAM_BIN}" -database "${DJL_STREAM_DB}" -adminpassword "${ADMIN_PASS}" >"${TEMP_DIR}/djl-stream.log" 2>&1 &
 	DJL_STREAM_PID=$!
 	for _ in $(seq 1 30); do
 		curl -s "http://localhost:${DJL_STREAM_PORT}/api/status" >/dev/null 2>&1 && { log_info "DJL Stream ready"; return 0; }
@@ -203,8 +203,8 @@ run_otp_test() {
 	local code=""
 	for _ in $(seq 1 30); do
 		code=$(grep -rl 'One-time code' "${SNAC_DATA_DIR}/object" 2>/dev/null |
-			xargs -r grep -hoE 'One-time code[^0-9]*[0-9]{6}' 2>/dev/null |
-			grep -oE '[0-9]{6}' | head -1)
+			xargs -r grep -hoE 'One-time code.*: [2-9A-Z]{4}-[2-9A-Z]{4}' 2>/dev/null |
+			grep -oE '[2-9A-Z]{4}-[2-9A-Z]{4}$' | head -1)
 		[[ -n "${code}" ]] && break
 		sleep 1
 	done

@@ -25,7 +25,7 @@ func TestRegisterFallsThroughWhenCodeAlreadyPending(t *testing.T) {
 	// register call hits the duplicate path. Going through the service here
 	// (rather than the handler) avoids sending the first OTP message, which
 	// the duplicate path under test never reaches anyway.
-	if _, ok, err := svc.RegisterFediverseOTP(accessToken, "uid", "display name", account); err != nil || !ok {
+	if _, ok, err := svc.RegisterFediverseOTP(accessToken, "uid", "display name", account, ""); err != nil || !ok {
 		t.Fatalf("seeding a pending request failed: ok=%v err=%v", ok, err)
 	}
 

@@ -165,9 +165,10 @@ func (yp *YP) ping() {
 	}
 
 	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
+	body, err := utils.ReadLimited(resp.Body, utils.MaxResponseBytes)
 	if err != nil {
 		log.Errorln(err)
+		return
 	}
 
 	pingResponse := ypPingResponse{}

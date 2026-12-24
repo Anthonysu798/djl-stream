@@ -98,6 +98,11 @@ func (h *Handlers) RegisterAnonymousChatUser(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	if !h.registrations.Allow(utils.RateLimitKey(r)) {
+		webutils.WriteTooManyRequests(w)
+		return
+	}
+
 	decoder := json.NewDecoder(r.Body)
 	var request generated.RegisterAnonymousChatUserJSONBody // registerAnonymousUserRequest
 	if err := decoder.Decode(&request); err != nil {        //nolint

@@ -83,6 +83,8 @@ echo "Installing the JS test framework..."
 npm install --quiet --no-progress
 
 install_ffmpeg
+# The OAuth plugin has to reach the provider that runs on this machine.
+export DJL_STREAM_PLUGIN_PRIVATE_HOSTS="localhost, 127.0.0.1"
 start_djl_stream
 
 # Start the internal OAuth2 / OIDC provider the oauth-gate-test plugin

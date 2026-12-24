@@ -65,22 +65,23 @@ func (h *Handler) RegisterFediverseOTPRequest(u models.User, w http.ResponseWrit
 	}
 
 	accessToken := r.URL.Query().Get("accessToken")
-	reg, success, err := h.fediverseAuth.RegisterFediverseOTP(accessToken, u.ID, u.DisplayName, req.FediverseAccount)
+	reg, success, err := h.fediverseAuth.RegisterFediverseOTP(accessToken, u.ID, u.DisplayName, req.FediverseAccount, utils.RateLimitKey(r))
 	if err != nil {
 		webutils.WriteSimpleResponse(w, false, "Could not register auth request: "+err.Error())
 		return
 	}
 
-	// A false success with no error means a valid code is already pending for
-	// this account. Don't send a second message, but let the user proceed to
+	// A false success with no error means the account was sent a code that is
+	// still valid. Don't send a second message, but let the user proceed to
 	// enter the code they already received instead of dead-ending them.
 	if !success {
 		webutils.WriteSimpleResponse(w, true, "")
 		return
 	}
 
-	msg := fmt.Sprintf("<p>One-time code from %s: %s. If you did not request this message please ignore or block.</p>", h.configRepository.GetServerName(), reg.Code)
+	msg := fmt.Sprintf("<p>One-time code from %s: %s. If you did not request this message please ignore or block.</p>", h.configRepository.GetServerName(), fediverseauth.FormatCode(reg.Code))
 	if err := h.activitypub.SendDirectFederatedMessage(msg, reg.Account); err != nil {
+		h.fediverseAuth.CancelFediverseOTP(reg)
 		webutils.WriteSimpleResponse(w, false, "Could not send code to fediverse: "+err.Error())
 		return
 	}

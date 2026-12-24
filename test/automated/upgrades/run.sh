@@ -223,6 +223,10 @@ assert_eq "server summary survived the upgrade" "$TEST_SUMMARY" "$(api_get /api/
 assert_eq "admin API works after the upgrade" "$TEST_NAME" \
 	"$(curl -sf -u "$ADMIN_AUTH" "$BASE_URL/api/admin/serverconfig" | jq -r '.instanceDetails.name')"
 
+grep -q 'admin password is still' "$SCRATCH/dev.log" ||
+	fail "the upgraded server does not warn about the well-known admin password"
+pass "upgraded server keeps its password and warns about it"
+
 echo "Stopping the dev build..."
 stop_server "dev build"
 

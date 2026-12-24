@@ -23,7 +23,49 @@ const (
 	maxCodeEntryBytes         = 128 << 20 // 128 MiB (self-contained wasm can be large)
 	maxIconEntryBytes         = 8 << 20   // 8 MiB
 	maxInstructionsEntryBytes = 2 << 20   // 2 MiB
+	// Files under public/ and assets/. A file that does not compress can't be
+	// larger than the archive either.
+	maxFileEntryBytes = MaxUploadBytes
 )
+
+// limitedFS limits the size of the files read from the plugin's public/ and
+// assets/, wherever that happens.
+type limitedFS struct {
+	fs.FS
+	maxBytes int64
+}
+
+func limitFiles(files fs.FS) fs.FS {
+	return limitedFS{FS: files, maxBytes: maxFileEntryBytes}
+}
+
+// ReadFile is what fs.ReadFile calls. The size is measured while reading, as a
+// zip header can claim anything.
+func (l limitedFS) ReadFile(name string) ([]byte, error) {
+	file, err := l.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, l.maxBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > l.maxBytes {
+		return nil, fmt.Errorf("%s exceeds the %d-byte limit", name, l.maxBytes)
+	}
+	return data, nil
+}
+
+// checkFileSizes turns down a package with a file that could not be served.
+func checkFileSizes(zr *zip.Reader) error {
+	for _, f := range zr.File {
+		if f.UncompressedSize64 > maxFileEntryBytes && (strings.HasPrefix(f.Name, pkgPublicPrefix) || strings.HasPrefix(f.Name, pkgAssetsPrefix)) {
+			return fmt.Errorf("%s exceeds the %d-byte limit", f.Name, maxFileEntryBytes)
+		}
+	}
+	return nil
+}
 
 // The .ocpkg ("DJL Stream plugin package") format is a zip archive with four
 // well-known entries:
@@ -127,7 +169,7 @@ func LoadPackage(ctx context.Context, env *HostEnv, path string) (*Loaded, error
 	var assetsFS fs.FS
 	if hasZipDir(zr, pkgAssetsPrefix) {
 		if sub, err := fs.Sub(zr, strings.TrimSuffix(pkgAssetsPrefix, "/")); err == nil {
-			assetsFS = sub
+			assetsFS = limitFiles(sub)
 		}
 	}
 
@@ -144,7 +186,7 @@ func LoadPackage(ctx context.Context, env *HostEnv, path string) (*Loaded, error
 	// nil-means-empty invariant the Server (PublicFS) relies on.
 	if hasZipDir(zr, pkgPublicPrefix) {
 		if sub, err := fs.Sub(zr, strings.TrimSuffix(pkgPublicPrefix, "/")); err == nil {
-			loaded.PublicFS = sub
+			loaded.PublicFS = limitFiles(sub)
 		}
 	}
 

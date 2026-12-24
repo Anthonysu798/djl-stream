@@ -1,5 +1,9 @@
 package events
 
+import (
+	"net/url"
+)
+
 // FediverseEngagementEvent is a message displayed in chat on representing an action on the Fediverse.
 type FediverseEngagementEvent struct {
 	Event
@@ -13,6 +17,16 @@ type FediverseEngagementEvent struct {
 	// package-level configRepository. Excluded from JSON because it's a
 	// transport detail, not a persisted field.
 	ServerName string `json:"-"`
+}
+
+// SetDefaults sets the properties every event has, and makes the body and the
+// link safe to show. They come from plugins and other servers.
+func (e *FediverseEngagementEvent) SetDefaults() {
+	e.Event.SetDefaults()
+	e.Body = sanitize(e.Body)
+	if link, err := url.Parse(e.Link); err != nil || (link.Scheme != "https" && link.Scheme != "http") {
+		e.Link = ""
+	}
 }
 
 // GetBroadcastPayload will return the object to send to all chat users.

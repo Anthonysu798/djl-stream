@@ -408,7 +408,7 @@ start_djl_stream() {
     # Start DJL Stream with test environment variables and debug flags
     DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true \
     DJL_STREAM_INSECURE_SKIP_VERIFY=true \
-    "${DJL_STREAM_BIN}" -database "${DJL_STREAM_DB}" &
+    "${DJL_STREAM_BIN}" -database "${DJL_STREAM_DB}" -adminpassword "${ADMIN_PASS}" -streamkey abc123 &
     DJL_STREAM_PID=$!
 
     log_info "DJL Stream started with PID ${DJL_STREAM_PID}"

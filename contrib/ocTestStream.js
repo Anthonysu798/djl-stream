@@ -9,6 +9,8 @@
  *   - a Sans family font (for overlay text)
  *
  * Example: node ocTestStream.js ~/Downloads/*.mp4 rtmp://127.0.0.1/live/abc123
+ *
+ * Without a destination, start the server with `-streamkey abc123`.
  */
 
 const fs = require('fs');

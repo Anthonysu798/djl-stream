@@ -22,8 +22,8 @@ How to set up a DJL Stream server, go live and make it your own. Settings mentio
 ## Quick start
 
 1. Install and start the server as described in the [README](../README.md#run-it).
-2. Open `http://localhost:8080/admin`. Sign in with the first password, `abc123`.
-3. Under **Configure, Server**, change the admin password on the **General** tab and replace the default stream key on the **Stream keys** tab. Do this before the server can be reached from the internet.
+2. The first start makes up an admin password and a stream key and prints them once, so save them. In a container they are in the output of `docker logs djl-stream`.
+3. Open `http://localhost:8080/admin` and sign in with that password. You can change it under **Configure, Server**, on the **General** tab, and the stream key on the **Stream keys** tab.
 4. Under **Configure, General**, set the server's name, logo and page content.
 5. [Go live](#going-live).
 
@@ -35,6 +35,15 @@ The server listens on two ports:
 | 1935 | Video coming in from your broadcast software | `-rtmpport`      |
 
 The server remembers a port you set this way, so you only need the option once.
+
+Two more options set the password and the key:
+
+| Option           | What it does                                                                      |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `-adminpassword` | Sets the admin password. The server remembers it.                                 |
+| `-streamkey`     | Accepts only this stream key until the server stops, in place of the admin's list |
+
+Older versions started every server with the password and the stream key `abc123`. An upgrade does not change them, but the server logs a warning at every start for as long as one of them is in use. Replace them before the server can be reached from the internet.
 
 ## Going live
 
@@ -93,6 +102,8 @@ The Fediverse is a network of independent servers that can follow each other, wi
 
 Turn it on under **Configure, Social features**. You need [HTTPS](#https) on the standard port 443 and a server URL. Choose the username and the URL carefully: other servers remember them, and followers are lost if either changes. In private mode you approve each follower.
 
+Visitors can then sign in to chat with a code that your server sends to their Fediverse account. An account gets at most one code every ten minutes, fewer when nobody uses them, and one address can ask for ten codes in six hours.
+
 [FEDERATION.md](../FEDERATION.md) describes the protocol for developers.
 
 ## Viewers
@@ -122,9 +133,29 @@ stream.example.com {
 }
 ```
 
-With another proxy, make sure that WebSocket connections to `/ws` are passed on, the original `Host` header is kept, and `X-Forwarded-For` is set so that viewers don't all share one address. Port 1935 is not HTTP and has to be reachable directly.
+With another proxy, make sure that WebSocket connections to `/ws` are passed on, the original `Host` header is kept, and `X-Forwarded-For` is set so that viewers don't all share one address. nginx needs these lines:
+
+```
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+Port 1935 is not HTTP and has to be reachable directly.
 
 Then set the server URL in **Configure, General** to the `https://` address.
+
+### Visitors' addresses
+
+Bans, the viewer list and the limits on sign-ins go by a visitor's address. Behind a proxy, the server takes it from `X-Forwarded-For`, but only from a proxy it trusts, because a visitor can send that header too. Proxies on the same machine or on a private network, such as another container, are trusted without any setup.
+
+If your proxy reaches the server from a public address, as Cloudflare or a load balancer at another host does, name its addresses in `DJL_STREAM_TRUSTED_PROXIES` when you start the server:
+
+```bash
+DJL_STREAM_TRUSTED_PROXIES="203.0.113.10, 2001:db8:10::/48" ./djl-stream
+```
+
+Without that, everyone behind that proxy appears to have the proxy's address, and banning one of them bans them all. The log has a warning when this happens. Set it to `none` if visitors reach the server directly, without a proxy.
 
 ## Storage
 
@@ -135,6 +166,14 @@ Create a bucket whose files can be read publicly, allow your page's address in i
 ## Plugins
 
 Plugins add features such as chat bots, overlays and login pages. Install them from **Plugins** in the admin, or upload a `.ocpkg` file. Each plugin lists the permissions it needs, and nothing runs until you approve them.
+
+The pages that a plugin adds belong to your server. When you open one while signed in to the admin, it can do what you can do, so only install plugins you trust. Files that a plugin uploads, and anything else in `data/public`, open as a separate website and can't.
+
+Plugins can only reach public addresses on the internet. If one needs a device or a service on your own network, name it when you start the server, separated by commas:
+
+```bash
+DJL_STREAM_PLUGIN_PRIVATE_HOSTS="homeassistant.local, 192.168.1.20" ./djl-stream
+```
 
 The catalog and the plugin format come from the wider ecosystem of compatible servers. Set `DJL_STREAM_PLUGIN_REGISTRY` to use a different catalog.
 
@@ -172,6 +211,6 @@ The database is `data/djl-stream.db`. A server that was set up before the projec
 
 **Viewers can't see the video over HTTPS.** The page and the video have to use the same protocol. Check the server URL and the address of your storage.
 
-**You forgot the admin password.** Start the server once with `-adminpassword "a new password"`.
+**You forgot the admin password, or missed the first one.** Start the server once with `-adminpassword "a new password"`. The stream key is in the admin under **Configure, Server**.
 
 The **Help** page in the admin has a summary of your settings, without passwords or keys, that you can copy when you ask someone for help.

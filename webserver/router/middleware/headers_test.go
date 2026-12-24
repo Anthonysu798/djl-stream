@@ -1,8 +1,12 @@
 package middleware
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -65,6 +69,86 @@ func TestOtherPagesKeepTheirAddress(t *testing.T) {
 		routes.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://stream.example"+address, nil))
 		if rec.Code != http.StatusOK {
 			t.Errorf("%s: got %d", address, rec.Code)
+		}
+	}
+}
+
+func TestPublicFilesAreIsolated(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"page.html", "image.svg", "picture.png", "no-extension", "paper.pdf"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("<html><script>alert(1)</script></html>"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	handler := IsolatePublicFiles(http.FileServer(http.Dir(dir)))
+
+	for name, sandboxed := range map[string]bool{
+		"page.html": true, "image.svg": true, "picture.png": true, "no-extension": true, "paper.pdf": false, "missing.html": true,
+	} {
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/"+name, nil))
+
+		policy := rec.Header().Get("Content-Security-Policy")
+		if got := strings.HasPrefix(policy, "sandbox"); got != sandboxed {
+			t.Errorf("%s: policy = %q, sandboxed = %v, want %v", name, policy, got, sandboxed)
+		}
+		if strings.Contains(policy, "allow-same-origin") {
+			t.Errorf("%s keeps the origin of the server: %q", name, policy)
+		}
+		if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+			t.Errorf("%s: X-Content-Type-Options = %q", name, got)
+		}
+		if name == "paper.pdf" && rec.Header().Get("Content-Type") != "application/pdf" {
+			t.Errorf("a file that is not isolated is served as %q", rec.Header().Get("Content-Type"))
+		}
+	}
+}
+
+func TestPagePolicy(t *testing.T) {
+	rec := httptest.NewRecorder()
+	SetHeaders(rec, "nonce-abc")
+	policy := rec.Header().Get("Content-Security-Policy")
+	for _, directive := range []string{"script-src 'nonce-abc' 'self'", "object-src 'none'", "base-uri 'self'"} {
+		if !strings.Contains(policy, directive) {
+			t.Errorf("policy %q lacks %q", policy, directive)
+		}
+	}
+}
+
+func TestAPIBodiesAreLimited(t *testing.T) {
+	var read int
+	handler := LimitAPIBody(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		read = len(body)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	large := strings.Repeat("a", 2*maxAPIBodyBytes)
+
+	tests := []struct {
+		name, path, body string
+		hideLength       bool
+		wantStatus       int
+	}{
+		{"usual", "/api/chat/register", "{}", false, http.StatusOK},
+		{"large", "/api/chat/register", large, false, http.StatusRequestEntityTooLarge},
+		{"large without a length", "/api/chat/register", large, true, http.StatusBadRequest},
+		{"upload by the admin", "/api/admin/config/logo", large, false, http.StatusOK},
+	}
+	for _, test := range tests {
+		read = 0
+		req := httptest.NewRequest(http.MethodPost, test.path, strings.NewReader(test.body))
+		if test.hideLength {
+			req.ContentLength = -1
+		}
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != test.wantStatus {
+			t.Errorf("%s: status = %d, want %d", test.name, rec.Code, test.wantStatus)
+		}
+		if rec.Code != http.StatusOK && read > maxAPIBodyBytes {
+			t.Errorf("%s: %d bytes were read", test.name, read)
 		}
 	}
 }

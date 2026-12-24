@@ -74,7 +74,7 @@ func Start(ctx context.Context, cfg *config.Config, enableVerboseLogging bool, h
 
 	// serve files
 	fs := http.FileServer(http.Dir(config.PublicFilesPath))
-	r.Handle("/public/*", http.StripPrefix("/public/", fs))
+	r.Handle("/public/*", middleware.IsolatePublicFiles(http.StripPrefix("/public/", fs)))
 
 	// Return HLS video
 	r.HandleFunc("/hls/*", h.HandleHLSRequest)
@@ -103,7 +103,7 @@ func Start(ctx context.Context, cfg *config.Config, enableVerboseLogging bool, h
 	r.HandleFunc("/*", middleware.CanonicalAdminPath(h.IndexHandler))
 
 	// mount the api
-	r.Mount("/api/", handlers.New(h).Handler())
+	r.Mount("/api/", middleware.LimitAPIBody(handlers.New(h).Handler()))
 
 	// Create a custom mux handler to intercept the /debug/vars endpoint.
 	// This is a hack because Prometheus enables this endpoint by default

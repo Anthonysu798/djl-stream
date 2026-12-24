@@ -88,7 +88,9 @@ function start_djl_stream() {
 	# teardown belongs to this run.
 	rm -f data/logs/djl-stream.log
 	echo "Running djl-stream..."
-	GOCOVERDIR="$GOCOVERDIR" ./djl-stream -database "$TEMP_DB" &
+	# A new server makes up its own password and stream key, so set the ones the
+	# suites use.
+	GOCOVERDIR="$GOCOVERDIR" ./djl-stream -database "$TEMP_DB" -adminpassword abc123 -streamkey abc123 &
 	SERVER_PID=$!
 	popd >/dev/null
 

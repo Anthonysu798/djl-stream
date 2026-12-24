@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -348,5 +349,29 @@ func TestFetchNodeInfo(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestFetchNodeInfoLimitsTheResponses(t *testing.T) {
+	t.Setenv("DJL_STREAM_ALLOW_INTERNAL_FEDERATION", "true")
+	padding := `"padding":"` + strings.Repeat("a", 5<<20) + `"`
+
+	for _, large := range []string{"/.well-known/nodeinfo", "/nodeinfo/2.0"} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			answer := `{"software":{"name":"djl-stream"},`
+			if r.URL.Path == "/.well-known/nodeinfo" {
+				answer = `{"links":[{"rel":"http://nodeinfo.diaspora.software/ns/schema/2.0","href":"http://` + r.Host + `/nodeinfo/2.0"}],`
+			}
+			if r.URL.Path == large {
+				answer += padding + "}"
+			} else {
+				answer += `"padding":""}`
+			}
+			_, _ = w.Write([]byte(answer))
+		}))
+		if _, err := FetchNodeInfo(server.URL); err == nil {
+			t.Errorf("a response of 5 MiB from %s was accepted", large)
+		}
+		server.Close()
 	}
 }

@@ -119,6 +119,7 @@ DJL Stream can send direct messages to specific actors (used for replying to eng
 
 - **Outbound**: All `POST` requests are signed using RSA-SHA256. Signed headers are `(request-target)`, `host`, `date`, and `digest`. A fresh signature is generated for every delivery attempt.
 - **Inbound**: Activities are accepted over HTTP (`202 Accepted`) and verified asynchronously. Only activities carrying a valid HTTP signature are processed; unsigned or invalidly signed activities are discarded without being acted on.
+- **Actor**: The `actor` of an activity has to be the `owner` of the key that signed it, exactly and not only on the same host. An activity with more than one `actor` is discarded, as is one that another actor forwards.
 - **GET requests** to the actor, outbox, and followers endpoints do not require signatures.
 
 ### Private mode

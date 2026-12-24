@@ -102,6 +102,10 @@ paths:
                 $ref: '#/components/schemas/AnonymousUser'
         '400':
           $ref: '#/components/responses/400'
+        '413':
+          $ref: '#/components/responses/413'
+        '429':
+          $ref: '#/components/responses/429'
         '403':
           description: The verified gate session has no resolvable user or its user is disabled
           content:
@@ -144,6 +148,9 @@ paths:
     post:
       summary: Enable/disable a user
       operationId: UpdateUserEnabled
+      description: |
+        For moderators. They can disable a user who is not a moderator. Enabling
+        a user again and disabling a moderator is up to the admin.
       tags: ['Internal', 'Chat']
       parameters:
         - $ref: '#/components/parameters/AccessToken'
@@ -3603,6 +3610,11 @@ paths:
     post:
       summary: Send a system message to the chat
       operationId: SendSystemMessage
+      description: |
+        The body is Markdown and may contain HTML. Formatting, links, lists,
+        tables, images, the attribute `class` and colors and text styles in
+        `style` are kept. Anything that runs or embeds something, such as
+        scripts, event handlers, frames and forms, is removed.
       tags: ['External', 'Chat']
       security:
         - BearerAuth: []
@@ -3641,6 +3653,11 @@ paths:
     post:
       summary: Send a system message to a single client
       operationId: SendSystemMessageToConnectedClient
+      description: |
+        The body is Markdown and may contain HTML. Formatting, links, lists,
+        tables, images, the attribute `class` and colors and text styles in
+        `style` are kept. Anything that runs or embeds something, such as
+        scripts, event handlers, frames and forms, is removed.
       tags: ['External', 'Chat']
       security:
         - BearerAuth: []
@@ -3701,6 +3718,11 @@ paths:
     post:
       summary: Send a message to chat as a specific 3rd party bot/integration based on its access token
       operationId: SendIntegrationChatMessage
+      description: |
+        The body is Markdown and may contain HTML. Formatting, links, lists,
+        tables, images, the attribute `class` and colors and text styles in
+        `style` are kept. Anything that runs or embeds something, such as
+        scripts, event handlers, frames and forms, is removed.
       tags: ['External', 'Chat']
       security:
         - BearerAuth: []
@@ -3735,6 +3757,11 @@ paths:
     post:
       summary: Send a user action to chat
       operationId: SendChatAction
+      description: |
+        The body is Markdown and may contain HTML. Formatting, links, lists,
+        tables, images, the attribute `class` and colors and text styles in
+        `style` are kept. Anything that runs or embeds something, such as
+        scripts, event handlers, frames and forms, is removed.
       tags: ['External', 'Chat']
       security:
         - BearerAuth: []
@@ -3984,6 +4011,10 @@ paths:
           $ref: '#/components/responses/400'
         '401':
           $ref: '#/components/responses/401'
+        '413':
+          $ref: '#/components/responses/413'
+        '429':
+          $ref: '#/components/responses/429'
         default:
           $ref: '#/components/responses/Default'
   /auth/indieauth/callback:
@@ -4034,6 +4065,10 @@ paths:
     post:
       summary: Register a Fediverse OTP request
       operationId: RegisterFediverseOTPRequest
+      description: |
+        Sends a code to the account as a direct message, unless it was sent one
+        that is still valid. The number of codes is limited for each account and
+        for each address that asks.
       tags: ['Internal', 'Auth', 'Chat']
       parameters:
         - $ref: '#/components/parameters/AccessToken'
@@ -5325,6 +5360,14 @@ components:
       description: Forbidden
     '404':
       description: Not found
+    '413':
+      description: The request body is too large
+    '429':
+      description: Too many requests from this address
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BaseAPIResponse'
     '500':
       description: Internal Server Error
       content:

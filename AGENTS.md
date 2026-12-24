@@ -45,11 +45,13 @@ DJL Stream is a self-hosted live streaming server: a Go backend plus a React/Nex
 
 ## Testing the Web Frontend
 
-Run the backend and the frontend dev server together: `go run main.go` in the repo root, `cd web && npm run dev`, then use `http://localhost:3000`.
+Run the backend and the frontend dev server together: `go run main.go -adminpassword abc123 -streamkey abc123` in the repo root, `cd web && npm run dev`, then use `http://localhost:3000`.
 
 Do not test against `http://localhost:8080`. That serves the web bundle embedded in the binary at compile time, not your working tree, so changes appear to have no effect.
 
-`./test/ocTestStream.sh` starts a real stream against the local server when live-stream state is needed. The admin UI is at `/admin`, and its password is `abc123`. Scripts can use HTTP Basic Auth as `admin` / `abc123` instead of signing in.
+`./test/ocTestStream.sh` starts a real stream against the local server when live-stream state is needed. The admin UI is at `/admin`. Scripts can use HTTP Basic Auth as `admin` / `abc123` instead of signing in.
+
+A server with a new data directory makes up its own admin password and stream key and prints them once. The two options above replace them with the ones that the web dev server, `ocTestStream.sh` and the suites in `test/automated/` use.
 
 ## Repository Structure
 
@@ -72,7 +74,7 @@ Do not test against `http://localhost:8080`. That serves the web bundle embedded
 - `services/`: constructor-injected services (stream, chat, transcoder, storage, rtmp, activitypub, plugins, webhooks, notifications, geoip, cache, datastore, dispatcher).
 - `services/activitypub/`: federation (controllers, inbox/outbox, HTTP signatures, WebFinger, NodeInfo, delivery queue).
 - `pluginhost/`: plugin host surface (auth gates, chat bots, plugin events, per-plugin SQLite storage in `sqlite.go`) on top of `services/plugins/`.
-- `models/`: shared data models. `config/`: defaults and constants. `auth/`: IndieAuth and Fediverse chat auth. `yp/`: directory registration. `utils/`, `logging/`, `metrics/`, `notifications/`: supporting packages.
+- `models/`: shared data models. `config/`: defaults and constants. `auth/`: IndieAuth and Fediverse chat auth, and the first admin password and stream key. `yp/`: directory registration. `utils/`, `logging/`, `metrics/`, `notifications/`: supporting packages.
 - `tools/`: separate `go.mod` for dev tool pins, installed to `./bin/`.
 
 ### Service migration pattern

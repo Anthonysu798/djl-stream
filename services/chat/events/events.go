@@ -195,10 +195,12 @@ func (m *MessageEvent) Empty() bool {
 	return m.Body == ""
 }
 
-// RenderBody will render markdown to html without any sanitization.
+// RenderBody will render the markdown of a message that the server, a plugin or
+// an integration sends. It keeps more formatting than a visitor's message, but
+// nothing that a browser would run.
 func (m *MessageEvent) RenderBody() {
 	m.RawBody = m.Body
-	m.Body = RenderMarkdown(m.RawBody)
+	m.Body = sanitizeServerMessage(RenderMarkdown(m.RawBody))
 }
 
 // RenderAndSanitize will turn markdown into HTML, sanitize raw user-supplied HTML and standardize
@@ -261,6 +263,28 @@ var (
 )
 
 func sanitize(raw string) string {
+	return messagePolicy().Sanitize(raw)
+}
+
+// sanitizeServerMessage also allows pictures, lists, headings, tables and
+// styled text, which integrations use in their messages.
+func sanitizeServerMessage(raw string) string {
+	p := messagePolicy()
+
+	p.AllowElements("b", "i", "u", "s", "del", "small", "sub", "sup", "hr", "blockquote", "div", "span")
+	p.AllowElements("h1", "h2", "h3", "h4", "h5", "h6")
+	p.AllowLists()
+	p.AllowTables()
+	p.AllowImages()
+
+	p.AllowAttrs("class").Matching(bluemonday.SpaceSeparatedTokens).Globally()
+	// Not position, which could cover the page with a message.
+	p.AllowStyles("color", "background-color", "font-size", "font-style", "font-weight", "text-align", "text-decoration").Globally()
+
+	return p.Sanitize(raw)
+}
+
+func messagePolicy() *bluemonday.Policy {
 	p := bluemonday.StrictPolicy()
 
 	// Require URLs to be parseable by net/url.Parse
@@ -296,5 +320,5 @@ func sanitize(raw string) string {
 	p.AllowElements("code")
 	p.AllowElements("pre")
 
-	return p.Sanitize(raw)
+	return p
 }

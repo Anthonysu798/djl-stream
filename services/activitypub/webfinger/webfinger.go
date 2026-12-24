@@ -63,16 +63,19 @@ func GetWebfingerLinks(account string) ([]map[string]interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer response.Body.Close()
 
 	if response.StatusCode != http.StatusOK {
 		return nil, errors.New("webfinger request returned bad status code: " + http.StatusText(response.StatusCode) + ", check account details")
 	}
 
-	defer response.Body.Close()
+	body, err := utils.ReadLimited(response.Body, utils.MaxResponseBytes)
+	if err != nil {
+		return nil, fmt.Errorf("error reading webfinger response: %w", err)
+	}
 
 	var links webfingerResponse
-	decoder := json.NewDecoder(response.Body)
-	if err := decoder.Decode(&links); err != nil {
+	if err := json.Unmarshal(body, &links); err != nil {
 		return nil, fmt.Errorf("error decoding webfinger response: %s", err)
 	}
 

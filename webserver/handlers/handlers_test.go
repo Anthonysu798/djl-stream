@@ -12,6 +12,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // testHandlers is the *Handlers used by tests in this package, holding
@@ -36,6 +37,7 @@ func TestMain(m *testing.M) {
 	testDatastore = ds
 
 	testHandlers = &Handlers{
+		registrations:    utils.NewRateLimiter(registrationsPerAddress, registrationPeriod),
 		configRepository: configrepository.New(testDatastore),
 		userRepository:   userrepository.New(testDatastore),
 	}

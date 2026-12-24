@@ -239,7 +239,7 @@ start_djl_stream() {
     local djl_stream_log="${TEMP_DIR}/djl-stream.log"
     DJL_STREAM_ALLOW_INTERNAL_FEDERATION=true \
     DJL_STREAM_INSECURE_SKIP_VERIFY=true \
-    "${DJL_STREAM_BIN}" -database "${DJL_STREAM_DB}" > "${djl_stream_log}" 2>&1 &
+    "${DJL_STREAM_BIN}" -database "${DJL_STREAM_DB}" -adminpassword "${ADMIN_PASS}" > "${djl_stream_log}" 2>&1 &
     DJL_STREAM_PID=$!
     log_info "DJL Stream started with PID ${DJL_STREAM_PID} (log: ${djl_stream_log})"
 
