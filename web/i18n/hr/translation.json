@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "Samo ako je zvuk dostupan",
 			"title": "Automatsko reprodukcija"
 		},
+		"ChatSettings": {
+			"blockedDescription": "Posjetitelji ne mogu slati poruke s nekom od ovih riječi. Obavještava se samo pošiljatelj. Računaju se cijele riječi: * zamjenjuje bilo koja slova, pa stream* obuhvaća i streaming. Posjetitelji i moderatori nikada ne vide ovaj popis.",
+			"blockedPlaceholder": "Dodaj riječ za blokiranje",
+			"blockedTitle": "Blokirane riječi"
+		},
 		"EditFavicon": {
 			"label": "Favicon",
 			"resetButton": "Resetirati",
@@ -459,6 +464,9 @@
 			"authenticateToChat": "Autenticirajte se za chat",
 			"moderatorNotification": "Sada ste moderator.",
 			"nameChangeText": "sada je poznat kao",
+			"timeoutNotice": "Privremeno ste utišani. Možete čitati, a ponovno pisati za {{time}}.",
+			"timeoutOver": "Ponovno možete pisati.",
+			"timeoutPlaceholder": "Pisanje je pauzirano",
 			"userJoined": "pridružio se chatu.",
 			"userLeft": "napustio je chat."
 		},
@@ -486,6 +494,16 @@
 			"skipToFooter": "Preskoči na podnožje",
 			"skipToOfflineMessage": "Preskoči na poruku offline",
 			"skipToPlayer": "Preskoči na player"
+		},
+		"Moderation": {
+			"canWriteAgain": "{{name}} ponovno može pisati",
+			"endTimeout": "Prekini utišavanje",
+			"oneHour": "1 sat",
+			"oneMinute": "1 minuta",
+			"tenMinutes": "10 minuta",
+			"timeOut": "Privremeno utišaj",
+			"timedOut": "{{name}} je privremeno utišan",
+			"timedOutLeft": "Utišano, još {{time}}"
 		},
 		"NameChangeModal": {
 			"authInfo": "Možete se također autentificirati putem IndieAuth ili Fediverse računa putem izbornika \"Autentificirati\".",

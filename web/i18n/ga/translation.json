@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "Ach amháin má tá fuaim ar fáil",
 			"title": "Autoplay"
 		},
+		"ChatSettings": {
+			"blockedDescription": "Ní féidir le cuairteoirí teachtaireachtaí a bhfuil ceann de na focail seo iontu a sheoladh. Ní chuirtear in iúl ach don seoltóir é. Focail iomlána a chomhairtear: seasann * d'aon litreacha, mar sin clúdaíonn stream* streaming freisin. Ní fheiceann cuairteoirí ná modhnóirí an liosta seo riamh.",
+			"blockedPlaceholder": "Cuir focal le bac leis",
+			"blockedTitle": "Focail bhactha"
+		},
 		"EditFavicon": {
 			"label": "Favicon",
 			"resetButton": "Athshocraigh",
@@ -459,6 +464,9 @@
 			"authenticateToChat": "Déanann sé deimhnigh chun comhrá a dhéanamh",
 			"moderatorNotification": "Tá tú anois mar mhodaróir.",
 			"nameChangeText": "tá anois ar a dtugtar",
+			"timeoutNotice": "Tá tú ar shos. Is féidir leat léamh, agus scríobh arís i gceann {{time}}.",
+			"timeoutOver": "Is féidir leat scríobh arís.",
+			"timeoutPlaceholder": "Tá an scríobh ar sos",
 			"userJoined": "d'olinaigh an comhrá.",
 			"userLeft": "d'fhág an comhrá."
 		},
@@ -486,6 +494,16 @@
 			"skipToFooter": "Skip to footer",
 			"skipToOfflineMessage": "Skip to offline message",
 			"skipToPlayer": "Skip to player"
+		},
+		"Moderation": {
+			"canWriteAgain": "Is féidir le {{name}} scríobh arís",
+			"endTimeout": "Cuir deireadh leis an sos",
+			"oneHour": "1 uair an chloig",
+			"oneMinute": "1 nóiméad",
+			"tenMinutes": "10 nóiméad",
+			"timeOut": "Cuir ar shos",
+			"timedOut": "Tá {{name}} ar shos",
+			"timedOutLeft": "Ar shos, {{time}} fágtha"
 		},
 		"NameChangeModal": {
 			"authInfo": "Is féidir leat comhoiriúnacht IndieAuth nó cuntas Fediverse a dheimhniú trí na \"Déanaigh\" menú.",

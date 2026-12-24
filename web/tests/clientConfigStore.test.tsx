@@ -8,6 +8,7 @@ import {
   accessTokenAtom,
   currentUserAtom,
   chatMessagesAtom,
+  chatTimeoutEndAtom,
   visibleChatMessagesSelector,
   appStateAtom,
   websocketServiceAtom,
@@ -240,6 +241,36 @@ describe('ClientConfigStore', () => {
 
     act(() => socket.handleMessage(visibility(true)));
     expect(store.get(visibleChatMessagesSelector).map(m => m.id)).toEqual(['msg-1', 'msg-2']);
+  });
+
+  it('keeps a timeout until it is over or ended, whatever this clock says', async () => {
+    const store = renderStore(makeServices());
+    await waitFor(() => expect(mockSockets).toHaveLength(1));
+
+    // The server's clock is an hour ahead.
+    const sent = Date.now() + 60 * 60 * 1000;
+    const connectedInfo = (left?: number) =>
+      act(() =>
+        mockSockets[0].handleMessage({
+          type: MessageType.CONNECTED_USER_INFO,
+          id: 'info',
+          timestamp: new Date(sent),
+          user: { id: 'u1', displayName: 'rando' },
+          timeoutUntil: left && new Date(sent + left).toISOString(),
+        } as unknown as SocketEvent),
+      );
+
+    connectedInfo(60 * 1000);
+    const left = store.get(chatTimeoutEndAtom) - Date.now();
+    expect(left).toBeGreaterThan(55 * 1000);
+    expect(left).toBeLessThanOrEqual(60 * 1000);
+
+    connectedInfo();
+    expect(store.get(chatTimeoutEndAtom)).toBeNull();
+
+    connectedInfo(100);
+    expect(store.get(chatTimeoutEndAtom)).not.toBeNull();
+    await waitFor(() => expect(store.get(chatTimeoutEndAtom)).toBeNull());
   });
 
   it('re-registers when the server rejects the saved token', async () => {

@@ -169,6 +169,7 @@ export interface ConfigDetails {
   supportedCodecs: string[];
   videoCodec: string;
   forbiddenUsernames: string[];
+  blockedWords: string[];
   suggestedUsernames: string[];
   chatDisabled: boolean;
   chatSpamProtectionEnabled: boolean;

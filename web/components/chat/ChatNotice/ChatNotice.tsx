@@ -5,8 +5,9 @@ import styles from './ChatNotice.module.scss';
 
 export type ChatNoticeProps = {
   icon: IconProps['icon'];
-  // `raised` is for the rare notice meant for this viewer alone.
-  tone?: 'quiet' | 'raised';
+  // `raised` is for the rare notice meant for this viewer alone, `warning` when
+  // it takes something away from them.
+  tone?: 'quiet' | 'raised' | 'warning';
   className?: string;
   children: ReactNode;
 };

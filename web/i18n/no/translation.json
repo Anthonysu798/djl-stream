@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "Bare hvis lyden er tilgjengelig",
 			"title": "Autoavspilling"
 		},
+		"ChatSettings": {
+			"blockedDescription": "Besøkende kan ikke sende meldinger med et av disse ordene. Bare avsenderen får vite det. Hele ord teller: * står for hvilke som helst bokstaver, så stream* dekker også streaming. Besøkende og moderatorer ser aldri denne listen.",
+			"blockedPlaceholder": "Legg til et ord som skal blokkeres",
+			"blockedTitle": "Blokkerte ord"
+		},
 		"EditFavicon": {
 			"label": "Favikon",
 			"resetButton": "Reset",
@@ -459,6 +464,9 @@
 			"authenticateToChat": "Godkjenn for å chatte",
 			"moderatorNotification": "Du er nå en moderator.",
 			"nameChangeText": "er nå kjent som",
+			"timeoutNotice": "Du har fått en pause. Du kan lese, og skrive igjen om {{time}}.",
+			"timeoutOver": "Du kan skrive igjen.",
+			"timeoutPlaceholder": "Skriving er satt på pause",
 			"userJoined": "Ble med i chatten.",
 			"userLeft": "forlot chatten."
 		},
@@ -486,6 +494,16 @@
 			"skipToFooter": "Hopp til bunntekst",
 			"skipToOfflineMessage": "Hopp til offlinemelding",
 			"skipToPlayer": "Hopp til spiller"
+		},
+		"Moderation": {
+			"canWriteAgain": "{{name}} kan skrive igjen",
+			"endTimeout": "Avslutt pausen",
+			"oneHour": "1 time",
+			"oneMinute": "1 minutt",
+			"tenMinutes": "10 minutter",
+			"timeOut": "Gi pause",
+			"timedOut": "{{name}} har fått en pause",
+			"timedOutLeft": "Pause, {{time}} igjen"
 		},
 		"NameChangeModal": {
 			"authInfo": "Du kan også autentisere en IndieAuth eller Fediverse konto via \"Godkjenning\" menyen.",

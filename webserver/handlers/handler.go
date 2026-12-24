@@ -58,6 +58,10 @@ func (s *ServerInterfaceImpl) UpdateUserEnabled(w http.ResponseWriter, r *http.R
 	s.h.middleware.RequireUserModerationScopeAccesstoken(s.h.admin.UpdateUserEnabled)(w, r)
 }
 
+func (s *ServerInterfaceImpl) UpdateUserTimeout(w http.ResponseWriter, r *http.Request, params generated.UpdateUserTimeoutParams) {
+	s.h.middleware.RequireUserModerationScopeAccesstoken(s.h.admin.UpdateUserTimeout)(w, r)
+}
+
 func (s *ServerInterfaceImpl) GetWebConfig(w http.ResponseWriter, r *http.Request) {
 	s.h.GetWebConfig(w, r)
 }

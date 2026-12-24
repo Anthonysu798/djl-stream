@@ -72,6 +72,7 @@ const initialServerConfigState: ConfigDetails = {
   supportedCodecs: [],
   videoCodec: '',
   forbiddenUsernames: [],
+  blockedWords: [],
   suggestedUsernames: [],
   chatDisabled: false,
   chatSpamProtectionEnabled: true,

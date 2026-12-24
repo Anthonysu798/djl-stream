@@ -88,7 +88,8 @@ func (c *Client) sendConnectedClientInfo() {
 		Event: events.Event{
 			Type: events.ConnectedUserInfo,
 		},
-		User: c.User,
+		User:         c.User,
+		TimeoutUntil: c.User.ActiveTimeout(),
 	}
 
 	payload.SetDefaults()
@@ -143,6 +144,13 @@ func (c *Client) readPump() {
 
 		if c.server.configRepository.GetChatSlurFilterEnabled() && !c.messageFilter.Allow(string(message)) {
 			c.sendAction("Sorry, that message contained language that is not allowed in this chat.")
+			continue
+		}
+
+		// Checked here and not in the server's loop, so that a message that takes
+		// long to check keeps nobody but its sender waiting.
+		if c.usesBlockedWord(message) {
+			c.sendAction("Your message was not sent because it has a word that is not allowed in this chat.")
 			continue
 		}
 

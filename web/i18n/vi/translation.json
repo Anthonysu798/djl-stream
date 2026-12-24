@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "Chỉ khi âm thanh có sẵn",
 			"title": "Phát tự động"
 		},
+		"ChatSettings": {
+			"blockedDescription": "Khách không thể gửi tin nhắn có một trong các từ này. Chỉ người gửi được thông báo. Tính theo cả từ: * thay cho chữ cái bất kỳ, nên stream* cũng bao gồm streaming. Khách và người điều hành không bao giờ thấy danh sách này.",
+			"blockedPlaceholder": "Thêm từ cần chặn",
+			"blockedTitle": "Từ bị chặn"
+		},
 		"EditFavicon": {
 			"label": "Favicon",
 			"resetButton": "Đặt lại",
@@ -459,6 +464,9 @@
 			"authenticateToChat": "Xác thực để trò chuyện",
 			"moderatorNotification": "Bạn hiện là một người điều hành.",
 			"nameChangeText": "hiện được biết đến với tên",
+			"timeoutNotice": "Bạn đang bị tạm cấm chat. Bạn vẫn có thể đọc và sẽ viết lại được sau {{time}}.",
+			"timeoutOver": "Bạn có thể viết lại.",
+			"timeoutPlaceholder": "Tạm thời không thể viết",
 			"userJoined": "đã tham gia trò chuyện.",
 			"userLeft": "đã rời khỏi trò chuyện."
 		},
@@ -486,6 +494,16 @@
 			"skipToFooter": "Chuyển đến chân trang",
 			"skipToOfflineMessage": "Chuyển đến tin nhắn ngoại tuyến",
 			"skipToPlayer": "Chuyển đến trình phát"
+		},
+		"Moderation": {
+			"canWriteAgain": "{{name}} có thể viết lại",
+			"endTimeout": "Kết thúc tạm cấm",
+			"oneHour": "1 giờ",
+			"oneMinute": "1 phút",
+			"tenMinutes": "10 phút",
+			"timeOut": "Tạm cấm chat",
+			"timedOut": "{{name}} đang bị tạm cấm chat",
+			"timedOutLeft": "Đang bị tạm cấm, còn {{time}}"
 		},
 		"NameChangeModal": {
 			"authInfo": "Bạn cũng có thể xác thực tài khoản IndieAuth hoặc Fediverse thông qua menu \"Xác thực\".",

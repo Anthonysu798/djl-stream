@@ -15,6 +15,7 @@ import {
 import styles from './ChatContainer.module.scss';
 import { ChatMessage } from '../../../interfaces/chat-message.model';
 import { ChatUserMessage } from '../ChatUserMessage/ChatUserMessage';
+import { ChatTimeoutNotice } from '../ChatTimeoutNotice/ChatTimeoutNotice';
 import { ChatTextField } from '../ChatTextField/ChatTextField';
 import { ChatModeratorNotification } from '../ChatModeratorNotification/ChatModeratorNotification';
 import { ChatSystemMessage } from '../ChatSystemMessage/ChatSystemMessage';
@@ -36,6 +37,7 @@ import {
   appStateAtom,
   ChatState,
   chatStateAtom,
+  chatTimeoutEndAtom,
   clientConfigStateAtom,
 } from '../../stores/ClientConfigStore';
 import { getLocalStorage, setLocalStorage } from '../../../utils/localStorage';
@@ -124,7 +126,8 @@ export const ChatContainer: FC<ChatContainerProps> = ({
   // If inputEnabled is explicitly set, use that; otherwise fall back to chatAvailable
   const { t } = useTranslation();
   const { chatDisabled } = useAtomValue(clientConfigStateAtom);
-  const chatInputEnabled = !chatDisabled && (inputEnabled ?? chatAvailable);
+  const chatOpen = !chatDisabled && (inputEnabled ?? chatAvailable);
+  const timeoutEnd = useAtomValue(chatTimeoutEndAtom);
   const { appLoading, chatLoading, chatAvailable: serverHasChat } = useAtomValue(appStateAtom);
   const setChatState = useSetAtom(chatStateAtom);
   const connection = useChatConnection();
@@ -421,11 +424,16 @@ export const ChatContainer: FC<ChatContainerProps> = ({
             <Loader size={20}>{t(connectionNotice)}</Loader>
           </div>
         )}
+        {showInput && <ChatTimeoutNotice endsAt={chatOpen ? timeoutEnd : null} />}
         {showInput && (
           <ChatTextField
-            enabled={chatInputEnabled}
+            enabled={chatOpen && !timeoutEnd}
             focusInput={focusInput}
-            disabledPlaceholder={inputDisabledPlaceholder}
+            disabledPlaceholder={
+              chatOpen && timeoutEnd
+                ? t(Localization.Frontend.Chat.timeoutPlaceholder)
+                : inputDisabledPlaceholder
+            }
           />
         )}
         {desktop && (

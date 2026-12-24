@@ -40,6 +40,8 @@ type UserRepository interface {
 	SetAccessTokenToOwner(token, userID string) error
 	SetEnabled(userID string, enabled bool, reason string) error
 	SetModerator(userID string, isModerator bool) error
+	SetTimeout(userID string, until *time.Time) error
+	GetRunningTimeouts() (map[string]time.Time, error)
 	SetUserAsAuthenticated(userID string) error
 	HasValidScopes(scopes []string) bool
 	GetUserByAuth(authToken string, authType models.AuthType) *models.User
@@ -226,6 +228,37 @@ func (r *SqlUserRepository) SetEnabled(userID string, enabled bool, reason strin
 	return tx.Commit()
 }
 
+// SetTimeout keeps a user from writing in chat until the given time. Nil ends
+// a timeout early.
+func (r *SqlUserRepository) SetTimeout(userID string, until *time.Time) error {
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+
+	var timeoutUntil sql.NullTime
+	if until != nil {
+		timeoutUntil = sql.NullTime{Time: until.UTC(), Valid: true}
+	}
+
+	return errors.Wrap(r.datastore.GetQueries().SetUserTimeout(context.Background(), db.SetUserTimeoutParams{
+		TimeoutUntil: timeoutUntil,
+		ID:           userID,
+	}), "unable to set timeout")
+}
+
+// GetRunningTimeouts returns who is timed out now, by user ID, and until when.
+func (r *SqlUserRepository) GetRunningTimeouts() (map[string]time.Time, error) {
+	rows, err := r.datastore.GetQueries().GetRunningTimeouts(context.Background(), sql.NullTime{Time: time.Now().UTC(), Valid: true})
+	if err != nil {
+		return nil, errors.Wrap(err, "unable to query timeouts")
+	}
+
+	timeouts := make(map[string]time.Time, len(rows))
+	for _, row := range rows {
+		timeouts[row.ID] = row.TimeoutUntil.Time
+	}
+	return timeouts, nil
+}
+
 // userFromColumns builds a *models.User from the column set shared by the
 // sqlc user lookups (GetUserByAccessToken, GetUserByID, GetUsers). IsBot is
 // derived in SQL (users.type = 'API') so callers don't second-guess it.
@@ -237,6 +270,7 @@ func userFromColumns(
 	previousNames sql.NullString,
 	namechangedAt, authenticatedAt sql.NullTime,
 	scopes sql.NullString,
+	timeoutUntil sql.NullTime,
 	isBot bool,
 ) *models.User {
 	var scopeSlice []string
@@ -254,6 +288,11 @@ func userFromColumns(
 		authAt = &authenticatedAt.Time
 	}
 
+	var timeout *time.Time
+	if timeoutUntil.Valid {
+		timeout = &timeoutUntil.Time
+	}
+
 	return &models.User{
 		ID:              id,
 		DisplayName:     displayName,
@@ -266,6 +305,7 @@ func userFromColumns(
 		AuthenticatedAt: authAt,
 		Authenticated:   authAt != nil,
 		Scopes:          scopeSlice,
+		TimeoutUntil:    timeout,
 		IsBot:           isBot,
 	}
 }
@@ -276,7 +316,7 @@ func (r *SqlUserRepository) GetUserByToken(token string) *models.User {
 	if err != nil {
 		return nil
 	}
-	return userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.IsBot)
+	return userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.TimeoutUntil, u.IsBot)
 }
 
 // SetAccessTokenToOwner will reassign an access token to be owned by a
@@ -363,7 +403,7 @@ func (r *SqlUserRepository) GetUserByAuth(authToken string, authType models.Auth
 	if err != nil {
 		return nil
 	}
-	return userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, false)
+	return userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.TimeoutUntil, false)
 }
 
 // GetUserByPluginAuth returns the user a viewer-auth plugin registered for the
@@ -379,7 +419,7 @@ func (r *SqlUserRepository) GetUserByPluginAuth(pluginName, authKey string) *mod
 	if err != nil {
 		return nil
 	}
-	return userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, false)
+	return userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.TimeoutUntil, false)
 }
 
 // SetUserScopes replaces a user's full scope set. Used by viewer-auth plugins
@@ -464,12 +504,12 @@ func (r *SqlUserRepository) GetUserByID(id string) *models.User {
 	if err != nil {
 		return nil
 	}
-	return userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.IsBot)
+	return userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.TimeoutUntil, u.IsBot)
 }
 
 // GetDisabledUsers will return back all the currently disabled users that are not API users.
 func (r *SqlUserRepository) GetDisabledUsers() []*models.User {
-	query := "SELECT id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at FROM users WHERE disabled_at IS NOT NULL AND type IS NOT 'API'"
+	query := "SELECT id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, timeout_until FROM users WHERE disabled_at IS NOT NULL AND type IS NOT 'API'"
 
 	rows, err := r.datastore.DB.Query(query)
 	if err != nil {
@@ -497,7 +537,7 @@ func (r *SqlUserRepository) GetUsers() []*models.User {
 
 	users := make([]*models.User, 0, len(rows))
 	for _, u := range rows {
-		users = append(users, userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.IsBot))
+		users = append(users, userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.TimeoutUntil, u.IsBot))
 	}
 	return users
 }
@@ -541,7 +581,7 @@ func (r *SqlUserRepository) GetUsersPaginated(offset int, limit int, search stri
 			return nil, 0, errors.Wrap(err, "unable to query users")
 		}
 		for _, u := range rows {
-			users = append(users, userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.IsBot))
+			users = append(users, userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.TimeoutUntil, u.IsBot))
 		}
 	} else {
 		rows, err := r.datastore.GetQueries().GetUsersPaginated(ctx, db.GetUsersPaginatedParams{
@@ -554,7 +594,7 @@ func (r *SqlUserRepository) GetUsersPaginated(offset int, limit int, search stri
 			return nil, 0, errors.Wrap(err, "unable to query users")
 		}
 		for _, u := range rows {
-			users = append(users, userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.IsBot))
+			users = append(users, userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.TimeoutUntil, u.IsBot))
 		}
 	}
 
@@ -667,16 +707,16 @@ func (r *SqlUserRepository) DeleteUser(userID string) error {
 
 // GetModeratorUsers will return a list of users with moderator access.
 func (r *SqlUserRepository) GetModeratorUsers() []*models.User {
-	query := `SELECT id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at FROM (
-		WITH RECURSIVE split(id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, scope, rest) AS (
-		  SELECT id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, '', scopes || ',' FROM users
+	query := `SELECT id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, timeout_until FROM (
+		WITH RECURSIVE split(id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, timeout_until, scope, rest) AS (
+		  SELECT id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, timeout_until, '', scopes || ',' FROM users
 		   UNION ALL
-		  SELECT id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at,
+		  SELECT id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, timeout_until,
 				 substr(rest, 0, instr(rest, ',')),
 				 substr(rest, instr(rest, ',')+1)
 			FROM split
 		   WHERE rest <> '')
-		SELECT id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, scope
+		SELECT id, display_name, scopes, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, timeout_until, scope
 		  FROM split
 		 WHERE scope <> ''
 		 ORDER BY created_at
@@ -706,9 +746,10 @@ func (r *SqlUserRepository) getUsersFromRows(rows *sql.Rows) []*models.User {
 		var disabledReason *string
 		var previousUsernames string
 		var userNameChangedAt *time.Time
+		var timeoutUntil *time.Time
 		var scopesString *string
 
-		if err := rows.Scan(&id, &displayName, &scopesString, &displayColor, &createdAt, &disabledAt, &disabledReason, &previousUsernames, &userNameChangedAt); err != nil {
+		if err := rows.Scan(&id, &displayName, &scopesString, &displayColor, &createdAt, &disabledAt, &disabledReason, &previousUsernames, &userNameChangedAt, &timeoutUntil); err != nil {
 			log.Errorln("error creating collection of users from results", err)
 			return nil
 		}
@@ -731,6 +772,7 @@ func (r *SqlUserRepository) getUsersFromRows(rows *sql.Rows) []*models.User {
 			DisabledReason: reason,
 			PreviousNames:  strings.Split(previousUsernames, ","),
 			NameChangedAt:  userNameChangedAt,
+			TimeoutUntil:   timeoutUntil,
 			Scopes:         scopes,
 		}
 		users = append(users, user)

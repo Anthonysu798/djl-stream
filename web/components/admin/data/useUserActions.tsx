@@ -4,6 +4,7 @@ import {
   fetchData,
   USER_ENABLED_TOGGLE,
   USER_SET_MODERATOR,
+  USER_SET_TIMEOUT,
 } from '../../../utils/apis';
 import { User } from '../../../types/chat';
 import { Localization } from '../../../types/localization';
@@ -11,15 +12,20 @@ import { useToastStack } from '../../arc/toast-stack/toast-stack';
 import { confirmAction } from './confirmAction';
 
 const { Users, Data } = Localization.Admin;
+const { Moderation } = Localization.Frontend;
 
 export type UserActions = {
   toggleBan: () => void;
   toggleModerator: () => void;
+  // Short and easy to take back, so this one does not ask. 0 minutes ends a
+  // timeout.
+  timeOut: (minutes: number) => Promise<unknown>;
   remove: () => void;
 };
 
-// Everything an admin can do to one person. Each action asks first, reports
-// what happened, and calls onChanged so the caller can refresh its data.
+// Everything an admin can do to one person. Each action but a timeout asks
+// first. All report what happened, and call onChanged so the caller can refresh
+// its data.
 export const useUserActions = (user: User, onChanged?: () => void): UserActions => {
   const { t } = useTranslation();
   const { toast } = useToastStack();
@@ -69,6 +75,12 @@ export const useUserActions = (user: User, onChanged?: () => void): UserActions 
             t(isModerator ? Users.demoteDone : Users.promoteDone, { name }),
           ),
       }),
+    timeOut: minutes =>
+      run(
+        USER_SET_TIMEOUT,
+        { userId, minutes },
+        t(minutes ? Moderation.timedOut : Moderation.canWriteAgain, { name }),
+      ),
     remove: () =>
       confirmAction({
         title: t(Users.deleteTitle, { name }),

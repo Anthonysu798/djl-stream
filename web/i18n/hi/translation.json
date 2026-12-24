@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "केवल अगर ध्वनि उपलब्ध है",
 			"title": "स्वत: चलाना"
 		},
+		"ChatSettings": {
+			"blockedDescription": "दर्शक इनमें से किसी शब्द वाला संदेश नहीं भेज सकते। केवल भेजने वाले को बताया जाता है। पूरे शब्द गिने जाते हैं: * किसी भी अक्षर की जगह ले सकता है, इसलिए stream* में streaming भी शामिल है। दर्शक और मॉडरेटर यह सूची कभी नहीं देखते।",
+			"blockedPlaceholder": "अवरुद्ध करने के लिए शब्द जोड़ें",
+			"blockedTitle": "अवरुद्ध शब्द"
+		},
 		"EditFavicon": {
 			"label": "फ़ेविकॉन",
 			"resetButton": "रीसेट करें",
@@ -459,6 +464,9 @@
 			"authenticateToChat": "चैट के लिए प्रमाणित करें",
 			"moderatorNotification": "आप अब एक moderator हैं।",
 			"nameChangeText": "अब जाना जाता है",
+			"timeoutNotice": "आपको कुछ देर के लिए रोका गया है। आप पढ़ सकते हैं और {{time}} में फिर से लिख सकते हैं।",
+			"timeoutOver": "आप फिर से लिख सकते हैं।",
+			"timeoutPlaceholder": "लिखना अभी रुका हुआ है",
 			"userJoined": "चैट में शामिल हुआ।",
 			"userLeft": "चैट छोड़ी।"
 		},
@@ -486,6 +494,16 @@
 			"skipToFooter": "पाद लेख पर जाएं",
 			"skipToOfflineMessage": "ऑफ़लाइन संदेश पर जाएं",
 			"skipToPlayer": "खिलाड़ी पर जाएं"
+		},
+		"Moderation": {
+			"canWriteAgain": "{{name}} फिर से लिख सकते हैं",
+			"endTimeout": "रोक हटाएँ",
+			"oneHour": "1 घंटा",
+			"oneMinute": "1 मिनट",
+			"tenMinutes": "10 मिनट",
+			"timeOut": "कुछ देर रोकें",
+			"timedOut": "{{name}} को कुछ देर के लिए रोका गया है",
+			"timedOutLeft": "रोक जारी, {{time}} बाकी"
 		},
 		"NameChangeModal": {
 			"authInfo": "आप \"प्रमाणित करें\" मेनू के माध्यम से एक IndieAuth या Fediverse खाता भी प्रमाणित कर सकते हैं।",

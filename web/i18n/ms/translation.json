@@ -44,6 +44,11 @@
 			"optionSoundOnlyLabel": "Hanya jika bunyi tersedia",
 			"title": "Main secara automatik"
 		},
+		"ChatSettings": {
+			"blockedDescription": "Pelawat tidak boleh menghantar mesej yang mengandungi mana-mana perkataan ini. Hanya penghantar dimaklumkan. Perkataan penuh dikira: * mewakili sebarang huruf, jadi stream* turut meliputi streaming. Pelawat dan moderator tidak akan melihat senarai ini.",
+			"blockedPlaceholder": "Tambah perkataan untuk disekat",
+			"blockedTitle": "Perkataan disekat"
+		},
 		"EditFavicon": {
 			"label": "Favicon",
 			"resetButton": "Set semula",
@@ -459,6 +464,9 @@
 			"authenticateToChat": "Sahkan untuk berbual",
 			"moderatorNotification": "Anda kini seorang moderator.",
 			"nameChangeText": "sekarang dikenali sebagai",
+			"timeoutNotice": "Anda disenyapkan sementara. Anda boleh membaca, dan menulis semula dalam {{time}}.",
+			"timeoutOver": "Anda boleh menulis semula.",
+			"timeoutPlaceholder": "Penulisan dijeda",
 			"userJoined": "menyertai perbualan.",
 			"userLeft": "keluar dari perbualan."
 		},
@@ -486,6 +494,16 @@
 			"skipToFooter": "Lompat ke footer",
 			"skipToOfflineMessage": "Lompat ke mesej luar talian",
 			"skipToPlayer": "Lompat ke pemain"
+		},
+		"Moderation": {
+			"canWriteAgain": "{{name}} boleh menulis semula",
+			"endTimeout": "Tamatkan senyapan",
+			"oneHour": "1 jam",
+			"oneMinute": "1 minit",
+			"tenMinutes": "10 minit",
+			"timeOut": "Senyapkan sementara",
+			"timedOut": "{{name}} disenyapkan sementara",
+			"timedOutLeft": "Disenyapkan, tinggal {{time}}"
 		},
 		"NameChangeModal": {
 			"authInfo": "Anda juga boleh mengesahkan akaun IndieAuth atau Fediverse melalui menu \"Mengesahkan\".",

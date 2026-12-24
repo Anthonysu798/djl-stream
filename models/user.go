@@ -16,6 +16,7 @@ type User struct {
 	DisabledReason  string     `json:"-"`
 	NameChangedAt   *time.Time `json:"nameChangedAt,omitempty"`
 	AuthenticatedAt *time.Time `json:"-"`
+	TimeoutUntil    *time.Time `json:"-"`
 	ID              string     `json:"id"`
 	DisplayName     string     `json:"displayName"`
 	PreviousNames   []string   `json:"previousNames"`
@@ -26,20 +27,21 @@ type User struct {
 	Authenticated   bool       `json:"authenticated"`
 }
 
-// UserWithDisabledReason includes the moderation-only reason that must not
-// appear in public chat or webhook payloads.
+// UserWithDisabledReason includes the moderation-only reason and timeout that
+// must not appear in public chat or webhook payloads.
 type UserWithDisabledReason struct {
 	*User
-	DisabledReason string `json:"disabledReason,omitempty"`
+	TimeoutUntil   *time.Time `json:"timeoutUntil,omitempty"`
+	DisabledReason string     `json:"disabledReason,omitempty"`
 }
 
-// UserWithDisabledReasonFrom exposes the moderation-only reason to
+// UserWithDisabledReasonFrom exposes the moderation-only details to
 // authenticated admin and moderator endpoints.
 func UserWithDisabledReasonFrom(user *User) *UserWithDisabledReason {
 	if user == nil {
 		return nil
 	}
-	return &UserWithDisabledReason{User: user, DisabledReason: user.DisabledReason}
+	return &UserWithDisabledReason{User: user, DisabledReason: user.DisabledReason, TimeoutUntil: user.ActiveTimeout()}
 }
 
 // UsersWithDisabledReasonsFrom converts a collection for authenticated admin
@@ -55,6 +57,15 @@ func UsersWithDisabledReasonsFrom(users []*User) []*UserWithDisabledReason {
 // IsEnabled will return if this single user is enabled.
 func (u *User) IsEnabled() bool {
 	return u.DisabledAt == nil
+}
+
+// ActiveTimeout returns when the user may write in chat again, or nil if they
+// already can.
+func (u *User) ActiveTimeout() *time.Time {
+	if u.TimeoutUntil == nil || !u.TimeoutUntil.After(time.Now()) {
+		return nil
+	}
+	return u.TimeoutUntil
 }
 
 // IsModerator will return if the user has moderation privileges.

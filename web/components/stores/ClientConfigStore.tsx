@@ -99,6 +99,10 @@ export const chatMessagesAtom = atom<ChatMessage[]>([]);
 
 export const chatAuthenticatedAtom = atom<boolean>(false);
 
+// When this viewer can write in chat again, on this device's clock. Null unless
+// a moderator has timed them out.
+export const chatTimeoutEndAtom = atom<number | null>(null as number | null);
+
 // Stores chat input draft to preserve text across mobile/desktop mode switches
 export const chatInputDraftAtom = atom<string>('');
 
@@ -170,6 +174,7 @@ export const ClientConfigStore: FC = () => {
   const setServerStatus = useSetAtom(serverStatusState);
   const setClockSkew = useSetAtom(clockSkewAtom);
   const setChatMessages = useSetAtom(chatMessagesAtom);
+  const [chatTimeoutEnd, setChatTimeoutEnd] = useAtom(chatTimeoutEndAtom);
   const [accessToken, setAccessToken] = useAtom(accessTokenAtom);
   const setAppState = useSetAtom(appStateAtom);
   const setGlobalFatalErrorMessage = useSetAtom(fatalErrorStateAtom);
@@ -298,6 +303,7 @@ export const ClientConfigStore: FC = () => {
           message as ConnectedClientInfoEvent,
           setChatAuthenticated,
           setCurrentUser,
+          setChatTimeoutEnd,
         );
         if (message as ChatEvent) {
           const m = new ChatEvent(message);
@@ -442,6 +448,13 @@ export const ClientConfigStore: FC = () => {
 
     startChat();
   }, [hasLoadedConfig, accessToken]);
+
+  // A timeout ends by itself: nothing arrives from the server then.
+  useEffect(() => {
+    if (!chatTimeoutEnd) return undefined;
+    const timer = setTimeout(() => setChatTimeoutEnd(null), chatTimeoutEnd - Date.now());
+    return () => clearTimeout(timer);
+  }, [chatTimeoutEnd]);
 
   useEffect(() => {
     if (accessToken) {

@@ -100,6 +100,14 @@ func (s *ServerInterfaceImpl) SetForbiddenUsernameListOptions(w http.ResponseWri
 	s.h.middleware.RequireAdminAuth(s.h.admin.SetForbiddenUsernameList)(w, r)
 }
 
+func (s *ServerInterfaceImpl) SetBlockedWordList(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.SetBlockedWordList)(w, r)
+}
+
+func (s *ServerInterfaceImpl) SetBlockedWordListOptions(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.SetBlockedWordList)(w, r)
+}
+
 func (s *ServerInterfaceImpl) SetSuggestedUsernameList(w http.ResponseWriter, r *http.Request) {
 	s.h.middleware.RequireAdminAuth(s.h.admin.SetSuggestedUsernameList)(w, r)
 }

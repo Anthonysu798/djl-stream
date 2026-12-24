@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
+	"time"
 
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
@@ -169,6 +171,60 @@ func (a *Admin) UpdateUserEnabled(w http.ResponseWriter, r *http.Request) {
 	webutils.WriteSimpleResponse(w, true, fmt.Sprintf("%s enabled: %t", *request.UserId, *request.Enabled))
 }
 
+// UpdateUserTimeout keeps a user from writing in chat for some minutes, or lets
+// them write again.
+func (a *Admin) UpdateUserTimeout(w http.ResponseWriter, r *http.Request) {
+	if !requirePOST(w, r) {
+		return
+	}
+
+	var request generated.UserTimeoutUpdate
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		webutils.WriteSimpleResponse(w, false, "unable to read the timeout")
+		return
+	}
+	if request.UserId == nil || request.Minutes == nil || !request.Minutes.Valid() {
+		webutils.WriteSimpleResponse(w, false, "must provide userId and minutes: 1, 10 or 60, or 0 to end the timeout")
+		return
+	}
+
+	user := a.userRepository.GetUserByID(*request.UserId)
+	if user == nil {
+		webutils.WriteSimpleResponse(w, false, "user not found")
+		return
+	}
+	if user.IsBot {
+		webutils.WriteSimpleResponse(w, false, "bots cannot be timed out")
+		return
+	}
+	// As with bans, what happens to moderators is up to the admin. A timeout of
+	// a visitor is short, so any moderator can end it.
+	if middleware.UserFromRequest(r) != nil && user.IsModerator() {
+		webutils.WriteSimpleResponse(w, false, "only the admin can do this")
+		return
+	}
+
+	var until *time.Time
+	message := "timeout ended"
+	if *request.Minutes > 0 {
+		end := time.Now().Add(time.Duration(*request.Minutes) * time.Minute)
+		until = &end
+		message = "timeout set"
+	}
+	if err := a.userRepository.SetTimeout(user.ID, until); err != nil {
+		log.Errorln("error changing user timeout", err)
+		webutils.WriteSimpleResponse(w, false, err.Error())
+		return
+	}
+
+	// Tell every place where the user has chat open.
+	if err := a.chat.SendConnectedClientInfoToUser(user.ID); err != nil {
+		log.Debugln(err)
+	}
+
+	webutils.WriteSimpleResponse(w, true, message)
+}
+
 func (a *Admin) updateUserStatus(request generated.UpdateUserEnabledJSONBody, moderator *models.User) error {
 	if err := a.userRepository.SetEnabled(*request.UserId, *request.Enabled, ""); err != nil {
 		log.Errorln("error changing user enabled status", err)
@@ -278,7 +334,40 @@ func (a *Admin) GetChatMessages(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	messages := a.chatMessageRepository.GetChatModerationHistory()
-	webutils.WriteResponse(w, messages)
+	webutils.WriteResponse(w, a.withTimeouts(messages))
+}
+
+// withTimeouts adds to messages until when their author is timed out, which the
+// events themselves leave out because everybody in chat gets them.
+func (a *Admin) withTimeouts(messages []interface{}) []interface{} {
+	type moderatedMessage struct {
+		events.UserMessageEvent
+		User *models.UserWithDisabledReason `json:"user"`
+	}
+
+	timeouts, err := a.userRepository.GetRunningTimeouts()
+	if err != nil {
+		log.Errorln(err)
+	}
+	if len(timeouts) == 0 {
+		return messages
+	}
+
+	// The messages belong to the repository's cache.
+	result := slices.Clone(messages)
+	for i, message := range result {
+		event, ok := message.(events.UserMessageEvent)
+		if !ok || event.User == nil {
+			continue
+		}
+		if until, ok := timeouts[event.User.ID]; ok {
+			result[i] = moderatedMessage{
+				UserMessageEvent: event,
+				User:             &models.UserWithDisabledReason{User: event.User, TimeoutUntil: &until},
+			}
+		}
+	}
+	return result
 }
 
 // SendSystemMessage will send an official "SYSTEM" message to chat on behalf of your server.

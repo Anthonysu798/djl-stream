@@ -93,6 +93,12 @@ type ServerInterface interface {
 	// (POST /admin/chat/users/setmoderator)
 	UpdateUserModerator(w http.ResponseWriter, r *http.Request)
 
+	// (OPTIONS /admin/chat/users/settimeout)
+	UpdateUserTimeoutAdminOptions(w http.ResponseWriter, r *http.Request)
+	// UpdateUserTimeoutAdmin Time out a user, or end their timeout
+	// (POST /admin/chat/users/settimeout)
+	UpdateUserTimeoutAdmin(w http.ResponseWriter, r *http.Request)
+
 	// (OPTIONS /admin/config/adminpass)
 	SetAdminPasswordOptions(w http.ResponseWriter, r *http.Request)
 	// SetAdminPassword Change the current admin password
@@ -110,6 +116,12 @@ type ServerInterface interface {
 	// SetAutoplay Update autoplay behavior
 	// (POST /admin/config/autoplay)
 	SetAutoplay(w http.ResponseWriter, r *http.Request)
+
+	// (OPTIONS /admin/config/chat/blockedwords)
+	SetBlockedWordListOptions(w http.ResponseWriter, r *http.Request)
+	// SetBlockedWordList Set the words that visitors cannot use in chat
+	// (POST /admin/config/chat/blockedwords)
+	SetBlockedWordList(w http.ResponseWriter, r *http.Request)
 
 	// (OPTIONS /admin/config/chat/disable)
 	SetChatDisabledOptions(w http.ResponseWriter, r *http.Request)
@@ -647,6 +659,9 @@ type ServerInterface interface {
 	// UpdateUserEnabled Enable/disable a user
 	// (POST /chat/users/setenabled)
 	UpdateUserEnabled(w http.ResponseWriter, r *http.Request, params UpdateUserEnabledParams)
+	// UpdateUserTimeout Time out a user, or end their timeout
+	// (POST /chat/users/settimeout)
+	UpdateUserTimeout(w http.ResponseWriter, r *http.Request, params UpdateUserTimeoutParams)
 	// GetWebConfig Get the web config
 	// (GET /config)
 	GetWebConfig(w http.ResponseWriter, r *http.Request)
@@ -910,6 +925,17 @@ func (_ Unimplemented) UpdateUserModerator(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// (OPTIONS /admin/chat/users/settimeout)
+func (_ Unimplemented) UpdateUserTimeoutAdminOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateUserTimeoutAdmin Time out a user, or end their timeout
+// (POST /admin/chat/users/settimeout)
+func (_ Unimplemented) UpdateUserTimeoutAdmin(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // (OPTIONS /admin/config/adminpass)
 func (_ Unimplemented) SetAdminPasswordOptions(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -940,6 +966,17 @@ func (_ Unimplemented) SetAutoplayOptions(w http.ResponseWriter, r *http.Request
 // SetAutoplay Update autoplay behavior
 // (POST /admin/config/autoplay)
 func (_ Unimplemented) SetAutoplay(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/config/chat/blockedwords)
+func (_ Unimplemented) SetBlockedWordListOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetBlockedWordList Set the words that visitors cannot use in chat
+// (POST /admin/config/chat/blockedwords)
+func (_ Unimplemented) SetBlockedWordList(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1936,6 +1973,12 @@ func (_ Unimplemented) UpdateUserEnabled(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// UpdateUserTimeout Time out a user, or end their timeout
+// (POST /chat/users/settimeout)
+func (_ Unimplemented) UpdateUserTimeout(w http.ResponseWriter, r *http.Request, params UpdateUserTimeoutParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetWebConfig Get the web config
 // (GET /config)
 func (_ Unimplemented) GetWebConfig(w http.ResponseWriter, r *http.Request) {
@@ -2521,6 +2564,34 @@ func (siw *ServerInterfaceWrapper) UpdateUserModerator(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// UpdateUserTimeoutAdminOptions operation middleware
+func (siw *ServerInterfaceWrapper) UpdateUserTimeoutAdminOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateUserTimeoutAdminOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateUserTimeoutAdmin operation middleware
+func (siw *ServerInterfaceWrapper) UpdateUserTimeoutAdmin(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateUserTimeoutAdmin(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SetAdminPasswordOptions operation middleware
 func (siw *ServerInterfaceWrapper) SetAdminPasswordOptions(w http.ResponseWriter, r *http.Request) {
 
@@ -2596,6 +2667,34 @@ func (siw *ServerInterfaceWrapper) SetAutoplay(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetAutoplay(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetBlockedWordListOptions operation middleware
+func (siw *ServerInterfaceWrapper) SetBlockedWordListOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetBlockedWordListOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetBlockedWordList operation middleware
+func (siw *ServerInterfaceWrapper) SetBlockedWordList(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetBlockedWordList(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5512,6 +5611,39 @@ func (siw *ServerInterfaceWrapper) UpdateUserEnabled(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// UpdateUserTimeout operation middleware
+func (siw *ServerInterfaceWrapper) UpdateUserTimeout(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateUserTimeoutParams
+
+	// ------------- Required query parameter "accessToken" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "accessToken", r.URL.Query(), &params.AccessToken, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "accessToken"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accessToken", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateUserTimeout(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetWebConfig operation middleware
 func (siw *ServerInterfaceWrapper) GetWebConfig(w http.ResponseWriter, r *http.Request) {
 
@@ -6285,6 +6417,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/chat/users/setenabled", wrapper.UpdateUserEnabled)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/chat/users/settimeout", wrapper.UpdateUserTimeout)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/config", wrapper.GetWebConfig)
 	})
 	r.Group(func(r chi.Router) {
@@ -6403,6 +6538,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/admin/chat/users/setenabled", wrapper.UpdateUserEnabledAdmin)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/chat/users/settimeout", wrapper.UpdateUserTimeoutAdminOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/chat/users/settimeout", wrapper.UpdateUserTimeoutAdmin)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/admin/chat/users/disabled", wrapper.GetDisabledUsers)
@@ -6583,6 +6724,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/admin/config/chat/forbiddenusernames", wrapper.SetForbiddenUsernameList)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/config/chat/blockedwords", wrapper.SetBlockedWordListOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/config/chat/blockedwords", wrapper.SetBlockedWordList)
 	})
 	r.Group(func(r chi.Router) {
 		r.Options(options.BaseURL+"/admin/config/chat/suggestedusernames", wrapper.SetSuggestedUsernameListOptions)
