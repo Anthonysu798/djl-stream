@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 /* eslint-disable no-continue */
 /* eslint-disable no-restricted-syntax */
 const fs = require('fs');
@@ -9,7 +10,8 @@ const traverse = require('@babel/traverse').default;
 const TRANSLATIONS_PATH = path.join(process.cwd(), 'i18n/en/translation.json');
 
 function getDotPath(node) {
-  if (node.type === 'MemberExpression') {
+  // Localization.Section[name] names no single key.
+  if (node.type === 'MemberExpression' && !(node.computed && node.property.type === 'Identifier')) {
     const objectPath = getDotPath(node.object);
     const prop = node.property.name || node.property.value;
 
@@ -99,13 +101,7 @@ function scanTranslationKeys() {
         }
 
         if (key) {
-          // Eventually enable this to not allow empty strings.
-          // Then remove the 'missing translation' fallback below.
-          // if (!defaultText || defaultText.trim() === '') {
-          //   process.exit(1);
-          // }
-          results[key] =
-            defaultText || `<strong><em>Missing translation ${key}: Please report</em></strong>`;
+          if (defaultText) results[key] = defaultText;
         }
       },
 
@@ -150,13 +146,10 @@ function scanTranslationKeys() {
           }
         }
 
-        if (key) {
-          // For t() calls, we don't have defaultText, so use the fallback
-          if (!results[key]) {
-            console.log(`[i18n] Found t() call with key: ${key} in ${file}`);
-          }
-          results[key] =
-            results[key] || `<strong><em>Missing translation ${key}: Please report</em></strong>`;
+        // A t() call carries no default text, so there is nothing to add. Its
+        // English text goes into the translation file by hand.
+        if (key && !results[key]) {
+          console.log(`[i18n] Found t() call with key: ${key} in ${file}`);
         }
       },
     });
@@ -222,7 +215,7 @@ function updateTranslationFile(flatTranslations) {
 
   if (changed) {
     const merged = sortObjectKeys(mergeDeep(existing, newNestedTranslations));
-    fs.writeFileSync(TRANSLATIONS_PATH, JSON.stringify(merged, null, '\t'));
+    fs.writeFileSync(TRANSLATIONS_PATH, `${JSON.stringify(merged, null, '\t')}\n`);
     console.log(`[i18n] Updated ${TRANSLATIONS_PATH}`);
   } else {
     console.log('[i18n] No new keys to add.');
