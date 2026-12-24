@@ -181,7 +181,7 @@ func main() {
 	federatedserversrepository.SetGlobalInstance(federatedServersRepository)
 
 	if err := credentials.CreateFirst(configRepository, *newAdminPassword, *newStreamKey, os.Stdout); err != nil {
-		log.Fatalln("unable to create the first admin password and stream key", err)
+		log.Fatalln("unable to create the first admin password and stream key:", err)
 	}
 	handleCommandLineFlags(cfg, configRepository)
 	credentials.WarnAboutKnown(cfg, configRepository)

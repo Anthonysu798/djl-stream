@@ -3,7 +3,11 @@ package utils
 import (
 	"net"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
+
+	logtest "github.com/sirupsen/logrus/hooks/test"
 )
 
 func TestGetIPAddressFromRequest(t *testing.T) {
@@ -85,29 +89,96 @@ func TestForwardedAddress(t *testing.T) {
 
 func TestTrustedProxies(t *testing.T) {
 	const (
-		visitor = "198.51.100.7"
-		proxy   = "203.0.113.20"
+		visitor    = "198.51.100.7"
+		proxy      = "203.0.113.20"
+		cloudflare = "172.70.1.5"
+		relay      = "104.28.10.1" // an address of Cloudflare's that visitors have
+	)
+
+	tests := []struct {
+		name      string
+		setting   string
+		peer      string
+		forwarded string
+		want      string
+	}{
+		{"an address", proxy, proxy, visitor, visitor},
+		{"a range", "2001:db8::/32, 203.0.113.0/24", proxy, visitor, visitor},
+		{"mistakes are skipped", "proxy.example.com," + proxy, proxy, visitor, visitor},
+		{"other addresses stay untrusted", "203.0.113.21", proxy, visitor, proxy},
+		{"private addresses stay trusted", proxy, "10.0.0.2", visitor, visitor},
+		{"a named private address replaces the default", "172.18.0.5", "172.17.0.1", visitor, "172.17.0.1"},
+		{"the named private address is trusted", "172.18.0.5", "172.18.0.5", visitor, visitor},
+		{"loopback stays trusted next to it", "172.18.0.5", "127.0.0.1", visitor, visitor},
+		{"none", "none", "127.0.0.1", visitor, "127.0.0.1"},
+		{"Cloudflare", "cloudflare", cloudflare, visitor, visitor},
+		{"Cloudflare over IPv6", "Cloudflare", "2606:4700::1", visitor, visitor},
+		{"Cloudflare in front of nginx", "cloudflare", "127.0.0.1", "203.0.113.9, " + visitor + ", " + cloudflare, visitor},
+		{"Cloudflare in front of nginx in a container", "cloudflare, 172.18.0.5", "172.18.0.5", visitor + ", " + cloudflare, visitor},
+		{"a visitor with an address of Cloudflare's", "cloudflare", "127.0.0.1", "203.0.113.9, " + relay + ", " + cloudflare, relay},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got := parseTrustedProxies(test.setting).clientAddress(net.ParseIP(test.peer), []string{test.forwarded})
+			if got.String() != test.want {
+				t.Errorf("address = %s, want %s", got, test.want)
+			}
+		})
+	}
+
+	if len(cloudflareRanges) != 22 {
+		t.Errorf("%d of Cloudflare's 22 ranges were read", len(cloudflareRanges))
+	}
+}
+
+func TestWarningsAboutProxies(t *testing.T) {
+	const (
+		visitor    = "198.51.100.7"
+		cloudflare = "172.70.1.5"
 	)
 
 	tests := []struct {
 		name    string
 		setting string
 		peer    string
+		headers map[string]string
 		want    string
 	}{
-		{"an address", proxy, proxy, visitor},
-		{"a range", "2001:db8::/32, 203.0.113.0/24", proxy, visitor},
-		{"mistakes are skipped", "proxy.example.com," + proxy, proxy, visitor},
-		{"other addresses stay untrusted", "203.0.113.21", proxy, proxy},
-		{"private addresses stay trusted", proxy, "10.0.0.2", visitor},
-		{"none", "none", "127.0.0.1", "127.0.0.1"},
+		{"nginx", "", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor}, ""},
+		{"a proxy that is not named", "", "203.0.113.20", map[string]string{"X-Forwarded-For": visitor}, "not a trusted proxy"},
+		{"Cloudflare in front of nginx", "", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor + ", " + cloudflare, "CF-Connecting-IP": visitor}, `"cloudflare"`},
+		{"another network in front of nginx", "", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor + ", 203.0.113.80", "CDN-Loop": "Fastly"}, "content delivery network"},
+		{"Cloudflare is named", "cloudflare", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor + ", " + cloudflare, "CF-Connecting-IP": visitor, "CDN-Loop": "cloudflare"}, ""},
+		{"a tunnel of Cloudflare's", "", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor, "CF-Connecting-IP": visitor, "CDN-Loop": "cloudflare"}, ""},
+		{"no proxy", "none", "203.0.113.20", map[string]string{"X-Forwarded-For": visitor}, ""},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got := parseTrustedProxies(test.setting).clientAddress(net.ParseIP(test.peer), []string{visitor})
-			if got.String() != test.want {
-				t.Errorf("address = %s, want %s", got, test.want)
+			untrustedProxyWarning, hiddenVisitorsWarning = sync.Once{}, sync.Once{}
+			logged := logtest.NewGlobal()
+			request := httptest.NewRequest("GET", "/", nil)
+			for name, value := range test.headers {
+				request.Header.Set(name, value)
+			}
+
+			proxies := parseTrustedProxies(test.setting)
+			peer := net.ParseIP(test.peer)
+			client := proxies.clientAddress(peer, request.Header.Values("X-Forwarded-For"))
+			for range 2 {
+				proxies.warnAboutSetup(request, peer, client)
+			}
+
+			entries := logged.AllEntries()
+			if test.want == "" {
+				if len(entries) != 0 {
+					t.Errorf("logged %q", entries[0].Message)
+				}
+				return
+			}
+			if len(entries) != 1 || !strings.Contains(entries[0].Message, test.want) {
+				t.Errorf("%d warnings, want one with %q", len(entries), test.want)
 			}
 		})
 	}

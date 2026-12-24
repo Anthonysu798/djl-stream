@@ -162,13 +162,18 @@ func TestAccountCaseInsensitive(t *testing.T) {
 }
 
 func TestLimitGlobalPendingRequests(t *testing.T) {
-	svc := New()
+	svc, wait := newServiceAt()
+	first := ""
 	for i := 0; i < maxPendingRequests; i++ {
 		at, _ := utils.GenerateRandomString(10)
 		uid, _ := utils.GenerateRandomString(10)
 		account := at + "@example.com"
+		if first == "" {
+			first = at
+		}
+		wait(time.Millisecond)
 
-		_, success, error := svc.RegisterFediverseOTP(at, uid, "userDisplayName", account, "")
+		_, success, error := svc.RegisterFediverseOTP(at, uid, "userDisplayName", account, at)
 		if !success {
 			t.Error("Registration should be permitted.", i, " of ", len(svc.pendingAuthRequests))
 		}
@@ -177,16 +182,16 @@ func TestLimitGlobalPendingRequests(t *testing.T) {
 		}
 	}
 
-	// This one should fail
-	at, _ := utils.GenerateRandomString(10)
-	uid, _ := utils.GenerateRandomString(10)
-	account := at + "@example.com"
-	_, success, error := svc.RegisterFediverseOTP(at, uid, "userDisplayName", account, "")
-	if success {
-		t.Error("Registration should not be permitted.")
+	// One more takes the place of the oldest.
+	_, success, err := svc.RegisterFediverseOTP("newest", userID, userDisplayName, "newest@example.com", "newest")
+	if !success || err != nil {
+		t.Errorf("Registration should be permitted: %v", err)
 	}
-	if error == nil {
-		t.Error("Error should be returned.")
+	if len(svc.pendingAuthRequests) != maxPendingRequests {
+		t.Errorf("remembers %d requests, want %d", len(svc.pendingAuthRequests), maxPendingRequests)
+	}
+	if _, ok := svc.pendingAuthRequests[first]; ok {
+		t.Error("The oldest request is still there.")
 	}
 }
 
@@ -198,28 +203,41 @@ func newServiceAt() (*Service, func(time.Duration)) {
 	return svc, func(d time.Duration) { now = now.Add(d) }
 }
 
-func TestGuessesAreCountedForTheAccount(t *testing.T) {
-	svc, _ := newServiceAt()
-	sent, guesses := 0, 0
-	for round := range 1000 {
-		token := fmt.Sprint("stranger-", round)
-		_, send, err := svc.RegisterFediverseOTP(token, userID, userDisplayName, account, fmt.Sprint("address-", round))
-		if err != nil {
-			break
-		}
-		if send {
+// guessMany makes a number of wrong guesses, five for each request, with every
+// request from an address of its own. It returns the messages this caused.
+func guessMany(svc *Service, guesses int) int {
+	sent := 0
+	for i := range guesses / maxOTPAttempts {
+		token := fmt.Sprint("stranger-", i)
+		if _, send, _ := svc.RegisterFediverseOTP(token, "stranger-id", "stranger", account, fmt.Sprint("address-", i)); send {
 			sent++
 		}
 		for range maxOTPAttempts {
 			svc.ValidateFediverseOTP(token, "WRONG234")
-			guesses++
 		}
 	}
-	if guesses != maxAccountFailures {
-		t.Errorf("%d guesses were possible, want %d", guesses, maxAccountFailures)
+	return sent
+}
+
+func TestGuessesAreCountedForTheAccount(t *testing.T) {
+	svc, wait := newServiceAt()
+	first, _, _ := svc.RegisterFediverseOTP("owner", "owner-id", "owner", account, address)
+
+	if sent := guessMany(svc, 10*maxCodeFailures); sent != 0 {
+		t.Errorf("guessing without a pause caused %d messages, want none", sent)
 	}
-	if sent != 1 {
-		t.Errorf("the account was sent %d messages, want 1", sent)
+	if valid, _ := svc.ValidateFediverseOTP("owner", first.Code); valid {
+		t.Error("a code still works after too many wrong guesses")
+	}
+
+	// Guessing on and on wastes a code a minute at most.
+	sent := 0
+	for range 60 {
+		wait(time.Minute)
+		sent += guessMany(svc, 2*maxCodeFailures)
+	}
+	if sent > 60 {
+		t.Errorf("an hour of guessing caused %d messages, want 60 at most", sent)
 	}
 }
 
@@ -245,24 +263,36 @@ func TestStrangerCannotLockTheOwnerOut(t *testing.T) {
 		t.Fatalf("the owner could not sign in with the code in their inbox: %v %+v", valid, registration)
 	}
 
-	// Even an account that was closed to guesses opens with its next code.
-	for i := range maxAccountFailures/maxOTPAttempts + 1 {
-		token := fmt.Sprint("stranger-", i)
-		_, _, _ = svc.RegisterFediverseOTP(token, "stranger-id", "stranger", account, fmt.Sprint("address-", i))
-		for range maxOTPAttempts {
-			svc.ValidateFediverseOTP(token, "WRONG234")
-		}
+	// Codes last an hour by the time a few went unused. Wasting one with wrong
+	// guesses from everywhere does not make the owner wait for its end.
+	for range quickCodes + 1 {
+		guessMany(svc, maxOTPAttempts)
+		wait(registrationTimeout)
 	}
-	if _, _, err := svc.RegisterFediverseOTP("owner", "owner-id", "owner", account, address); err == nil {
-		t.Fatal("the account should be closed for now")
-	}
-	wait(registrationTimeout)
-	next, send, err := svc.RegisterFediverseOTP("owner", "owner-id", "owner", account, address)
-	if err != nil || !send {
-		t.Fatalf("no new code after the last one ended: sent = %v, error = %v", send, err)
+	guessMany(svc, maxCodeFailures)
+	wait(minCodeAge)
+	next, _, err := svc.RegisterFediverseOTP("owner", "owner-id", "owner", account, address)
+	if err != nil {
+		t.Fatalf("the owner got no code: %v", err)
 	}
 	if valid, _ := svc.ValidateFediverseOTP("owner", next.Code); !valid {
 		t.Fatal("the new code does not work")
+	}
+}
+
+// Throwing a code away must not start over with codes in quick succession.
+func TestWastedCodesStillCountAsUnused(t *testing.T) {
+	svc, wait := newServiceAt()
+	for range quickCodes + 1 {
+		guessMany(svc, maxCodeFailures)
+		wait(minCodeAge)
+	}
+	if _, send, err := svc.RegisterFediverseOTP("a", userID, userDisplayName, account, "a"); err != nil || !send {
+		t.Fatalf("sent = %v, error = %v", send, err)
+	}
+	wait(slowCodeTimeout - time.Second)
+	if _, send, _ := svc.RegisterFediverseOTP("b", userID, userDisplayName, account, "b"); send {
+		t.Error("a code after several unused ones did not last an hour")
 	}
 }
 
@@ -344,13 +374,16 @@ func TestCodeIsEasyToType(t *testing.T) {
 func TestMemoryIsBounded(t *testing.T) {
 	svc, wait := newServiceAt()
 	for i := range maxAccounts + 100 {
-		_, _, _ = svc.RegisterFediverseOTP(accessToken, userID, userDisplayName, fmt.Sprintf("a%d@example.com", i), "")
+		if _, _, err := svc.RegisterFediverseOTP(accessToken, userID, userDisplayName, fmt.Sprintf("a%d@example.com", i), fmt.Sprint(i)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if len(svc.accounts) != maxAccounts {
 		t.Errorf("remembers %d accounts, want %d", len(svc.accounts), maxAccounts)
 	}
 	wait(registrationTimeout + slowCodeTimeout)
-	if _, _, err := svc.RegisterFediverseOTP(accessToken, userID, userDisplayName, "new@example.com", ""); err != nil {
-		t.Errorf("old accounts were not forgotten: %v", err)
+	svc.prune()
+	if len(svc.accounts) != 0 || len(svc.pendingAuthRequests) != 0 {
+		t.Errorf("remembers %d accounts and %d requests after their time", len(svc.accounts), len(svc.pendingAuthRequests))
 	}
 }

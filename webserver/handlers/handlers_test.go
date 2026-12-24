@@ -37,7 +37,7 @@ func TestMain(m *testing.M) {
 	testDatastore = ds
 
 	testHandlers = &Handlers{
-		registrations:    utils.NewRateLimiter(registrationsPerAddress, registrationPeriod),
+		registrations:    utils.NewRateLimiter(registrationsPerAddress, 0, registrationPeriod),
 		configRepository: configrepository.New(testDatastore),
 		userRepository:   userrepository.New(testDatastore),
 	}

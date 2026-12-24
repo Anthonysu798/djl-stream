@@ -2,6 +2,7 @@ package credentials
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -126,5 +127,47 @@ func TestKnownCredentialsAreReported(t *testing.T) {
 				t.Errorf("%d warnings, want %d", warnings, test.want)
 			}
 		})
+	}
+}
+
+type brokenOutput struct{}
+
+func (brokenOutput) Write([]byte) (int, error) { return 0, errors.New("closed") }
+
+// A password that nobody has seen must not be the server's password.
+func TestNothingIsSavedWhenItCannotBeShown(t *testing.T) {
+	logtest.NewGlobal()
+	repository := newServer(t)
+	if err := CreateFirst(repository, "", "", brokenOutput{}); err == nil {
+		t.Fatal("the failure was not reported")
+	}
+	if repository.GetAdminPassword() != "" || len(repository.GetStreamKeys()) != 0 {
+		t.Error("credentials were saved that nobody has seen")
+	}
+
+	var out bytes.Buffer
+	if err := CreateFirst(repository, "", "", &out); err != nil || !strings.Contains(out.String(), "Admin password") {
+		t.Errorf("the next start did not make new ones: %v\n%s", err, &out)
+	}
+}
+
+func TestLogSaysThatCredentialsWereMade(t *testing.T) {
+	for password, want := range map[string]string{"": "-adminpassword", "chosen": ""} {
+		logged := logtest.NewGlobal()
+		if err := CreateFirst(newServer(t), password, "", io.Discard); err != nil {
+			t.Fatal(err)
+		}
+		found := 0
+		for _, entry := range logged.AllEntries() {
+			if strings.Contains(entry.Message, "admin password") {
+				found++
+				if want == "" || !strings.Contains(entry.Message, want) {
+					t.Errorf("with the password %q, logged %q", password, entry.Message)
+				}
+			}
+		}
+		if (found == 1) != (want != "") {
+			t.Errorf("with the password %q, %d lines about it", password, found)
+		}
 	}
 }

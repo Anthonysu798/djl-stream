@@ -2,6 +2,7 @@ package utils
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/netip"
 	"os"
@@ -75,6 +76,27 @@ func isHostnameInternal(hostname string, allowInternal bool) bool {
 	}
 
 	return len(publicIPAddresses(ips)) == 0
+}
+
+// CheckPublicHost reports ErrNotPublic when a host has an address that is not
+// publicly routable, or none that can be found. It is for a request that a
+// proxy makes, which picks the address itself. Without a proxy, the restricted
+// clients check the address they connect to, which is more reliable.
+func CheckPublicHost(ctx context.Context, hostname string) error {
+	addresses := []net.IPAddr{{IP: net.ParseIP(hostname)}}
+	if addresses[0].IP == nil {
+		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		defer cancel()
+		found, err := net.DefaultResolver.LookupIPAddr(ctx, hostname)
+		if err != nil {
+			return fmt.Errorf("unable to check host %q: %w: %w", hostname, ErrNotPublic, err)
+		}
+		addresses = found
+	}
+	if len(addresses) == 0 || len(publicIPAddresses(addresses)) != len(addresses) {
+		return fmt.Errorf("host %q: %w", hostname, ErrNotPublic)
+	}
+	return nil
 }
 
 // publicIPAddresses returns the subset of resolved addresses that are

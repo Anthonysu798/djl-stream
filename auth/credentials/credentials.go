@@ -20,6 +20,17 @@ import (
 // before they were made up for each one.
 const knownCredential = "abc123"
 
+const firstCredentials = `
+------------------------------------------------------------
+This is a new server. Save these now, they are shown once:
+
+%s
+
+You can change them in the admin, under Configure, Server.
+------------------------------------------------------------
+
+`
+
 // CreateFirst gives a new server a stream key and, unless one was
 // set with -adminpassword, an admin password. It does nothing for a server
 // that has a password already.
@@ -31,39 +42,36 @@ func CreateFirst(configRepository configrepository.ConfigRepository, chosenPassw
 		return nil
 	}
 
-	streamKey := rand.Text()
-	comment := "Default stream key"
-	if err := configRepository.SetStreamKeys([]models.StreamKey{{Key: &streamKey, Comment: &comment}}); err != nil {
-		return err
-	}
+	password, streamKey := rand.Text(), rand.Text()
 
 	var lines []string
-	// The password is saved last, because having one marks the server as set up.
 	if chosenPassword == "" {
-		password := rand.Text()
-		if err := configRepository.SetAdminPassword(password); err != nil {
-			return err
-		}
 		lines = append(lines, "  Admin password:  "+password+"   (sign in at /admin)")
 	}
 	if temporaryStreamKey == "" {
 		lines = append(lines, "  Stream key:      "+streamKey)
 	}
-	if len(lines) == 0 {
-		return nil
+	// Shown before they are saved, so that a server never has a password that
+	// nobody could see.
+	if len(lines) > 0 {
+		if _, err := fmt.Fprintf(out, firstCredentials, strings.Join(lines, "\n")); err != nil {
+			return fmt.Errorf("unable to print them, set a password with -adminpassword: %w", err)
+		}
 	}
 
-	_, err := fmt.Fprintf(out, `
-------------------------------------------------------------
-This is a new server. Save these now, they are shown once:
-
-%s
-
-You can change them in the admin, under Configure, Server.
-------------------------------------------------------------
-
-`, strings.Join(lines, "\n"))
-	return err
+	comment := "Default stream key"
+	if err := configRepository.SetStreamKeys([]models.StreamKey{{Key: &streamKey, Comment: &comment}}); err != nil {
+		return err
+	}
+	if chosenPassword != "" {
+		return nil
+	}
+	// Saved last, because having a password marks the server as set up.
+	if err := configRepository.SetAdminPassword(password); err != nil {
+		return err
+	}
+	log.Infoln("Made an admin password for this new server and printed it once. To set another one, start with -adminpassword.")
+	return nil
 }
 
 // WarnAboutKnown reminds the owner of an older server, at every
