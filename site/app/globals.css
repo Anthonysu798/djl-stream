@@ -293,6 +293,17 @@
     transform: none !important;
   }
 
+  /* Light buttons and colored code were made for a dark page. */
+  .bg-text {
+    border: 1px solid #000;
+    background: none;
+    color: #000;
+  }
+
+  pre code span {
+    color: #000 !important;
+  }
+
   pre,
   pre code {
     white-space: pre-wrap !important;

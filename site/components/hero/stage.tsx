@@ -1,7 +1,7 @@
 'use client';
 
 import { PauseIcon, PlayIcon, StopIcon, ViewIcon } from '@hugeicons/core-free-icons';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useInView } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useLive } from '@/components/live/live-provider';
 import { Uptime } from '@/components/live/uptime';
@@ -39,6 +39,13 @@ const fade = {
 
 const chip = 'rounded-full bg-[rgb(16_15_13/78%)] px-3 py-1.5 text-[0.8125rem] text-text';
 
+// Takes the keyboard to a button, and the window with it. The page's smooth
+// scrolling would be cut short by the change of the picture.
+const moveTo = (button: HTMLButtonElement | null) => {
+  button?.focus({ preventScroll: true });
+  button?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+};
+
 // The player and chat of a server. A sample show runs until the visitor goes
 // live, and stands in for the camera when there is none.
 export const Stage = () => {
@@ -46,6 +53,9 @@ export const Stage = () => {
   const live = status === 'live';
   const waiting = status === 'offline' || status === 'asking';
   const [paused, setPaused] = useState(false);
+  // Nothing moves while it can't be seen.
+  const frame = useRef<HTMLDivElement>(null);
+  const inView = useInView(frame);
   const endButton = useRef<HTMLButtonElement>(null);
   const againButton = useRef<HTMLButtonElement>(null);
 
@@ -54,8 +64,8 @@ export const Stage = () => {
   const inside = useRef(false);
   useEffect(() => {
     if (!inside.current) return;
-    if (status === 'live') endButton.current?.focus();
-    if (status === 'ended') againButton.current?.focus();
+    if (status === 'live') moveTo(endButton.current);
+    if (status === 'ended') moveTo(againButton.current);
     if (status !== 'asking') inside.current = false;
   }, [status]);
 
@@ -67,12 +77,12 @@ export const Stage = () => {
 
   return (
     <div className="relative">
-      <div className="tray relative">
-        {live && <span aria-hidden="true" className="live-beam" />}
+      <div ref={frame} className="tray relative">
+        {live && inView && <span aria-hidden="true" className="live-beam" />}
         <div className="grid overflow-hidden bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="min-w-0">
             <div className="relative aspect-[4/3] overflow-hidden bg-bg sm:aspect-video">
-              <Picture playing={!paused && status !== 'ended' && !stream} />
+              <Picture playing={inView && !paused && status !== 'ended' && !stream} />
               <AnimatePresence initial={false}>
                 {live && stream && (
                   <motion.div key="camera" {...fade} className="absolute inset-0">
@@ -83,7 +93,7 @@ export const Stage = () => {
                   <motion.div
                     key="waiting"
                     {...fade}
-                    className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-x-4 gap-y-2 bg-linear-to-t from-[rgb(10_9_8/92%)] to-transparent p-4 pt-20 sm:p-5 sm:pt-24"
+                    className="absolute inset-x-0 bottom-0 flex flex-wrap noscript:hidden items-center gap-x-4 gap-y-2 bg-linear-to-t from-[rgb(10_9_8/92%)] to-transparent p-4 pt-20 sm:p-5 sm:pt-24"
                   >
                     <Button onClick={start} aria-disabled={status === 'asking'}>
                       {status === 'asking' ? 'Waiting for your browser' : 'Go live with my camera'}
@@ -128,7 +138,7 @@ export const Stage = () => {
                   type="button"
                   aria-label={paused ? 'Play the picture' : 'Pause the picture'}
                   onClick={() => setPaused(!paused)}
-                  className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-[rgb(16_15_13/78%)] transition-[background-color,transform] duration-150 hover:bg-[rgb(16_15_13/92%)] active:scale-95"
+                  className="absolute top-2 right-2 grid noscript:hidden size-11 place-items-center rounded-full bg-[rgb(16_15_13/78%)] transition-[background-color,transform] duration-150 hover:bg-[rgb(16_15_13/92%)] active:scale-95"
                 >
                   <Icon icon={paused ? PlayIcon : PauseIcon} size={18} />
                 </button>

@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/cn';
 import { asset } from '@/lib/site';
-import { Modal, showModal } from './modal';
+import { lock, Modal, showModal } from './modal';
 import { excerpt, pieces, search, type Entry } from './search-match';
 
 // A page can have several search buttons, such as one in the navbar and one in
@@ -99,11 +99,13 @@ const Dialog = () => {
       if (dialog.current?.open) dialog.current.close();
       else openDialog?.();
     };
+    const element = dialog.current;
     window.addEventListener('keydown', onKeyDown);
     return () => {
       openDialog = undefined;
       window.removeEventListener('keydown', onKeyDown);
-      document.documentElement.style.overflow = '';
+      // Leaving the page with the search open.
+      if (element?.open) lock(false);
     };
   }, []);
 

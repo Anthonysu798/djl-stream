@@ -10,6 +10,7 @@ export const GoLiveButton = () => {
     <Button
       size="lg"
       variant="secondary"
+      className="noscript:hidden"
       onClick={() => {
         if (live) {
           end();
