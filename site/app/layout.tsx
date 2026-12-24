@@ -39,7 +39,7 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
       </noscript>
       <a
         href="#main"
-        className="fixed top-3 left-3 z-[60] -translate-y-20 rounded-full bg-text px-5 py-2.5 font-medium text-bg focus:translate-y-0"
+        className="fixed top-3 left-3 z-[60] -translate-y-20 opacity-0 focus:opacity-100 rounded-full bg-text px-5 py-2.5 font-medium text-bg focus:translate-y-0"
       >
         Skip to content
       </a>
