@@ -326,7 +326,8 @@ describe('ClientConfigStore', () => {
   });
 
   describe('after a reconnect', () => {
-    const second = (value: number) => new Date(value * 1000);
+    const start = Date.now() - 60 * 60 * 1000;
+    const second = (value: number) => new Date(start + value * 1000);
     const history = (...seconds: number[]) =>
       seconds.map(value => chatEvent(`msg-${value}`, `${value}`, second(value)));
     const connected = {
@@ -414,6 +415,26 @@ describe('ClientConfigStore', () => {
       act(() => socket.handleMessage(connected));
       await answers[0](history(1, 2, 3, 4));
       expect(visible()).toEqual(['msg-1', 'msg-2', 'msg-3', 'msg-4']);
+    });
+
+    it.each([
+      ['an error', () => Promise.reject(new Error('busy'))],
+      ['no list', () => Promise.resolve(null)],
+    ])('asks again by itself after %s', async (_, answer) => {
+      const { services, answers, reconnect, visible } = await openChat();
+      jest.useFakeTimers();
+      try {
+        services.chatService.getChatHistory.mockImplementationOnce(answer);
+        reconnect();
+        await act(async () => {});
+        expect(answers).toHaveLength(0);
+
+        await act(async () => jest.advanceTimersByTime(4000));
+        await answers[0](history(1, 2, 3, 4));
+        expect(visible()).toEqual(['msg-1', 'msg-2', 'msg-3', 'msg-4']);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('respects the limit on messages', async () => {
