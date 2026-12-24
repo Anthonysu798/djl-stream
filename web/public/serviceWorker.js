@@ -1,4 +1,7 @@
 /* eslint-disable no-restricted-globals */
+// Shows push notifications. The site's service worker, /sw.js, imports this file
+// (see build-scripts/generate-sw.js). It stays at this address for browsers that
+// registered it as a worker of its own under an older release.
 self.addEventListener('activate', event => {
   console.log('DJL Stream service worker activated', event);
 });

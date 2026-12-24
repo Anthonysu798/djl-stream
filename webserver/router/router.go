@@ -191,10 +191,55 @@ func serve(ctx context.Context, server *http.Server) error {
 	return nil
 }
 
+// compressedTypes are the text formats worth compressing. Video, images and
+// fonts are compressed already. Event streams are left out on purpose, since a
+// compressor would hold events back.
+var compressedTypes = []string{
+	"text/html",
+	"text/css",
+	"text/plain",
+	"text/xml",
+	"text/csv",
+	"text/markdown",
+	"text/javascript",
+	"application/javascript",
+	"application/x-javascript",
+	"application/json",
+	"application/activity+json",
+	"application/jrd+json",
+	"application/ld+json",
+	"application/manifest+json",
+	"application/xml",
+	"application/xrd+xml",
+	"application/rss+xml",
+	"application/atom+xml",
+	"application/x-mpegurl",
+	"application/vnd.apple.mpegurl",
+	"audio/mpegurl",
+	"image/svg+xml",
+}
+
 func newHTTPCompressionAdapter() (func(http.Handler) http.Handler, error) {
-	return httpcompression.DefaultAdapter(
-		httpcompression.ContentTypes([]string{"text/event-stream"}, true),
+	compress, err := httpcompression.DefaultAdapter(
+		httpcompression.ContentTypes(compressedTypes, false),
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	return func(next http.Handler) http.Handler {
+		compressed := compress(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// The adapter drops the Range header of every request it handles
+			// and sends the whole file, even for types it does not compress.
+			if r.Header.Get("Range") != "" {
+				w.Header().Add("Vary", "Accept-Encoding")
+				next.ServeHTTP(w, r)
+				return
+			}
+			compressed.ServeHTTP(w, r)
+		})
+	}, nil
 }
 
 func addStaticFileEndpoints(r chi.Router, h *handlers.Handlers, apc *apcontrollers.Controllers) {
