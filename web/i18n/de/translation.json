@@ -560,7 +560,7 @@
 			"recordingDiskFull": "Die Aufnahme wurde gestoppt",
 			"recordingDiskFullFix": "Das Laufwerk ist fast voll, nur noch {{free}} sind frei. Dein Stream läuft weiter. Lösche Aufnahmen oder andere Dateien, dann geht die Aufnahme von selbst weiter.",
 			"recordingFailed": "Die Aufnahme ist fehlgeschlagen",
-			"recordingFailedFix": "Der Server konnte das Video nicht auf sein Laufwerk schreiben. Dein Stream läuft weiter, und die Aufnahme wird erneut versucht. Der Grund steht in den Logs.",
+			"recordingFailedFix": "Dein Stream läuft weiter. Der Grund steht in den Logs. Wenn der Server nicht auf sein Laufwerk schreiben konnte, versucht er es von selbst erneut.",
 			"recordingGap": "Ein Teil der Aufnahme fehlt",
 			"recordingGapFix": "Das Laufwerk war zu langsam, um das ganze Video zu schreiben. Dein Stream war nicht betroffen. Prüfe, was das Laufwerk sonst noch beansprucht.",
 			"openRecordings": "Aufnahmen öffnen"

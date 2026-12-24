@@ -375,7 +375,7 @@ func TestShowGoesOnAfterAFullDisk(t *testing.T) {
 	ts.onAir = true
 	r.handle(&item{connected: true})
 	video := broadcast{video: largeVideo, seconds: 3, mute: true}
-	video.send(t, r.packet)
+	video.send(t, r.now)
 
 	ts.setFree(1 << 30)
 	r.lastCheck = time.Time{}
@@ -387,14 +387,14 @@ func TestShowGoesOnAfterAFullDisk(t *testing.T) {
 	// Barely enough space would only fill up again.
 	r.retryAt = time.Time{}
 	ts.setFree(2<<30 + 1)
-	video.send(t, r.packet)
+	video.send(t, r.now)
 	if r.current != nil {
 		t.Fatal("the recording should wait for more space")
 	}
 
 	r.retryAt = time.Time{}
 	ts.setFree(10 << 30)
-	video.send(t, r.packet)
+	video.send(t, r.now)
 	r.finishPart()
 	if recordings := ts.list(); len(recordings) != 2 || recordings[0].Part != 2 || ts.isDiskFull() {
 		t.Errorf("%+v", recordings)
@@ -490,15 +490,15 @@ func TestFailureDoesNotStopTheShow(t *testing.T) {
 	ts.onAir = true
 	video := broadcast{video: largeVideo, seconds: 3, mute: true}
 	r.handle(&item{connected: true})
-	video.send(t, r.packet)
+	video.send(t, r.now)
 	r.current.file.Close()
-	video.frames(r.packet)
+	broadcast{from: 3 * time.Second, seconds: 3, mute: true}.frames(r.now)
 	if r.current != nil || !hasWarning(ts, models.WarningRecordingFailed) {
 		t.Error("expected a warning")
 	}
 
 	r.retryAt = time.Time{}
-	video.send(t, r.packet)
+	video.send(t, r.now)
 	r.finishPart()
 	recordings := ts.list()
 	if len(recordings) != 2 || recordings[0].State != StateReady || recordings[1].State != StateUnfinished {

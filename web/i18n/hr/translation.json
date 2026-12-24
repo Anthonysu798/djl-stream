@@ -515,7 +515,7 @@
 			"recordingDiskFull": "Snimanje je stalo",
 			"recordingDiskFullFix": "Disk je gotovo pun, ostalo je {{free}}. Prijenos se nastavlja. Izbriši snimke ili druge datoteke i snimanje će se samo nastaviti.",
 			"recordingFailed": "Snimanje nije uspjelo",
-			"recordingFailedFix": "Poslužitelj nije mogao zapisati video na disk. Prijenos se nastavlja, a snimanje će se pokušati ponovno. Razlog je u zapisnicima.",
+			"recordingFailedFix": "Prijenos se nastavlja. Razlog je u zapisnicima. Ako poslužitelj nije mogao pisati na disk, sam će pokušati ponovno.",
 			"recordingGap": "Nedostaje dio snimke",
 			"recordingGapFix": "Disk je bio prespor da zapiše cijeli video. Prijenos nije bio pogođen. Provjeri što još koristi disk.",
 			"openRecordings": "Otvori snimke"

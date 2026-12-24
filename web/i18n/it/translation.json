@@ -560,7 +560,7 @@
 			"recordingDiskFull": "La registrazione si è fermata",
 			"recordingDiskFullFix": "Il disco è quasi pieno, restano {{free}}. La diretta continua. Elimina registrazioni o altri file e la registrazione riprenderà da sola.",
 			"recordingFailed": "La registrazione non è riuscita",
-			"recordingFailedFix": "Il server non ha potuto scrivere il video sul disco. La diretta continua e la registrazione verrà ritentata. Il motivo è nei log.",
+			"recordingFailedFix": "La diretta continua. Il motivo è nei log. Se il server non ha potuto scrivere sul disco, riprova da solo.",
 			"recordingGap": "Manca una parte della registrazione",
 			"recordingGapFix": "Il disco era troppo lento per scrivere tutto il video. La diretta non ne ha risentito. Controlla cos'altro usa il disco.",
 			"openRecordings": "Apri le registrazioni"

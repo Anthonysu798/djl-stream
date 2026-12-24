@@ -515,7 +515,7 @@
 			"recordingDiskFull": "Grabazioa gelditu da",
 			"recordingDiskFullFix": "Diskoa ia beteta dago, {{free}} geratzen dira. Zuzenekoak jarraitzen du. Ezabatu grabazioak edo beste fitxategi batzuk, eta grabazioa berez hasiko da berriro.",
 			"recordingFailed": "Grabazioak huts egin du",
-			"recordingFailedFix": "Zerbitzariak ezin izan du bideoa diskoan idatzi. Zuzenekoak jarraitzen du, eta grabazioa berriro saiatuko da. Arrazoia erregistroetan dago.",
+			"recordingFailedFix": "Zuzenekoak jarraitzen du. Arrazoia erregistroetan dago. Zerbitzariak ezin izan badu diskoan idatzi, berez saiatuko da berriro.",
 			"recordingGap": "Grabazioaren zati bat falta da",
 			"recordingGapFix": "Diskoa motelegia izan da bideo osoa idazteko. Zuzenekoari ez dio eragin. Begiratu zerk erabiltzen duen diskoa gainera.",
 			"openRecordings": "Ireki grabazioak"

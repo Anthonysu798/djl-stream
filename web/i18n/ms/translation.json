@@ -515,7 +515,7 @@
 			"recordingDiskFull": "Rakaman telah berhenti",
 			"recordingDiskFullFix": "Cakera hampir penuh, tinggal {{free}}. Strim anda diteruskan. Padamkan rakaman atau fail lain, dan rakaman akan bermula semula dengan sendirinya.",
 			"recordingFailed": "Rakaman gagal",
-			"recordingFailedFix": "Pelayan tidak dapat menulis video ke cakeranya. Strim anda diteruskan dan rakaman akan dicuba semula. Sebabnya ada dalam log.",
+			"recordingFailedFix": "Strim anda diteruskan. Sebabnya ada dalam log. Jika pelayan tidak dapat menulis ke cakeranya, ia mencuba semula dengan sendirinya.",
 			"recordingGap": "Sebahagian rakaman hilang",
 			"recordingGapFix": "Cakera terlalu perlahan untuk menulis semua video. Strim anda tidak terjejas. Semak apa lagi yang menggunakan cakera itu.",
 			"openRecordings": "Buka rakaman"

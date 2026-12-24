@@ -560,7 +560,7 @@
 			"recordingDiskFull": "L'enregistrement s'est arrêté",
 			"recordingDiskFullFix": "Le disque est presque plein, il reste {{free}}. Votre direct continue. Supprimez des enregistrements ou d'autres fichiers, et l'enregistrement reprendra tout seul.",
 			"recordingFailed": "L'enregistrement a échoué",
-			"recordingFailedFix": "Le serveur n'a pas pu écrire la vidéo sur son disque. Votre direct continue et l'enregistrement sera retenté. La raison se trouve dans les journaux.",
+			"recordingFailedFix": "Votre direct continue. La raison se trouve dans les journaux. Si le serveur n'a pas pu écrire sur son disque, il réessaie tout seul.",
 			"recordingGap": "Il manque une partie de l'enregistrement",
 			"recordingGapFix": "Le disque était trop lent pour écrire toute la vidéo. Votre direct n'a pas été affecté. Vérifiez ce qui utilise le disque par ailleurs.",
 			"openRecordings": "Ouvrir les enregistrements"

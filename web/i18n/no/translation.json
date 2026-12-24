@@ -515,7 +515,7 @@
 			"recordingDiskFull": "Opptaket har stoppet",
 			"recordingDiskFullFix": "Disken er nesten full, med {{free}} igjen. Sendingen fortsetter. Slett opptak eller andre filer, så starter opptaket igjen av seg selv.",
 			"recordingFailed": "Opptaket mislyktes",
-			"recordingFailedFix": "Serveren kunne ikke skrive videoen til disken. Sendingen fortsetter, og opptaket prøves på nytt. Årsaken står i loggene.",
+			"recordingFailedFix": "Sendingen fortsetter. Årsaken står i loggene. Hvis serveren ikke kunne skrive til disken, prøver den igjen av seg selv.",
 			"recordingGap": "En del av opptaket mangler",
 			"recordingGapFix": "Disken var for treg til å skrive all videoen. Sendingen ble ikke påvirket. Se hva annet som bruker disken.",
 			"openRecordings": "Åpne opptak"
