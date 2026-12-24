@@ -695,15 +695,25 @@ Web package: @img/colour@1.1.0
   Declared license: MIT
   LICENSE.md: SHA256 e2eaa4603c14cb26f301e88648c12a853fa3f0f5da6d4b0972958c666e7f2ab8
 
-Web package: @img/sharp-darwin-arm64@0.34.5
-  Source: https://registry.npmjs.org/@img/sharp-darwin-arm64/-/sharp-darwin-arm64-0.34.5.tgz
+Web package: @img/sharp-libvips-linux-x64@1.2.4
+  Source: https://registry.npmjs.org/@img/sharp-libvips-linux-x64/-/sharp-libvips-linux-x64-1.2.4.tgz
+  Declared license: LGPL-3.0-or-later
+  LICENSE TEXT NOT FOUND: The package contains no root license text. package.json declares: LGPL-3.0-or-later.
+
+Web package: @img/sharp-libvips-linuxmusl-x64@1.2.4
+  Source: https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-x64/-/sharp-libvips-linuxmusl-x64-1.2.4.tgz
+  Declared license: LGPL-3.0-or-later
+  LICENSE TEXT NOT FOUND: The package contains no root license text. package.json declares: LGPL-3.0-or-later.
+
+Web package: @img/sharp-linux-x64@0.34.5
+  Source: https://registry.npmjs.org/@img/sharp-linux-x64/-/sharp-linux-x64-0.34.5.tgz
   Declared license: Apache-2.0
   LICENSE: SHA256 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 
-Web package: @img/sharp-libvips-darwin-arm64@1.2.4
-  Source: https://registry.npmjs.org/@img/sharp-libvips-darwin-arm64/-/sharp-libvips-darwin-arm64-1.2.4.tgz
-  Declared license: LGPL-3.0-or-later
-  LICENSE TEXT NOT FOUND: The package contains no root license text. package.json declares: LGPL-3.0-or-later.
+Web package: @img/sharp-linuxmusl-x64@0.34.5
+  Source: https://registry.npmjs.org/@img/sharp-linuxmusl-x64/-/sharp-linuxmusl-x64-0.34.5.tgz
+  Declared license: Apache-2.0
+  LICENSE: SHA256 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
 
 Web package: @jridgewell/gen-mapping@0.3.13
   Source: https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz
@@ -830,13 +840,23 @@ Web package: @next/env@16.2.10
   Declared license: MIT
   LICENSE TEXT NOT FOUND: The package contains no root license text. package.json declares: MIT.
 
-Web package: @next/swc-darwin-arm64@16.2.10
-  Source: https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.2.10.tgz
+Web package: @next/swc-linux-x64-gnu@16.2.10
+  Source: https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.2.10.tgz
   Declared license: MIT
   LICENSE TEXT NOT FOUND: The package contains no root license text. package.json declares: MIT.
 
-Web package: @parcel/watcher-darwin-arm64@2.5.6
-  Source: https://registry.npmjs.org/@parcel/watcher-darwin-arm64/-/watcher-darwin-arm64-2.5.6.tgz
+Web package: @next/swc-linux-x64-musl@16.2.10
+  Source: https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.2.10.tgz
+  Declared license: MIT
+  LICENSE TEXT NOT FOUND: The package contains no root license text. package.json declares: MIT.
+
+Web package: @parcel/watcher-linux-x64-glibc@2.5.6
+  Source: https://registry.npmjs.org/@parcel/watcher-linux-x64-glibc/-/watcher-linux-x64-glibc-2.5.6.tgz
+  Declared license: MIT
+  LICENSE: SHA256 5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a
+
+Web package: @parcel/watcher-linux-x64-musl@2.5.6
+  Source: https://registry.npmjs.org/@parcel/watcher-linux-x64-musl/-/watcher-linux-x64-musl-2.5.6.tgz
   Declared license: MIT
   LICENSE: SHA256 5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a
 
@@ -9432,7 +9452,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ================================================================================
 SHA256: 5cfba9d5711264d45a2431a53c79f597cef12720cc7c764db2602daa92d0bd2a
-Used by: Web package: @parcel/watcher-darwin-arm64@2.5.6 (LICENSE)
+Used by: Web package: @parcel/watcher-linux-x64-glibc@2.5.6 (LICENSE)
+Used by: Web package: @parcel/watcher-linux-x64-musl@2.5.6 (LICENSE)
 Used by: Web package: @parcel/watcher@2.5.6 (LICENSE)
 --------------------------------------------------------------------------------
 MIT License
@@ -10325,7 +10346,8 @@ THE SOFTWARE.
 
 ================================================================================
 SHA256: 73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
-Used by: Web package: @img/sharp-darwin-arm64@0.34.5 (LICENSE)
+Used by: Web package: @img/sharp-linux-x64@0.34.5 (LICENSE)
+Used by: Web package: @img/sharp-linuxmusl-x64@0.34.5 (LICENSE)
 Used by: Web package: sharp@0.34.5 (LICENSE)
 --------------------------------------------------------------------------------
 Apache License
