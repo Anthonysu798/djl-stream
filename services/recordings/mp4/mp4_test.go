@@ -156,6 +156,7 @@ func TestRepairKeepsCompleteFragments(t *testing.T) {
 			t.Fatalf("cut at %d: %+v", cut, d)
 		}
 		checkSamples(t, f, 2)
+		f.Close() // Not all of them open at once.
 	}
 }
 
@@ -216,6 +217,7 @@ func TestRepairWithoutVideo(t *testing.T) {
 		if err := Repair(f, cut); !errors.Is(err, want) {
 			t.Fatalf("cut at %d: %v, want %v", cut, err, want)
 		}
+		f.Close() // Not all of them open at once.
 	}
 }
 
