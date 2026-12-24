@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { Hero } from '@/components/hero/hero';
 import { Agents } from '@/components/sections/agents';
 import { Compare } from '@/components/sections/compare';
@@ -10,16 +9,20 @@ import { Features } from '@/components/sections/features';
 import { Gallery } from '@/components/sections/gallery';
 import { Install } from '@/components/sections/install';
 import { Steps } from '@/components/sections/steps';
-import { absolute, site } from '@/lib/site';
+import { SoftwareApplicationJsonLd } from '@/components/seo/json-ld';
+import { pageMetadata } from '@/components/seo/metadata';
+import { site } from '@/lib/site';
 
-export const metadata: Metadata = {
-  title: { absolute: site.title },
-  alternates: { canonical: absolute('/') },
-  openGraph: { url: absolute('/'), title: site.title, description: site.description },
-};
+export const metadata = pageMetadata({
+  path: '/',
+  title: site.title,
+  description: site.description,
+  bare: true,
+});
 
 const Home = () => (
   <>
+    <SoftwareApplicationJsonLd />
     <Hero />
     <Facts />
     <Steps />

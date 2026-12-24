@@ -5,9 +5,16 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   output: 'export',
   basePath: process.env.SITE_BASE_PATH || '',
+  // lib/site.ts reads these in the browser too.
+  env: {
+    SITE_BASE_PATH: process.env.SITE_BASE_PATH || '',
+    SITE_ORIGIN: process.env.SITE_ORIGIN || '',
+  },
   trailingSlash: true,
   images: { unoptimized: true },
   reactStrictMode: true,
+  // Instructions for agents are in the repository's own AGENTS.md.
+  experimental: { agentUpgrade: false },
 };
 
 export default config;

@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { SearchButton } from '@/components/docs/search';
 import { useLive } from '@/components/live/live-provider';
 import { Uptime } from '@/components/live/uptime';
 import { ButtonLink } from '@/components/ui/button';
@@ -124,6 +125,8 @@ export const Navbar = () => {
               <span className="text-[0.8125rem] font-medium max-sm:hidden">End</span>
             </button>
           )}
+          {/* The docs have a search field of their own. */}
+          {current !== '/docs/' && <SearchButton look="icon" />}
           <ButtonLink href={site.repo} variant="quiet" className="max-xl:hidden">
             GitHub
           </ButtonLink>
