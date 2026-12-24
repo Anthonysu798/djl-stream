@@ -144,7 +144,11 @@ func adminDestination(next string) string {
 		strings.HasPrefix(target.Path, strings.TrimSuffix(adminSignInPath, "/")) {
 		return adminHomePath
 	}
-	return target.RequestURI()
+	page, isAdmin := strings.CutPrefix(target.RequestURI(), adminHomePath)
+	if !isAdmin {
+		return adminHomePath
+	}
+	return adminHomePath + page
 }
 
 // rejectAdminRequest answers a request without valid admin credentials.

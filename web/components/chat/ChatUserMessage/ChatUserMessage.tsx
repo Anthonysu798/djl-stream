@@ -63,7 +63,7 @@ const Message: FC<ChatUserMessageProps> = ({
 
   const { matchers, isMention, isJumbo } = useMemo(() => {
     const highlightMatcher = new ChatMessageHighlightMatcher('highlight', { highlightString });
-    const plainText = body.replace(/<[^>]+>/g, '');
+    const plainText = new DOMParser().parseFromString(body, 'text/html').body.textContent ?? '';
     return {
       matchers: [urlMatcher, highlightMatcher, emojiMatcher],
       isMention: !sentBySelf && !!highlightMatcher.match(plainText),
