@@ -1,4 +1,5 @@
 import { format } from 'date-fns';
+import { readableBytes } from '../../../utils/format';
 import { Localization } from '../../../types/localization';
 import { ServerWarning } from '../../../types/server-warning';
 
@@ -18,11 +19,7 @@ const { Warnings: W, Health, Offline } = Localization.Admin;
 
 const SERVER = '/admin/config/server';
 const VIDEO = '/admin/config-video';
-
-const readableBytes = (bytes = 0) => {
-  const gigabytes = bytes / 1024 ** 3;
-  return gigabytes >= 1 ? `${gigabytes.toFixed(1)} GB` : `${Math.round(gigabytes * 1024)} MB`;
-};
+const RECORDINGS = '/admin/recordings';
 
 // The codes are listed in openapi.yaml, at ServerWarning. One that this page
 // doesn't know yet is left out.
@@ -66,6 +63,27 @@ export const describeWarning = (warning: ServerWarning, t: Translate): WarningTe
         tone: 'warning',
         title: t(W.lowDiskSpace),
         advice: t(W.lowDiskSpaceFix, { free: readableBytes(freeBytes) }),
+      };
+    case 'recordingDiskFull':
+      return {
+        tone: 'warning',
+        title: t(W.recordingDiskFull),
+        advice: t(W.recordingDiskFullFix, { free: readableBytes(freeBytes) }),
+        fix: { label: t(W.openRecordings), href: RECORDINGS },
+      };
+    case 'recordingFailed':
+      return {
+        tone: 'warning',
+        title: t(W.recordingFailed),
+        advice: t(W.recordingFailedFix),
+        fix: { label: t(W.openRecordings), href: RECORDINGS },
+      };
+    case 'recordingGap':
+      return {
+        tone: 'warning',
+        title: t(W.recordingGap),
+        advice: t(W.recordingGapFix),
+        fix: { label: t(W.openRecordings), href: RECORDINGS },
       };
     case 'playbackTrouble':
       return {

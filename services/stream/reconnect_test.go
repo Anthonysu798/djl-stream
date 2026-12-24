@@ -3,10 +3,14 @@ package stream
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"slices"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/nareix/joy5/av"
 
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/rtmp"
@@ -422,4 +426,40 @@ func TestEndDoesNotHoldSoftwareThatStopped(t *testing.T) {
 		t.Fatal(err)
 	}
 	ts.expectEvents(t, 1, 1)
+}
+
+// recorderLog notes what a recorder is told.
+type recorderLog struct {
+	mu    sync.Mutex
+	calls []string
+}
+
+func (r *recorderLog) note(call string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.calls = append(r.calls, call)
+}
+
+func (r *recorderLog) Connect(continues, hasAudio bool) func(av.Packet) {
+	r.note(fmt.Sprintf("connect %t %t", continues, hasAudio))
+	return func(av.Packet) { r.note("packet") }
+}
+
+func (r *recorderLog) End() { r.note("end") }
+
+func TestRecorderSeesOneShow(t *testing.T) {
+	ts := newReconnectTest(t, 60)
+	recorder := &recorderLog{}
+	ts.recorder = recorder
+
+	ts.lose(t, "key")
+	last := ts.goLive(t, "key")
+	last.OnPacket(av.Packet{})
+	last.end(rtmp.EndedBySoftware)
+	ts.waitUntilEnded(t)
+
+	want := []string{"connect false true", "connect true true", "packet", "end"}
+	if !slices.Equal(recorder.calls, want) {
+		t.Errorf("the recorder got %q, want %q", recorder.calls, want)
+	}
 }

@@ -333,6 +333,18 @@ type ServerInterface interface {
 	// (POST /admin/config/privatestream/guestlink)
 	MakeGuestLink(w http.ResponseWriter, r *http.Request)
 
+	// (OPTIONS /admin/config/recordings/enabled)
+	SetRecordingsEnabledOptions(w http.ResponseWriter, r *http.Request)
+	// SetRecordingsEnabled Turn the recording of streams on or off
+	// (POST /admin/config/recordings/enabled)
+	SetRecordingsEnabled(w http.ResponseWriter, r *http.Request)
+
+	// (OPTIONS /admin/config/recordings/limit)
+	SetRecordingsLimitOptions(w http.ResponseWriter, r *http.Request)
+	// SetRecordingsLimit Set how much space recordings may take
+	// (POST /admin/config/recordings/limit)
+	SetRecordingsLimit(w http.ResponseWriter, r *http.Request)
+
 	// (OPTIONS /admin/config/rtmpserverbindaddress)
 	SetRTMPServerBindAddressOptions(w http.ResponseWriter, r *http.Request)
 	// SetRTMPServerBindAddress Update RTMP server bind address
@@ -587,6 +599,21 @@ type ServerInterface interface {
 	// PutPrometheusAPI Endpoint to interface with Prometheus
 	// (PUT /admin/prometheus)
 	PutPrometheusAPI(w http.ResponseWriter, r *http.Request)
+	// GetRecordings Get the recordings of streams and the space on their disk
+	// (GET /admin/recordings)
+	GetRecordings(w http.ResponseWriter, r *http.Request)
+
+	// (OPTIONS /admin/recordings)
+	GetRecordingsOptions(w http.ResponseWriter, r *http.Request)
+	// DeleteRecording Delete a recording
+	// (DELETE /admin/recordings/{recordingId})
+	DeleteRecording(w http.ResponseWriter, r *http.Request, recordingId RecordingID)
+	// DownloadRecording Download a recording
+	// (GET /admin/recordings/{recordingId})
+	DownloadRecording(w http.ResponseWriter, r *http.Request, recordingId RecordingID)
+
+	// (OPTIONS /admin/recordings/{recordingId})
+	RecordingOptions(w http.ResponseWriter, r *http.Request, recordingId RecordingID)
 	// GetServerConfig Get the current server config
 	// (GET /admin/serverconfig)
 	GetServerConfig(w http.ResponseWriter, r *http.Request)
@@ -1415,6 +1442,28 @@ func (_ Unimplemented) MakeGuestLink(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// (OPTIONS /admin/config/recordings/enabled)
+func (_ Unimplemented) SetRecordingsEnabledOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetRecordingsEnabled Turn the recording of streams on or off
+// (POST /admin/config/recordings/enabled)
+func (_ Unimplemented) SetRecordingsEnabled(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/config/recordings/limit)
+func (_ Unimplemented) SetRecordingsLimitOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetRecordingsLimit Set how much space recordings may take
+// (POST /admin/config/recordings/limit)
+func (_ Unimplemented) SetRecordingsLimit(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // (OPTIONS /admin/config/rtmpserverbindaddress)
 func (_ Unimplemented) SetRTMPServerBindAddressOptions(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -1883,6 +1932,34 @@ func (_ Unimplemented) PostPrometheusAPI(w http.ResponseWriter, r *http.Request)
 // PutPrometheusAPI Endpoint to interface with Prometheus
 // (PUT /admin/prometheus)
 func (_ Unimplemented) PutPrometheusAPI(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetRecordings Get the recordings of streams and the space on their disk
+// (GET /admin/recordings)
+func (_ Unimplemented) GetRecordings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/recordings)
+func (_ Unimplemented) GetRecordingsOptions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteRecording Delete a recording
+// (DELETE /admin/recordings/{recordingId})
+func (_ Unimplemented) DeleteRecording(w http.ResponseWriter, r *http.Request, recordingId RecordingID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DownloadRecording Download a recording
+// (GET /admin/recordings/{recordingId})
+func (_ Unimplemented) DownloadRecording(w http.ResponseWriter, r *http.Request, recordingId RecordingID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (OPTIONS /admin/recordings/{recordingId})
+func (_ Unimplemented) RecordingOptions(w http.ResponseWriter, r *http.Request, recordingId RecordingID) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3822,6 +3899,62 @@ func (siw *ServerInterfaceWrapper) MakeGuestLink(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// SetRecordingsEnabledOptions operation middleware
+func (siw *ServerInterfaceWrapper) SetRecordingsEnabledOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetRecordingsEnabledOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetRecordingsEnabled operation middleware
+func (siw *ServerInterfaceWrapper) SetRecordingsEnabled(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetRecordingsEnabled(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetRecordingsLimitOptions operation middleware
+func (siw *ServerInterfaceWrapper) SetRecordingsLimitOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetRecordingsLimitOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetRecordingsLimit operation middleware
+func (siw *ServerInterfaceWrapper) SetRecordingsLimit(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetRecordingsLimit(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SetRTMPServerBindAddressOptions operation middleware
 func (siw *ServerInterfaceWrapper) SetRTMPServerBindAddressOptions(w http.ResponseWriter, r *http.Request) {
 
@@ -5115,6 +5248,112 @@ func (siw *ServerInterfaceWrapper) PutPrometheusAPI(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PutPrometheusAPI(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRecordings operation middleware
+func (siw *ServerInterfaceWrapper) GetRecordings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRecordings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRecordingsOptions operation middleware
+func (siw *ServerInterfaceWrapper) GetRecordingsOptions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRecordingsOptions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteRecording operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRecording(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "recordingId" -------------
+	var recordingId RecordingID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordingId", chi.URLParam(r, "recordingId"), &recordingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteRecording(w, r, recordingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadRecording operation middleware
+func (siw *ServerInterfaceWrapper) DownloadRecording(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "recordingId" -------------
+	var recordingId RecordingID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordingId", chi.URLParam(r, "recordingId"), &recordingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadRecording(w, r, recordingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordingOptions operation middleware
+func (siw *ServerInterfaceWrapper) RecordingOptions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "recordingId" -------------
+	var recordingId RecordingID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordingId", chi.URLParam(r, "recordingId"), &recordingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordingId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordingOptions(w, r, recordingId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7180,6 +7419,33 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/admin/config/video/reconnectwait", wrapper.SetReconnectWait)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/config/recordings/enabled", wrapper.SetRecordingsEnabledOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/config/recordings/enabled", wrapper.SetRecordingsEnabled)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/config/recordings/limit", wrapper.SetRecordingsLimitOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/config/recordings/limit", wrapper.SetRecordingsLimit)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/recordings", wrapper.GetRecordings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/recordings", wrapper.GetRecordingsOptions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/admin/recordings/{recordingId}", wrapper.DeleteRecording)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/recordings/{recordingId}", wrapper.DownloadRecording)
+	})
+	r.Group(func(r chi.Router) {
+		r.Options(options.BaseURL+"/admin/recordings/{recordingId}", wrapper.RecordingOptions)
 	})
 	r.Group(func(r chi.Router) {
 		r.Options(options.BaseURL+"/admin/config/video/streamoutputvariants", wrapper.SetStreamOutputVariantsOptions)

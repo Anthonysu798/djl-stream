@@ -44,6 +44,10 @@ var (
 	// HLSStoragePath is the directory HLS video is written to.
 	HLSStoragePath = filepath.Join(DataDirectory, "hls")
 
+	// RecordingsPath is the directory that recorded streams are kept in. It is
+	// not served to the public.
+	RecordingsPath = filepath.Join(DataDirectory, "recordings")
+
 	// CustomEmojiPath is the emoji directory.
 	CustomEmojiPath = filepath.Join(DataDirectory, "emoji")
 

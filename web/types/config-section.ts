@@ -77,6 +77,12 @@ export interface VideoSettingsFields {
   cpuUsageLevel: CpuUsageLevel;
 }
 
+interface RecordingSettingsFields {
+  enabled: boolean;
+  // What all recordings may take together. 0 keeps all of them.
+  limitGigabytes: number;
+}
+
 export interface S3Field {
   acl?: string;
   accessKey: string;
@@ -176,6 +182,7 @@ export interface ConfigDetails {
   adminPasswordIsDefault?: boolean;
   logoIsDefault?: boolean;
   videoSettings: VideoSettingsFields;
+  recordings: RecordingSettingsFields;
   webServerPort: string;
   socketHostOverride: string;
   videoServingEndpoint: string;

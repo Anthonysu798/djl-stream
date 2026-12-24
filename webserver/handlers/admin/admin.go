@@ -15,6 +15,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat"
 	"github.com/Anthonysu798/djl-stream/services/privatestream"
+	"github.com/Anthonysu798/djl-stream/services/recordings"
 	"github.com/Anthonysu798/djl-stream/services/stream"
 	"github.com/Anthonysu798/djl-stream/services/webhooks"
 )
@@ -29,6 +30,7 @@ import (
 // need to consume move to services/<domain>/.
 type Admin struct {
 	stream                *stream.Service
+	recordings            *recordings.Service
 	activitypub           *activitypub.Service
 	webhooks              *webhooks.Service
 	chat                  *chat.Service
@@ -58,6 +60,7 @@ type Admin struct {
 // more admin handlers migrate.
 type Deps struct {
 	Stream                *stream.Service
+	Recordings            *recordings.Service
 	Activitypub           *activitypub.Service
 	Webhooks              *webhooks.Service
 	Chat                  *chat.Service
@@ -83,6 +86,7 @@ type Deps struct {
 func New(deps Deps) *Admin {
 	return &Admin{
 		stream:                  deps.Stream,
+		recordings:              deps.Recordings,
 		activitypub:             deps.Activitypub,
 		webhooks:                deps.Webhooks,
 		chat:                    deps.Chat,

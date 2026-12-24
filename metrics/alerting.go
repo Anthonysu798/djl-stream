@@ -66,6 +66,8 @@ func (s *Service) GetWarnings(address string) []models.ServerWarning {
 	} else {
 		warnings = append(warnings, s.stream.GetWarnings()...)
 	}
+	// It says more than the space on the disk, so it goes first.
+	warnings = append(warnings, s.recordings.GetWarnings()...)
 	if usage := lowDiskSpace(); usage != nil {
 		warnings = append(warnings, models.ServerWarning{
 			Code:      models.WarningLowDiskSpace,

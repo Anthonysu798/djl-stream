@@ -3,6 +3,8 @@ package rtmp
 import (
 	"io"
 	"sync/atomic"
+
+	"github.com/nareix/joy5/av"
 )
 
 // EndReason says why no more video comes from an inbound connection.
@@ -30,6 +32,11 @@ type Broadcast struct {
 
 	// HasAudio tells whether audio comes in next to the video.
 	HasAudio bool
+
+	// OnPacket gets every packet once the transcoder has it. It is called by the
+	// goroutine that reads the connection, so it must not wait for anything. It
+	// has to be set before the callback that reports the broadcast returns.
+	OnPacket func(av.Packet)
 
 	reason atomic.Int32
 }

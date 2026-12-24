@@ -90,7 +90,7 @@ func TestReadErrorEndsTheStream(t *testing.T) {
 	c := &brokenConnection{}
 	done := make(chan struct{})
 	go func() {
-		forwardPackets(c, newConn(t), io.Discard)
+		forwardPackets(c, newConn(t), io.Discard, nil)
 		close(done)
 	}()
 
@@ -101,6 +101,35 @@ func TestReadErrorEndsTheStream(t *testing.T) {
 	}
 	if c.reads != 1 {
 		t.Errorf("read %d times from a broken connection, want 1", c.reads)
+	}
+}
+
+// threePackets is a connection that ends after three packets.
+type threePackets struct{ reads int }
+
+func (c *threePackets) ReadPacket() (av.Packet, error) {
+	c.reads++
+	if c.reads > 3 {
+		return av.Packet{}, io.EOF
+	}
+	return av.Packet{Type: av.H264, Data: []byte{byte(c.reads)}}, nil
+}
+
+func TestPacketsAreHandedOnAfterTheTranscoder(t *testing.T) {
+	var got []byte
+	onPacket := func(packet av.Packet) { got = append(got, packet.Data...) }
+	forwardPackets(&threePackets{}, newConn(t), io.Discard, onPacket)
+	if string(got) != "\x01\x02\x03" {
+		t.Errorf("got %x", got)
+	}
+
+	// Once the stream was ended there is nothing more to record.
+	got = nil
+	reader, writer := io.Pipe()
+	_ = reader.Close()
+	forwardPackets(&threePackets{}, newConn(t), writer, onPacket)
+	if len(got) > 0 {
+		t.Errorf("got %x after the end", got)
 	}
 }
 

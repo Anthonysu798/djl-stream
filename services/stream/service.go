@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/nareix/joy5/av"
+
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
@@ -135,6 +137,9 @@ type Service struct {
 	// the stream lifecycle.
 	cfg *config.Config
 
+	// recorder keeps the stream as a file. Nil when nothing does.
+	recorder Recorder
+
 	// engine drives broadcaster ingest + transcoding. The local engine runs
 	// it in-process; lifecycle is reported back via the StreamEvents methods.
 	engine StreamEngine
@@ -151,6 +156,18 @@ type Deps struct {
 	Datastore        *datastore.Datastore
 	ConfigRepository configrepository.ConfigRepository
 	Config           *config.Config
+	// Recorder is optional.
+	Recorder Recorder
+}
+
+// Recorder gets the video of a stream as it arrives. None of its methods may
+// wait for anything.
+type Recorder interface {
+	// Connect reports a broadcaster, for a new stream or for one that goes on
+	// after a lost connection. The function it returns gets the packets.
+	Connect(continues, hasAudio bool) func(av.Packet)
+	// End reports that the stream has ended.
+	End()
 }
 
 // New constructs an idle stream Service. Call Start(ctx) to bring up the
@@ -167,6 +184,7 @@ func New(deps Deps) *Service {
 		datastore:        deps.Datastore,
 		configRepository: deps.ConfigRepository,
 		cfg:              deps.Config,
+		recorder:         deps.Recorder,
 	}
 	// The local engine binds the in-process RTMP listener and routes inbound
 	// connections back through the service's StreamEvents handlers.

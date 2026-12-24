@@ -182,3 +182,21 @@ func TestHTTPCompressionAdapterCompressesText(t *testing.T) {
 		})
 	}
 }
+
+func TestRecordingsAnnounceRanges(t *testing.T) {
+	compress, err := newHTTPCompressionAdapter()
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := compress(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.ServeContent(w, r, "recording.mp4", time.Now(), strings.NewReader("video"))
+	}))
+
+	request := httptest.NewRequest(http.MethodGet, "/api/admin/recordings/2026-12-24_19-30-05", nil)
+	request.Header.Set("Accept-Encoding", "gzip")
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	if got := recorder.Header().Get("Accept-Ranges"); got != "bytes" {
+		t.Errorf("Accept-Ranges = %q, want bytes", got)
+	}
+}
