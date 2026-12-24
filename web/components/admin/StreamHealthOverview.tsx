@@ -30,8 +30,15 @@ export const StreamHealthOverview: FC<StreamHealthOverviewProps> = ({
   showTroubleshootButton = true,
 }) => {
   const { t } = useTranslation();
-  const { health, online, viewerCount } = useContext(ServerStatusContext);
-  const { tone, title, reason, fix } = readVerdict(health, online, t, viewerCount);
+  const { health, online, reconnecting, serverConfig, viewerCount } =
+    useContext(ServerStatusContext);
+  const { tone, title, reason, fix } = readVerdict(
+    health,
+    online,
+    t,
+    viewerCount,
+    reconnecting ? serverConfig.videoSettings.reconnectWait : 0,
+  );
   const { Health } = Localization.Admin;
   const lit = health ? Math.round((health.healthPercentage / 100) * TICKS) : 0;
 

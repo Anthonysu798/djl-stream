@@ -61,6 +61,14 @@ export const TopBarLive: Story = {
   ),
 };
 
+export const TopBarReconnecting: Story = {
+  render: () => (
+    <AdminFixture online reconnecting>
+      <TopBar {...bar} onOpenSearch={noop} />
+    </AdminFixture>
+  ),
+};
+
 export const TopBarOffline: Story = {
   render: () => (
     <AdminFixture>

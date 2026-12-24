@@ -424,7 +424,61 @@
 		"emojiPageDescription": "여기에서 채팅에 사용할 새로운 맞춤 이모지를 업로드할 수 있습니다. 새 이모지를 업로드할 때 확장자가 없는 파일 이름이 이모지 이름으로 사용됩니다. 추가로, 이모지 이름은 대소문자를 구분하지 않습니다. 최상의 결과를 위해 모든 이모지에 고유한 이름을 지정하세요.",
 		"emojiUploadBulkGuide": "이모지를 한 번에 여러 개 업로드하고 싶으신가요? 우리의 <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">이모지 가이드</a>를 확인하세요.",
 		"emojis": "이모지",
-		"uploadNewEmoji": "새 이모지 업로드"
+		"uploadNewEmoji": "새 이모지 업로드",
+		"EndStream": {
+			"action": "방송 종료",
+			"title": "방송을 종료할까요?",
+			"viewers": "시청자에게 바로 종료 화면이 보입니다.",
+			"software": "방송 프로그램에는 알려지지 않습니다. 이후에 보내는 영상은 표시되거나 저장되지 않으며, 다시 연결해도 방송이 되살아나지 않습니다.",
+			"again": "다시 방송하려면 방송 프로그램에서 방송을 중지한 뒤 시작하세요.",
+			"cancel": "계속 방송",
+			"done": "방송이 종료되었습니다",
+			"doneHint": "이제 방송 프로그램에서도 중지하세요.",
+			"failed": "방송을 종료하지 못했습니다",
+			"allow": "다시 방송하기",
+			"allowDone": "다음 방송은 공개됩니다",
+			"allowDoneHint": "대부분의 프로그램은 몇 초 안에 다시 연결합니다. 그렇지 않으면 프로그램에서 방송을 시작하세요.",
+			"allowFailed": "처리하지 못했습니다"
+		},
+		"Health": {
+			"reconnectingTitle": "방송 프로그램을 기다리는 중",
+			"reconnecting": "연결이 끊겼습니다. {{count}}초 안에 프로그램이 돌아오면 방송이 이어집니다. 시청자에게는 다시 연결하는 중이라고 표시됩니다."
+		},
+		"Shell": {
+			"reconnecting": "다시 연결 중"
+		},
+		"Video": {
+			"reconnectTitle": "연결 끊김",
+			"reconnectDescription": "방송 프로그램과의 연결이 끊기면 돌아올 때까지 방송이 기다립니다. 시청자에게는 짧은 안내가 보이고, 팔로워에게는 종료나 새 시작이 알려지지 않습니다. 프로그램에서 방송을 중지하면 바로 종료됩니다.",
+			"reconnectLabel": "대기 시간",
+			"reconnectSeconds": "{{count}}초",
+			"reconnectNever": "기다리지 않음",
+			"reconnectNote": "대부분의 프로그램은 이 시간 안에 스스로 다시 연결합니다.",
+			"reconnectNeverNote": "연결이 끊기는 즉시 방송이 종료됩니다."
+		},
+		"Warnings": {
+			"title": "확인이 필요합니다",
+			"more": "{{count}}개 더",
+			"ffmpegMissing": "방송이 거부됩니다: ffmpeg가 없습니다",
+			"ffmpegMissingFix": "서버에 ffmpeg를 설치하거나 경로를 지정하세요. 서버를 다시 시작할 필요는 없습니다.",
+			"setFfmpegPath": "경로 지정",
+			"storageSettings": "방송이 거부됩니다: 저장소 설정이 완전하지 않습니다",
+			"storageSettingsFix": "모든 항목을 채우거나 외부 저장소를 끄세요.",
+			"openStorage": "저장소 설정 열기",
+			"refusedStreamKey": "방송이 거부되었습니다: 잘못된 스트림 키",
+			"refusedStreamKeyFix": "{{time}}에 {{address}}에서 왔습니다. 본인이라면 스트림 키를 프로그램에 다시 복사하세요.",
+			"refusedVideo": "방송이 거부되었습니다: H.264 영상 없음",
+			"refusedVideoFix": "{{time}}에 {{address}}에서 왔습니다. 프로그램의 비디오 인코더를 H.264로 설정하세요.",
+			"streamHeld": "방송 프로그램이 아직 보내고 있습니다",
+			"streamHeldFix": "이 방송을 종료했으므로 아무에게도 보이지 않습니다. 프로그램에서도 중지하거나 다시 방송하세요.",
+			"lowDiskSpace": "디스크 공간이 부족해지고 있습니다",
+			"lowDiskSpaceFix": "서버 데이터가 있는 디스크에 {{free}} 남았습니다. 필요 없는 것을 삭제하세요. 공간이 없으면 방송이 멈춥니다.",
+			"playbackTroubleFix": "플레이어의 {{percent}}%만 오류 없이 재생 중입니다. 더 낮은 화질이나 더 높은 지연 단계가 도움이 될 때가 많습니다.",
+			"highCpu": "프로세서 사용률이 {{percent}}%입니다",
+			"highCpuFix": "시청자 영상이 끊길 수 있습니다. 출력을 하나 제거하거나 하드웨어 사용을 낮추세요. 다음 방송부터 적용됩니다.",
+			"highMemory": "메모리가 {{percent}}% 찼습니다",
+			"highMemoryFix": "시청자 영상이 끊길 수 있습니다. 서버의 다른 프로그램을 닫거나 출력을 하나 제거하세요."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "<a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a> 제공"
@@ -516,7 +570,11 @@
 		"offlineNotifyAndFediverse": "이 스트림은 오프라인 상태입니다. 다음 번에 {{streamer}} 가 생방송될 때 <span class='notify-link'>알림을</span> 받거나 페디버스에서 {{fediverseAccount}} 을 <span class='follow-link'>팔로우하세요</span>.",
 		"offlineNotifyOnly": "이 스트림은 오프라인 상태입니다. 다음에 {{streamer}} 가 생방송될 때 <span class='notify-link'>알림을</span> 받으세요.",
 		"showAllTabs": "모든 탭 표시",
-		"unmute": "음소거 해제"
+		"unmute": "음소거 해제",
+		"Player": {
+			"reconnecting": "다시 연결하는 중",
+			"reconnectingHint": "방송 연결이 끊겼습니다. 연결이 돌아오면 이 화면에서 자동으로 이어집니다."
+		}
 	},
 	"Testing": {
 		"itemCount": "귀하는 {{count}} 개 항목이 있습니다",

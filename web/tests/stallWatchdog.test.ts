@@ -7,11 +7,12 @@ import {
 } from '../components/video/stallWatchdog';
 
 const setup = () => {
-  const state = { time: 5, paused: false, ended: false };
+  const state = { time: 5, paused: false, ended: false, waiting: false };
   const reload = jest.fn();
   const watchdog = new StallWatchdog(
     { currentTime: () => state.time, paused: () => state.paused, ended: () => state.ended },
     reload,
+    () => state.waiting,
   );
   watchdog.start();
   // The first check only records where playback is.
@@ -37,6 +38,18 @@ describe('StallWatchdog', () => {
     expect(reload).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(CHECK_INTERVAL_MS);
     expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not load the last seconds again while the broadcaster is away', () => {
+    const { state, reload } = setup();
+    state.waiting = true;
+    jest.advanceTimersByTime(STALL_LIMIT_MS * 5);
+    expect(reload).not.toHaveBeenCalled();
+
+    // Back, but the player did not notice.
+    state.waiting = false;
+    jest.advanceTimersByTime(STALL_LIMIT_MS);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('leaves a playing player alone', () => {

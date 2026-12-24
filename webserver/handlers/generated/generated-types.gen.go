@@ -292,15 +292,24 @@ type AdminStatus struct {
 	Health                 *StreamHealthOverview `json:"health,omitempty"`
 	Online                 *bool                 `json:"online,omitempty"`
 	OverallPeakViewerCount *int                  `json:"overallPeakViewerCount,omitempty"`
-	SessionPeakViewerCount *int                  `json:"sessionPeakViewerCount,omitempty"`
-	StreamTitle            *string               `json:"streamTitle,omitempty"`
-	VersionNumber          *string               `json:"versionNumber,omitempty"`
-	ViewerCount            *int                  `json:"viewerCount,omitempty"`
+
+	// Reconnecting The broadcaster lost the connection, and the stream waits for it to return.
+	Reconnecting           *bool   `json:"reconnecting,omitempty"`
+	SessionPeakViewerCount *int    `json:"sessionPeakViewerCount,omitempty"`
+	StreamTitle            *string `json:"streamTitle,omitempty"`
+	VersionNumber          *string `json:"versionNumber,omitempty"`
+	ViewerCount            *int    `json:"viewerCount,omitempty"`
+
+	// Warnings Problems that exist right now and that the streamer can do something about.
+	Warnings *[]ServerWarning `json:"warnings,omitempty"`
 }
 
 // AdminVideoSettings defines model for AdminVideoSettings.
 type AdminVideoSettings struct {
-	LatencyLevel         *int                   `json:"latencyLevel,omitempty"`
+	LatencyLevel *int `json:"latencyLevel,omitempty"`
+
+	// ReconnectWait Seconds that a stream waits for a broadcaster that lost the connection.
+	ReconnectWait        *int                   `json:"reconnectWait,omitempty"`
 	VideoQualityVariants *[]StreamOutputVariant `json:"videoQualityVariants,omitempty"`
 }
 
@@ -826,6 +835,26 @@ type S3Info struct {
 	Secret         *string `json:"secret,omitempty"`
 }
 
+// ServerWarning defines model for ServerWarning.
+type ServerWarning struct {
+	Address *string `json:"address,omitempty"`
+
+	// Code What is wrong.
+	//
+	// - `lowDiskSpace`: the disk with the data directory is almost full. Has `percent` and `freeBytes`.
+	// - `highCpu` and `highMemory`: the server is busy enough to disturb the stream. Has `percent`. Only while live.
+	// - `playbackTrouble`: many players report errors. `percent` is the share without any. Only while live.
+	// - `ffmpegMissing`: there is no usable copy of ffmpeg, so every broadcast is refused.
+	// - `storageSettings`: the storage settings are incomplete, so every broadcast is refused.
+	// - `refusedStreamKey`: a broadcast with a wrong stream key was refused in the last ten minutes. Has `address` and `time`.
+	// - `refusedVideo`: a broadcast without H.264 video was refused in the last ten minutes. Has `address` and `time`.
+	// - `streamHeld`: the stream was ended on the server, and the broadcasting software is still sending.
+	Code      string  `json:"code"`
+	FreeBytes *int64  `json:"freeBytes,omitempty"`
+	Percent   *int    `json:"percent,omitempty"`
+	Time      *string `json:"time,omitempty"`
+}
+
 // SocialHandle defines model for SocialHandle.
 type SocialHandle struct {
 	Icon     *string `json:"icon,omitempty"`
@@ -838,10 +867,13 @@ type Status struct {
 	LastConnectTime    *string `json:"lastConnectTime,omitempty"`
 	LastDisconnectTime *string `json:"lastDisconnectTime,omitempty"`
 	Online             *bool   `json:"online,omitempty"`
-	ServerTime         *string `json:"serverTime,omitempty"`
-	StreamTitle        *string `json:"streamTitle,omitempty"`
-	VersionNumber      *string `json:"versionNumber,omitempty"`
-	ViewerCount        *int    `json:"viewerCount,omitempty"`
+
+	// Reconnecting The broadcaster lost the connection, and the stream waits for it to return. `online` stays true during that time. The integrations endpoint leaves it out when it is false.
+	Reconnecting  *bool   `json:"reconnecting,omitempty"`
+	ServerTime    *string `json:"serverTime,omitempty"`
+	StreamTitle   *string `json:"streamTitle,omitempty"`
+	VersionNumber *string `json:"versionNumber,omitempty"`
+	ViewerCount   *int    `json:"viewerCount,omitempty"`
 }
 
 // StreamHealthOverview defines model for StreamHealthOverview.
@@ -1506,6 +1538,9 @@ type SetTagsJSONRequestBody = AdminConfigValue
 
 // SetVideoCodecJSONRequestBody defines body for SetVideoCodec for application/json ContentType.
 type SetVideoCodecJSONRequestBody = AdminConfigValue
+
+// SetReconnectWaitJSONRequestBody defines body for SetReconnectWait for application/json ContentType.
+type SetReconnectWaitJSONRequestBody = AdminConfigValue
 
 // SetStreamLatencyLevelJSONRequestBody defines body for SetStreamLatencyLevel for application/json ContentType.
 type SetStreamLatencyLevelJSONRequestBody = AdminConfigValue

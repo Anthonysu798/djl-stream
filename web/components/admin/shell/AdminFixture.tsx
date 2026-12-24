@@ -1,4 +1,5 @@
 import { ContextType, FC, ReactNode } from 'react';
+import { ServerWarning } from '../../../types/server-warning';
 import { ServerStatusContext } from '../../../utils/server-status-context';
 import { ToastStackProvider } from '../../arc/toast-stack/toast-stack';
 
@@ -40,6 +41,8 @@ type AdminFixtureProps = {
   online?: boolean;
   federation?: boolean;
   health?: object | null;
+  reconnecting?: boolean;
+  warnings?: ServerWarning[];
   children: ReactNode;
 };
 
@@ -49,6 +52,8 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
   online = false,
   federation = false,
   health,
+  reconnecting = false,
+  warnings = [],
   children,
 }) => (
   <ToastStackProvider>
@@ -59,6 +64,8 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
           versionNumber: '0.4.0',
           ...(online ? live : { streamTitle: live.streamTitle }),
           ...(health === undefined ? {} : { health }),
+          reconnecting,
+          warnings,
           serverConfig: {
             ...defaults.serverConfig,
             rtmpServerPort: 1935,

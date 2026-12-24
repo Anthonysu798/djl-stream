@@ -55,6 +55,15 @@ describe('health verdict', () => {
   });
 });
 
+describe('health verdict while reconnecting', () => {
+  it('says so before anything else', () => {
+    const health = { healthy: true, healthPercentage: 99, message: '', representation: 100 };
+    const verdict = readVerdict(health, true, t, 5, 20);
+    expect(verdict.tone).toBe('warning');
+    expect(verdict.title).toBe('Admin.Health.reconnectingTitle');
+  });
+});
+
 describe('gaugeTone', () => {
   it('changes at the thresholds', () => {
     expect([84, 85, 95].map(value => gaugeTone(value, 85, 95))).toEqual(['ok', 'warning', 'error']);

@@ -648,6 +648,31 @@ func (a *Admin) SetStreamLatencyLevel(w http.ResponseWriter, r *http.Request) {
 	webutils.WriteSimpleResponse(w, true, "set stream latency")
 }
 
+// SetReconnectWait sets how long a stream waits for a broadcaster that lost the
+// connection.
+func (a *Admin) SetReconnectWait(w http.ResponseWriter, r *http.Request) {
+	if !requirePOST(w, r) {
+		return
+	}
+
+	configValue, success := getValueFromRequest(w, r)
+	if !success {
+		return
+	}
+
+	seconds, ok := configValue.Value.(float64)
+	if !ok {
+		webutils.WriteSimpleResponse(w, false, "the time to wait has to be a number of seconds")
+		return
+	}
+	if err := a.configRepository.SetReconnectWait(seconds); err != nil {
+		webutils.WriteSimpleResponse(w, false, err.Error())
+		return
+	}
+
+	webutils.WriteSimpleResponse(w, true, "time to wait for the broadcaster updated")
+}
+
 // SetS3Configuration will handle the web config request to set the storage configuration.
 func (a *Admin) SetS3Configuration(w http.ResponseWriter, r *http.Request) {
 	if !requirePOST(w, r) {

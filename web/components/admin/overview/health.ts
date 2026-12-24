@@ -36,7 +36,16 @@ export const readVerdict = (
   online: boolean,
   t: Translate,
   viewers = 0,
+  // The longest the stream waits for a lost connection. Zero while it doesn't.
+  secondsToReconnect = 0,
 ): Verdict => {
+  if (secondsToReconnect > 0) {
+    return {
+      tone: 'warning',
+      title: t(H.reconnectingTitle),
+      reason: t(H.reconnecting, { count: secondsToReconnect }),
+    };
+  }
   if (!online) return { tone: 'quiet', title: t(H.offAirTitle), reason: t(H.offAir) };
   if (!health && viewers > 0) {
     return { tone: 'quiet', title: t(H.measuringTitle), reason: t(H.measuring) };

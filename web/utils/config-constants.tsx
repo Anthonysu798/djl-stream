@@ -15,6 +15,7 @@ export const API_S3_INFO = '/s3';
 export const API_SERVER_OFFLINE_MESSAGE = '/offlinemessage';
 export const API_SOCIAL_HANDLES = '/socialhandles';
 export const API_VIDEO_SEGMENTS = '/video/streamlatencylevel';
+export const API_VIDEO_RECONNECT_WAIT = '/video/reconnectwait';
 export const API_VIDEO_VARIANTS = '/video/streamoutputvariants';
 export const API_YP_SWITCH = '/directoryenabled';
 export const API_CHAT_FORBIDDEN_USERNAMES = '/chat/forbiddenusernames';

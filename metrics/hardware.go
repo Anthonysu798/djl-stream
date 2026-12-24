@@ -8,6 +8,8 @@ import (
 	"github.com/shirou/gopsutil/v4/mem"
 
 	log "github.com/sirupsen/logrus"
+
+	"github.com/Anthonysu798/djl-stream/config"
 )
 
 // Max number of metrics we want to keep.
@@ -47,8 +49,11 @@ func (s *Service) collectRAMUtilization() {
 }
 
 func (s *Service) collectDiskUtilization() {
-	path := "./"
-	diskUse, _ := disk.Usage(path)
+	diskUse, err := disk.Usage(config.DataDirectory)
+	if err != nil {
+		log.Errorln("unable to measure the space on the disk:", err)
+		return
+	}
 
 	if len(s.metrics.DiskUtilizations) > maxCollectionValues {
 		s.metrics.DiskUtilizations = s.metrics.DiskUtilizations[1:]

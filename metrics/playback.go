@@ -20,6 +20,8 @@ func (s *Service) handlePlaybackPolling() {
 	// Make sure this is fired first before all the values get cleared below.
 	if s.stream.GetStatus().Online {
 		s.generateStreamHealthOverview()
+	} else {
+		s.metrics.streamHealthOverview = nil
 	}
 
 	s.collectPlaybackErrorCount()

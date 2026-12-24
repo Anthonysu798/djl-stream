@@ -20,26 +20,34 @@ import (
 // connection (RTMP allows one broadcaster at a time). Construct with
 // New() and start with Start(...).
 type Service struct {
-	// mu guards listener, stopped, rtmpConnection and pipe.
+	// mu guards listener, stopped, broadcaster, pipe, held, ignored and refusal.
 	mu sync.Mutex
 
 	// listener accepts inbound connections. Set by Start, closed by Stop.
 	listener net.Listener
 	stopped  bool
 
-	// rtmpConnection is the live net.Conn of the broadcaster, nil while there
-	// is none. Holding it is what makes a broadcaster the only one, and lets
+	// broadcaster is the connection that is on the air, nil while there is
+	// none. Holding it is what makes a broadcaster the only one, and lets
 	// Disconnect() force-close it.
-	rtmpConnection net.Conn
+	broadcaster *inbound
 
 	// pipe is the write end of the FLV bytestream handed to the stream
 	// service via setStreamAsConnected. Closed on disconnect.
 	pipe *io.PipeWriter
 
-	// setStreamAsConnected is invoked once at authenticated-connect time
-	// with the read end of the FLV pipe. An error refuses the broadcast. Set
-	// by Start.
-	setStreamAsConnected func(*io.PipeReader) error
+	// held is the stream key that can't go live for now, nil if there is none.
+	// ignored are the connections that use it anyway.
+	held    *hold
+	ignored map[*inbound]struct{}
+
+	// refusal is the last broadcast that was turned away, nil when one went
+	// live since.
+	refusal *Refusal
+
+	// setStreamAsConnected is invoked once per connection when its video starts
+	// to arrive. An error refuses the broadcast. Set by Start.
+	setStreamAsConnected func(*Broadcast) error
 
 	// setBroadcaster is invoked when the inbound onMetaData arrives with
 	// the parsed broadcaster details. Set by Start.

@@ -24,11 +24,21 @@ export const checkSignedIn = (response: Response) => {
 
 export const FETCH_INTERVAL = 15000;
 
+// While a stream is up or something is wrong, that can change within seconds.
+export const LIVE_FETCH_INTERVAL = 5000;
+
 // Current inbound broadcaster info
 export const STATUS = `${API_LOCATION}status`;
 
 // Allow or turn down a sign-in request from another website
 export const INDIEAUTH_ANSWER = `${API_LOCATION}indieauth/answer`;
+
+// Take the stream offline, and keep the broadcasting software from bringing it
+// back by itself
+export const STREAM_END = `${API_LOCATION}stream/end`;
+
+// Let a stream that was ended there come back
+export const STREAM_ALLOW = `${API_LOCATION}stream/allow`;
 
 // Current server config
 export const SERVER_CONFIG = `${API_LOCATION}serverconfig`;

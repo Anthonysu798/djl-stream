@@ -424,7 +424,61 @@
 		"emojiPageDescription": "Her kan du laste opp nye tilpassede emojis til bruk i chatten. Når du laster opp en ny emoji, vil filnavnet uten filtype bli brukt som emoji-navn. I tillegg er emoji-navn usynligere. Sikre at alle emojier har unike navn.",
 		"emojiUploadBulkGuide": "Vil du laste opp egendefinerte emojier i bulk? Sjekk ut <a href=\"https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#custom-emoji\" rel=\"noopener noreferrer\" target=\"_blank\">Emoji-veiledning</a>.",
 		"emojis": "Emojis",
-		"uploadNewEmoji": "Last opp ny emoji"
+		"uploadNewEmoji": "Last opp ny emoji",
+		"EndStream": {
+			"action": "Avslutt sendingen",
+			"title": "Avslutte sendingen?",
+			"viewers": "Seerne ser slutten med en gang.",
+			"software": "Sendeprogrammet ditt får ikke beskjed. Det som fortsatt sendes, vises eller lagres ikke, og programmet kan ikke få sendingen tilbake ved å koble til igjen.",
+			"again": "For å gå direkte igjen, stopp og start sendingen i programmet ditt.",
+			"cancel": "Fortsett å sende",
+			"done": "Sendingen er avsluttet",
+			"doneHint": "Stopp den nå også i sendeprogrammet.",
+			"failed": "Kunne ikke avslutte sendingen",
+			"allow": "Gå direkte igjen",
+			"allowDone": "Neste sending går direkte",
+			"allowDoneHint": "De fleste programmer kobler til igjen på noen sekunder. Ellers starter du sendingen der.",
+			"allowFailed": "Det virket ikke"
+		},
+		"Health": {
+			"reconnectingTitle": "Venter på programmet ditt",
+			"reconnecting": "Forbindelsen ble brutt. Sendingen fortsetter hvis programmet er tilbake innen {{count}} sekunder. Seerne ser at den kobler til igjen."
+		},
+		"Shell": {
+			"reconnecting": "Kobler til igjen"
+		},
+		"Video": {
+			"reconnectTitle": "Mistet forbindelse",
+			"reconnectDescription": "Når forbindelsen til programmet ditt brytes, venter sendingen på at det kommer tilbake. Seerne ser en kort melding, og følgere får verken beskjed om en slutt eller en ny start. Stopper du sendingen i programmet, avsluttes den med en gang.",
+			"reconnectLabel": "Ventetid",
+			"reconnectSeconds": "{{count}} sekunder",
+			"reconnectNever": "Ikke vent",
+			"reconnectNote": "De fleste programmer kobler til igjen av seg selv innen denne tiden.",
+			"reconnectNeverNote": "Sendingen avsluttes så snart forbindelsen brytes."
+		},
+		"Warnings": {
+			"title": "Trenger oppmerksomhet",
+			"more": "{{count}} til",
+			"ffmpegMissing": "Sendinger avvises: ffmpeg mangler",
+			"ffmpegMissingFix": "Installer ffmpeg på serveren, eller angi banen til det. Serveren trenger ikke omstart.",
+			"setFfmpegPath": "Angi banen",
+			"storageSettings": "Sendinger avvises: lagringsinnstillingene er ufullstendige",
+			"storageSettingsFix": "Fyll ut alle felt, eller slå av ekstern lagring.",
+			"openStorage": "Åpne lagringsinnstillinger",
+			"refusedStreamKey": "En sending ble avvist: feil strømmenøkkel",
+			"refusedStreamKeyFix": "Den kom fra {{address}} klokken {{time}}. Hvis det var deg, kopier nøkkelen til programmet på nytt.",
+			"refusedVideo": "En sending ble avvist: ingen H.264-video",
+			"refusedVideoFix": "Den kom fra {{address}} klokken {{time}}. Sett videokoderen i programmet til H.264.",
+			"streamHeld": "Programmet ditt sender fortsatt",
+			"streamHeldFix": "Du har avsluttet sendingen, så ingen ser den. Stopp den også i programmet, eller gå direkte igjen.",
+			"lowDiskSpace": "Det er lite diskplass igjen",
+			"lowDiskSpaceFix": "{{free}} igjen på disken med serverens data. Slett det du ikke trenger lenger. Uten plass stopper sendingen.",
+			"playbackTroubleFix": "Bare {{percent}} % av avspillerne spiller uten feil. En lavere kvalitet eller et høyere forsinkelsesnivå hjelper ofte.",
+			"highCpu": "Prosessoren er på {{percent}} %",
+			"highCpuFix": "Videoen kan hakke for seerne. Fjern en utgang eller senk maskinvarebruken. Det gjelder fra neste sending.",
+			"highMemory": "Minnet er {{percent}} % fullt",
+			"highMemoryFix": "Videoen kan hakke for seerne. Lukk andre programmer på serveren, eller fjern en utgang."
+		}
 	},
 	"Common": {
 		"poweredByVersion": "Drevet av <a href='https://github.com/Anthonysu798/djl-stream'>DJL Stream v{{versionNumber}}</a>"
@@ -516,7 +570,11 @@
 		"offlineNotifyAndFediverse": "Denne strømmen er offline. Du kan <span class='notify-link'>bli varslet</span> neste gang {{streamer}} er live, eller <span class='follow-link'>følge</span> {{fediverseAccount}} på Fediverse.",
 		"offlineNotifyOnly": "Denne strømmen er frakoblet. <span class='notify-link'>bli varslet</span> neste gang {{streamer}} går bor.",
 		"showAllTabs": "Vis alle faner",
-		"unmute": "Udemp"
+		"unmute": "Udemp",
+		"Player": {
+			"reconnecting": "Kobler til igjen",
+			"reconnectingHint": "Sendingen mistet forbindelsen. Når den er tilbake, fortsetter den her av seg selv."
+		}
 	},
 	"Testing": {
 		"itemCount": "Du har {{count}} objekter",

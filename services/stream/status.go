@@ -1,6 +1,8 @@
 package stream
 
 import (
+	"time"
+
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
 )
@@ -37,6 +39,7 @@ func (s *Service) GetStatus() models.Status {
 		LastConnectTime:       s.stats.LastConnectTime,
 		VersionNumber:         config.VersionNumber,
 		StreamTitle:           s.configRepository.GetStreamTitle(),
+		Reconnecting:          s.reconnecting.active,
 	}
 	return status
 }
@@ -51,8 +54,12 @@ func (s *Service) GetCurrentBroadcast() *models.CurrentBroadcast {
 
 // BroadcasterSet records the metadata of the inbound source. Implements
 // StreamEvents; the local engine calls it from the RTMP metadata callback, a
-// remote engine from its signaling channel.
+// remote engine from its signaling channel. The time of a source that is back
+// after a lost connection stays the time the stream went live.
 func (s *Service) BroadcasterSet(broadcaster models.Broadcaster) {
+	if since := s.liveSince(); since != nil {
+		broadcaster.Time = *since
+	}
 	s.broadcastMu.Lock()
 	defer s.broadcastMu.Unlock()
 	s.broadcaster = &broadcaster
@@ -64,4 +71,15 @@ func (s *Service) GetBroadcaster() *models.Broadcaster {
 	s.broadcastMu.RLock()
 	defer s.broadcastMu.RUnlock()
 	return s.broadcaster
+}
+
+// liveSince returns when the current stream went live, or nil between streams.
+func (s *Service) liveSince() *time.Time {
+	s.statsMu.RLock()
+	defer s.statsMu.RUnlock()
+	if s.stats == nil || !s.stats.StreamConnected || s.stats.LastConnectTime == nil {
+		return nil
+	}
+	since := s.stats.LastConnectTime.Time
+	return &since
 }

@@ -523,6 +523,7 @@ paths:
   /admin/disconnect:
     post:
       summary: Disconnect inbound stream
+      description: Closes the connection of the broadcasting software, which ends the stream. Most software connects again by itself and starts a new stream. Use `/admin/stream/end` to end the stream for good.
       operationId: DisconnectInboundConnection
       tags: ['Internal', 'Admin', 'Video']
       security:
@@ -542,6 +543,66 @@ paths:
           $ref: '#/components/responses/Default'
     options:
       operationId: DisconnectInboundConnectionOptions
+      x-internal: true
+      tags: ['Objects', 'Video']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
+  /admin/stream/end:
+    post:
+      summary: End the stream
+      description: |-
+        Takes the stream offline and answers when viewers have been shown the end. Answers with status 400 when no stream is live.
+
+        The broadcasting software is not disconnected, because it would take that for a fault and connect again by itself. What it goes on sending is ignored and not stored. The stream key can be used again as soon as the software has stopped its stream, two minutes after the software was last connected, or after a request to `/admin/stream/allow`.
+      operationId: EndStream
+      tags: ['Internal', 'Admin', 'Video']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: The stream has ended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: EndStreamOptions
+      x-internal: true
+      tags: ['Objects', 'Video']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
+  /admin/stream/allow:
+    post:
+      summary: Let a stream that was ended come back
+      description: |-
+        Undoes the part of `/admin/stream/end` that keeps the stream from coming back. Broadcasting software that is still sending is disconnected, and goes live again if it reconnects by itself.
+      operationId: AllowStream
+      tags: ['Internal', 'Admin', 'Video']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: The next broadcast goes live
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: AllowStreamOptions
       x-internal: true
       tags: ['Objects', 'Video']
       responses:
@@ -1960,6 +2021,37 @@ paths:
           $ref: '#/components/responses/Default'
     options:
       operationId: SetStreamLatencyLevelOptions
+      x-internal: true
+      tags: ['Objects', 'Internal', 'Admin', 'Video']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
+  /admin/config/video/reconnectwait:
+    post:
+      summary: Set how long a stream waits for a lost broadcaster
+      description: |-
+        Seconds that a stream waits for a broadcaster that lost the connection, from 0 to 60. If the same stream key is used again within that time, the stream goes on without an end and a new start. 0 ends the stream right away.
+      operationId: SetReconnectWait
+      tags: ['Internal', 'Admin', 'Video']
+      security:
+        - BasicAuth: []
+      requestBody:
+        $ref: '#/components/requestBodies/AdminConfigValue'
+      responses:
+        '200':
+          description: Time to wait updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: SetReconnectWaitOptions
       x-internal: true
       tags: ['Objects', 'Internal', 'Admin', 'Video']
       responses:
@@ -3873,6 +3965,35 @@ paths:
       responses:
         '204':
           $ref: '#/components/responses/204'
+  /integrations/stream/end:
+    post:
+      summary: End the stream
+      description: |-
+        Takes the stream offline and keeps it from coming back by itself, as `/admin/stream/end` does. Needs a token with the `HAS_ADMIN_ACCESS` scope. Answers with status 400 when no stream is live.
+      operationId: ExternalEndStream
+      tags: ['External']
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: The stream has ended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseAPIResponse'
+        '400':
+          $ref: '#/components/responses/400'
+        '401':
+          $ref: '#/components/responses/401BasicAuth'
+        default:
+          $ref: '#/components/responses/Default'
+    options:
+      operationId: ExternalEndStreamOptions
+      x-internal: true
+      tags: ['Objects', 'External', 'Admin']
+      responses:
+        '204':
+          $ref: '#/components/responses/204'
   /integrations/chat:
     get:
       summary: Get chat history
@@ -4146,6 +4267,9 @@ components:
           type: integer
         online:
           type: boolean
+        reconnecting:
+          type: boolean
+          description: The broadcaster lost the connection, and the stream waits for it to return. `online` stays true during that time. The integrations endpoint leaves it out when it is false.
         streamTitle:
           type: string
     Emojis:
@@ -5061,6 +5185,41 @@ components:
           type: integer
         online:
           type: boolean
+        reconnecting:
+          type: boolean
+          description: The broadcaster lost the connection, and the stream waits for it to return.
+        warnings:
+          type: array
+          description: Problems that exist right now and that the streamer can do something about.
+          items:
+            $ref: '#/components/schemas/ServerWarning'
+    ServerWarning:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: |-
+            What is wrong.
+
+            - `lowDiskSpace`: the disk with the data directory is almost full. Has `percent` and `freeBytes`.
+            - `highCpu` and `highMemory`: the server is busy enough to disturb the stream. Has `percent`. Only while live.
+            - `playbackTrouble`: many players report errors. `percent` is the share without any. Only while live.
+            - `ffmpegMissing`: there is no usable copy of ffmpeg, so every broadcast is refused.
+            - `storageSettings`: the storage settings are incomplete, so every broadcast is refused.
+            - `refusedStreamKey`: a broadcast with a wrong stream key was refused in the last ten minutes. Has `address` and `time`.
+            - `refusedVideo`: a broadcast without H.264 video was refused in the last ten minutes. Has `address` and `time`.
+            - `streamHeld`: the stream was ended on the server, and the broadcasting software is still sending.
+        percent:
+          type: integer
+        freeBytes:
+          type: integer
+          format: int64
+        address:
+          type: string
+        time:
+          type: string
     AdminServerConfig:
       type: object
       properties:
@@ -5209,6 +5368,9 @@ components:
             $ref: '#/components/schemas/StreamOutputVariant'
         latencyLevel:
           type: integer
+        reconnectWait:
+          type: integer
+          description: Seconds that a stream waits for a broadcaster that lost the connection.
     AdminLog:
       type: object
       properties:

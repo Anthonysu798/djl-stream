@@ -66,6 +66,14 @@ func (s *ServerInterfaceImpl) ExternalSetStreamTitleOptions(w http.ResponseWrite
 	s.h.middleware.RequireExternalAPIAccessToken(models.ScopeHasAdminAccess, s.h.admin.ExternalSetStreamTitle)(w, r)
 }
 
+func (s *ServerInterfaceImpl) ExternalEndStream(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireExternalAPIAccessToken(models.ScopeHasAdminAccess, s.h.admin.ExternalEndStream)(w, r)
+}
+
+func (s *ServerInterfaceImpl) ExternalEndStreamOptions(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireExternalAPIAccessToken(models.ScopeHasAdminAccess, s.h.admin.ExternalEndStream)(w, r)
+}
+
 func (s *ServerInterfaceImpl) ExternalGetUserDetails(w http.ResponseWriter, r *http.Request, userId string) {
 	s.h.middleware.RequireExternalAPIAccessToken(models.ScopeHasAdminAccess, s.h.moderation.ExternalGetUserDetails)(w, r)
 }

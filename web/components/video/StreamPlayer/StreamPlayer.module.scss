@@ -9,6 +9,7 @@
   justify-items: center;
 
   .player,
+  .notice,
   .poster {
     width: 100%;
     min-height: 0;
@@ -23,6 +24,15 @@
   .player {
     position: relative;
     z-index: 1;
+  }
+
+  .notice {
+    z-index: 2;
+  }
+
+  // The notice has its own sign of waiting.
+  &[data-interrupted] :global(.vjs-loading-spinner) {
+    display: none;
   }
 
   .poster {

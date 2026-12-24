@@ -26,6 +26,8 @@ func (a *Admin) Status(w http.ResponseWriter, r *http.Request) {
 		SessionPeakViewerCount: status.SessionMaxViewerCount,
 		VersionNumber:          status.VersionNumber,
 		StreamTitle:            a.configRepository.GetStreamTitle(),
+		Reconnecting:           status.Reconnecting,
+		Warnings:               a.metrics.GetWarnings(),
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -41,10 +43,12 @@ type adminStatusResponse struct {
 	Broadcaster            *models.Broadcaster          `json:"broadcaster"`
 	CurrentBroadcast       *models.CurrentBroadcast     `json:"currentBroadcast"`
 	Health                 *models.StreamHealthOverview `json:"health"`
+	Warnings               []models.ServerWarning       `json:"warnings"`
 	StreamTitle            string                       `json:"streamTitle"`
 	VersionNumber          string                       `json:"versionNumber"`
 	ViewerCount            int                          `json:"viewerCount"`
 	OverallPeakViewerCount int                          `json:"overallPeakViewerCount"`
 	SessionPeakViewerCount int                          `json:"sessionPeakViewerCount"`
 	Online                 bool                         `json:"online"`
+	Reconnecting           bool                         `json:"reconnecting"`
 }

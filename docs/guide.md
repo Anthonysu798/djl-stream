@@ -54,7 +54,27 @@ Any software that can stream to a custom RTMP server works. In OBS:
 3. Set the stream key to one of the keys in the admin.
 4. Start streaming. The public page switches to the live video after a few seconds.
 
-Use H.264 video and AAC audio, constant bitrate, and a keyframe interval of 2 seconds. Give each person or device that broadcasts its own stream key, so you can remove one without changing the others.
+Use H.264 video and AAC audio, constant bitrate, and a keyframe interval of 2 seconds. A broadcast without audio works too: viewers get a silent track. Give each person or device that broadcasts its own stream key, so you can remove one without changing the others.
+
+### Ending the stream
+
+Stop streaming in your software, and viewers see the end at once.
+
+**End stream** on the admin's home page and in its top bar does the same when you can't get to that software. The software isn't told, because it would take a closed connection for a fault and connect again by itself. It goes on sending, but the server throws that away: nobody sees it and nothing is stored. Stop it there as well when you can.
+
+To go live again, stop and start the stream in your software, or choose **Go live again** in the admin. If the software crashed or lost its network in the meantime, its stream key also works again once nothing has used it for two minutes. Restarting the server lifts the block as well, so stop the software before you do that.
+
+Ending the stream does not lock anyone out. If somebody else is streaming with one of your keys, remove the key under **Configure, Server** first, then end the stream.
+
+Other software can end the stream with a `POST` to `/api/integrations/stream/end` and an [access token](#integrations) that has admin access.
+
+### When the connection drops
+
+If the connection to your software is lost, the stream waits 20 seconds for it to return. Viewers see the rest of the video they already have, then a note that it is reconnecting, and go on watching when you are back. Chat, webhooks and followers hear nothing of it, and the time on air and the viewer count go on.
+
+The software has to reconnect by itself, which OBS does unless you turned that off, and use the same stream key. Broadcasting with another key starts a new stream. Changes to the video settings also wait for the next stream.
+
+Change the time under **Configure, Video**, from 0 to 60 seconds. With 0 the stream ends as soon as the connection drops.
 
 ## Video
 
@@ -201,13 +221,15 @@ The database is `data/djl-stream.db`. A server that was set up before the projec
 
 ## Troubleshooting
 
+The admin shows what is wrong right now at the top of every page, with what to do about it, and lists everything on **Stream health**: a broadcast that was refused, little space on the disk that holds the `data` directory, a busy processor or full memory while you are live, and many viewers with playback errors. Each one goes away when it is resolved. A refused broadcast is shown until one goes live, or for ten minutes.
+
 **The server doesn't start.** Read the output, or `data/logs/djl-stream.log`. Usually another program is using port 8080 or 1935.
 
-**The broadcast software can't connect.** Check the address (`rtmp://`, port 1935, ending in `/live`), the stream key, and that port 1935 is open in the firewall. The server also refuses a broadcast when ffmpeg is missing or the [storage](#storage) settings are incomplete. **Logs** in the admin says which. Install ffmpeg, or set its path under **Configure, Server**, and start the broadcast again. The server doesn't need a restart.
+**The broadcast software can't connect.** Check the address (`rtmp://`, port 1935, ending in `/live`), the stream key, and that port 1935 is open in the firewall. The server also refuses a broadcast when ffmpeg is missing, the [storage](#storage) settings are incomplete, or there is no H.264 video in it. The admin says which. Install ffmpeg, or set its path under **Configure, Server**, and start the broadcast again. The server doesn't need a restart.
 
 **The video buffers.** If every viewer is affected, the server is short on processing power or bandwidth: lower the hardware use, remove an output, or use [storage](#storage). If only some are, offer a lower quality.
 
-**The page says offline while you are streaming.** Look at **Logs** in the admin. An error from ffmpeg often means that the chosen codec isn't supported by the hardware.
+**The page says offline while you are streaming.** If the admin says that your software is still sending, the stream was [ended on the server](#ending-the-stream). Otherwise look at **Logs** in the admin. An error from ffmpeg often means that the chosen codec isn't supported by the hardware.
 
 **Viewers can't see the video over HTTPS.** The page and the video have to use the same protocol. Check the server URL and the address of your storage.
 

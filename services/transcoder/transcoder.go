@@ -43,10 +43,6 @@ type Transcoder struct {
 	// the ffmpeg command line.
 	cfg *config.Config
 
-	// configRepository provides ffmpeg path, latency level, output variants,
-	// and codec selection consulted at Start.
-	configRepository models.EngineConfig
-
 	stdin *io.PipeReader
 
 	// process holds the live ffmpeg child process while the transcoder is
@@ -78,6 +74,14 @@ type Transcoder struct {
 	currentLatencyLevel         models.LatencyLevel
 	appendToStream              bool
 	isEvent                     bool
+
+	// continues keeps the video that is already there, because this transcoder
+	// carries a broadcast on.
+	continues bool
+
+	// silentAudio gives the outputs a silent audio track, for an input that has
+	// none.
+	silentAudio bool
 }
 
 // HLSVariant is a combination of settings that results in a single HLS stream.
@@ -240,6 +244,29 @@ func (t *Transcoder) run(flags *execInfo) error {
 	return commandExec.Wait()
 }
 
+// SetOutput sets the latency and the qualities to write, in place of the ones in
+// the configuration.
+func (t *Transcoder) SetOutput(latency models.LatencyLevel, qualities []models.StreamOutputVariant) {
+	t.currentLatencyLevel = latency
+	t.currentStreamOutputSettings = qualities
+	t.variants = nil
+	for index, quality := range qualities {
+		t.AddVariant(getVariantFromConfigQuality(quality, index))
+	}
+}
+
+// SetContinues makes the transcoder keep the video that an earlier one of the
+// same broadcast wrote.
+func (t *Transcoder) SetContinues(continues bool) {
+	t.continues = continues
+}
+
+// SetSilentAudio gives the outputs a silent audio track. An input without audio
+// needs it.
+func (t *Transcoder) SetSilentAudio(silent bool) {
+	t.silentAudio = silent
+}
+
 // SetLatencyLevel will set the latency level for the instance of the transcoder.
 func (t *Transcoder) SetLatencyLevel(level models.LatencyLevel) {
 	t.currentLatencyLevel = level
@@ -297,8 +324,18 @@ func (t *Transcoder) getFlags() *execInfo {
 	ffmpegFlags = append(ffmpegFlags, []string{
 		"-fflags", "+genpts", // Generate presentation time stamp if missing
 		"-flags", "+cgop", // Force closed GOPs
-		"-i", t.input,
 	}...)
+	if t.silentAudio {
+		// Otherwise ffmpeg spends several seconds looking for an audio track.
+		ffmpegFlags = append(ffmpegFlags, "-analyzeduration", "1000000")
+	}
+	ffmpegFlags = append(ffmpegFlags, "-i", t.input)
+	if t.silentAudio {
+		ffmpegFlags = append(ffmpegFlags,
+			"-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+			"-shortest", // The silence has no end of its own
+		)
+	}
 
 	ffmpegFlags = append(ffmpegFlags, t.getVariantsString()...)
 	ffmpegFlags = append(ffmpegFlags, []string{
@@ -382,23 +419,17 @@ func NewTranscoder(cfg *config.Config, configRepository models.EngineConfig) (*T
 
 	transcoder := new(Transcoder)
 	transcoder.cfg = cfg
-	transcoder.configRepository = configRepository
 	transcoder.ffmpegPath = ffmpegPath
 	transcoder.internalListenerPort = cfg.InternalHLSListenerPort
 	transcoder.internalListenerHost = cfg.InternalHLSListenerHost
 
-	transcoder.currentStreamOutputSettings = configRepository.GetStreamOutputVariants()
-	transcoder.currentLatencyLevel = configRepository.GetStreamLatencyLevel()
 	transcoder.codec = getCodec(configRepository.GetVideoCodec())
 	transcoder.segmentOutputPath = config.HLSStoragePath
 	transcoder.playlistOutputPath = config.HLSStoragePath
 
 	transcoder.input = "pipe:0" // stdin
 
-	for index, quality := range transcoder.currentStreamOutputSettings {
-		variant := getVariantFromConfigQuality(quality, index)
-		transcoder.AddVariant(variant)
-	}
+	transcoder.SetOutput(configRepository.GetStreamLatencyLevel(), configRepository.GetStreamOutputVariants())
 
 	return transcoder, nil
 }
@@ -406,7 +437,11 @@ func NewTranscoder(cfg *config.Config, configRepository models.EngineConfig) (*T
 // Uses `map` https://www.ffmpeg.org/ffmpeg-all.html#Stream-specifiers-1 https://www.ffmpeg.org/ffmpeg-all.html#Advanced-options
 func (v *HLSVariant) getVariantString(t *Transcoder) []string {
 	variantEncoderCommands := v.getVideoQualityString(t)
-	variantEncoderCommands = append(variantEncoderCommands, v.getAudioQualityString()...)
+	if t.silentAudio {
+		variantEncoderCommands = append(variantEncoderCommands, v.getSilentAudioString()...)
+	} else {
+		variantEncoderCommands = append(variantEncoderCommands, v.getAudioQualityString()...)
+	}
 
 	if (v.videoSize.Width != 0 || v.videoSize.Height != 0) && !v.isVideoPassthrough {
 		// Order here matters, you must scale before changing hardware formats
@@ -533,6 +568,16 @@ func (v *HLSVariant) getAudioQualityString() []string {
 		ffmpegFlagMap, "a:0?",
 		fmt.Sprintf("-c:a:%d", v.index), encoderCodec,
 		fmt.Sprintf("-b:a:%d", v.index), v.audioBitrate,
+	}
+}
+
+// getSilentAudioString encodes the generated silence, which can't be passed
+// through.
+func (v *HLSVariant) getSilentAudioString() []string {
+	return []string{
+		ffmpegFlagMap, "1:a:0",
+		fmt.Sprintf("-c:a:%d", v.index), "aac",
+		fmt.Sprintf("-b:a:%d", v.index), "64k",
 	}
 }
 
