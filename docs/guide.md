@@ -76,6 +76,45 @@ The **Appearance** tab on the same page changes colors and the roundness of corn
 - **Custom CSS**, on the **Appearance** tab, is loaded after the page's own styles. Prefer overriding the `--theme-*` variables, which stay stable, over the names of individual classes.
 - **Custom JavaScript**, on the **Custom scripting** tab, runs on the public page for every visitor. Only paste code you trust.
 
+## Private stream
+
+A family, a class or a rehearsal can watch with one shared password. Turn on **Private stream** under **Configure, General** and choose a password of at least 8 characters. Visitors then get a page with your name and logo that asks for it. The right password opens everything, and the browser is remembered for 30 days.
+
+Whoever is watching when you turn it on is asked for the password within seconds. A new password, or turning the setting off and on again, signs everybody out, ends their chat and voids the guest link. The server keeps only a hash of the password and cannot show it to you again. You get in with your admin sign-in.
+
+**Guest link.** It opens the stream without the password. The secret is the part after the `#`, which browsers never send in an address, so it does not end up in the logs of a server or a proxy, or with other websites. Everyone who gets the link can watch, also when it is passed on. **Replace** or **Remove** voids it and signs out the people who used it. People who entered the password stay.
+
+**VLC and other players.** Open `https://your-server/hls/stream.m3u8`. The player asks for a name and a password: any name will do. Many players also take both as part of the address, `https://viewer:password@your-server/hls/stream.m3u8`, but may keep that address in their history. A television or speaker that a phone or browser hands the video to does not get the password, so casting may not work.
+
+**On another website.** An [embedded](#embedding-your-stream) player or chat asks for the password in its frame. It is remembered if your server uses [HTTPS](#https) and the visitor's browser allows it. Otherwise the frame offers to open the stream in a tab of its own.
+
+Without the password, only this answers:
+
+| What                                                 | Why                                                                                                      |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| The password page and `/api/access`                  | They tell your server's name, and whether you are live only if you turn on **Show whether you are live** |
+| Your logo and icon                                   | The password page and previews of a link show them                                                       |
+| The scripts, styles, fonts and images of the web app | They are the same on every server                                                                        |
+| `robots.txt`                                         | Search engines need it to find out that they may not list anything                                       |
+| The admin and its API                                | They ask for the admin password                                                                          |
+| `/api/integrations`                                  | It asks for an access token that you made                                                                |
+
+Everything else is closed: the page and its embeds, video, thumbnails and previews, chat and its history, the stream's status and details, custom emoji, the pages of plugins and files in `data/public`. A server with a login plugin asks for the password first and then for the plugin's sign-in.
+
+This is what happens to the messages that your server sends by itself:
+
+- **Fediverse and directory.** They are paused. There are no posts, pictures or status updates, and other servers can neither find nor follow yours. Followers are kept. Visitors cannot sign in to chat with a Fediverse account meanwhile, and you cannot sign in to other websites with your server's address. What was posted before stays where it is.
+- **Browser notifications** reach only people who turned them on since the password was last set. The others may not have it.
+- **Discord and webhooks** still get their messages, because you chose who receives them. The one to Discord has the title of your stream. Turn it off under **Configure, Notifications** if that channel should not know.
+
+Things to know:
+
+- **Storage.** With [external storage](#storage), the video is not protected. It comes from your provider, where anyone who knows its address can watch. The admin warns you when both are on. A separate address for video or chat under **Configure, Server** does not get the visitor's sign-in, so those may not work.
+- **HTTPS.** Without it, others on the way can read the password and the video. Use plain HTTP only on a network you trust.
+- **Caches.** Private answers are marked so that a content delivery network does not keep them. If you use one, clear its cache when you make a public stream private.
+- **Wrong passwords.** After 50 of them within ten minutes, an address has to wait. Right ones don't count. If all your visitors seem to come from [one address](#visitors-addresses), somebody's guesses can keep new visitors out for a while, but not those who are signed in.
+- **Recording.** Anyone who may watch can record the stream or pass on the password.
+
 ## Chat
 
 Visitors get a name when they first open chat and can change it. Under **Configure, Chat settings** you can turn chat off, require people to sign in, limit it to established visitors, filter spam and slurs, block names, and suggest names.
@@ -110,7 +149,7 @@ Visitors can then sign in to chat with a code that your server sends to their Fe
 
 **Viewers** in the admin shows how many people are watching now and over time, and what is known about each one. To see countries, download the free GeoLite2 City database from [MaxMind](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data), save it as `data/GeoLite2-City.mmdb` and restart the server.
 
-Players such as VLC can open `https://your-server/hls/stream.m3u8` directly.
+Players such as VLC can open `https://your-server/hls/stream.m3u8` directly. For a [private stream](#private-stream) they need the password.
 
 ## Embedding your stream
 
@@ -170,7 +209,7 @@ If a proxy is missing from the list, everyone behind it appears to have its addr
 
 Live video is served by the server itself. With many viewers, bandwidth usually runs out first. You can then keep the video on S3-compatible storage, set up on the **Storage** tab under **Configure, Server**.
 
-Create a bucket whose files can be read publicly, allow your page's address in its CORS rules, and enter the endpoint, region, bucket and keys. A wrong setting can stop playback, so test it before a show. This is for live playback; it doesn't record your streams.
+Create a bucket whose files can be read publicly, allow your page's address in its CORS rules, and enter the endpoint, region, bucket and keys. A wrong setting can stop playback, so test it before a show. This is for live playback; it doesn't record your streams. It also doesn't go with a [private stream](#private-stream): the files in the bucket are open to everyone who knows their address.
 
 ## Plugins
 

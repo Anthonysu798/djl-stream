@@ -65,4 +65,5 @@ const (
 	disableSearchIndexingKey             = "disable_search_indexing"
 	videoServingEndpointKey              = "video_serving_endpoint"
 	faviconPathKey                       = "favicon_path"
+	privateStreamKey                     = "private_stream"
 )

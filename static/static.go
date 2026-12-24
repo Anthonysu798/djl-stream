@@ -96,3 +96,12 @@ func GetBotMetadataTemplate() (*template.Template, error) {
 	tmpl := template.Must(t, err)
 	return tmpl, err
 }
+
+//go:embed private.html.tmpl
+var privatePreviewTemplate embed.FS
+
+// GetPrivatePreviewTemplate returns the page that a link to a private stream is
+// previewed with.
+func GetPrivatePreviewTemplate() (*template.Template, error) {
+	return template.ParseFS(privatePreviewTemplate, "private.html.tmpl")
+}

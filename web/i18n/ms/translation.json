@@ -369,6 +369,30 @@
 			"uploadButton": "Muat naik plugin",
 			"uploadSuccess": "Dipasang {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Salin alamat",
+			"copyLink": "Salin pautan",
+			"createLink": "Cipta pautan",
+			"description": "Hanya orang yang mempunyai kata laluan boleh menonton, berbual dan melihat halaman anda.",
+			"enable": "Jadikan strim peribadi",
+			"enableTip": "Semua yang sedang menonton perlu memasukkan kata laluan. Tiada apa-apa dihantar ke fediverse atau direktori.",
+			"guestLink": "Pautan tetamu",
+			"guestLinkTip": "Membuka strim tanpa kata laluan. Sesiapa yang menerima pautan boleh menonton, jadi kongsikan dengan berhati-hati.",
+			"linkEnds": "Pautan semasa akan berhenti berfungsi dan semua yang menggunakannya akan dilog keluar.",
+			"otherAddressWarning": "Video atau sembang menggunakan alamat lain yang ditetapkan di Pelayan, Lanjutan. Log masuk penonton tidak sah di sana, jadi ia mungkin tidak berfungsi semasa strim peribadi.",
+			"password": "Kata laluan",
+			"passwordSetTip": "Kata laluan telah ditetapkan dan tidak boleh ditunjukkan lagi. Kata laluan baharu akan melog keluar semua orang.",
+			"passwordShort": "Gunakan sekurang-kurangnya 8 aksara",
+			"passwordTip": "Sekurang-kurangnya 8 aksara. Berikan kepada orang yang anda jemput.",
+			"players": "VLC dan pemain lain",
+			"playersTip": "Buka alamat ini dan masukkan kata laluan apabila diminta. Sebarang nama boleh digunakan.",
+			"removeLink": "Alih keluar",
+			"replaceLink": "Ganti",
+			"showLive": "Tunjukkan sama ada anda bersiaran langsung",
+			"showLiveTip": "Pada halaman kata laluan, kepada sesiapa yang membukanya.",
+			"storageWarning": "Video anda tidak dilindungi. Ia datang daripada penyedia storan anda, di mana sesiapa yang mengetahui alamatnya boleh menonton tanpa kata laluan.",
+			"title": "Strim peribadi"
+		},
 		"StatusMessages": {
 			"autoplayUpdated": "Tetapan main secara automatik telah dikemas kini.",
 			"convertingEmoji": "Menukar emoji...",
@@ -503,6 +527,21 @@
 			"introduction": "",
 			"linkAria": "",
 			"watchLive": ""
+		},
+		"Private": {
+			"capsLock": "Caps Lock dihidupkan",
+			"checking": "Menyemak",
+			"empty": "Masukkan kata laluan",
+			"lead": "Strim ini peribadi. Masukkan kata laluan untuk menonton.",
+			"linkEnded": "Pautan ini tidak lagi berfungsi. Minta yang baharu atau masukkan kata laluan.",
+			"notRemembered": "Kata laluan betul, tetapi pelayar anda tidak mengingatinya di sini.",
+			"openInTab": "Buka strim dalam tab baharu",
+			"password": "Kata laluan",
+			"title": "Strim peribadi",
+			"tooMany": "Terlalu banyak kata laluan salah daripada rangkaian anda. Tunggu sepuluh minit, kemudian cuba lagi.",
+			"unreachable": "Tidak dapat menghubungi pelayan. Semak sambungan anda dan cuba lagi.",
+			"watch": "Tonton",
+			"wrong": "Itu bukan kata laluannya. Cuba lagi."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Ralat memuatkan aliran",

@@ -560,7 +560,7 @@ func (a *Admin) SetServerURL(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Removing the address again is fine as long as nothing is built on it.
-	isClearing := rawValue == "" && !a.configRepository.GetFederationEnabled()
+	isClearing := rawValue == "" && !a.configRepository.GetFederationSetting()
 	if !isClearing && utils.GetHostnameFromURLString(rawValue) == "" {
 		webutils.WriteSimpleResponse(w, false, "server url value invalid")
 		return

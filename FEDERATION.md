@@ -131,6 +131,13 @@ DJL Stream can operate in private mode, where:
 - Follow requests are queued for operator approval
 - `Accept` is only sent after manual approval
 
+### Private streams
+
+The owner can put the whole server behind a password. Federation is paused for as long as that lasts:
+
+- Every endpoint in this document, including the actor, its inbox, WebFinger and NodeInfo, answers `401 Unauthorized`. Peers should treat that as temporary: the actor, its keys and its followers are kept and come back unchanged.
+- No new activities about the stream are sent. If the server was live when it became private, directory followers get one last `Leave`.
+
 ### Blocking
 
 DJL Stream supports blocking at both the domain and individual actor level. Inbound activities from a blocked domain or a disabled actor are discarded without being processed, and a rejected or blocked follower is removed from future outbound delivery.

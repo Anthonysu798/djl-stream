@@ -37,6 +37,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/chat"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/services/privatestream"
 	"github.com/Anthonysu798/djl-stream/services/rtmp"
 	"github.com/Anthonysu798/djl-stream/services/stalefeaturedcheckservice"
 	"github.com/Anthonysu798/djl-stream/services/stream"
@@ -229,6 +230,10 @@ func main() {
 		AuthRepository:   authRepository,
 		UserRepository:   userRepository,
 	})
+	privateStreamSvc := privatestream.New(privatestream.Deps{
+		ConfigRepository: configRepository,
+		HasAdminSession:  mw.HasAdminSession,
+	})
 	indieauthSvc := indieauthlib.New(indieauthlib.Deps{
 		ConfigRepository: configRepository,
 	})
@@ -326,7 +331,6 @@ func main() {
 	// /plugins/<name>/* HTTP handler mounted by the router below.
 	var pluginContentHandler http.Handler
 	var pluginAdminHandler http.Handler
-	var viewerAuthGate func(http.Handler) http.Handler
 	pluginHostInstance, err := pluginhost.New(ctx, pluginhost.Deps{
 		Datastore:               dataStore,
 		Chat:                    chatSvc,
@@ -346,12 +350,15 @@ func main() {
 	} else {
 		pluginContentHandler = pluginHostInstance.Handler()
 		pluginAdminHandler = pluginHostInstance.AdminHandler()
-		viewerAuthGate = pluginHostInstance.AuthGateMiddleware()
-		// The gate's access policy can disable directory listing, so YP has
-		// to consult it before pinging or answering /api/yp.
-		ypSvc.SetDirectoryAvailable(pluginHostInstance.DirectoryAvailable)
 		defer pluginHostInstance.Stop(ctx)
 	}
+
+	// A private stream and the login plugin's access policy can both disable
+	// directory listing, so YP has to consult them before pinging or answering
+	// /api/yp.
+	ypSvc.SetDirectoryAvailable(func() bool {
+		return !privateStreamSvc.Enabled() && (pluginHostInstance == nil || pluginHostInstance.DirectoryAvailable())
+	})
 
 	// Stage 9: HTTP handler set. *Handlers is the dispatcher the router
 	// binds methods on; the sub-handlers (admin, fediverse, indieauth,
@@ -389,6 +396,7 @@ func main() {
 		UserRepository:          userRepository,
 		APBuilder:               apBuilder,
 		APSigner:                apSigner,
+		PrivateStream:           privateStreamSvc,
 		Config:                  cfg,
 		PluginStyleContributors: pluginStyleContributors,
 	})
@@ -434,6 +442,7 @@ func main() {
 		UserRepository:          userRepository,
 		NotificationsRepository: notificationsRepository,
 		APBuilder:               apBuilder,
+		PrivateStream:           privateStreamSvc,
 		Config:                  cfg,
 		PluginActions:           pluginActions,
 		PluginCSSContent:        pluginCSSContent,
@@ -443,7 +452,7 @@ func main() {
 	})
 
 	// Stage 10: serve. Blocks until shutdown.
-	if err := router.Start(shutdownCtx, cfg, *enableVerboseLogging, h, mw, apSvc.Controllers(), pluginContentHandler, pluginAdminHandler, viewerAuthGate); err != nil {
+	if err := router.Start(shutdownCtx, cfg, *enableVerboseLogging, h, mw, apSvc.Controllers(), pluginContentHandler, pluginAdminHandler, pluginhost.ViewerGate(pluginHostInstance, privateStreamSvc)); err != nil {
 		log.Fatalln("failed to start/run the router", err)
 	}
 

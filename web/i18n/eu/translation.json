@@ -369,6 +369,30 @@
 			"uploadButton": "Plugin igo",
 			"uploadSuccess": "Instalatuta {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Kopiatu helbidea",
+			"copyLink": "Kopiatu esteka",
+			"createLink": "Sortu esteka",
+			"description": "Pasahitza dutenek bakarrik ikus dezakete, txateatu eta zure orria ireki.",
+			"enable": "Egin zuzenekoa pribatu",
+			"enableTip": "Orain ikusten ari diren guztiek pasahitza idatzi beharko dute. Ez da ezer bidaltzen fedibertsora edo direktorio batera.",
+			"guestLink": "Gonbidatuen esteka",
+			"guestLinkTip": "Zuzenekoa pasahitzik gabe irekitzen du. Esteka jasotzen duen edonork ikus dezake; partekatu kontuz.",
+			"linkEnds": "Uneko estekak funtzionatzeari utziko dio eta erabili duten guztien saioa amaituko da.",
+			"otherAddressWarning": "Bideoak edo txatak beste helbide bat erabiltzen du, Zerbitzaria, Aurreratua atalean ezarria. Ikusleen saioak ez du han balio, beraz baliteke ez funtzionatzea zuzenekoa pribatua den bitartean.",
+			"password": "Pasahitza",
+			"passwordSetTip": "Pasahitza ezarrita dago eta ezin da berriro erakutsi. Berri batek guztien saioa amaitzen du.",
+			"passwordShort": "Erabili gutxienez 8 karaktere",
+			"passwordTip": "Gutxienez 8 karaktere. Eman gonbidatzen dituzunei.",
+			"players": "VLC eta beste erreproduzigailuak",
+			"playersTip": "Ireki helbide hau eta idatzi pasahitza eskatzen denean. Edozein izenek balio du.",
+			"removeLink": "Kendu",
+			"replaceLink": "Ordeztu",
+			"showLive": "Erakutsi zuzenean zauden",
+			"showLiveTip": "Pasahitzaren orrian, irekitzen duen edonori.",
+			"storageWarning": "Zure bideoa ez dago babestuta. Biltegiratze-hornitzailetik dator, eta helbidea dakien edonork pasahitzik gabe ikus dezake.",
+			"title": "Zuzeneko pribatua"
+		},
 		"StatusMessages": {
 			"autoplayUpdated": "Autoplay ezarpena eguneratua.",
 			"convertingEmoji": "Emojiak itxuratzen...",
@@ -503,6 +527,21 @@
 			"introduction": "",
 			"linkAria": "",
 			"watchLive": ""
+		},
+		"Private": {
+			"capsLock": "Blok Maius aktibatuta dago",
+			"checking": "Egiaztatzen",
+			"empty": "Idatzi pasahitza",
+			"lead": "Zuzeneko hau pribatua da. Idatzi pasahitza ikusteko.",
+			"linkEnded": "Esteka honek ez du gehiago funtzionatzen. Eskatu berri bat edo idatzi pasahitza.",
+			"notRemembered": "Pasahitza zuzena da, baina nabigatzaileak ez du hemen gogoratzen.",
+			"openInTab": "Ireki zuzenekoa fitxa berri batean",
+			"password": "Pasahitza",
+			"title": "Zuzeneko pribatua",
+			"tooMany": "Pasahitz oker gehiegi zure saretik. Itxaron hamar minutu eta saiatu berriro.",
+			"unreachable": "Ezin da zerbitzariarekin konektatu. Egiaztatu konexioa eta saiatu berriro.",
+			"watch": "Ikusi",
+			"wrong": "Hori ez da pasahitza. Saiatu berriro."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Errorea korronteak kargatzerakoan",

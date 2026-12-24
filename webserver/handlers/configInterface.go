@@ -415,3 +415,23 @@ func (s *ServerInterfaceImpl) SetBrowserNotificationConfiguration(w http.Respons
 func (s *ServerInterfaceImpl) SetBrowserNotificationConfigurationOptions(w http.ResponseWriter, r *http.Request) {
 	s.h.middleware.RequireAdminAuth(s.h.admin.SetBrowserNotificationConfiguration)(w, r)
 }
+
+func (s *ServerInterfaceImpl) SetPrivateStream(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.SetPrivateStream)(w, r)
+}
+
+func (s *ServerInterfaceImpl) SetPrivateStreamOptions(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.SetPrivateStream)(w, r)
+}
+
+func (s *ServerInterfaceImpl) MakeGuestLink(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.MakeGuestLink)(w, r)
+}
+
+func (s *ServerInterfaceImpl) RemoveGuestLink(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.RemoveGuestLink)(w, r)
+}
+
+func (s *ServerInterfaceImpl) GuestLinkOptions(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(s.h.admin.MakeGuestLink)(w, r)
+}

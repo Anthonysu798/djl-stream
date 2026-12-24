@@ -369,6 +369,30 @@
 			"uploadButton": "Last opp tilleggsprogrammer",
 			"uploadSuccess": "Installert {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Kopier adresse",
+			"copyLink": "Kopier lenke",
+			"createLink": "Lag lenke",
+			"description": "Bare de som har passordet, kan se på, chatte og se siden din.",
+			"enable": "Gjør sendingen privat",
+			"enableTip": "Alle som ser på nå, må skrive inn passordet. Ingenting sendes til fødiverset eller en katalog.",
+			"guestLink": "Gjestelenke",
+			"guestLinkTip": "Åpner sendingen uten passord. Alle som får lenken, kan se på, så del den med omhu.",
+			"linkEnds": "Den nåværende lenken slutter å virke, og alle som har brukt den, blir logget ut.",
+			"otherAddressWarning": "Video eller chat bruker en annen adresse, satt under Server, Avansert. Seernes innlogging gjelder ikke der, så det virker kanskje ikke mens sendingen er privat.",
+			"password": "Passord",
+			"passwordSetTip": "Et passord er satt og kan ikke vises igjen. Et nytt logger ut alle.",
+			"passwordShort": "Bruk minst 8 tegn",
+			"passwordTip": "Minst 8 tegn. Gi det til dem du inviterer.",
+			"players": "VLC og andre spillere",
+			"playersTip": "Åpne denne adressen og skriv inn passordet når du blir spurt. Navnet kan være hva som helst.",
+			"removeLink": "Fjern",
+			"replaceLink": "Erstatt",
+			"showLive": "Vis om du er direkte",
+			"showLiveTip": "På passordsiden, til alle som åpner den.",
+			"storageWarning": "Videoen din er ikke beskyttet. Den kommer fra lagringsleverandøren, der alle som kjenner adressen, kan se på uten passord.",
+			"title": "Privat sending"
+		},
 		"StatusMessages": {
 			"autoplayUpdated": "Innstillinger for automatisk avspilling oppdatert.",
 			"convertingEmoji": "Konverterer emoji...",
@@ -503,6 +527,21 @@
 			"introduction": "Selv om {{name}} er frakoblet, besøk denne anbefalte strømmen.",
 			"linkAria": "Se {{name}} live på {{host}}",
 			"watchLive": "Se direkte"
+		},
+		"Private": {
+			"capsLock": "Caps Lock er på",
+			"checking": "Sjekker",
+			"empty": "Skriv inn passordet",
+			"lead": "Denne sendingen er privat. Skriv inn passordet for å se på.",
+			"linkEnded": "Lenken virker ikke lenger. Be om en ny, eller skriv inn passordet.",
+			"notRemembered": "Passordet er riktig, men nettleseren husker det ikke her.",
+			"openInTab": "Åpne sendingen i en ny fane",
+			"password": "Passord",
+			"title": "Privat sending",
+			"tooMany": "For mange feil passord fra nettverket ditt. Vent ti minutter og prøv igjen.",
+			"unreachable": "Får ikke kontakt med serveren. Sjekk tilkoblingen og prøv igjen.",
+			"watch": "Se på",
+			"wrong": "Det er ikke riktig passord. Prøv igjen."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Feil ved lasting av strømmer",

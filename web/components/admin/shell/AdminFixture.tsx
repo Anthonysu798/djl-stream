@@ -41,6 +41,8 @@ type AdminFixtureProps = {
   federation?: boolean;
   health?: object | null;
   adminPasswordIsDefault?: boolean;
+  // Replaces parts of the server's configuration.
+  config?: object;
   children: ReactNode;
 };
 
@@ -51,6 +53,7 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
   federation = false,
   health,
   adminPasswordIsDefault,
+  config,
   children,
 }) => (
   <ToastStackProvider>
@@ -73,6 +76,7 @@ export const AdminFixture: FC<AdminFixtureProps> = ({
               streamTitle: live.streamTitle,
             },
             federation: { ...defaults.serverConfig.federation, enabled: federation },
+            ...config,
           },
         } as unknown as ServerState;
         return (

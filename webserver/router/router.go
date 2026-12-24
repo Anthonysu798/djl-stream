@@ -47,25 +47,50 @@ func withPluginUploadReadTimeout(next http.Handler) http.Handler {
 // path; methods on *handlers.Handlers are registered via the h receiver.
 // mw carries the methodified HTTP middleware (admin basic-auth, federation
 // content-type gating). apc carries the methodified ActivityPub HTTP
-// handler set.
-func Start(ctx context.Context, cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, mw *middleware.Middleware, apc *apcontrollers.Controllers, pluginContent http.Handler, pluginAdmin http.Handler, viewerAuthGate func(http.Handler) http.Handler) error {
+// handler set. viewerGate keeps out visitors who may not watch.
+func Start(ctx context.Context, cfg *config.Config, enableVerboseLogging bool, h *handlers.Handlers, mw *middleware.Middleware, apc *apcontrollers.Controllers, pluginContent http.Handler, pluginAdmin http.Handler, viewerGate func(http.Handler) http.Handler) error {
+	// The gate goes around everything below, the outer mux included, so an
+	// unauthenticated visitor can't reach the page, the video, chat, or the API.
+	// It lets everyone through while the stream is public and no plugin asks for
+	// a sign-in.
+	handler := chiMW.Recoverer(viewerGate(routes(h, mw, apc, pluginContent, pluginAdmin)))
+	if enableVerboseLogging {
+		handler = chiMW.RequestLogger(&chiMW.DefaultLogFormatter{Logger: log.StandardLogger(), NoColor: true})(handler)
+	}
+
+	port := cfg.WebServerPort
+	ip := cfg.WebServerIP
+
+	// Allow cleartext (unencrypted) HTTP/2 in addition to HTTP/1, replacing the
+	// previously used and now-deprecated golang.org/x/net/http2/h2c wrapper.
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
+
+	compress, _ := newHTTPCompressionAdapter()
+	server := &http.Server{
+		Addr:              net.JoinHostPort(ip, strconv.Itoa(port)),
+		ReadHeaderTimeout: 4 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		Handler:           withPluginUploadReadTimeout(compress(handler)),
+		Protocols:         protocols,
+	}
+
+	if ip != "0.0.0.0" {
+		log.Infof("Web server is listening at %s:%d.", ip, port)
+	} else {
+		log.Infof("Web server is listening on port %d.", port)
+	}
+	log.Infoln("Configure this server by visiting /admin.")
+
+	return serve(ctx, server)
+}
+
+// appRoutes returns the routes of the app itself.
+func appRoutes(h *handlers.Handlers, mw *middleware.Middleware, apc *apcontrollers.Controllers, pluginContent http.Handler) chi.Router {
 	// @behlers New Router
 	r := chi.NewRouter()
-
-	// Middlewares
-	if enableVerboseLogging {
-		r.Use(chiMW.RequestLogger(&chiMW.DefaultLogFormatter{Logger: log.StandardLogger(), NoColor: true}))
-	}
-	r.Use(chiMW.Recoverer)
-
-	// Viewer-authentication gate (from a plugin holding auth.gate). Mounted
-	// ahead of every route so an unauthenticated visitor can't reach the page,
-	// the video, chat, or the API. No-op while no such plugin is enabled; it
-	// internally exempts the gate plugin's own routes, /admin, and
-	// self-credentialed requests.
-	if viewerAuthGate != nil {
-		r.Use(viewerAuthGate)
-	}
 
 	addStaticFileEndpoints(r, h, apc)
 
@@ -86,6 +111,10 @@ func Start(ctx context.Context, cfg *config.Config, enableVerboseLogging bool, h
 	r.HandleFunc("/admin/login/", mw.AdminSignInPage(adminApp))
 	r.HandleFunc("/admin/*", mw.RequireAdminAuth(adminApp))
 
+	// The password page of a private stream.
+	r.HandleFunc("/private", h.PrivateStreamPage)
+	r.HandleFunc("/private/", h.PrivateStreamPage)
+
 	// Single ActivityPub Actor
 	r.HandleFunc("/federation/user/*", mw.RequireActivityPubOrRedirect(apc.ActorHandler))
 
@@ -105,10 +134,15 @@ func Start(ctx context.Context, cfg *config.Config, enableVerboseLogging bool, h
 	// mount the api
 	r.Mount("/api/", middleware.LimitAPIBody(handlers.New(h).Handler()))
 
+	return r
+}
+
+// routes returns everything the web server answers, without the gate.
+func routes(h *handlers.Handlers, mw *middleware.Middleware, apc *apcontrollers.Controllers, pluginContent http.Handler, pluginAdmin http.Handler) http.Handler {
 	// Create a custom mux handler to intercept the /debug/vars endpoint.
 	// This is a hack because Prometheus enables this endpoint by default
 	// due to its use of expvar and we do not want this exposed.
-	rootHandler := r
+	rootHandler := appRoutes(h, mw, apc, pluginContent)
 	m := http.NewServeMux()
 
 	// Plugin management API. Mounted on the outer mux (beside the OpenAPI
@@ -142,33 +176,7 @@ func Start(ctx context.Context, cfg *config.Config, enableVerboseLogging bool, h
 		}
 	})
 
-	port := cfg.WebServerPort
-	ip := cfg.WebServerIP
-
-	// Allow cleartext (unencrypted) HTTP/2 in addition to HTTP/1, replacing the
-	// previously used and now-deprecated golang.org/x/net/http2/h2c wrapper.
-	protocols := new(http.Protocols)
-	protocols.SetHTTP1(true)
-	protocols.SetUnencryptedHTTP2(true)
-
-	compress, _ := newHTTPCompressionAdapter()
-	server := &http.Server{
-		Addr:              net.JoinHostPort(ip, strconv.Itoa(port)),
-		ReadHeaderTimeout: 4 * time.Second,
-		ReadTimeout:       30 * time.Second,
-		IdleTimeout:       60 * time.Second,
-		Handler:           withPluginUploadReadTimeout(compress(m)),
-		Protocols:         protocols,
-	}
-
-	if ip != "0.0.0.0" {
-		log.Infof("Web server is listening at %s:%d.", ip, port)
-	} else {
-		log.Infof("Web server is listening on port %d.", port)
-	}
-	log.Infoln("Configure this server by visiting /admin.")
-
-	return serve(ctx, server)
+	return m
 }
 
 // serve runs the server until ctx ends, and returns nil once it has stopped.

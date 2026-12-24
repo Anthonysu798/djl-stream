@@ -38,22 +38,16 @@ func NewRateLimiter(limit, shared int, period time.Duration) *RateLimiter {
 // An event that is not allowed is not counted. An empty key stands for all
 // visitors who cannot be told apart.
 func (l *RateLimiter) Allow(key string) bool {
-	limit := l.limit
-	if key == "" {
-		if l.shared == 0 {
-			return true
-		}
-		limit = l.shared
+	limit, limited := l.limitFor(key)
+	if !limited {
+		return true
 	}
 
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	now := l.now()
-	recent := l.events[key]
-	for len(recent) > 0 && now.Sub(recent[0]) >= l.period {
-		recent = recent[1:]
-	}
+	recent := l.recentLocked(key, now)
 	if len(recent) >= limit {
 		l.events[key] = recent
 		return false
@@ -64,6 +58,35 @@ func (l *RateLimiter) Allow(key string) bool {
 	}
 	l.events[key] = append(recent, now)
 	return true
+}
+
+// Exhausted reports whether key has reached its limit, without recording an
+// event. It is for events that only count once their outcome is known.
+func (l *RateLimiter) Exhausted(key string) bool {
+	limit, limited := l.limitFor(key)
+	if !limited {
+		return false
+	}
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return len(l.recentLocked(key, l.now())) >= limit
+}
+
+func (l *RateLimiter) limitFor(key string) (limit int, limited bool) {
+	if key == "" {
+		return l.shared, l.shared > 0
+	}
+	return l.limit, true
+}
+
+// recentLocked returns the events of key that still count. mu is held.
+func (l *RateLimiter) recentLocked(key string, now time.Time) []time.Time {
+	recent := l.events[key]
+	for len(recent) > 0 && now.Sub(recent[0]) >= l.period {
+		recent = recent[1:]
+	}
+	return recent
 }
 
 // makeRoom forgets the visitors whose events have all passed or, when there

@@ -915,6 +915,30 @@
 			"uploadButton": "Upload plugin",
 			"uploadSuccess": "Installed {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Copy address",
+			"copyLink": "Copy link",
+			"createLink": "Create link",
+			"description": "Only people with the password can watch, chat and see your page.",
+			"enable": "Make the stream private",
+			"enableTip": "Everyone who is watching now has to enter the password. Nothing is sent to the fediverse or a directory.",
+			"guestLink": "Guest link",
+			"guestLinkTip": "Opens the stream without the password. Anyone who gets the link can watch, so share it with care.",
+			"linkEnds": "The current link stops working, and everyone who used it is signed out.",
+			"otherAddressWarning": "Video or chat uses another address, set under Server, Advanced. Viewers' sign-in does not count there, so it may not work while the stream is private.",
+			"password": "Password",
+			"passwordSetTip": "A password is set and cannot be shown again. A new one signs everybody out.",
+			"passwordShort": "Use at least 8 characters",
+			"passwordTip": "At least 8 characters. Give it to the people you invite.",
+			"players": "VLC and other players",
+			"playersTip": "Open this address and enter the password when asked. Any name will do.",
+			"removeLink": "Remove",
+			"replaceLink": "Replace",
+			"showLive": "Show whether you are live",
+			"showLiveTip": "On the password page, to anyone who opens it.",
+			"storageWarning": "Your video is not protected. It comes from your storage provider, where anyone who knows its address can watch without the password.",
+			"title": "Private stream"
+		},
 		"ResetDirectory": {
 			"button": "Reset",
 			"confirm": "Reset your connection to the stream directory?",
@@ -1651,6 +1675,21 @@
 			"qualityAuto": "Auto",
 			"settings": "Settings",
 			"volume": "Volume"
+		},
+		"Private": {
+			"capsLock": "Caps Lock is on",
+			"checking": "Checking",
+			"empty": "Enter the password",
+			"lead": "This stream is private. Enter the password to watch.",
+			"linkEnded": "This link no longer works. Ask for a new one, or enter the password.",
+			"notRemembered": "The password is right, but your browser does not remember it here.",
+			"openInTab": "Open the stream in a new tab",
+			"password": "Password",
+			"title": "Private stream",
+			"tooMany": "Too many wrong passwords from your network. Wait ten minutes, then try again.",
+			"unreachable": "Cannot reach the server. Check your connection and try again.",
+			"watch": "Watch",
+			"wrong": "That is not the password. Try again."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Error loading streams",

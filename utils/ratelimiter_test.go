@@ -42,6 +42,30 @@ func TestRateLimiter(t *testing.T) {
 	}
 }
 
+func TestRateLimiterExhausted(t *testing.T) {
+	now := time.Now()
+	limiter := NewRateLimiter(2, 0, time.Minute)
+	limiter.now = func() time.Time { return now }
+
+	for range 5 {
+		if limiter.Exhausted("a") {
+			t.Fatal("asking counts as an event")
+		}
+	}
+	limiter.Allow("a")
+	limiter.Allow("a")
+	if !limiter.Exhausted("a") {
+		t.Fatal("the limit is reached, but not reported")
+	}
+	if limiter.Exhausted("b") || limiter.Exhausted("") {
+		t.Fatal("another visitor is limited")
+	}
+	now = now.Add(time.Minute)
+	if limiter.Exhausted("a") {
+		t.Fatal("the limit did not lift after the period")
+	}
+}
+
 func TestRateLimiterMemoryIsBounded(t *testing.T) {
 	now := time.Now()
 	limiter := NewRateLimiter(1, 0, time.Hour)

@@ -196,6 +196,9 @@ INSERT INTO notifications (channel, destination) VALUES(?, ?);
 -- name: GetNotificationDestinationsForChannel :many
 SELECT destination FROM notifications WHERE channel = ?;
 
+-- name: GetRecentNotificationDestinationsForChannel :many
+SELECT destination FROM notifications WHERE channel = ? AND created_at >= ?;
+
 -- name: RemoveNotificationDestinationForChannel :exec
 DELETE FROM notifications WHERE channel = ? AND destination = ?;
 

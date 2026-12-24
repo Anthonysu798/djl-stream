@@ -390,6 +390,30 @@
 			"uploadButton": "Carica plugin",
 			"uploadSuccess": "Installato {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Copia indirizzo",
+			"copyLink": "Copia link",
+			"createLink": "Crea link",
+			"description": "Solo chi ha la password può guardare, chattare e vedere la tua pagina.",
+			"enable": "Rendi privata la diretta",
+			"enableTip": "Chi sta guardando ora dovrà inserire la password. Non viene inviato nulla al fediverso né a un elenco.",
+			"guestLink": "Link per ospiti",
+			"guestLinkTip": "Apre la diretta senza password. Chi riceve il link può guardare, quindi condividilo con attenzione.",
+			"linkEnds": "Il link attuale smetterà di funzionare e chi l'ha usato verrà disconnesso.",
+			"otherAddressWarning": "Il video o la chat usa un altro indirizzo, impostato in Server, Avanzate. Lì l'accesso degli spettatori non vale, quindi potrebbe non funzionare finché la diretta è privata.",
+			"password": "Password",
+			"passwordSetTip": "Una password è impostata e non può più essere mostrata. Una nuova disconnette tutti.",
+			"passwordShort": "Usa almeno 8 caratteri",
+			"passwordTip": "Almeno 8 caratteri. Dalla alle persone che inviti.",
+			"players": "VLC e altri lettori",
+			"playersTip": "Apri questo indirizzo e inserisci la password quando richiesto. Va bene qualsiasi nome.",
+			"removeLink": "Rimuovi",
+			"replaceLink": "Sostituisci",
+			"showLive": "Mostra se sei in diretta",
+			"showLiveTip": "Nella pagina della password, a chiunque la apra.",
+			"storageWarning": "Il tuo video non è protetto. Arriva dal tuo fornitore di archiviazione, dove chi conosce l'indirizzo può guardarlo senza password.",
+			"title": "Diretta privata"
+		},
 		"Shell": {
 			"useDarkTheme": "Passa al tema scuro",
 			"useLightTheme": "Passa al tema chiaro",
@@ -596,6 +620,21 @@
 			"introduction": "Mentre {{name}} è offline, visita questo flusso consigliato.",
 			"linkAria": "Guarda {{name}} dal vivo su {{host}}",
 			"watchLive": "Guarda dal vivo"
+		},
+		"Private": {
+			"capsLock": "Il blocco maiuscole è attivo",
+			"checking": "Verifica in corso",
+			"empty": "Inserisci la password",
+			"lead": "Questa diretta è privata. Inserisci la password per guardarla.",
+			"linkEnded": "Questo link non funziona più. Chiedine uno nuovo o inserisci la password.",
+			"notRemembered": "La password è giusta, ma qui il tuo browser non la ricorda.",
+			"openInTab": "Apri la diretta in una nuova scheda",
+			"password": "Password",
+			"title": "Diretta privata",
+			"tooMany": "Troppe password sbagliate dalla tua rete. Aspetta dieci minuti, poi riprova.",
+			"unreachable": "Impossibile raggiungere il server. Controlla la connessione e riprova.",
+			"watch": "Guarda",
+			"wrong": "Questa non è la password. Riprova."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Errore nel caricare gli stream",

@@ -7,6 +7,7 @@ package activitypub
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	log "github.com/sirupsen/logrus"
@@ -160,13 +161,23 @@ func (s *Service) SendLive() error {
 	return s.outbox.SendLive()
 }
 
+// errStreamPrivate is the answer to anything that would tell the fediverse about
+// a private stream.
+var errStreamPrivate = errors.New("nothing is sent to the fediverse while the stream is private")
+
 // SendPublicFederatedMessage sends an arbitrary message to all followers.
 func (s *Service) SendPublicFederatedMessage(message string) error {
+	if s.configRepository.IsStreamPrivate() {
+		return errStreamPrivate
+	}
 	return s.outbox.SendPublicMessage(message)
 }
 
 // SendDirectFederatedMessage sends a direct message to a single account.
 func (s *Service) SendDirectFederatedMessage(message, account string) error {
+	if s.configRepository.IsStreamPrivate() {
+		return errStreamPrivate
+	}
 	return s.outbox.SendDirectMessageToAccount(message, account)
 }
 
@@ -316,6 +327,12 @@ func (s *Service) SendStreamPing() error {
 // staleness sweep.
 func (s *Service) SendStreamGoingOffline() error {
 	return s.outbox.SendStreamGoingOffline()
+}
+
+// SendStreamWentPrivate takes a live stream that has just become private off the
+// servers that feature it.
+func (s *Service) SendStreamWentPrivate() error {
+	return s.outbox.SendStreamWentPrivate()
 }
 
 // outboundWorkerPoolSize sizes the outbound delivery pool from the

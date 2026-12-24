@@ -3,8 +3,11 @@ package notificationsrepository
 import (
 	"fmt"
 	"os"
+	"slices"
 	"testing"
+	"time"
 
+	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
@@ -313,6 +316,38 @@ func BenchmarkRemoveNotificationForChannel(b *testing.B) {
 		err := testRepo.RemoveNotificationForChannel(channel, destinations[i])
 		if err != nil {
 			b.Fatalf("Failed to remove notification: %v", err)
+		}
+	}
+}
+
+// Browsers that subscribed before the stream became private may belong to people
+// who don't have the password.
+func TestPrivateStreamNotifiesOnlyRecentDestinations(t *testing.T) {
+	const channel = "TEST_CHANNEL_PRIVATE"
+	configRepository := configrepository.New(testDatastore)
+	t.Cleanup(func() { _ = configRepository.SetPrivateStream(models.PrivateStream{}) })
+
+	for _, destination := range []string{"stranger", "family"} {
+		if err := testRepo.AddNotification(channel, destination); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := testDatastore.DB.Exec("UPDATE notifications SET created_at = datetime('now', '-1 day') WHERE destination = 'stranger'"); err != nil {
+		t.Fatal(err)
+	}
+
+	for private, want := range map[bool]int{true: 1, false: 2} {
+		// In another time zone, as the database keeps UTC.
+		since := time.Now().Add(-time.Hour).In(time.FixedZone("far away", 14*60*60))
+		if err := configRepository.SetPrivateStream(models.PrivateStream{Enabled: private, SessionsSince: since}); err != nil {
+			t.Fatal(err)
+		}
+		destinations, err := testRepo.GetNotificationDestinationsForChannel(channel)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(destinations) != want || !slices.Contains(destinations, "family") {
+			t.Errorf("private %v: notifies %v", private, destinations)
 		}
 	}
 }

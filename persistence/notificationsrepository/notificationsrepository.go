@@ -2,6 +2,7 @@ package notificationsrepository
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/db"
@@ -88,9 +89,24 @@ func (n *SqlNotificationsRepository) RemoveNotificationForChannel(channel, desti
 }
 
 // GetNotificationDestinationsForChannel will return a collection of
-// destinations to notify for a given channel.
+// destinations to notify for a given channel. On a private stream these are only
+// the ones added since everybody last had to enter the password: the others may
+// belong to people who don't have it.
 func (n *SqlNotificationsRepository) GetNotificationDestinationsForChannel(channel string) ([]string, error) {
-	result, err := n.datastore.GetQueries().GetNotificationDestinationsForChannel(context.Background(), channel)
+	private, err := n.configRepository.GetPrivateStream()
+	if err != nil {
+		return nil, errors.Wrap(err, "unable to tell who may be notified")
+	}
+
+	var result []string
+	if private.Enabled {
+		result, err = n.datastore.GetQueries().GetRecentNotificationDestinationsForChannel(context.Background(), db.GetRecentNotificationDestinationsForChannelParams{
+			Channel:   channel,
+			CreatedAt: sql.NullTime{Time: private.SessionsSince.UTC(), Valid: true},
+		})
+	} else {
+		result, err = n.datastore.GetQueries().GetNotificationDestinationsForChannel(context.Background(), channel)
+	}
 	if err != nil {
 		return nil, errors.Wrap(err, "unable to query notification destinations for channel "+channel)
 	}

@@ -84,6 +84,11 @@ func TestGateExemptions(t *testing.T) {
 		{"active gate plugin root", req("/plugins/g", ""), "g", "active-gate-plugin"},
 		{"active gate plugin subpath", req("/plugins/g/callback", ""), "g", "active-gate-plugin"},
 		{"a different plugin is NOT exempt", req("/plugins/other/x", ""), "g", ""},
+		{"plugin icon is exempt for the admin", req("/api/plugins/other/icon", ""), "g", "plugin-icons"},
+		{"plugins' buttons are gated", req("/api/plugins/actions", ""), "g", ""},
+		{"path behind a plugin icon is gated", req("/api/plugins/a/b/icon", ""), "g", ""},
+		{"password page of a private stream is exempt", req("/private/?next=%2F", ""), "g", "private-stream-sign-in"},
+		{"page behind the password page is gated", req("/private/index.html", ""), "g", ""},
 		{"external-api route exempt", req("/api/integrations/status", "Bearer t"), "g", "external-api"},
 		{"external-api route exempt even without a header (route 401s itself)", req("/api/integrations/status", ""), "g", "external-api"},
 		// An Authorization header is NOT a bypass off the external-API namespace.

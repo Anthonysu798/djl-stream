@@ -46,6 +46,14 @@ describe('before authenticating', () => {
 		expect(res.headers.location).toContain(LOGIN_PREFIX);
 	});
 
+	test('the buttons that plugins add to the page are blocked', async () => {
+		const res = await request
+			.get('/api/plugins/actions')
+			.redirects(0)
+			.expect(302);
+		expect(res.headers.location).toContain(LOGIN_PREFIX);
+	});
+
 	// Sent as written: the usual clients tidy up an address before asking for it.
 	const getAsWritten = (path) =>
 		new Promise((resolve, reject) => {

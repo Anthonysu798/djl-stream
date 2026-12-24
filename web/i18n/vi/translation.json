@@ -369,6 +369,30 @@
 			"uploadButton": "Tải lên plugin",
 			"uploadSuccess": "Đã cài đặt {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Sao chép địa chỉ",
+			"copyLink": "Sao chép liên kết",
+			"createLink": "Tạo liên kết",
+			"description": "Chỉ những người có mật khẩu mới có thể xem, trò chuyện và thấy trang của bạn.",
+			"enable": "Đặt buổi phát ở chế độ riêng tư",
+			"enableTip": "Mọi người đang xem sẽ phải nhập mật khẩu. Không có gì được gửi tới fediverse hay danh bạ.",
+			"guestLink": "Liên kết khách",
+			"guestLinkTip": "Mở buổi phát mà không cần mật khẩu. Ai nhận được liên kết đều có thể xem, vì vậy hãy chia sẻ cẩn thận.",
+			"linkEnds": "Liên kết hiện tại sẽ ngừng hoạt động và mọi người đã dùng nó sẽ bị đăng xuất.",
+			"otherAddressWarning": "Video hoặc trò chuyện dùng một địa chỉ khác, đặt trong Máy chủ, Nâng cao. Đăng nhập của người xem không có hiệu lực ở đó, nên có thể không hoạt động khi buổi phát là riêng tư.",
+			"password": "Mật khẩu",
+			"passwordSetTip": "Mật khẩu đã được đặt và không thể hiển thị lại. Mật khẩu mới sẽ đăng xuất mọi người.",
+			"passwordShort": "Dùng ít nhất 8 ký tự",
+			"passwordTip": "Ít nhất 8 ký tự. Hãy đưa cho những người bạn mời.",
+			"players": "VLC và các trình phát khác",
+			"playersTip": "Mở địa chỉ này và nhập mật khẩu khi được hỏi. Tên nào cũng được.",
+			"removeLink": "Xóa",
+			"replaceLink": "Thay thế",
+			"showLive": "Cho biết bạn có đang phát trực tiếp không",
+			"showLiveTip": "Trên trang mật khẩu, cho bất kỳ ai mở trang đó.",
+			"storageWarning": "Video của bạn không được bảo vệ. Video đến từ nhà cung cấp lưu trữ, nơi bất kỳ ai biết địa chỉ đều có thể xem mà không cần mật khẩu.",
+			"title": "Buổi phát riêng tư"
+		},
 		"StatusMessages": {
 			"autoplayUpdated": "Cài đặt phát tự động đã được cập nhật.",
 			"convertingEmoji": "Đang chuyển đổi emoji...",
@@ -503,6 +527,21 @@
 			"introduction": "",
 			"linkAria": "",
 			"watchLive": ""
+		},
+		"Private": {
+			"capsLock": "Caps Lock đang bật",
+			"checking": "Đang kiểm tra",
+			"empty": "Nhập mật khẩu",
+			"lead": "Buổi phát này là riêng tư. Nhập mật khẩu để xem.",
+			"linkEnded": "Liên kết này không còn hoạt động. Hãy xin liên kết mới hoặc nhập mật khẩu.",
+			"notRemembered": "Mật khẩu đúng, nhưng trình duyệt của bạn không ghi nhớ ở đây.",
+			"openInTab": "Mở buổi phát trong thẻ mới",
+			"password": "Mật khẩu",
+			"title": "Buổi phát riêng tư",
+			"tooMany": "Có quá nhiều mật khẩu sai từ mạng của bạn. Hãy đợi mười phút rồi thử lại.",
+			"unreachable": "Không thể kết nối tới máy chủ. Hãy kiểm tra kết nối và thử lại.",
+			"watch": "Xem",
+			"wrong": "Đó không phải là mật khẩu. Hãy thử lại."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Lỗi khi tải stream",

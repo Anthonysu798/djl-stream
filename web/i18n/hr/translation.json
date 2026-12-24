@@ -369,6 +369,30 @@
 			"uploadButton": "Učitajte dodatak",
 			"uploadSuccess": "Instaliran {{name}}"
 		},
+		"PrivateStream": {
+			"copyAddress": "Kopiraj adresu",
+			"copyLink": "Kopiraj poveznicu",
+			"createLink": "Stvori poveznicu",
+			"description": "Samo ljudi s lozinkom mogu gledati, razgovarati i vidjeti tvoju stranicu.",
+			"enable": "Učini prijenos privatnim",
+			"enableTip": "Svi koji sada gledaju morat će upisati lozinku. Ništa se ne šalje u fediverzum ni u imenik.",
+			"guestLink": "Poveznica za goste",
+			"guestLinkTip": "Otvara prijenos bez lozinke. Svatko tko dobije poveznicu može gledati, pa je dijeli pažljivo.",
+			"linkEnds": "Trenutačna poveznica prestaje raditi, a svi koji su je koristili bit će odjavljeni.",
+			"otherAddressWarning": "Video ili chat koristi drugu adresu, postavljenu pod Poslužitelj, Napredno. Prijava gledatelja ondje ne vrijedi, pa možda neće raditi dok je prijenos privatan.",
+			"password": "Lozinka",
+			"passwordSetTip": "Lozinka je postavljena i ne može se ponovno prikazati. Nova odjavljuje sve.",
+			"passwordShort": "Upotrijebi najmanje 8 znakova",
+			"passwordTip": "Najmanje 8 znakova. Daj je ljudima koje pozivaš.",
+			"players": "VLC i drugi programi",
+			"playersTip": "Otvori ovu adresu i upiši lozinku kad se zatraži. Ime može biti bilo koje.",
+			"removeLink": "Ukloni",
+			"replaceLink": "Zamijeni",
+			"showLive": "Pokaži jesi li uživo",
+			"showLiveTip": "Na stranici za lozinku, svakome tko je otvori.",
+			"storageWarning": "Tvoj video nije zaštićen. Dolazi od pružatelja pohrane, gdje ga svatko tko zna adresu može gledati bez lozinke.",
+			"title": "Privatni prijenos"
+		},
 		"StatusMessages": {
 			"autoplayUpdated": "Postavka automatskog reprodukcije je ažurirana.",
 			"convertingEmoji": "Pretvaranje emojija...",
@@ -503,6 +527,21 @@
 			"introduction": "",
 			"linkAria": "",
 			"watchLive": ""
+		},
+		"Private": {
+			"capsLock": "Caps Lock je uključen",
+			"checking": "Provjera",
+			"empty": "Upiši lozinku",
+			"lead": "Ovaj je prijenos privatan. Upiši lozinku za gledanje.",
+			"linkEnded": "Ova poveznica više ne radi. Zatraži novu ili upiši lozinku.",
+			"notRemembered": "Lozinka je točna, ali je preglednik ovdje ne pamti.",
+			"openInTab": "Otvori prijenos u novoj kartici",
+			"password": "Lozinka",
+			"title": "Privatni prijenos",
+			"tooMany": "Previše pogrešnih lozinki s tvoje mreže. Pričekaj deset minuta pa pokušaj ponovno.",
+			"unreachable": "Poslužitelj nije dostupan. Provjeri vezu i pokušaj ponovno.",
+			"watch": "Gledaj",
+			"wrong": "To nije lozinka. Pokušaj ponovno."
 		},
 		"StreamsTab": {
 			"errorLoadingStreams": "Greška pri učitavanju streamova",
