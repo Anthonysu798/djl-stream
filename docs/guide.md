@@ -96,6 +96,7 @@ Without the password, only this answers:
 | Your logo and icon                                   | The password page and previews of a link show them                                                       |
 | The scripts, styles, fonts and images of the web app | They are the same on every server                                                                        |
 | `robots.txt`                                         | Search engines need it to find out that they may not list anything                                       |
+| The key of your Fediverse account                    | Other servers check with it that the message about you leaving their lists comes from you                |
 | The admin and its API                                | They ask for the admin password                                                                          |
 | `/api/integrations`                                  | It asks for an access token that you made                                                                |
 
@@ -246,6 +247,8 @@ Everything about your server is in the `data` directory. Stop the server and cop
 ```
 
 Run it as the user that runs the server. The backup is checked first, and if it is damaged or incomplete your database stays as it was. Otherwise the database you had is kept beside the restored one, with `before-restore` and the time in its name. Delete it once everything looks right.
+
+A backup also brings back the passwords of its time, and whether your stream was [private](#private-stream). If you changed them since, change them again.
 
 To upgrade, stop the server, replace the `djl-stream` program and start it again. The database is updated on its own.
 

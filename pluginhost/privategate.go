@@ -38,6 +38,8 @@ const (
 //   - robots: says nothing about the server. Search engines have to be able to
 //     read it to learn that they may not list the answers of the gate.
 //   - private-stream-sign-in: the password page and what it calls.
+//   - fediverse-actor: other servers need its key to believe that the stream has
+//     left. It answers without the profile.
 //   - external-api: every route checks an access token that the owner made.
 var privateExemptions = []gateExemption{
 	{"admin", exemptAdminRoutes},
@@ -46,7 +48,15 @@ var privateExemptions = []gateExemption{
 	{"icon", exemptIcon},
 	{"robots", exemptRobots},
 	{"private-stream-sign-in", exemptPrivateStreamSignIn},
+	{"fediverse-actor", exemptFediverseActor},
 	{"external-api", exemptExternalAPIRoutes},
+}
+
+// exemptFediverseActor has the document of the actor, but not its inbox, outbox
+// and followers.
+func exemptFediverseActor(r *http.Request, _ string, _ AuthGateSettings) bool {
+	name, isActor := strings.CutPrefix(r.URL.Path, "/federation/user/")
+	return isActor && name != "" && !strings.Contains(name, "/") && (r.Method == http.MethodGet || r.Method == http.MethodHead)
 }
 
 // exemptPrivateStreamSignIn has the exact addresses of the password page and its

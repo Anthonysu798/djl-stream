@@ -208,6 +208,19 @@ func TestGoingPrivateEndsOpenConnections(t *testing.T) {
 	}
 }
 
+func TestEndConnectionsSignsNobodyOut(t *testing.T) {
+	s := newPrivate(t)
+	before := s.Access()
+	cookies := signIn(t, before, testPassword)
+	s.EndConnections()
+	if before.Context().Err() == nil {
+		t.Error("whoever was connected still is")
+	}
+	if s.Access().Context().Err() != nil || !s.Access().Admits(request(cookies...)) {
+		t.Error("they can't come back")
+	}
+}
+
 func TestGuestLink(t *testing.T) {
 	s := newPrivate(t)
 	if _, err := s.Access().SignInAsGuest(""); !errors.Is(err, ErrGuestLinkEnded) {

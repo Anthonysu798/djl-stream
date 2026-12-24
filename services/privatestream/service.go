@@ -223,6 +223,17 @@ func (s *Service) RemoveGuestLink() error {
 	return s.save(settings, true)
 }
 
+// EndConnections makes whoever is connected come back and be checked again.
+// Nobody is signed out by it.
+func (s *Service) EndConnections() {
+	s.changing.Lock()
+	defer s.changing.Unlock()
+
+	before := s.Access()
+	s.current.Store(newAccess(s, before.settings))
+	before.end()
+}
+
 // save stores the settings and puts them to use. With endConnections, whoever is
 // connected has to come back and be checked again. changing is held.
 func (s *Service) save(settings models.PrivateStream, endConnections bool) error {
