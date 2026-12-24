@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -169,7 +170,11 @@ func TestShow(t *testing.T) {
 		t.Errorf("%+v", r)
 	}
 	info, err := os.Stat(ts.path(r.ID))
-	if err != nil || info.Size() != r.Size || info.Mode().Perm() != 0o600 {
+	if err != nil || info.Size() != r.Size {
+		t.Errorf("%v %v", info, err)
+	}
+	// Windows has no such permissions.
+	if err == nil && runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("%v %v", info, err)
 	}
 	if warnings := ts.GetWarnings(); len(warnings) > 0 {

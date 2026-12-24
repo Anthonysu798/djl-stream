@@ -259,9 +259,11 @@ func TestAllAreBusyBeforeTheFirstIsRepaired(t *testing.T) {
 	if left != 0 {
 		t.Errorf("%d files were not repaired", left)
 	}
-	if _, _, err := after.Open(ids[0]); err != nil {
-		t.Error(err)
+	file, _, err := after.Open(ids[0])
+	if err != nil {
+		t.Fatal(err)
 	}
+	file.Close()
 }
 
 // record makes a complete recording that is as large as asked for, at a time.
