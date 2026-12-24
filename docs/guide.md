@@ -97,7 +97,8 @@ A recording is the video as your software sends it, in full quality and whatever
 Only the admin can list, download and delete recordings. Viewers don't see them, and there are no replays on your page.
 
 - **A lost connection** doesn't split a recording. The time without video is left out. If you come back with another resolution or other sound settings, the recording goes on in a second file, marked as a part of the same stream.
-- **If the clock of your software jumps** during a stream, the recording also goes on in a new file, so that picture and sound stay together. A few seconds between the two can be missing. If that happens more than ten times within an hour, the server gives up recording that stream and says so in the admin.
+- **If the clock of your software jumps** during a stream, the recording also goes on in a new file, so that picture and sound stay together. A few seconds between the two can be missing. If that happens more than ten times within an hour, the server stops recording, says so in the admin, and starts again once an hour has passed without it.
+- **Less than a second of video** is not kept as a recording.
 - **If the server stops without warning**, the recording is repaired at the next start and at most a few seconds at its end are missing. A power cut can cost about half a minute. A file that can't be repaired is listed as unfinished.
 - **A stream of more than ten hours or so** goes on in a second file.
 - **If the disk fills up**, recording stops while some space is left: 5 % of the disk, but at least 500 MB and at most 2 GB. The stream goes on, the admin says so, and recording starts again in a new file once you have made room.

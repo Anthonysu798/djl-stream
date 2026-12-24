@@ -28,6 +28,9 @@ const (
 	mostSamples = 10_000
 	longestPart = 4_000_000
 
+	// shortestPart is how much video a file needs to be kept, in milliseconds.
+	shortestPart = 1000
+
 	// frameSamples is how much sound one AAC frame has.
 	frameSamples = 1024
 
@@ -86,19 +89,23 @@ type part struct {
 	rate   int64
 
 	video, audio track
-	// audioAt is where the last placed sound begins, in units of its rate.
-	audioAt int64
+	// picture and sound are the last ones that were placed. How long they last
+	// is known once there is another one.
+	picture, sound *frame
+	// soundAt is where that sound begins, in units of its rate.
+	soundAt int64
+	// early is sound that waits until the pictures are aligned.
+	early []*frame
 
 	// broken is set after a gap. The next keyframe follows right on what is
 	// there already.
 	broken bool
-	// restarted is when that keyframe arrived.
-	restarted time.Time
 	// lift is how much later everything is, to make up for pictures that are
 	// shown before their turn.
 	lift int64
-	// audioFrom leaves out sound from before the first picture.
-	audioFrom int64
+	// soundFrom leaves out sound from before the first picture. It is 0 once
+	// there was some.
+	soundFrom int64
 	// lastShown is when the latest picture is shown.
 	lastShown int64
 
@@ -131,11 +138,11 @@ func newPart(name string, file *os.File, format format, info mp4.Info) (*part, e
 // end is when all that has a certain place has been played.
 func (p *part) end() int64 {
 	var end int64
-	if p.video.placed != nil {
-		end = p.video.placed.at + p.video.length
+	if p.picture != nil {
+		end = p.picture.at + p.video.length
 	}
-	if p.audio.placed != nil {
-		end = max(end, (p.audioAt+frameSamples)*1000/p.rate)
+	if p.sound != nil {
+		end = max(end, (p.soundAt+frameSamples)*1000/p.rate)
 	}
 	return end
 }
@@ -148,140 +155,199 @@ func (p *part) interrupt() error {
 	return p.flush()
 }
 
-// settle places the frames that still wait for another one.
+// settle places everything that still waits.
 func (p *part) settle() {
-	for _, t := range []*track{&p.video, &p.audio} {
-		if t.next == nil {
-			continue
-		}
-		t.settle()
-		_ = p.place(t) // An error stays, and comes up with the next flush.
+	if !p.video.isAligned && len(p.video.waiting) > 0 {
+		p.alignVideo(len(p.video.waiting) - 1)
 	}
+	if p.video.isAligned {
+		p.placeVideo(p.video.giveUp())
+		if !p.audio.isAligned && len(p.audio.waiting) > 0 {
+			p.alignAudio(len(p.audio.waiting) - 1)
+		}
+	}
+	if p.audio.isAligned {
+		p.placeAudio(p.audio.giveUp())
+	}
+	p.dropWaiting()
+	p.video.isAligned, p.audio.isAligned = false, false
+}
+
+func (p *part) dropWaiting() {
+	p.video.waiting, p.audio.waiting, p.early = nil, nil, nil
 }
 
 // add puts a packet into the file. After errClockBroke the file has to end.
 func (p *part) add(packet av.Packet, arrived time.Time) error {
-	label := uint32(packet.Time.Milliseconds()) //nolint:gosec // G115: comes from 32 bits
-	f := &frame{Sample: mp4.Sample{Data: packet.Data, Keyframe: packet.IsKeyFrame}, arrived: arrived}
-
+	f := &frame{
+		Sample:  mp4.Sample{Data: packet.Data, Keyframe: packet.IsKeyFrame},
+		label:   uint32(packet.Time.Milliseconds()), //nolint:gosec // G115: comes from 32 bits
+		arrived: arrived,
+	}
+	var err error
 	if packet.Type == av.H264 {
-		if p.broken && !packet.IsKeyFrame {
-			return nil
-		}
-		f.later = packet.CTime.Milliseconds()
-		if f.later > mostShift || f.later < -mostShift {
+		if f.later = packet.CTime.Milliseconds(); f.later > mostShift || f.later < -mostShift {
 			f.later = 0
 		}
-		if p.broken {
-			p.restart(label, f.later, arrived)
-		}
-		f.later += p.lift
-		return p.push(&p.video, f, label)
+		err = p.addVideo(f)
+	} else if p.rate > 0 && !p.broken {
+		err = p.addAudio(f)
 	}
-
-	if p.broken || p.rate == 0 {
-		return nil
+	if errors.Is(err, errClockBroke) {
+		// What waits can belong to the new clock already.
+		p.dropWaiting()
 	}
-	if !p.audio.isAligned {
-		picture := p.video.placed
-		if picture == nil || picture.arrived.Before(p.restarted) {
-			picture = p.video.next
-		}
-		p.audio.follow(&p.video, picture, label, arrived)
-		p.audio.at += p.lift
+	if err != nil {
+		return err
 	}
-	// None waits until the first one that is late enough.
-	if at := p.audio.read(label); p.audio.next == nil && at < p.audioFrom {
-		p.audio.align(label, at)
-		return nil
-	}
-	return p.push(&p.audio, f, label)
+	return p.failed
 }
 
-func (p *part) push(t *track, f *frame, label uint32) error {
-	f.at = t.read(label)
-	t.align(label, f.at)
-	if t.next != nil {
-		if err := t.confirm(f); err != nil {
-			// What waits can belong to the new clock already.
-			p.video.next, p.audio.next = nil, nil
-			return err
-		}
-		if err := p.place(t); err != nil {
-			return err
-		}
+func (p *part) addVideo(f *frame) error {
+	if p.broken && !f.Keyframe {
+		return nil
 	}
-	t.next = f
+	p.broken = false
+	if p.video.isAligned {
+		frames, err := p.video.take(f)
+		p.placeVideo(frames)
+		return err
+	}
+	p.video.waiting = append(p.video.waiting, f)
+	if reference := p.video.reference(); reference >= 0 {
+		p.alignVideo(reference)
+		return p.addEarly()
+	}
 	return nil
 }
 
-// restart aligns the first picture, or the first one after a gap.
-func (p *part) restart(label uint32, later int64, arrived time.Time) {
-	p.broken = false
-	from := p.end()
-	if p.video.placed == nil {
+func (p *part) addAudio(f *frame) error {
+	switch {
+	case p.audio.isAligned:
+		frames, err := p.audio.take(f)
+		p.placeAudio(frames)
+		return err
+	case !p.video.isAligned:
+		p.early = append(p.early, f)
+		if f.since(p.video.waiting[0]) < lastingTime {
+			return nil
+		}
+		// There is no second picture for now.
+		p.alignVideo(len(p.video.waiting) - 1)
+		return p.addEarly()
+	}
+	p.audio.waiting = append(p.audio.waiting, f)
+	if reference := p.audio.reference(); reference >= 0 {
+		p.alignAudio(reference)
+	}
+	return nil
+}
+
+// addEarly adds the sound that arrived before the pictures were aligned.
+func (p *part) addEarly() error {
+	early := p.early
+	p.early = nil
+	for _, f := range early {
+		if err := p.addAudio(f); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// alignVideo begins with the pictures, or goes on with them after a gap. Those
+// before the reference have wrong labels and go right before it.
+func (p *part) alignVideo(reference int) {
+	t := &p.video
+	frames, from := t.waiting, p.end()
+	t.waiting = nil
+	if p.picture == nil {
 		// Nothing can be shown before the file begins.
-		p.lift = max(0, -later)
-		p.audioFrom = later + p.lift
+		p.lift = max(0, -frames[0].later)
+		p.soundFrom = frames[0].later + p.lift
 	} else {
 		// Frames are not always shown in the order in which they arrive. The
 		// last ones have to be over before this one is shown.
-		from = max(from, p.lastShown+p.video.length-later-p.lift)
-		p.audioFrom = from
+		from = max(from, p.lastShown+t.length-frames[0].later-p.lift)
+		p.soundFrom = from
 	}
-	p.restarted = arrived
-	p.video.align(label, from)
-	p.audio.isAligned = false
+	spread(frames, from-t.length, t.length)
+	p.alignTrack(t, frames, reference)
+	p.placeVideo(frames)
 }
 
-// place moves the frame that waits to its place. Now it is known how long the one
-// before it lasts, which goes into the file.
-func (p *part) place(t *track) error {
-	f, last := t.next, t.placed
-	t.next = nil
-	if t == &p.audio {
-		p.placeAudio(f)
-		return p.flushIfDue(false)
-	}
+// alignAudio is alignVideo for the sound. The pictures say where it goes.
+func (p *part) alignAudio(reference int) {
+	t := &p.audio
+	frames := t.waiting
+	t.waiting = nil
+	at := p.video.expect(frames[reference]) + p.lift
+	spread(frames, at-int64(reference+1)*t.length, t.length)
+	p.alignTrack(t, frames, reference)
+	p.placeAudio(frames)
+}
 
-	shown := f.at + f.later
-	if last != nil {
-		f.at = max(f.at, last.at+1)
-		length := f.at - last.at
-		if length <= longFrame {
-			t.length = length
+// alignTrack aligns a track with a frame that has its place, and puts the ones
+// after that where their labels are.
+func (p *part) alignTrack(t *track, frames []*frame, reference int) {
+	t.align(frames[reference].label, frames[reference].at)
+	for _, f := range frames[reference+1:] {
+		f.at = max(t.read(f.label), frames[reference].at)
+		t.align(f.label, t.read(f.label))
+	}
+}
+
+func (p *part) placeVideo(frames []*frame) {
+	for _, f := range frames {
+		p.video.last = f
+		shown := f.at + f.later + p.lift
+		if last := p.picture; last != nil {
+			f.at = max(f.at, last.at+1)
+			length := f.at - last.at
+			if length <= longFrame {
+				p.video.length = length
+			}
+			p.writePicture(length)
 		}
-		p.write(last, length)
+		// Moving a picture doesn't change when it is shown.
+		f.Offset = toInt32(shown - f.at)
+		p.lastShown = max(p.lastShown, shown)
+		p.picture = f
+		p.flushIfDue(f.Keyframe)
 	}
-	// Moving a picture doesn't change when it is shown.
-	f.Offset = toInt32(shown - f.at)
-	p.lastShown = max(p.lastShown, shown)
-	t.placed = f
-	return p.flushIfDue(f.Keyframe)
 }
 
-func (p *part) placeAudio(f *frame) {
-	units := f.at * p.rate / 1000
-	if last := p.audio.placed; last != nil {
-		length := audioLength(units-p.audioAt, p.rate)
-		p.audioAt += length
-		p.write(last, length)
-	} else {
-		p.writer.SetAudioDelay(uint64(units)) //nolint:gosec // G115: not negative
-		p.audioAt = units
+func (p *part) placeAudio(frames []*frame) {
+	for _, f := range frames {
+		p.audio.last = f
+		if f.at < p.soundFrom {
+			continue
+		}
+		p.soundFrom = 0
+		units := f.at * p.rate / 1000
+		if p.sound == nil {
+			p.writer.SetAudioDelay(uint64(units)) //nolint:gosec // G115: not negative
+			p.soundAt = units
+		} else {
+			length := audioLength(units-p.soundAt, p.rate)
+			p.writeSound(length)
+			p.soundAt += length
+		}
+		p.sound = f
+		p.flushIfDue(false)
 	}
-	p.audio.placed = f
 }
 
-// write adds a frame to the fragment.
-func (p *part) write(f *frame, length int64) {
-	f.Duration = toUint32(length)
-	if f == p.video.placed {
-		p.fragment.Video = append(p.fragment.Video, f.Sample)
-	} else {
-		p.fragment.Audio = append(p.fragment.Audio, f.Sample)
-	}
-	p.fragmentBytes += len(f.Data)
+func (p *part) writePicture(length int64) {
+	p.picture.Duration = toUint32(length)
+	p.fragment.Video = append(p.fragment.Video, p.picture.Sample)
+	p.fragmentBytes += len(p.picture.Data)
+}
+
+func (p *part) writeSound(length int64) {
+	p.sound.Duration = toUint32(length)
+	p.fragment.Audio = append(p.fragment.Audio, p.sound.Sample)
+	p.fragmentBytes += len(p.sound.Data)
 }
 
 // audioLength returns how long a frame of sound lasts when the next one arrives
@@ -303,15 +369,13 @@ func audioLength(arrived, rate int64) int64 {
 	}
 }
 
-func (p *part) flushIfDue(atKeyframe bool) error {
+// flushIfDue ends the fragment once it is long enough. An error stays in failed.
+func (p *part) flushIfDue(atKeyframe bool) {
 	length := p.end() - p.fragmentFrom
-	if len(p.fragment.Video)+len(p.fragment.Audio) >= mostSamples {
-		return p.flush()
+	if len(p.fragment.Video)+len(p.fragment.Audio) >= mostSamples || length >= longFragment ||
+		p.fragmentBytes >= largeFragment || (atKeyframe && length >= shortFragment) {
+		_ = p.flush()
 	}
-	if length >= longFragment || p.fragmentBytes >= largeFragment || (atKeyframe && length >= shortFragment) {
-		return p.flush()
-	}
-	return nil
 }
 
 // isLong reports whether the file should not get much longer.
@@ -332,26 +396,28 @@ func (p *part) flush() error {
 	return p.failed
 }
 
-// finish writes what is left and closes the file. A file without any video is
-// deleted, and errEmpty returned. The file can be used after any other error.
+// finish writes what is left and closes the file. A file without a second of video
+// is deleted, and errEmpty returned. The file can be used after any other error.
 func (p *part) finish(title string) error {
 	defer p.file.Close()
 
 	p.settle()
-	if p.video.placed != nil {
-		p.write(p.video.placed, p.video.length)
+	pictures := int64(0)
+	if p.picture != nil {
+		pictures = p.picture.at + p.video.length
+		p.writePicture(p.video.length)
 	}
-	if p.audio.placed != nil {
-		p.write(p.audio.placed, frameSamples)
+	if p.sound != nil {
+		p.writeSound(frameSamples)
 	}
 	_ = p.flush()
-	if p.writer.IsEmpty() {
+	if p.writer.IsEmpty() || pictures < shortestPart {
 		return errors.Join(errEmpty, p.failed, os.Remove(p.file.Name()))
 	}
 	return errors.Join(p.failed, p.writer.Finish(title))
 }
 
-// errEmpty is returned for a recording that ended before it had any video.
+// errEmpty is returned for a recording that ended before it had enough video.
 var errEmpty = errors.New("nothing was recorded")
 
 func toInt32(v int64) int32 {

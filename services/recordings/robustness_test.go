@@ -432,9 +432,11 @@ func TestFragmentsHaveALimit(t *testing.T) {
 	ts.onAir = true
 	r.now(config(t, av.AACDecoderConfig, stereo))
 	r.now(config(t, av.H264DecoderConfig, largeVideo))
-	r.now(av.Packet{Type: av.H264, IsKeyFrame: true, Data: stamp(0)})
+	for i := range 50 {
+		r.packet(av.Packet{Type: av.H264, IsKeyFrame: i == 0, Time: time.Duration(i) * 40 * time.Millisecond, Data: stamp(0)}, time.Unix(0, 0).Add(time.Duration(i)*40*time.Millisecond))
+	}
 	for range 60_000 {
-		r.now(av.Packet{Type: av.AAC, Data: stamp(0)})
+		r.packet(av.Packet{Type: av.AAC, Time: time.Second, Data: stamp(0)}, time.Unix(2, 0))
 	}
 	r.finishPart()
 	_, content := ts.onlyRecording()

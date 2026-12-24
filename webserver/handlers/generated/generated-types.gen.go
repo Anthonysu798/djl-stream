@@ -935,7 +935,7 @@ type ServerWarning struct {
 	// - `refusedVideo`: a broadcast without H.264 video was refused in the last ten minutes. Has `address` and `time`.
 	// - `streamHeld`: the stream was ended on the server, and the broadcasting software is still sending.
 	// - `recordingDiskFull`: recording is turned on, but has stopped because the disk is almost full. Has `freeBytes`. It goes on by itself when there is space again.
-	// - `recordingFailed`: in the last ten minutes a recording could not be written, or was given up because the clock of the broadcasting software kept breaking.
+	// - `recordingFailed`: in the last ten minutes a recording could not be written, or was stopped because the clock of the broadcasting software kept breaking.
 	// - `recordingGap`: in the last ten minutes the disk was too slow, and a piece of a recording is missing.
 	Code      string  `json:"code"`
 	FreeBytes *int64  `json:"freeBytes,omitempty"`

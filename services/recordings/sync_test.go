@@ -146,37 +146,51 @@ func (c fileContent) hasTwoClocks(t *testing.T, delay time.Duration) bool {
 	return true
 }
 
-// checkLabels compares a file with nothing but the labels of the source.
-func checkLabels(t *testing.T, content fileContent) {
+// checkLabels compares a file with nothing but the labels of the source: all of
+// them are equally far from where the packets are. Right next to wrong labels, a
+// few others can be off. It returns by how much at most.
+func checkLabels(t *testing.T, content fileContent) int64 {
 	t.Helper()
-	leastPicture, mostPicture, _ := offsets(content.video)
-	// The first sound has none before it to tell whether it or the second one is
-	// wrong.
-	leastSound, mostSound, sounds := offsets(content.audio[min(1, len(content.audio)):])
-	// Next to a wrong label, a right one can be taken for it while the network
-	// catches up. That moves one picture by less than its length. And a clock
-	// that goes back by next to nothing is squeezed in.
-	moved, usual := 0, leastPicture
-	for _, p := range content.video[len(content.video)/2:] {
-		if uint64(p.happened)&wrongLabel == 0 { //nolint:gosec
-			usual = milliseconds(p.at) - int64(p.happened)
-			break
-		}
-	}
-	wrong := 0
+	var all []int64
 	for _, p := range content.video {
-		if uint64(p.happened)&wrongLabel != 0 { //nolint:gosec
-			wrong++
-		} else if off := milliseconds(p.at) - int64(p.happened); off != usual { //nolint:gosec
-			moved++
+		if uint64(p.happened)&wrongLabel == 0 { //nolint:gosec
+			all = append(all, milliseconds(p.at)-int64(p.happened))
 		}
 	}
-	if mostPicture-leastPicture > squeeze || moved > wrong+4 {
-		t.Errorf("the pictures are between %d and %d ms from their labels", leastPicture, mostPicture)
+	slices.Sort(all)
+	usual := all[len(all)/2]
+	worst := int64(0)
+	for name, track := range map[string][]placed{"pictures": content.video, "sounds": content.audio} {
+		// Sound follows a little slowly, see audioLength.
+		usually, moved, wrong := int64(2), 0, 0
+		if name == "sounds" {
+			usually = 52
+		}
+		for _, p := range track {
+			if uint64(p.happened)&wrongLabel != 0 { //nolint:gosec
+				wrong++
+				continue
+			}
+			off := milliseconds(p.at) - int64(p.happened) - usual
+			off = max(off, -off)
+			worst = max(worst, off)
+			if off > usually {
+				moved++
+			}
+		}
+		// Once, up to a second can be squeezed in: when the clock went back by just
+		// a little more than a pause was long, or when a wrong label was believed
+		// because everything arrived late.
+		if moved > 4*wrong+4+48 {
+			t.Errorf("%d of %d %s are up to %d ms from where their labels say, next to %d wrong ones", moved, len(track), name, worst, wrong)
+		}
 	}
-	if sounds > 0 && (mostSound-usual > 52 || usual-leastSound > 52) {
-		t.Errorf("the sound is between %d and %d ms from its labels, the pictures %d", leastSound, mostSound, usual)
-	}
+	return worst
+}
+
+// checkWrongOnes expects packets with a wrong label right after the one before.
+func checkWrongOnes(t *testing.T, content fileContent) {
+	t.Helper()
 	for name, track := range map[string][]placed{"pictures": content.video, "sounds": content.audio} {
 		// A wrong label puts its packet between its neighbors.
 		for i := 1; i+1 < len(track); i++ {
@@ -186,7 +200,7 @@ func checkLabels(t *testing.T, content fileContent) {
 			if track[i+1].at-track[i-1].at > time.Second {
 				continue // Anywhere in a pause is between them.
 			}
-			if off := track[i].at - track[i-1].at; off < 0 || off > 100*time.Millisecond {
+			if off := track[i].at - track[i-1].at; off < 0 || off > 400*time.Millisecond {
 				t.Errorf("a packet with a wrong label among the %s is %s after the one before", name, off)
 			}
 		}
@@ -203,7 +217,10 @@ func (s source) checkOneFile(t *testing.T, length time.Duration) fileContent {
 	if d := recordings[0].Duration; (d - length).Abs() > 100*time.Millisecond {
 		t.Errorf("%s became %s", length, d)
 	}
-	checkLabels(t, contents[0])
+	if worst := checkLabels(t, contents[0]); worst > 52+jitter {
+		t.Errorf("something is off by %d ms", worst)
+	}
+	checkWrongOnes(t, contents[0])
 
 	pictures, sounds := 0, 0
 	for happened := time.Duration(0); happened < s.length; happened += 40 * time.Millisecond {
@@ -341,7 +358,7 @@ func TestBrokenClockStartsANewPart(t *testing.T) {
 		picture, sound int64
 	}{
 		"both back":             {-3000, -3000},
-		"both back a little":    {-500, -500},
+		"both back by a bit":    {-1200, -1200},
 		"both back a lot":       {-3_500_000, -3_500_000},
 		"both far ahead":        {60_000, 60_000},
 		"both ahead":            {20_000, 20_000},
@@ -373,6 +390,103 @@ func TestBrokenClockStartsANewPart(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestFirstLabelIsWrong(t *testing.T) {
+	for _, off := range []int64{300, -300, 3000, -3000, 12_000, -12_000, 60_000, -60_000} {
+		for name, isWrong := range map[string]func(kind, number int) bool{
+			"picture":        func(kind, number int) bool { return kind == av.H264 && number == 1 },
+			"sound":          func(kind, number int) bool { return kind == av.AAC && number == 1 },
+			"both":           func(_, number int) bool { return number == 1 },
+			"second picture": func(kind, number int) bool { return kind == av.H264 && number == 2 },
+			"second sound":   func(kind, number int) bool { return kind == av.AAC && number == 2 },
+		} {
+			t.Run(fmt.Sprintf("%s %d ms", name, off), func(t *testing.T) {
+				source{length: 10 * time.Second, wrong: func(kind, number int, _ time.Duration) int64 {
+					if isWrong(kind, number) {
+						return off
+					}
+					return 0
+				}}.checkOneFile(t, 10*time.Second)
+			})
+		}
+	}
+}
+
+// An encoder whose labels are off for a few packets, again and again.
+func TestBurstsOfJitter(t *testing.T) {
+	for _, off := range []int64{-3000, -900, -300, 300, 900, 3000} {
+		for name, kinds := range map[string][]int{"picture": {av.H264}, "sound": {av.AAC}, "both": {av.H264, av.AAC}} {
+			t.Run(fmt.Sprintf("%s %d ms", name, off), func(t *testing.T) {
+				source{length: 2 * time.Minute, wrong: func(kind, number int, _ time.Duration) int64 {
+					if slices.Contains(kinds, kind) && number > 50 && number%100 < 4 {
+						return off + int64(number%3)*17
+					}
+					return 0
+				}}.checkOneFile(t, 2*time.Minute)
+			})
+		}
+	}
+}
+
+// Steps back of less than a second don't cost a file, however long they last.
+func TestShortStepsBack(t *testing.T) {
+	for _, step := range []int64{-150, -500, -950} {
+		_, recordings, contents := source{length: 20 * time.Second, clock: func(_ int, happened time.Duration) int64 {
+			label := 3_600_000 + milliseconds(happened)
+			if happened >= 5*time.Second {
+				label += step
+			}
+			return label
+		}}.record(t)
+		if len(recordings) != 1 {
+			t.Fatalf("%d ms: expected one file, got %+v", step, recordings)
+		}
+		if got, want := milliseconds(recordings[0].Duration), 20_000+step; got < want-100 || got > want+100 {
+			t.Errorf("%d ms: it has %d ms, want %d", step, got, want)
+		}
+		content := contents[0]
+		if len(content.video) != 500 || len(content.audio) < 936 {
+			t.Errorf("%d ms: %d pictures and %d sounds are there", step, len(content.video), len(content.audio))
+		}
+		// Once the clock has caught up.
+		late := func(p placed) bool { return p.extra < 7*time.Second }
+		content.video = slices.DeleteFunc(content.video, late)
+		content.audio = slices.DeleteFunc(content.audio, late)
+		checkLabels(t, content)
+	}
+}
+
+func TestShortPartsAreNotKept(t *testing.T) {
+	// The clock breaks right after the start.
+	_, recordings, contents := source{length: 10 * time.Second, clock: func(_ int, happened time.Duration) int64 {
+		label := 3_600_000 + milliseconds(happened)
+		if happened >= 600*time.Millisecond {
+			label -= 60_000
+		}
+		return label
+	}}.record(t)
+	if len(recordings) != 1 || recordings[0].Part != 0 || recordings[0].Duration < 7*time.Second {
+		t.Fatalf("%+v", recordings)
+	}
+	checkLabels(t, contents[0])
+}
+
+func TestRecordingStartsAgainAfterAnHour(t *testing.T) {
+	_, recordings, contents := source{length: 75 * time.Minute, clock: func(_ int, happened time.Duration) int64 {
+		// Twelve breaks in the first minute, and none after that.
+		return 36_000_000 + milliseconds(happened) - 2000*int64(min(happened, time.Minute)/(5*time.Second))
+	}}.record(t)
+	if len(recordings) == 0 {
+		t.Fatal("nothing was recorded")
+	}
+	last := recordings[len(recordings)-1]
+	if last.Duration < 13*time.Minute || last.Duration > 15*time.Minute {
+		t.Errorf("the last part has %s", last.Duration)
+	}
+	for _, content := range contents {
+		checkLabels(t, content)
 	}
 }
 
@@ -418,8 +532,8 @@ func TestRandomSources(t *testing.T) {
 		for at := between(5*time.Second, 60*time.Second); at < 80*time.Second; at += between(5*time.Second, 40*time.Second) {
 			breaks = append(breaks, at)
 			size := milliseconds(between(-30*time.Second, 30*time.Second))
-			if size > -200 && size < 0 {
-				size = -200 // Less is squeezed in, see squeeze.
+			if size > -1200 && size < 0 {
+				size = -1200 // Less is squeezed in. TestShortStepsBack has that.
 			}
 			sizes = append(sizes, size)
 		}
@@ -431,10 +545,36 @@ func TestRandomSources(t *testing.T) {
 		}
 		oddOnes, stall := random.IntN(3)*2, between(0, 80*time.Second)
 		wrong := map[[2]int]int64{}
+		// Sometimes the first ones, and bursts.
+		for _, kind := range []int{av.H264, av.AAC} {
+			if random.IntN(3) == 0 {
+				wrong[[2]int{kind, 1}] = milliseconds(between(-20*time.Second, 20*time.Second))
+			}
+			for range random.IntN(4) {
+				first, off := 100+random.IntN(2000), between(-3*time.Second, 3*time.Second)
+				for number := first; number < first+1+random.IntN(4); number++ {
+					wrong[[2]int{kind, number}] = milliseconds(off + between(0, 50*time.Millisecond))
+				}
+			}
+		}
 		for number := 100; number < 4000; number += 10 {
 			for _, kind := range []int{av.H264, av.AAC} {
 				if random.IntN(100) < oddOnes {
 					wrong[[2]int{kind, number}] = milliseconds(between(-3*time.Second, 3*time.Second))
+				}
+			}
+		}
+
+		// More than four in a row are a step that lasts.
+		for _, kind := range []int{av.H264, av.AAC} {
+			row := 0
+			for number := range 5000 {
+				key := [2]int{kind, number}
+				if row++; wrong[key] == 0 {
+					row = 0
+				} else if row > 4 {
+					delete(wrong, key)
+					row = 0
 				}
 			}
 		}

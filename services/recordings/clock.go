@@ -1,7 +1,9 @@
 package recordings
 
 import (
+	"cmp"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/Anthonysu798/djl-stream/services/recordings/mp4"
@@ -9,34 +11,49 @@ import (
 
 // The broadcasting software labels every packet with a time, and the labels alone
 // say where a packet goes in the file. So picture and sound stay together, and a
-// pause is a pause, whatever the other track does meanwhile. A single wrong label
-// is found by comparing it with the ones before and after it. When the clock
-// itself breaks, the labels say nothing anymore, and the file ends.
+// pause is a pause, whatever the other track does meanwhile. A packet whose label
+// doesn't fit waits until the next ones show what it was: either they go on as
+// before, or the step lasts. When the clock itself broke, the labels say nothing
+// anymore, and the file ends.
+//
+// All of these are in milliseconds.
 const (
-	// squeeze is how far back a clock can step, in milliseconds, without ending
-	// the file. The packets are put closer together until it has caught up.
-	squeeze = 100
+	// jitter is how much a label can be off without meaning anything.
+	jitter = 100
 
-	// unconfirmed is how much further than the time that really passed a label
-	// can jump, in milliseconds. A slow network delivers packets late, but not
-	// that late: before that, the connection counts as lost.
-	unconfirmed = 15_000
+	// longestSqueeze is how far back a clock can step without ending the file.
+	// The packets are put closer together until it has caught up.
+	longestSqueeze = 1000
+
+	// longestLead is how much further than the time that really passed the
+	// clock can jump. A slow network delivers packets late, but not that late:
+	// before that, the connection counts as lost.
+	longestLead = 15_000
 
 	// oneClock is how far the first labels of picture and sound can be from each
-	// other, in milliseconds, if they come from one clock.
+	// other if they come from one clock. An offset of some seconds may be meant,
+	// to make up for a delay in the studio, so the file has it as well.
 	oneClock = 10_000
+
+	// lastingPackets and lastingTime are when a step counts as one that lasts.
+	lastingPackets = 5
+	lastingTime    = 500
 )
 
 // errClockBroke ends a file.
 var errClockBroke = errors.New("the clock of the broadcasting software was set anew")
 
-// frame is a packet on its way into the file. Times are in milliseconds.
+// frame is a packet on its way into the file.
 type frame struct {
 	mp4.Sample
-	// at is where its label puts it.
-	at      int64
+	label   uint32
+	at      int64 // Where it goes, in milliseconds.
 	later   int64 // How much later than its turn it is shown.
 	arrived time.Time
+}
+
+func (f *frame) since(earlier *frame) int64 {
+	return f.arrived.Sub(earlier.arrived).Milliseconds()
 }
 
 // track reads the labels of the pictures, or of the sound.
@@ -46,9 +63,10 @@ type track struct {
 	at        int64
 	isAligned bool
 
-	// placed is the last frame whose place is certain. next waits for the one
-	// after it.
-	placed, next *frame
+	// last is the last frame whose place is certain, and waiting are the ones
+	// after it that don't fit. Before the track is aligned, all of them wait.
+	last    *frame
+	waiting []*frame
 	// length is how long a frame usually lasts.
 	length int64
 }
@@ -64,64 +82,87 @@ func (t *track) read(label uint32) int64 {
 	return t.at + int64(int32(label-t.label)) //nolint:gosec // G115: meant to wrap
 }
 
-// follow aligns the sound with the pictures. Usually one clock labels both. If the
-// first labels are too far apart for that, all there is to go by is that they
-// arrive together: picture is one that is where it belongs.
-func (t *track) follow(video *track, picture *frame, label uint32, arrived time.Time) {
-	at := video.read(label)
-	expected := picture.at + arrived.Sub(picture.arrived).Milliseconds()
-	if at-expected > oneClock || expected-at > oneClock {
-		at = expected
+// expect returns where in the file a sound is that has this label. Usually one
+// clock labels both tracks. If they are too far apart for that, all there is to go
+// by is that they arrive together.
+func (t *track) expect(sound *frame) int64 {
+	at := t.read(sound.label)
+	if arrived := t.last.at + sound.since(t.last); at-arrived > oneClock || arrived-at > oneClock {
+		return arrived
 	}
-	t.align(label, at)
+	return at
 }
 
-// ahead returns how much further the label of a frame has moved than the time that
-// passed since the last frame with a certain place.
-func (t *track) ahead(f *frame) int64 {
-	return f.at - t.placed.at - f.arrived.Sub(t.placed.arrived).Milliseconds()
+// reference returns which of the first frames to align the track with, or -1 if
+// that needs another one. No label is believed until the next one goes on from it.
+func (t *track) reference() int {
+	n := len(t.waiting)
+	if n < 2 {
+		return -1
+	}
+	step := func(i int) int64 { return int64(int32(t.waiting[i].label - t.waiting[i-1].label)) } //nolint:gosec // G115: meant to wrap
+	if s := step(n - 1); s >= -jitter && s-t.waiting[n-1].since(t.waiting[n-2]) <= jitter {
+		return n - 2
+	}
+	if n < lastingPackets {
+		return -1
+	}
+	// They don't arrive when they should. What is left is that the latest ones
+	// go on from each other.
+	first := n - 1
+	for first > 0 && step(first) >= 0 {
+		first--
+	}
+	return first
 }
 
-// confirm decides where the frame that waits goes, now that there is one after it.
-func (t *track) confirm(after *frame) error {
-	next := t.next
-	if t.placed == nil {
-		if next.at > after.at {
-			next.at = max(0, after.at-t.length)
+// take reads the label of a frame. It returns the frames whose places are certain
+// now, which are valid until the next call.
+func (t *track) take(f *frame) ([]*frame, error) {
+	t.align(f.label, t.read(f.label))
+	f.at = t.at
+	ahead := f.at - t.last.at - f.since(t.last)
+	t.waiting = append(t.waiting, f)
+	all := t.waiting
+
+	switch isBack := f.at < t.last.at-jitter; {
+	case !isBack && ahead <= jitter:
+		// It goes on as before. The ones that waited go in between.
+		f.at = max(f.at, t.last.at)
+		if !isInOrder(t.last.at, all) {
+			spread(all[:len(all)-1], t.last.at, min(t.length, (f.at-t.last.at)/int64(len(all))))
 		}
-		return nil
-	}
-	last := t.placed.at
-	isBack := next.at < last
-	isJump := t.ahead(next) > unconfirmed
-
-	switch {
-	case isBack && after.at < last:
-		// Both say so. It is the clock.
-		if max(next.at, after.at) < last-squeeze {
-			return errClockBroke
+	case len(all) < lastingPackets && f.since(all[0]) < lastingTime:
+		return nil, nil
+	case t.last.at+int64(len(all))*t.length-f.at > longestSqueeze || ahead > longestLead:
+		return nil, errClockBroke
+	default:
+		// The labels are right, but none can be before the last one.
+		for i := len(all) - 2; i >= 0; i-- {
+			all[i].at = min(all[i].at, all[i+1].at)
 		}
-		next.at = last
-	case isJump && after.at >= next.at:
-		return errClockBroke
-	case isBack || isJump || (next.at > after.at && after.at >= last && t.isCloser(after)):
-		// The one after it goes on as before, so this label was wrong.
-		next.at = last + min(t.length, max(0, after.at-last))
+		for i := range all {
+			all[i].at = max(all[i].at, t.last.at)
+		}
 	}
-	return nil
+	t.waiting = all[:0]
+	return all, nil
 }
 
-// isCloser reports whether the frame after the one that waits agrees better with
-// the time that passed.
-func (t *track) isCloser(after *frame) bool {
-	waits, comes := t.ahead(t.next), t.ahead(after)
-	return max(comes, -comes) < max(waits, -waits)
+// giveUp returns the frames that still wait, right after the last one.
+func (t *track) giveUp() []*frame {
+	all := t.waiting
+	t.waiting = nil
+	spread(all, t.last.at, t.length)
+	return all
 }
 
-// settle is confirm for the last frame before a gap or the end. Without one after
-// it, its label has to agree with the time that passed.
-func (t *track) settle() {
-	if t.placed != nil && (t.next.at < t.placed.at || t.ahead(t.next) > longFrame) {
-		t.next.at = t.placed.at + t.length
+func isInOrder(from int64, frames []*frame) bool {
+	return frames[0].at >= from && slices.IsSortedFunc(frames, func(a, b *frame) int { return cmp.Compare(a.at, b.at) })
+}
+
+func spread(frames []*frame, from, length int64) {
+	for i, f := range frames {
+		f.at = from + int64(i+1)*length
 	}
 }

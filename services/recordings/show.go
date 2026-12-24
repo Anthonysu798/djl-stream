@@ -26,8 +26,8 @@ const (
 	// broadcasting software was set anew, so that both tracks have noticed.
 	settling = time.Second
 	// A recording gets this many new parts for that reason, within this time.
-	// Then it is given up, because a source that goes on like this would make
-	// files without end.
+	// Then it stops until there was none for as long, because a source that goes
+	// on like this would make files without end.
 	mostBreaks  = 10
 	breaksCount = time.Hour
 
@@ -65,8 +65,7 @@ type show struct {
 	retryAt   time.Time
 
 	// breaks is when the clock of the broadcasting software was set anew.
-	breaks     []time.Time
-	hasGivenUp bool
+	breaks []time.Time
 
 	// unfinished has the files that could not be finished, for want of space
 	// usually. They are tried again when the stream has ended.
@@ -214,17 +213,22 @@ func (r *show) clockBroke(arrived time.Time) {
 	r.breaks = slices.DeleteFunc(r.breaks, func(at time.Time) bool { return arrived.Sub(at) > breaksCount })
 	r.breaks = append(r.breaks, arrived)
 	if len(r.breaks) > mostBreaks {
-		log.Errorln("The clock of the broadcasting software is set anew again and again. The stream goes on, but is not recorded anymore.")
-		r.hasGivenUp = true
+		log.Errorln("The clock of the broadcasting software is set anew again and again. The stream goes on, but is not recorded until that has stopped for an hour.")
 		r.service.reportFailure()
 		return
 	}
 	log.Warnln("The clock of the broadcasting software was set anew. The recording goes on in a new file.")
 }
 
-// isSettling reports whether the clock was only just set anew.
-func (r *show) isSettling(arrived time.Time) bool {
-	return len(r.breaks) > 0 && arrived.Sub(r.breaks[len(r.breaks)-1]) < settling
+// isUnsettled reports whether the clock was set anew too short a time ago, or too
+// often.
+func (r *show) isUnsettled(arrived time.Time) bool {
+	n := len(r.breaks)
+	if n == 0 {
+		return false
+	}
+	passed := arrived.Sub(r.breaks[n-1])
+	return passed < settling || (n > mostBreaks && passed < breaksCount)
 }
 
 // preparePart makes sure that there is a file for a keyframe, if there can be
@@ -238,7 +242,7 @@ func (r *show) preparePart(arrived time.Time) {
 		log.Infoln("The recording is very long. It goes on in a new file.")
 		r.finishPart()
 	}
-	if r.current != nil || r.format.video == nil || time.Now().Before(r.retryAt) || r.hasGivenUp || r.isSettling(arrived) {
+	if r.current != nil || r.format.video == nil || time.Now().Before(r.retryAt) || r.isUnsettled(arrived) {
 		return
 	}
 	if err := r.startPart(); err != nil {
@@ -352,7 +356,8 @@ func (r *show) finishPart() {
 	r.service.partEnded(part.name)
 	switch {
 	case errors.Is(err, errEmpty):
-		log.Debugln("The recording had no video:", err)
+		log.Debugln("The recording had not enough video to keep it:", err)
+		r.parts--
 	case err != nil:
 		log.Warnf("The recording %s could not be finished. It can be played, and is tried again later: %v", part.name, err)
 		r.unfinished = append(r.unfinished, part.name)
