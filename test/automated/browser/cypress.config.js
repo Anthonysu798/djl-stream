@@ -70,6 +70,9 @@ function recordResults(group, spec, results) {
 }
 
 module.exports = defineConfig({
+	// Cypress drops the server's Content-Security-Policy unless told to keep it,
+	// and a page that the policy stops from starting would pass every test.
+	experimentalCspAllowList: ['script-src'],
 	projectId: process.env.CYPRESS_PROJECT_ID,
 	e2e: {
 		supportFile: 'cypress/support/e2e.js',
