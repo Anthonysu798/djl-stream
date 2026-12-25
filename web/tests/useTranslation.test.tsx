@@ -7,11 +7,11 @@ const mockStrings = {
   count: '{{count}} people',
 };
 
-// The real library renders through Mustache, which escapes for HTML.
+// The real one escapes for HTML.
 jest.mock('../utils/i18n', () => ({
   useTranslation: () => ({
     t: (key: string, view?: object) =>
-      jest.requireActual('mustache').render(mockStrings[key] ?? key, view ?? {}),
+      jest.requireActual('../utils/i18n').translate(mockStrings, key, view),
   }),
 }));
 
