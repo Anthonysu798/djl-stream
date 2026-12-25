@@ -4,9 +4,17 @@
 
 # DJL Stream
 
-DJL Stream is a live streaming server you run yourself. One Go program takes the video from your broadcasting software, transcodes it, and serves a public page with a player and chat. The admin lives at `/admin` on the same server.
+DJL Stream is a live streaming platform you run yourself. People sign up on your site, get a channel under their username and stream on it with OBS or any other software. Visitors find what is live on the start page, watch without an account, and follow and chat with one.
 
-The [guide](docs/guide.md) covers going live, video settings, storage, HTTPS and everything else you can set up.
+- **Many channels at once**, each with its own stream key, player, chat, followers and statistics
+- **A chat per channel** with moderators, bans, slow mode, blocked words and protection against spam
+- **Bots kept out** by the server itself: a proof of work at sign-up, confirmed email addresses, limits
+- **Levels and a daily streak** for watching, chatting and streaming
+- **More than 90 languages**, including those written from right to left
+- **Your own channel** with plugins, the Fediverse, recordings, embeds and a password for private shows
+- **No tracking, no ads, no outside service**: one Go program, one SQLite database, and ffmpeg
+
+The admin lives at `/admin` on the same server. The [guide](docs/guide.md) covers running the platform, going live, video settings, storage, HTTPS and everything else you can set up. Read [Before you open the site](docs/guide.md#before-you-open-the-site) before you let strangers in: the legal pages need your name, and a lawyer.
 
 ## Run it
 
@@ -59,8 +67,9 @@ The web interface is compiled into the binary. If you skip `bundleWeb.sh` you ge
 ### First steps
 
 1. The first start makes up an admin password and a stream key and prints them once. In a container, read them with `docker logs djl-stream`. To choose the password yourself, start with `-adminpassword "your password"`.
-2. Open `http://localhost:8080` for the public page and `http://localhost:8080/admin` for the admin, and sign in with that password.
-3. In OBS or any other software that streams over RTMP, set the server to `rtmp://localhost:1935/live` and the stream key to the one that was printed. The admin shows it too.
+2. Open `http://localhost:8080` for the site and `http://localhost:8080/admin` for the admin, and sign in with that password.
+3. In OBS or any other software that streams over RTMP, set the server to `rtmp://localhost:1935/live` and the stream key to the one that was printed. The admin shows it too. This is the site's own channel, at `/main`.
+4. Everybody else signs up on the site and finds their stream key in the creator dashboard. **Platform** in the admin has the settings for that.
 
 `./djl-stream -help` lists the options, including `-webserverport`, `-rtmpport` and `-database`.
 
