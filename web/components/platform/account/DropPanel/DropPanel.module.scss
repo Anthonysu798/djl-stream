@@ -1,0 +1,45 @@
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+.panel {
+  position: absolute;
+  inset-block-start: calc(100% + 12px);
+  inset-inline-end: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  width: 19rem;
+  max-width: calc(100vw - 1rem);
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--ui-line);
+  border-radius: calc(var(--ui-radius) + 4px);
+  outline: 0;
+  background: var(--ui-overlay);
+  box-shadow: var(--ui-edge-light), var(--ui-shadow-overlay);
+  color: var(--ui-text);
+
+  // It has the focus only until somebody moves it.
+  &:focus-visible {
+    outline: 0;
+  }
+}
+
+.panel[data-above] {
+  inset-block: auto calc(100% + 12px);
+}
+
+.panel[data-sheet] {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  width: 100%;
+  max-width: none;
+  padding-block-end: env(safe-area-inset-bottom);
+  border: 0;
+  border-radius: 0;
+  background: var(--ui-bg);
+  box-shadow: none;
+}

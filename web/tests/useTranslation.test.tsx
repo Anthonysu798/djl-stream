@@ -8,7 +8,7 @@ const mockStrings = {
 };
 
 // The real library renders through Mustache, which escapes for HTML.
-jest.mock('next-export-i18n', () => ({
+jest.mock('../utils/i18n', () => ({
   useTranslation: () => ({
     t: (key: string, view?: object) =>
       jest.requireActual('mustache').render(mockStrings[key] ?? key, view ?? {}),

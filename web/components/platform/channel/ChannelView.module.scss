@@ -1,0 +1,290 @@
+@use './stacked' as *;
+
+// Messages about what was done must not lie on the field of the chat.
+:global(:root):has(.side) {
+  --toast-bottom: 5.25rem;
+
+  @include stacked {
+    --toast-bottom: calc(8.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+.page {
+  // Leaves room for the row about the channel and the tabs under the picture.
+  --player-container-height: calc(100dvh - var(--site-bar) - 11rem);
+
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+
+  // A phone on its side was turned for the picture. The row is a swipe away.
+  @media (height <= 500px) {
+    --player-container-height: calc(100dvh - var(--site-bar) - var(--site-bottom));
+  }
+}
+
+.column {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.stage {
+  position: relative;
+  margin: 0;
+}
+
+.stage .showChat {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  color: #f4f2ec;
+  background: rgb(16 15 13 / 78%);
+  transition:
+    background-color var(--ui-fast) var(--ui-ease-out),
+    opacity var(--ui-slow) var(--ui-ease-out);
+
+  &:hover {
+    color: #f4f2ec;
+    background: rgb(16 15 13 / 92%);
+  }
+}
+
+// Who hid the chat wants the picture. It leaves with the controls of the player.
+.stage:has(:global(.vjs-playing.vjs-user-inactive)) .showChat:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:global([dir='rtl']) .showChat svg {
+  transform: scaleX(-1);
+}
+
+.side {
+  position: sticky;
+  top: var(--site-bar);
+  flex: none;
+  max-width: 45vw;
+  height: calc(100dvh - var(--site-bar) - var(--site-bottom));
+  margin: 0;
+
+  // A chat that was made wider in a larger window stays within its column.
+  > * {
+    max-width: 100%;
+  }
+}
+
+.space {
+  width: 340px;
+  height: 100%;
+  margin: 0;
+  background: var(--theme-color-components-chat-background);
+  border-inline-start: 1px solid var(--ui-line);
+}
+
+.tabs {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0 1.5rem;
+  border-block-end: 1px solid var(--ui-line);
+
+  button {
+    position: relative;
+    min-height: 2.75rem;
+    padding: 0;
+    color: var(--ui-text-2);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--ui-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ui-focus);
+      outline-offset: -2px;
+      border-radius: var(--ui-radius-chip);
+    }
+
+    &[aria-selected='true'] {
+      color: var(--ui-text);
+
+      &::after {
+        position: absolute;
+        inset-block-end: -1px;
+        inset-inline: 0;
+        height: 2px;
+        content: '';
+        background: var(--ui-brand);
+      }
+    }
+  }
+}
+
+// What is in it goes by the room beside the chat, not by the window.
+.panel {
+  container-type: inline-size;
+  min-height: 12rem;
+  margin: 0;
+  padding: 1.25rem 1.5rem 2rem;
+}
+
+.footer {
+  margin: 0;
+
+  > footer {
+    margin-inline: 1.5rem;
+  }
+}
+
+.nothing {
+  display: grid;
+  align-content: start;
+  min-height: calc(100dvh - var(--site-bar) - var(--site-bottom));
+  margin: 0;
+  padding: 1.5rem;
+}
+
+// The shape of the page while it loads.
+.screen {
+  aspect-ratio: 16 / 9;
+  max-height: var(--player-container-height);
+  margin: 0;
+  background: #000;
+}
+
+.waiting {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 1.25rem 1.5rem;
+
+  span {
+    height: 1.125rem;
+    background: var(--ui-raised);
+    border-radius: var(--ui-radius-chip);
+
+    &:first-child {
+      grid-row: span 2;
+      height: 3.5rem;
+      border-radius: 50%;
+    }
+
+    &:nth-child(2) {
+      width: 10rem;
+    }
+
+    &:nth-child(3) {
+      width: min(24rem, 100%);
+    }
+  }
+}
+
+.page[aria-busy] .side {
+  width: 340px;
+  border-inline-start: 1px solid var(--ui-line);
+}
+
+@include stacked {
+  // The page is as high as the window. Only the chat or the open panel scrolls,
+  // so the picture never leaves.
+  .page {
+    --player-container-height: 45dvh;
+
+    flex-direction: column;
+    align-items: stretch;
+    height: calc(100dvh - var(--site-bar) - max(var(--site-bottom), var(--djl-keyboard, 0px)));
+    overflow: hidden;
+  }
+
+  .column {
+    display: contents;
+  }
+
+  .stage,
+  .tabs {
+    flex: none;
+  }
+
+  .tabs {
+    gap: 0;
+    padding: 0;
+
+    // A long word gets more room than a short one, before it breaks.
+    button {
+      flex: 1 1 auto;
+      padding-inline: 0.5rem;
+      line-height: 1.25;
+    }
+  }
+
+  .panel {
+    flex: 1;
+    min-height: 0;
+    padding: 1rem 0.75rem;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+
+  .side {
+    position: static;
+    flex: 1;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+
+    &[data-away] {
+      display: none;
+    }
+  }
+
+  .page[aria-busy] .side {
+    width: auto;
+    border: 0;
+  }
+
+  .space {
+    display: none;
+  }
+
+  .waiting {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: 0.375rem 0.75rem;
+    padding: 0.75rem 1rem;
+
+    span:first-child {
+      height: 2.5rem;
+    }
+  }
+
+  .footer {
+    display: none;
+  }
+
+  .nothing {
+    padding: 1rem;
+  }
+
+  @media (height <= 600px) {
+    .page {
+      --player-container-height: 28dvh;
+    }
+  }
+
+  // The keyboard takes half of the window. What is left is for the chat.
+  .page[data-typing] {
+    --player-container-height: 28dvh;
+
+    .tabs,
+    .stage + * {
+      display: none;
+    }
+  }
+}

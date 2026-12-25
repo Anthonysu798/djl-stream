@@ -21,7 +21,7 @@ import {
   ArrowDown01Icon,
   ArrowShrink02Icon,
   BubbleChatIcon,
-  FingerPrintIcon,
+  Login01Icon,
   PencilEdit02Icon,
   PictureInPictureOnIcon,
   ViewOffIcon,
@@ -40,8 +40,9 @@ import styles from './UserDropdown.module.scss';
 import { ComponentError } from '../../ui/ComponentError/ComponentError';
 import { Icon } from '../../ui/Icon/Icon';
 import { Kbd } from '../../arc/kbd/kbd';
+import { SignInLink } from '../../chat/SignInLink';
 import { authorStyle, useAuthorGround } from '../../chat/useAuthorGround';
-import { getPendingFediverseAuth } from '../../../utils/fediverseAuthSession';
+import { useSession } from '../../platform/session';
 import { Localization } from '../../../types/localization';
 
 // Lazy loaded components
@@ -52,13 +53,6 @@ const Modal = dynamic(() => import('../../ui/Modal/Modal').then(mod => mod.Modal
 
 const NameChangeModal = dynamic(
   () => import('../../modals/NameChangeModal/NameChangeModal').then(mod => mod.NameChangeModal),
-  {
-    ssr: false,
-  },
-);
-
-const AuthModal = dynamic(
-  () => import('../../modals/AuthModal/AuthModal').then(mod => mod.AuthModal),
   {
     ssr: false,
   },
@@ -97,32 +91,14 @@ export const UserDropdown: FC<UserDropdownProps> = ({
 }) => {
   const { t } = useTranslation();
   const [showNameChangeModal, setShowNameChangeModal] = useState<boolean>(false);
-  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
-  // Latch: once the auth modal has been opened, keep it mounted so in-flight
-  // auth state survives close/reopen.
-  const [authModalMounted, setAuthModalMounted] = useState<boolean>(false);
   const [chatState, setChatState] = useAtom(chatStateAtom);
   const [popupWindow, setPopupWindow] = useState<Window>(null);
   const appState = useAtomValue(appStateAtom);
   const authenticated = useAtomValue(chatAuthenticatedAtom);
   const currentUser = useAtomValue(currentUserAtom);
+  const { account } = useSession();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const authorGround = useAuthorGround(triggerRef);
-
-  // Reopen the auth modal on load if a fediverse verification was still in
-  // progress, so a viewer who reloaded mid-flow (issue #4887) lands back on the
-  // code-entry step instead of losing it.
-  useEffect(() => {
-    if (getPendingFediverseAuth()) {
-      setShowAuthModal(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (showAuthModal) {
-      setAuthModalMounted(true);
-    }
-  }, [showAuthModal]);
 
   const toggleChatVisibility = () => {
     // If we don't support the hide chat option then don't do anything.
@@ -207,9 +183,10 @@ export const UserDropdown: FC<UserDropdownProps> = ({
   const status =
     (isModerator && t(Localization.Frontend.Chat.badgeModerator)) ||
     (authenticated && t(Localization.Frontend.Chat.badgeAuthenticated)) ||
-    t(copy.guest);
+    (!account && t(copy.guest));
 
-  const items: MenuProps['items'] = [
+  // Somebody with an account is known by it, here as on the rest of the site.
+  const guestItems: MenuProps['items'] = [
     {
       key: 'change-name',
       icon: <Icon icon={PencilEdit02Icon} size={17} />,
@@ -220,16 +197,13 @@ export const UserDropdown: FC<UserDropdownProps> = ({
       },
     },
     {
-      key: 'authenticate',
-      icon: <Icon icon={FingerPrintIcon} size={17} />,
-      label: t(copy.authenticate),
-      onClick: () => {
-        returnFocusToTrigger();
-        setShowAuthModal(true);
-      },
+      key: 'sign-in',
+      icon: <Icon icon={Login01Icon} size={17} />,
+      label: <SignInLink>{t(copy.authenticate)}</SignInLink>,
     },
   ];
-  if (canShowHideChat || canShowChatPopup) {
+  const items: MenuProps['items'] = account ? [] : guestItems;
+  if (items.length && (canShowHideChat || canShowChatPopup)) {
     items.push({ type: 'divider' });
   }
   if (canShowHideChat)
@@ -296,7 +270,7 @@ export const UserDropdown: FC<UserDropdownProps> = ({
                 {avatar}
                 <div className={styles.identityText}>
                   <div className={styles.identityName}>{username}</div>
-                  <div className={styles.status}>{status}</div>
+                  {status && <div className={styles.status}>{status}</div>}
                 </div>
               </div>
             </MenuPopup>
@@ -326,9 +300,6 @@ export const UserDropdown: FC<UserDropdownProps> = ({
         >
           <NameChangeModal closeModal={closeChangeNameModal} />
         </Modal>
-        {(showAuthModal || authModalMounted) && (
-          <AuthModal open={showAuthModal} handleClose={() => setShowAuthModal(false)} />
-        )}
       </div>
     </ErrorBoundary>
   );

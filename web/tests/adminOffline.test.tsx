@@ -4,7 +4,7 @@ import { Offline } from '../components/admin/Offline';
 import { ConfigDetails } from '../types/config-section';
 import { Localization } from '../types/localization';
 
-jest.mock('next-export-i18n', () => ({
+jest.mock('../utils/i18n', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 

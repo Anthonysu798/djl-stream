@@ -1,6 +1,5 @@
 import { Avatar, Button, Skeleton, message as toast } from 'antd';
 import { FC, ReactNode, useEffect, useRef, useState } from 'react';
-import { format } from 'date-fns';
 import cn from 'classnames';
 import { useAtomValue } from 'jotai';
 import { Interweave } from 'interweave';
@@ -12,6 +11,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { useTranslation } from '../../../utils/useTranslation';
+import { useFormats } from '../../platform/creator/useFormats';
 import styles from './ChatModerationDetailsModal.module.scss';
 import { formatUAstring } from '../../../utils/format';
 import { clockSkewAtom } from '../../stores/ClientConfigStore';
@@ -32,7 +32,6 @@ import { authorStyle, useAuthorGround } from '../useAuthorGround';
 import { Localization } from '../../../types/localization';
 
 const copy = Localization.Frontend.Moderation;
-const DATE_FORMAT = 'PP, p';
 
 export type ChatModerationDetailsModalProps = {
   userId: string;
@@ -48,6 +47,7 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
 
 const HistoryRow = ({ message, accessToken }: { message: Message; accessToken: string }) => {
   const { t } = useTranslation();
+  const formats = useFormats();
   const [hidden, setHidden] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -68,7 +68,7 @@ const HistoryRow = ({ message, accessToken }: { message: Message; accessToken: s
       <div className={styles.rowText}>
         <Interweave className={styles.body} content={message.body} />
         <time className={styles.meta} dateTime={new Date(message.timestamp).toISOString()}>
-          {format(new Date(message.timestamp), DATE_FORMAT)}
+          {formats.dateTime(message.timestamp)}
           {hidden && `, ${t(copy.hidden).toLowerCase()}`}
         </time>
       </div>
@@ -94,6 +94,7 @@ type DetailsProps = {
 
 const Details = ({ details, accessToken, onChanged }: DetailsProps) => {
   const { t } = useTranslation();
+  const formats = useFormats();
   const ref = useRef<HTMLDivElement>(null);
   const ground = useAuthorGround(ref);
   const clockSkew = useAtomValue(clockSkewAtom);
@@ -129,7 +130,7 @@ const Details = ({ details, accessToken, onChanged }: DetailsProps) => {
             {isBot && <BotUserBadge userColor={displayColor} />}
           </div>
           <div className={styles.meta}>
-            {t(copy.firstSeen)} {format(new Date(createdAt), DATE_FORMAT)}
+            {t(copy.firstSeen)} {formats.dateTime(createdAt)}
           </div>
         </div>
       </div>
@@ -163,7 +164,7 @@ const Details = ({ details, accessToken, onChanged }: DetailsProps) => {
             <div className={styles.rowText}>
               <div>{userAgent ? formatUAstring(userAgent) : null}</div>
               <div className={styles.meta}>
-                {t(copy.connectedSince, { date: format(new Date(connectedAt), DATE_FORMAT) })}
+                {t(copy.connectedSince, { date: formats.dateTime(connectedAt) })}
                 {geo && geo !== 'N/A' && `, ${geo}`}
               </div>
             </div>

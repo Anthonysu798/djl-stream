@@ -1,4 +1,4 @@
-import { FC, useEffect, useRef, useState } from 'react';
+import { FC, memo, useEffect, useRef, useState } from 'react';
 import { Clock01Icon } from '@hugeicons/core-free-icons';
 import { formatTimeLeft, useTimeLeft } from '../../../utils/chatTimeout';
 import { useTranslation } from '../../../utils/useTranslation';
@@ -15,7 +15,7 @@ export type ChatTimeoutNoticeProps = {
 
 // Tells viewers who are timed out how long it still takes. Stays in the page
 // without a timeout, so that a screen reader hears when it is over.
-export const ChatTimeoutNotice: FC<ChatTimeoutNoticeProps> = ({ endsAt }) => {
+const Notice: FC<ChatTimeoutNoticeProps> = ({ endsAt }) => {
   const { t } = useTranslation();
   const left = useTimeLeft(endsAt);
   const wasTimedOut = useRef(false);
@@ -44,3 +44,5 @@ export const ChatTimeoutNotice: FC<ChatTimeoutNoticeProps> = ({ endsAt }) => {
     </>
   );
 };
+
+export const ChatTimeoutNotice = memo(Notice);

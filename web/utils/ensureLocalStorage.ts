@@ -1,6 +1,6 @@
 // localStorage can be null (a WebView with DOM storage disabled) or throw on
-// access (blocked storage). next-export-i18n reads it unguarded on every page,
-// so an in-memory stand-in takes its place there.
+// access (blocked storage). Libraries read it unguarded, so an in-memory stand-in
+// takes its place there.
 
 function isUsable(win: Window): boolean {
   try {

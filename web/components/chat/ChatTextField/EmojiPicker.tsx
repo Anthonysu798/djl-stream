@@ -1,12 +1,26 @@
-import { FC, memo, useEffect, useMemo, useRef } from 'react';
+import { FC, memo, useEffect, useMemo, useRef, useState } from 'react';
 import Picker from '@emoji-mart/react';
 import data from '@emoji-mart/data';
+import { useSelectedLanguage } from '../../../utils/i18n';
+import { PickerLoading } from './PickerLoading';
 
 export type EmojiPickerProps = {
   onEmojiSelect: (emoji) => void;
   customEmoji: any[];
   // The picker stays mounted while its panel is closed.
   open?: boolean;
+};
+
+// The picker brings its own words, but only in these languages, and would load
+// them from another server. English is a part of it.
+const WORDS = 'ar be cs de es fa fi fr hi it ja ko nl pl pt ru tr uk vi zh-Hans'.split(' ');
+
+const wordsFor = (lang: string) =>
+  WORDS.find(known => known === lang) ?? WORDS.find(known => known === lang.split('-')[0]);
+
+const loadWords = async (language: string): Promise<object> => {
+  const file = language === 'zh-Hans' ? 'zh' : language;
+  return (await import(`@emoji-mart/data/i18n/${file}.json`)).default;
 };
 
 // Emoji Mart renders into a shadow root, which custom properties cross but
@@ -48,16 +62,21 @@ const PICKER_CSS = `
   button:focus-visible { outline: 2px solid var(--ui-action); outline-offset: -2px; }
 `;
 
-const canHover = () => window.matchMedia?.('(hover: hover)').matches ?? false;
+// On touch the search field would raise the keyboard over the emoji. And somebody
+// who went on writing while the picker was loading keeps the caret.
+const takesFocus = () =>
+  (window.matchMedia?.('(hover: hover)').matches ?? false) &&
+  !(document.activeElement as HTMLElement)?.isContentEditable;
+
+type PickerViewProps = Omit<EmojiPickerProps, 'open'> & { words: object | null };
 
 // Emoji Mart rebuilds itself on every render, so it only gets the ones that
 // change what it shows.
-const PickerView: FC<Omit<EmojiPickerProps, 'open'>> = memo(({ onEmojiSelect, customEmoji }) => {
+const PickerView: FC<PickerViewProps> = memo(({ onEmojiSelect, customEmoji, words }) => {
   const custom = useMemo(
     () => [
       {
         id: 'custom',
-        name: 'Custom',
         emojis: customEmoji.map(emoji => ({
           id: emoji.name,
           name: emoji.name,
@@ -79,10 +98,11 @@ const PickerView: FC<Omit<EmojiPickerProps, 'open'>> = memo(({ onEmojiSelect, cu
     <Picker
       data={data}
       custom={custom}
+      i18n={words ?? undefined}
       onEmojiSelect={onEmojiSelect}
       dynamicWidth
       theme="dark"
-      autoFocus={canHover()}
+      autoFocus={takesFocus()}
       previewPosition="none"
       skinTonePosition="search"
     />
@@ -91,11 +111,18 @@ const PickerView: FC<Omit<EmojiPickerProps, 'open'>> = memo(({ onEmojiSelect, cu
 
 export const EmojiPicker: FC<EmojiPickerProps> = ({ open = true, onEmojiSelect, customEmoji }) => {
   const wasOpen = useRef(open);
+  const { lang } = useSelectedLanguage();
+  const language = wordsFor(lang ?? 'en');
+  const [words, setWords] = useState<object | null>(language ? undefined : null);
 
-  // Reopening goes back to the search field, except on touch where that would
-  // raise the keyboard over the emoji.
   useEffect(() => {
-    if (open && !wasOpen.current && canHover()) {
+    if (!language) return;
+    loadWords(language).then(setWords, () => setWords(null));
+  }, [language]);
+
+  // Reopening goes back to the search field.
+  useEffect(() => {
+    if (open && !wasOpen.current && takesFocus()) {
       const search = document
         .querySelector('em-emoji-picker')
         ?.shadowRoot?.querySelector<HTMLInputElement>('input[type="search"]');
@@ -104,5 +131,6 @@ export const EmojiPicker: FC<EmojiPickerProps> = ({ open = true, onEmojiSelect, 
     wasOpen.current = open;
   }, [open]);
 
-  return <PickerView onEmojiSelect={onEmojiSelect} customEmoji={customEmoji} />;
+  if (words === undefined) return <PickerLoading />;
+  return <PickerView onEmojiSelect={onEmojiSelect} customEmoji={customEmoji} words={words} />;
 };

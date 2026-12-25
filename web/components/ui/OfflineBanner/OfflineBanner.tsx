@@ -1,11 +1,13 @@
 /* eslint-disable react/no-danger */
 /* eslint-disable jsx-a11y/click-events-have-key-events */
 import React, { FC, ReactNode } from 'react';
-import { formatDistanceToNow } from 'date-fns';
 import classNames from 'classnames';
-import { useTranslation } from 'next-export-i18n';
+import { formatTimeAgo } from '../../../utils/format';
+import { useSelectedLanguage } from '../../../utils/i18n';
+import { useTranslation } from '../../../utils/useTranslation';
 import { LiveBadge } from '../LiveBadge/LiveBadge';
 import { Translation } from '../Translation/Translation';
+import { openLinksInNewTab } from '../../../utils/openLinksInNewTab';
 import { Localization } from '../../../types/localization';
 import styles from './OfflineBanner.module.scss';
 
@@ -36,6 +38,7 @@ export const OfflineBanner: FC<OfflineBannerProps> = ({
   className,
 }) => {
   const { t } = useTranslation();
+  const { lang } = useSelectedLanguage();
 
   const handleSpanClick = (event: React.MouseEvent<HTMLSpanElement>) => {
     const target = event.target as HTMLSpanElement;
@@ -88,7 +91,11 @@ export const OfflineBanner: FC<OfflineBannerProps> = ({
         <LiveBadge online={false} />
         {showsHeader && <div className={styles.header}>{streamName}</div>}
         {customText ? (
-          <div className={styles.bodyText} dangerouslySetInnerHTML={{ __html: text }} />
+          <div
+            className={styles.bodyText}
+            onClickCapture={openLinksInNewTab}
+            dangerouslySetInnerHTML={{ __html: text }}
+          />
         ) : (
           <div className={styles.bodyText} onClick={handleSpanClick} role="presentation">
             {text}
@@ -98,7 +105,9 @@ export const OfflineBanner: FC<OfflineBannerProps> = ({
         {lastLive && (
           <div className={styles.lastLiveDate}>
             <span id="djl-stream-offline-last-live-text">
-              {`${t(Localization.Frontend.lastLiveAgo, { timeAgo: formatDistanceToNow(new Date(lastLive)) })}`}
+              {t(Localization.Platform.Channel.lastLive, {
+                time: formatTimeAgo(lastLive, lang),
+              })}
             </span>
           </div>
         )}

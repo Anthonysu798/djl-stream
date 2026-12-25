@@ -14,7 +14,6 @@ export const Example = {
     name: 'My Awesome DJL Stream Stream',
     summary: 'A calvacade of glorious sights and sounds',
     tags: ['word', 'tag with spaces', 'music'],
-    logo: '/img/djl-mark-on-dark.png',
     links: [
       {
         platform: 'github',
@@ -55,7 +54,6 @@ export const LongContent = {
       'ok some more',
       'this should do it',
     ],
-    logo: '/img/djl-mark-on-dark.png',
     links: [
       {
         platform: 'github',

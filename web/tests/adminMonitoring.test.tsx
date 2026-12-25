@@ -6,7 +6,7 @@ import { gaugeTone } from '../components/admin/overview/Gauge';
 import { activeNavKey, buildNavigation } from '../components/admin/shell/navigation';
 
 jest.mock('next/router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
-jest.mock('next-export-i18n', () => {
+jest.mock('../utils/i18n', () => {
   const translate = (key: string, vars?: Record<string, string | number>) =>
     `${key} ${vars?.count ?? ''}`.trim();
   return { useTranslation: () => ({ t: translate }) };

@@ -1,6 +1,6 @@
 import { FC } from 'react';
 import { Select } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { SocialHandleDropdownItem } from '../../types/config-section';
 import { OTHER_SOCIAL_HANDLE_OPTION } from '../../utils/config-constants';
 import { Localization } from '../../types/localization';

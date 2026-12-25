@@ -1,7 +1,7 @@
 import { FC } from 'react';
 import { Tooltip } from 'antd';
 import { Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { Localization } from '../../../types/localization';
 import { useUiTheme } from '../../theme/uiTheme';
 import { Icon } from '../../ui/Icon/Icon';

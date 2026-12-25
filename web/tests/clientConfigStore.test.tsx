@@ -44,11 +44,6 @@ jest.mock('../services/websocket-service', () => ({
   }),
 }));
 
-const hydrationWindow = window as unknown as {
-  configHydration?: string;
-  statusHydration?: string;
-};
-
 const testConfig = { ...makeEmptyClientConfig(), name: 'test server', summary: 'from api' };
 const onlineStatus = { ...makeEmptyServerStatus(), online: true, viewerCount: 3 };
 
@@ -101,8 +96,6 @@ describe('ClientConfigStore', () => {
   beforeEach(() => {
     localStorage.clear();
     mockSockets.length = 0;
-    delete hydrationWindow.configHydration;
-    delete hydrationWindow.statusHydration;
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -123,33 +116,6 @@ describe('ClientConfigStore', () => {
     await waitFor(() => expect(store.get(appStateAtom).videoAvailable).toBe(true));
   });
 
-  it('applies server-injected hydration data from the mount effect without hitting the API', async () => {
-    // A saved token keeps the registration flow from fetching config too.
-    localStorage.setItem('accessToken', 'saved-token');
-    hydrationWindow.configHydration = JSON.stringify({ ...testConfig, summary: 'from hydration' });
-    hydrationWindow.statusHydration = JSON.stringify(onlineStatus);
-    const services = makeServices();
-    const store = renderStore(services);
-
-    await waitFor(() => expect(store.get(isClientConfigLoadedAtom)).toBe(true));
-    expect(store.get(clientConfigStateAtom).summary).toBe('from hydration');
-    expect(store.get(serverStatusState).online).toBe(true);
-    await waitFor(() => expect(store.get(appStateAtom).videoAvailable).toBe(true));
-    expect(services.configService.getConfig).not.toHaveBeenCalled();
-    expect(services.statusService.getStatus).not.toHaveBeenCalled();
-  });
-
-  it('falls back to the API when hydration data is malformed', async () => {
-    localStorage.setItem('accessToken', 'saved-token');
-    hydrationWindow.configHydration = '{this is not json';
-    const services = makeServices();
-    const store = renderStore(services);
-
-    await waitFor(() => expect(store.get(isClientConfigLoadedAtom)).toBe(true));
-    expect(services.configService.getConfig).toHaveBeenCalled();
-    expect(store.get(clientConfigStateAtom).summary).toBe('from api');
-  });
-
   it('registers a new chat user and stores the access token', async () => {
     const services = makeServices();
     const store = renderStore(services);
@@ -161,30 +127,82 @@ describe('ClientConfigStore', () => {
   });
 
   it('refreshes personalized page content after first-time registration when chat is disabled', async () => {
-    // Server-rendered hydration delivers the anonymous visitor's config, so
-    // the only API config fetch is the post-registration refresh that picks
-    // up viewer-personalized plugin content (e.g. a viewer gate's page
-    // content keyed to the new access token).
-    hydrationWindow.configHydration = JSON.stringify({
-      ...testConfig,
-      chatDisabled: true,
-      extraPageContent: '<p>visitor</p>',
-    });
-    hydrationWindow.statusHydration = JSON.stringify(makeEmptyServerStatus());
+    // The first answer is for a visitor nobody knows. Plugins can show more to
+    // somebody who has a token.
     const services = makeServices();
-    services.configService.getConfig.mockResolvedValue({
+    const page = (extraPageContent: string) => ({
       ...testConfig,
       chatDisabled: true,
-      extraPageContent: '<p>registered viewer</p>',
+      extraPageContent,
     });
+    services.configService.getConfig
+      .mockResolvedValueOnce(page('<p>visitor</p>'))
+      .mockResolvedValue(page('<p>registered viewer</p>'));
     const store = renderStore(services);
 
     await waitFor(() => {
       expect(store.get(clientConfigStateAtom).extraPageContent).toBe('<p>registered viewer</p>');
     });
     expect(services.chatService.registerUser).toHaveBeenCalledTimes(1);
-    expect(services.configService.getConfig).toHaveBeenCalledTimes(1);
+    expect(services.configService.getConfig).toHaveBeenCalledTimes(2);
     expect(localStorage.getItem('accessToken')).toBe('new-token');
+  });
+
+  describe('for somebody with an account', () => {
+    const renderFor = (services: Services, session: { chatAccessToken?: string } | null) => {
+      const store = createStore();
+      const page = (current: typeof session) => (
+        <Provider store={store}>
+          <ClientConfigServiceContext.Provider value={services.configService}>
+            <ChatServiceContext.Provider value={services.chatService}>
+              <ServerStatusServiceContext.Provider value={services.statusService}>
+                <ClientConfigStore session={current} />
+              </ServerStatusServiceContext.Provider>
+            </ChatServiceContext.Provider>
+          </ClientConfigServiceContext.Provider>
+        </Provider>
+      );
+      const view = render(page(session));
+      return { store, unmount: view.unmount, become: next => view.rerender(page(next)) };
+    };
+
+    it('waits until it is known who that is, and makes no guest', async () => {
+      const services = makeServices();
+      const { store, become } = renderFor(services, null);
+      await waitFor(() => expect(store.get(isClientConfigLoadedAtom)).toBe(true));
+      expect(mockSockets).toHaveLength(0);
+
+      become({ chatAccessToken: 'account-token' });
+      await waitFor(() => expect(mockSockets).toHaveLength(1));
+      expect(mockSockets[0].accessToken).toBe('account-token');
+      expect(services.chatService.registerUser).not.toHaveBeenCalled();
+      expect(localStorage.getItem('accessToken')).toBeNull();
+    });
+
+    it('goes on as a guest after signing out', async () => {
+      const services = makeServices();
+      const { become } = renderFor(services, { chatAccessToken: 'account-token' });
+      await waitFor(() => expect(mockSockets).toHaveLength(1));
+
+      become({});
+      await waitFor(() => expect(mockSockets).toHaveLength(2));
+      expect(mockSockets[0].shutdown).toHaveBeenCalled();
+      expect(mockSockets[1].accessToken).toBe('new-token');
+    });
+
+    it('leaves nothing behind for the next page', async () => {
+      const services = makeServices();
+      const { store, unmount } = renderFor(services, { chatAccessToken: 'account-token' });
+      await waitFor(() => expect(mockSockets).toHaveLength(1));
+      act(() => mockSockets[0].handleMessage?.(chatEvent('m1', 'hello')));
+      expect(store.get(chatMessagesAtom)).toHaveLength(1);
+
+      unmount();
+      expect(mockSockets[0].shutdown).toHaveBeenCalled();
+      expect(store.get(websocketServiceAtom)).toBeNull();
+      expect(store.get(chatMessagesAtom)).toHaveLength(0);
+      expect(store.get(clientConfigStateAtom)).toEqual(makeEmptyClientConfig());
+    });
   });
 
   it('reuses a saved access token instead of re-registering', async () => {

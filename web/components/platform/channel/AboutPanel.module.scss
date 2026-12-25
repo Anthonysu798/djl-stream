@@ -1,0 +1,94 @@
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 17rem);
+  gap: 1.5rem 3rem;
+  margin: 0;
+}
+
+.words {
+  min-width: 0;
+  margin: 0;
+
+  section {
+    margin: 1.5rem 0 0;
+  }
+
+  h2 {
+    margin: 0 0 0.25rem;
+    font-size: 0.9375rem;
+  }
+}
+
+.bio,
+.none,
+.rules {
+  max-width: 68ch;
+  margin: 0;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.none {
+  color: var(--ui-text-2);
+}
+
+.rules {
+  color: var(--ui-text-2);
+}
+
+.facts {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.875rem;
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+    margin: 0;
+  }
+
+  dt {
+    color: var(--ui-text-3);
+  }
+
+  dd {
+    min-width: 0;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.facts .links {
+  display: block;
+  margin-block-start: 0.5rem;
+
+  dd {
+    margin-block-start: 0.25rem;
+  }
+
+  a {
+    display: block;
+    overflow: hidden;
+    color: var(--ui-text);
+    text-overflow: ellipsis;
+    text-decoration-color: var(--ui-line-strong);
+    white-space: nowrap;
+  }
+}
+
+@container (width < 32rem) {
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (pointer: coarse) {
+  .facts .links a {
+    padding-block: 0.625rem;
+  }
+}

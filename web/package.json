@@ -29,7 +29,8 @@
     "licenses": "node ../build/generate-licenses.mjs",
     "format": "prettier --write **/*.{js,mjs,ts,jsx,tsx,css,md,scss}",
     "format:changed": "files=$(git diff --name-only origin/develop... | grep '^web/' | sed 's|^web/||'); [ -z \"$files\" ] || echo \"$files\" | xargs prettier --write",
-    "translate": "node scripts/i18n-extract.js"
+    "translate": "node scripts/i18n-extract.js",
+    "i18n:time-words": "node scripts/generate-time-words.mjs"
   },
   "dependencies": {
     "@babel/parser": "^7.28.0",
@@ -69,7 +70,6 @@
     "lodash": "4.18.1",
     "motion": "^15.0.3",
     "next": "^16.5.3",
-    "next-export-i18n": "2.3.5",
     "postcss-flexbugs-fixes": "5.0.2",
     "react": "18.3.1",
     "react-dom": "18.3.1",

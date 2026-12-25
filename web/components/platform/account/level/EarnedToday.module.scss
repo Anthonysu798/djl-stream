@@ -1,0 +1,76 @@
+@use '../../../../styles/mixins' as *;
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    align-items: center;
+    gap: 0.5rem 2rem;
+    padding: 0.75rem 0;
+
+    + li {
+      border-block-start: 1px solid var(--ui-line);
+    }
+  }
+}
+
+.what {
+  display: grid;
+  gap: 0.0625rem;
+  margin: 0;
+}
+
+.name {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.how {
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+}
+
+.amount {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0;
+}
+
+.track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  background: var(--ui-wash-strong);
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--ui-text-2);
+    transition: inline-size 600ms var(--ui-ease-out);
+  }
+}
+
+.figures {
+  min-width: 7.5rem;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+@include screen(tablet) {
+  .list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track span {
+    transition: none;
+  }
+}

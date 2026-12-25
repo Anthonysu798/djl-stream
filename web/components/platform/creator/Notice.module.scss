@@ -1,0 +1,39 @@
+.notice {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--ui-radius);
+  background: var(--ui-warning-tint);
+
+  > svg {
+    margin-block-start: 0.125rem;
+    color: var(--ui-warning);
+  }
+
+  &[data-tone='neutral'] {
+    background: var(--ui-wash);
+
+    > svg {
+      color: var(--ui-text-2);
+    }
+  }
+}
+
+.text {
+  flex: 1 1 14rem;
+  min-width: 0;
+
+  strong {
+    font-size: 0.9375rem;
+  }
+
+  p {
+    max-width: 68ch;
+    margin: 0.125rem 0 0;
+    color: var(--ui-text-2);
+    font-size: 0.875rem;
+  }
+}

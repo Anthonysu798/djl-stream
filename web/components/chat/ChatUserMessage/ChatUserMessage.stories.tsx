@@ -163,6 +163,20 @@ export const FromBotUser = {
   },
 };
 
+// In the chat of a channel, where everybody has an account.
+export const FromChannelOwner = {
+  render: Template,
+
+  args: {
+    message: {
+      ...authenticatedUserMessage,
+      user: { ...authenticatedUserMessage.user, level: 37, role: 'owner' as const },
+    },
+    showModeratorMenu: false,
+    isAuthorAuthenticated: true,
+  },
+};
+
 export const WithStringHighlighted = {
   render: Template,
 

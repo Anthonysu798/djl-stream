@@ -21,6 +21,12 @@ const RESET_COMMAND = './djl-stream -adminpassword "your new password"';
 
 const { SignIn } = Localization.Admin;
 
+const PROBLEMS = {
+  wrongPassword: SignIn.wrongPassword,
+  tooMany: Localization.Platform.Errors.too_many_attempts,
+  unreachable: SignIn.unreachable,
+};
+
 export const SignInForm: FC<SignInFormProps> = ({
   onSignedIn,
   onMood = () => {},
@@ -51,7 +57,7 @@ export const SignInForm: FC<SignInFormProps> = ({
       return;
     }
     setBusy(false);
-    setProblem(t(result.type === 'wrongPassword' ? SignIn.wrongPassword : SignIn.unreachable));
+    setProblem(t(PROBLEMS[result.type]));
     onMood('wrong');
     input.current?.focus({ cursor: 'all' });
   };

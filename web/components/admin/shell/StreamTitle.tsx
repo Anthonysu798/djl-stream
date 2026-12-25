@@ -10,7 +10,7 @@ import {
 } from 'react';
 import cn from 'classnames';
 import { Cancel01Icon, PencilEdit02Icon } from '@hugeicons/core-free-icons';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { Localization } from '../../../types/localization';
 import {
   postConfigUpdateToAPI,

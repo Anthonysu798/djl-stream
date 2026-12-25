@@ -1,0 +1,214 @@
+@use '../../../../styles/mixins' as *;
+
+.page {
+  max-width: 62rem;
+  margin: 0;
+
+  h1 {
+    margin: 0 0 1.5rem;
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  section {
+    margin: 0;
+  }
+}
+
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 2rem 3.5rem;
+  margin: 0;
+}
+
+.level {
+  display: grid;
+  align-content: start;
+  gap: 1.75rem;
+}
+
+.now {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 0;
+}
+
+.words {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+
+  h2 {
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0.125rem 0 0;
+    color: var(--ui-text-2);
+    font-size: 0.9375rem;
+  }
+}
+
+.badge {
+  position: relative;
+  display: inline-grid;
+
+  &[data-new] > :first-child {
+    animation: badge-new 420ms var(--ui-spring);
+  }
+}
+
+// Eight squares of the logo fly off the badge.
+.spark {
+  position: absolute;
+  inset: 0;
+  width: 6px;
+  height: 6px;
+  margin: auto;
+  background: var(--ui-brand);
+  opacity: 0;
+  animation: spark 600ms var(--ui-ease-out);
+}
+
+@keyframes badge-new {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+@keyframes spark {
+  from {
+    opacity: 1;
+    transform: translateY(-1.5rem);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-4rem);
+  }
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.875rem;
+
+  span {
+    color: var(--ui-text-3);
+    font-size: 0.8125rem;
+  }
+}
+
+.claim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 2.375rem;
+  margin: 1rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.claimed {
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+  font-weight: 400;
+  outline: 0;
+}
+
+.help {
+  margin: 0.625rem 0 0;
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.section.section {
+  margin: 2.5rem 0 0;
+  padding: 1.75rem 0 0;
+  border-block-start: 1px solid var(--ui-line);
+
+  > h2 + ul {
+    margin-block-start: 0.5rem;
+  }
+
+  > h2 + .help {
+    margin-block-start: 0.25rem;
+  }
+}
+
+.badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 1rem 1.25rem;
+  margin: 1.125rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: var(--ui-text-3);
+    font-size: 0.8125rem;
+  }
+
+  li[aria-current] {
+    color: var(--ui-text);
+    font-weight: 600;
+  }
+}
+
+.failed {
+  margin: 0;
+
+  p {
+    margin: 0 0 1rem;
+    color: var(--ui-text-2);
+  }
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 24rem;
+  margin: 0;
+}
+
+@media (width <= 900px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@include screen(tablet) {
+  .section.section {
+    margin-block-start: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge[data-new] > :first-child {
+    animation: none;
+  }
+
+  .spark {
+    display: none;
+  }
+}

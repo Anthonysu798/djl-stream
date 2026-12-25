@@ -1,6 +1,6 @@
 import { FC, ReactNode } from 'react';
 import { Button, Checkbox } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { Localization } from '../../../types/localization';
 import styles from './CheckRows.module.scss';
 

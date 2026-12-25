@@ -9,7 +9,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const onVideo = (width: number): Story => ({
+const onVideo = (width: number, isSlowConnection = false): Story => ({
   render: () => (
     <div
       style={{
@@ -19,10 +19,11 @@ const onVideo = (width: number): Story => ({
         background: 'linear-gradient(160deg, #6b5a48, #1d2a33)',
       }}
     >
-      <ReconnectingNotice />
+      <ReconnectingNotice isSlowConnection={isSlowConnection} />
     </div>
   ),
 });
 
 export const Desktop = onVideo(800);
 export const Phone = onVideo(360);
+export const SlowConnection = onVideo(800, true);

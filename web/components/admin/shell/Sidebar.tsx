@@ -3,7 +3,7 @@ import Link from 'next/link';
 import cn from 'classnames';
 import { Tooltip } from 'antd';
 import { ArrowUpRight01Icon, Logout01Icon } from '@hugeicons/core-free-icons';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { Localization } from '../../../types/localization';
 import { BrandMark } from '../../common/BrandMark/BrandMark';
 import { Icon } from '../../ui/Icon/Icon';

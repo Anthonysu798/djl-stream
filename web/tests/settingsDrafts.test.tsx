@@ -8,7 +8,7 @@ import { hasUnsavedChanges, useUnsavedChanges } from '../utils/unsavedChanges';
 import { useDraft, useDraftFields } from '../utils/useDraft';
 import { useListSetting } from '../utils/useListSetting';
 
-jest.mock('next-export-i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock('../utils/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('../utils/config-constants', () => ({
   ...jest.requireActual('../utils/config-constants'),
   postConfigUpdateToAPI: jest.fn(),

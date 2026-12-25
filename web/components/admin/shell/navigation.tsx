@@ -7,7 +7,9 @@ import {
   CpuIcon,
   CursorMagicSelection01Icon,
   Film01Icon,
+  Flag02Icon,
   Globe02Icon,
+  GridViewIcon,
   HelpCircleIcon,
   Home01Icon,
   Key01Icon,
@@ -16,10 +18,12 @@ import {
   ScrollIcon,
   ServerStack01Icon,
   Settings02Icon,
+  SlidersHorizontalIcon,
   Share08Icon,
   SmileIcon,
   StarIcon,
   SystemUpdate01Icon,
+  UserAccountIcon,
   UserLove01Icon,
   UserMultiple02Icon,
   Video01Icon,
@@ -56,6 +60,7 @@ export type NavigationOptions = {
 };
 
 const { Nav } = Localization.Admin;
+const { Operator } = Localization.Platform;
 
 // The admin's page list. The sidebar draws it and the command palette searches
 // it, so a page added here is reachable from both.
@@ -131,6 +136,22 @@ export const buildNavigation = ({
               }),
             ]
           : []),
+      ],
+    },
+    {
+      key: 'platform',
+      label: t(Operator.platform),
+      items: [
+        page('/admin/platform/accounts', Operator.accounts, UserAccountIcon, {
+          keywords: ['creators', 'suspend', 'sign up'],
+        }),
+        page('/admin/platform/reports', Operator.reports, Flag02Icon, {
+          keywords: ['abuse', 'complaints'],
+        }),
+        page('/admin/platform/categories', Operator.categories, GridViewIcon),
+        page('/admin/platform/settings', Operator.settings, SlidersHorizontalIcon, {
+          keywords: ['email', 'smtp', 'sign up', 'limit'],
+        }),
       ],
     },
     {

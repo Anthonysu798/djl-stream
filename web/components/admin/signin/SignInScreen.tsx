@@ -1,5 +1,5 @@
 import { FC, useState } from 'react';
-import { useSelectedLanguage } from 'next-export-i18n';
+import { useSelectedLanguage } from '../../../utils/i18n';
 import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
 import { textDirection } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';

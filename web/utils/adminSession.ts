@@ -3,7 +3,7 @@ import { ADMIN_CSRF_HEADER } from './apis';
 export const ADMIN_HOME = '/admin/';
 const SIGN_IN_PAGE = '/admin/login';
 
-export type SignInResult = { type: 'ok' } | { type: 'wrongPassword' } | { type: 'unreachable' };
+export type SignInResult = { type: 'ok' | 'wrongPassword' | 'tooMany' | 'unreachable' };
 
 const post = (path: string, body?: object) =>
   fetch(path, {
@@ -18,6 +18,7 @@ export async function signIn(password: string): Promise<SignInResult> {
     const response = await post('/api/admin/login', { password });
     if (response.ok) return { type: 'ok' };
     if (response.status === 401) return { type: 'wrongPassword' };
+    if (response.status === 429) return { type: 'tooMany' };
   } catch {
     // Offline, or the server is down.
   }

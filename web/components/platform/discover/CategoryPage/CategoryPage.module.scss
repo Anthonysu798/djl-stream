@@ -1,0 +1,69 @@
+@use '../../../../styles/mixins' as *;
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 11.25rem;
+  margin-block-end: 2rem;
+
+  h1 {
+    margin: 0;
+    font-size: 2rem;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    margin: 0.5rem 0 0;
+    color: var(--ui-text-2);
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.cover {
+  flex: none;
+  width: 8.4375rem;
+}
+
+// The shape of the head while the category is loaded.
+.blank {
+  background: var(--ui-raised);
+}
+
+.cover.blank {
+  aspect-ratio: 3 / 4;
+  border-radius: var(--ui-radius);
+}
+
+.line {
+  display: block;
+  width: 11rem;
+  height: 2rem;
+  border-radius: var(--ui-radius-chip);
+
+  + .line {
+    width: 14rem;
+    height: 1rem;
+    margin-block-start: 0.75rem;
+  }
+}
+
+@include screen(mobile) {
+  .head {
+    gap: 1rem;
+    min-height: 8rem;
+    margin-block-end: 1.5rem;
+
+    h1 {
+      font-size: 1.5rem;
+    }
+  }
+
+  .cover {
+    width: 6rem;
+  }
+}

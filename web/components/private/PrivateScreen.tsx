@@ -1,6 +1,6 @@
 import { FC, FormEvent, useRef, useState } from 'react';
 import { Button, InputRef } from 'antd';
-import { useSelectedLanguage } from 'next-export-i18n';
+import { useSelectedLanguage } from '../../utils/i18n';
 import { textDirection } from '../../utils/format';
 import type { PrivateSignInResult } from '../../utils/privateStream';
 import { useTranslation } from '../../utils/useTranslation';

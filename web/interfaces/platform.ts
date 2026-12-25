@@ -1,0 +1,354 @@
+// The shapes of the platform's API, as openapi.yaml describes them. Dates are
+// ISO strings.
+
+// Why a request to the platform was refused.
+export type PlatformError = {
+  // What went wrong, for the interface to translate.
+  code: string;
+  // The same in English.
+  message: string;
+  // The field of the request that has to change.
+  field?: string;
+};
+
+// Who runs the site, for the legal pages. What is not filled in is empty.
+export type PlatformOperator = {
+  // The legal name of the person or company.
+  name: string;
+  address: string;
+  // An email address or the https address of a contact page.
+  contact: string;
+  // Whose law applies, such as "the laws of Ontario, Canada".
+  law: string;
+};
+
+// What a visitor needs to know about the site.
+export type PlatformInfo = {
+  name: string;
+  signupsOpen: boolean;
+  // Whether this server can send email. Without it nothing has to be verified.
+  emailEnabled: boolean;
+  // Channels that are live.
+  streaming: number;
+  // Viewers on all of them.
+  watching: number;
+  operator: PlatformOperator;
+};
+
+// A link on a profile.
+export type SocialLink = {
+  platform: string;
+  url: string;
+};
+
+// The signed-in person.
+export type PlatformAccount = {
+  id: string;
+  username: string;
+  email: string;
+  emailVerified: boolean;
+  // A new address that replaces the one above once it is verified.
+  pendingEmail?: string;
+  avatarUrl?: string;
+  bannerUrl?: string;
+  bio: string;
+  links: SocialLink[];
+  language: string;
+  theme: string;
+  createdAt: string;
+};
+
+// How far somebody is.
+export type LevelSummary = {
+  level: number;
+  xp: number;
+  levelStartXp: number;
+  // The XP at which the next level starts. The same as levelStartXp at the highest level.
+  nextLevelXp: number;
+  streakDays: number;
+  // Whether today's reward is still there.
+  canClaim: boolean;
+  // The XP of the next daily reward.
+  nextReward: number;
+};
+
+// What one kind of activity earned today.
+export type XpSource = {
+  source: 'watch' | 'chat' | 'follow' | 'stream' | 'daily';
+  xp: number;
+  limit: number;
+};
+
+// Everything on the level page.
+export type LevelDetails = {
+  summary: LevelSummary;
+  longestStreak: number;
+  today: XpSource[];
+  // The days of the last 7 with a claimed reward, as YYYY-MM-DD in UTC.
+  claimedDays: string[];
+};
+
+// Who is signed in. Without account nobody is.
+export type PlatformSession = {
+  account?: PlatformAccount;
+  // Opens the chat socket.
+  chatAccessToken?: string;
+  level?: LevelSummary;
+  isLive: boolean;
+};
+
+// Find the number whose SHA-256 together with the salt is the challenge.
+export type ProofChallenge = {
+  salt: string;
+  challenge: string;
+  maxNumber: number;
+  signature: string;
+};
+
+// A solved challenge. It works once.
+export type ProofSolution = {
+  salt: string;
+  challenge: string;
+  number: number;
+  signature: string;
+};
+
+// A browser that is signed in.
+export type AccountSession = {
+  id: string;
+  current: boolean;
+  createdAt: string;
+  lastSeenAt: string;
+  userAgent: string;
+  ipAddress: string;
+};
+
+// What a stream is about.
+export type Category = {
+  slug: string;
+  name: string;
+  // Live channels in it.
+  channels: number;
+  viewers: number;
+};
+
+// A channel in a list.
+export type ChannelCard = {
+  id: string;
+  // The address of the channel.
+  handle: string;
+  name: string;
+  avatarUrl?: string;
+  title: string;
+  category?: Category;
+  language: string;
+  tags: string[];
+  mature: boolean;
+  isLive: boolean;
+  viewers: number;
+  startedAt?: string;
+  lastLiveAt?: string;
+  thumbnailUrl?: string;
+  followerCount: number;
+};
+
+// Some of the channels that match.
+export type ChannelList = {
+  total: number;
+  channels: ChannelCard[];
+};
+
+// What a visitor has to know before chatting.
+export type ChatRules = {
+  protection: 'off' | 'low' | 'medium' | 'high';
+  slowModeSeconds: number;
+  // How long somebody must have followed. -1 when everybody may chat.
+  followersOnlyMinutes: number;
+  minAccountAgeMinutes: number;
+  minLevel: number;
+  allowLinks: boolean;
+  // The rules in the words of the owner.
+  rules: string;
+};
+
+// The chat rules with what only the owner and moderators see.
+export type ChatSettings = {
+  rules: ChatRules;
+  blockedWords: string[];
+};
+
+// What the signed-in person is to a channel.
+export type ChannelViewer = {
+  isFollowing: boolean;
+  followedAt?: string;
+  isOwner: boolean;
+  isModerator: boolean;
+  bannedUntil?: string;
+  isBanned: boolean;
+};
+
+// A time that a channel was live.
+export type Broadcast = {
+  id: string;
+  title: string;
+  category?: Category;
+  startedAt: string;
+  endedAt?: string;
+  peakViewers: number;
+  averageViewers: number;
+};
+
+// Everything on the page of a channel.
+export type ChannelPage = {
+  channel: ChannelCard;
+  bannerUrl?: string;
+  bio: string;
+  links: SocialLink[];
+  createdAt: string;
+  level: number;
+  // The HLS playlist while the channel is live.
+  playbackUrl?: string;
+  // Whether the channel is live but its creator has lost the connection.
+  reconnecting: boolean;
+  viewer: ChannelViewer;
+  chat: ChatRules;
+  // The latest ones that have ended.
+  broadcasts: Broadcast[];
+};
+
+// Channels and categories that match.
+export type PlatformSearchResults = {
+  channels: ChannelCard[];
+  categories: Category[];
+};
+
+// What the owner says about the channel.
+export type CreatorChannel = {
+  title: string;
+  categorySlug: string;
+  language: string;
+  tags: string[];
+  mature: boolean;
+};
+
+// What the broadcasting software needs.
+export type StreamKeyDetails = {
+  serverUrl: string;
+  streamKey: string;
+};
+
+// The video that arrives.
+export type CreatorVideo = {
+  width: number;
+  height: number;
+  framerate: number;
+  videoCodec: string;
+  audioCodec: string;
+  // kbit/s
+  videoBitrate: number;
+  // kbit/s
+  audioBitrate: number;
+  encoder: string;
+};
+
+// How the stream is doing.
+export type CreatorStatus = {
+  isLive: boolean;
+  reconnecting: boolean;
+  startedAt?: string;
+  viewers: number;
+  peakViewers: number;
+  followerCount: number;
+  // Where the broadcasting software sends the stream.
+  serverUrl: string;
+  // Why the latest attempt to go live was refused.
+  refused?: 'server_full' | 'suspended' | 'email_unverified' | 'already_live' | 'no_video';
+  video?: CreatorVideo;
+};
+
+// A number for one UTC day.
+export type DayCount = {
+  day: string;
+  count: number;
+};
+
+// How the channel did.
+export type CreatorStats = {
+  // New followers per day.
+  followers: DayCount[];
+  // Average viewers per day.
+  viewers: DayCount[];
+  followerCount: number;
+  newFollowers: number;
+  minutesLive: number;
+  averageViewers: number;
+  peakViewers: number;
+  broadcasts: Broadcast[];
+};
+
+// A follower, moderator or banned person of a channel.
+export type ChannelPerson = {
+  username: string;
+  avatarUrl?: string;
+  level: number;
+  since: string;
+  until?: string;
+  reason?: string;
+};
+
+// Some of the people of a channel.
+export type ChannelPeople = {
+  total: number;
+  people: ChannelPerson[];
+};
+
+// An account as the operator sees it.
+export type AdminAccount = {
+  id: string;
+  username: string;
+  email: string;
+  emailVerified: boolean;
+  avatarUrl?: string;
+  createdAt: string;
+  lastSeenAt?: string;
+  suspendedAt?: string;
+  suspendedReason: string;
+  isLive: boolean;
+  followerCount: number;
+};
+
+// Some of the accounts that match.
+export type AdminAccountList = {
+  total: number;
+  accounts: AdminAccount[];
+};
+
+// A complaint about a channel.
+export type ChannelReport = {
+  id: string;
+  channel: string;
+  // The account that the channel belongs to.
+  accountId: string;
+  reporter: string;
+  reason: string;
+  details: string;
+  createdAt: string;
+  resolvedAt?: string;
+};
+
+// How the operator runs the platform.
+export type PlatformSettings = {
+  signupsOpen: boolean;
+  maxLiveChannels: number;
+  // Shown to creators. Empty to work it out from the address of the site.
+  streamServerUrl: string;
+  smtpHost: string;
+  smtpPort: number;
+  smtpUsername: string;
+  // Only sent to the server. Left out to keep the one there is.
+  smtpPassword?: string;
+  smtpPasswordSet: boolean;
+  smtpFrom: string;
+  smtpSecurity: 'starttls' | 'tls' | 'none';
+  operator: PlatformOperator;
+};

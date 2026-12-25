@@ -1,5 +1,5 @@
 import { useContext, useState, useEffect, FC } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { ServerStatusContext } from '../../utils/server-status-context';
 import { AlertMessageContext } from '../../utils/alert-message-context';
 import { API_VIDEO_SEGMENTS, postConfigUpdateToAPI } from '../../utils/config-constants';

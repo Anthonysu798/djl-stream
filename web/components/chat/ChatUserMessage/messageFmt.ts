@@ -1,25 +1,21 @@
+import { intlLocale } from '../../../utils/format';
 import { getDiffInDaysFromNow } from '../../../utils/helpers';
 
-export function formatTimestamp(sentAt: Date) {
-  const now = new Date(sentAt);
-  if (Number.isNaN(now.getTime())) return '';
-
-  const diffInDays = getDiffInDaysFromNow(sentAt);
-
-  if (diffInDays >= 1) {
-    const localeDate = now.toLocaleDateString('en-US', {
-      dateStyle: 'medium',
-    });
-    return `${localeDate} at ${now.toLocaleTimeString()}`;
-  }
-
-  return `${now.toLocaleTimeString()}`;
-}
-
-export function formatClock(sentAt: Date) {
+// When something was, the way the language of the site writes it: only
+// the time for the last 24 hours.
+export function formatTimestamp(sentAt: Date, lang: string) {
   const date = new Date(sentAt);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+  return getDiffInDaysFromNow(date) >= 1
+    ? date.toLocaleString(intlLocale(lang), { dateStyle: 'medium', timeStyle: 'short' })
+    : date.toLocaleTimeString(intlLocale(lang));
+}
+
+export function formatClock(sentAt: Date, lang: string) {
+  const date = new Date(sentAt);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString(intlLocale(lang), { hour: 'numeric', minute: '2-digit' });
 }
 
 const MAX_JUMBO_EMOJI = 6;

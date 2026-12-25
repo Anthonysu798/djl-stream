@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { BROWSER_PUSH_CONFIG_FIELDS } from '../../../utils/config-constants';
 import { Localization } from '../../../types/localization';
 import { ChannelSettings } from './ChannelSettings';

@@ -1,0 +1,51 @@
+@use './stacked' as *;
+
+.stage {
+  margin: 0;
+  background: var(--ui-tray);
+  border-block-end: 1px solid var(--ui-line);
+}
+
+.banner {
+  display: block;
+  width: 100%;
+  max-height: 14rem;
+  aspect-ratio: 4 / 1;
+  object-fit: cover;
+}
+
+.words {
+  margin: 0;
+  padding: 2.25rem 1.5rem 2rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    max-width: 60ch;
+    margin: 0.375rem 0 0;
+    color: var(--ui-text-2);
+    font-size: 0.9375rem;
+  }
+}
+
+@include stacked {
+  .banner {
+    max-height: 6rem;
+  }
+
+  .words {
+    padding: 1.25rem 0.75rem 1rem;
+
+    h2 {
+      font-size: 1.1875rem;
+    }
+
+    p {
+      font-size: 0.875rem;
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { FC, useContext, useEffect, useState } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { API_AUTOPLAY, postConfigUpdateToAPI } from '../../utils/config-constants';
 import { STATUS_ERROR, STATUS_PROCESSING, STATUS_SUCCESS } from '../../utils/input-statuses';
 import { useSubmitStatus } from '../../utils/useSubmitStatus';

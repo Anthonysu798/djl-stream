@@ -1,7 +1,7 @@
 import { FC, ReactNode } from 'react';
 import { Button } from 'antd';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { Localization } from '../../../types/localization';
 import { Icon } from '../../ui/Icon/Icon';

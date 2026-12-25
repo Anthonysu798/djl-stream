@@ -63,22 +63,6 @@ describe('Localization Keys Cross-Language Validation', () => {
 
       // Header component keys
       {
-        key: Localization.Frontend.Header.skipToPlayer,
-        name: 'Header.skipToPlayer',
-      },
-      {
-        key: Localization.Frontend.Header.skipToOfflineMessage,
-        name: 'Header.skipToOfflineMessage',
-      },
-      {
-        key: Localization.Frontend.Header.skipToContent,
-        name: 'Header.skipToContent',
-      },
-      {
-        key: Localization.Frontend.Header.skipToFooter,
-        name: 'Header.skipToFooter',
-      },
-      {
         key: Localization.Frontend.Header.chatWillBeAvailable,
         name: 'Header.chatWillBeAvailable',
       },

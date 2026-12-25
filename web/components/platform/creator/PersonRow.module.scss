@@ -1,0 +1,75 @@
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  margin: 0;
+  padding: 0.5rem 1.25rem;
+  list-style: none;
+
+  + .row {
+    border-block-start: 1px solid var(--ui-line);
+  }
+}
+
+.who {
+  display: grid;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+
+  a {
+    overflow: hidden;
+    color: var(--ui-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.note {
+  overflow-wrap: anywhere;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+}
+
+.time {
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+  text-align: end;
+}
+
+@media (width <= 481px) {
+  .row {
+    gap: 0 0.75rem;
+    padding-inline: 1rem;
+
+    > :first-child,
+    > button {
+      grid-row: 1 / span 2;
+    }
+
+    > button {
+      grid-column: 3;
+    }
+  }
+
+  // Below the name.
+  .time {
+    grid-area: 2 / 2;
+    text-align: start;
+  }
+}

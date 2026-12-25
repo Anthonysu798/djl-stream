@@ -3,7 +3,7 @@ import { ChatModerationActionMenu } from '../components/chat/ChatModerationActio
 import { ChatTimeoutNotice } from '../components/chat/ChatTimeoutNotice/ChatTimeoutNotice';
 import { formatTimeLeft, timeoutEnd } from '../utils/chatTimeout';
 
-jest.mock('next-export-i18n', () => ({
+jest.mock('../utils/i18n', () => ({
   useTranslation: () => ({
     t: (key: string, vars?: Record<string, string>) =>
       [key.split('.').pop(), ...Object.values(vars ?? {})].join(' '),
