@@ -80,6 +80,11 @@ func (s *chatServer) connect(query string, header http.Header) (*websocket.Conn,
 	if response != nil {
 		_ = response.Body.Close()
 	}
+	if conn != nil {
+		// Also keeps it open: one that nobody holds is closed by the garbage
+		// collector, and then there is room for another.
+		s.t.Cleanup(func() { _ = conn.Close() })
+	}
 	return conn, response, err
 }
 
