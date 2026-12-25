@@ -1,0 +1,36 @@
+{
+	"ago": {
+		"minute": [
+			"duela {n} minutu"
+		],
+		"hour": [
+			"duela {n} ordu"
+		],
+		"day": [
+			"duela {n} egun"
+		],
+		"week": [
+			"duela {n} aste"
+		],
+		"month": [
+			"duela {n} hilabete"
+		],
+		"year": [
+			"duela {n} urte"
+		]
+	},
+	"span": {
+		"second": [
+			"{n} segundo"
+		],
+		"minute": [
+			"{n} minutu"
+		],
+		"hour": [
+			"{n} ordu"
+		],
+		"day": [
+			"{n} egun"
+		]
+	}
+}

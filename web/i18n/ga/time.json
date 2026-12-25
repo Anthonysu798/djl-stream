@@ -1,0 +1,96 @@
+{
+	"ago": {
+		"minute": [
+			"{n} nóiméad ó shin"
+		],
+		"hour": [
+			"{n} uair an chloig ó shin",
+			{
+				"{n} n-uair an chloig ó shin": [
+					7,
+					8,
+					9,
+					10
+				]
+			}
+		],
+		"day": [
+			"{n} lá ó shin"
+		],
+		"week": [
+			"{n} seachtain ó shin",
+			{
+				"{n} seachtaine ó shin": [
+					3,
+					4,
+					5,
+					6,
+					7,
+					8,
+					9,
+					10
+				],
+				"{n} sheachtain ó shin": [
+					2
+				]
+			}
+		],
+		"month": [
+			"{n} mí ó shin",
+			{
+				"{n} mhí ó shin": [
+					1,
+					2,
+					3,
+					4,
+					5,
+					6
+				]
+			}
+		],
+		"year": [
+			"{n} bliain ó shin",
+			{
+				"{n} bliana ó shin": [
+					3,
+					4,
+					5,
+					6
+				],
+				"{n} mbliana ó shin": [
+					7,
+					8,
+					9,
+					10
+				],
+				"{n} bhliain ó shin": [
+					1,
+					2
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"{n} soic",
+			{
+				"{n} shoic": [
+					2,
+					3,
+					4,
+					5,
+					6
+				]
+			}
+		],
+		"minute": [
+			"{n} nóim"
+		],
+		"hour": [
+			"{n} u"
+		],
+		"day": [
+			"{n} lá"
+		]
+	}
+}

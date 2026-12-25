@@ -1,0 +1,71 @@
+{
+	"ago": {
+		"minute": [
+			"berî {n} deqîqeyan",
+			{
+				"berî {n} deqîqeyê": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"berî {n} saetan",
+			{
+				"berî {n} saetê": [
+					1
+				]
+			}
+		],
+		"day": [
+			"berî {n} rojan",
+			{
+				"berî {n} rojê": [
+					1
+				]
+			}
+		],
+		"week": [
+			"berî {n} hefteyan",
+			{
+				"berî {n} hefteyê": [
+					1
+				]
+			}
+		],
+		"month": [
+			"berî {n} mehan",
+			{
+				"berî {n} mehê": [
+					1
+				]
+			}
+		],
+		"year": [
+			"berî {n} salan",
+			{
+				"berî {n} salê": [
+					1
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"{n} saniye",
+			{
+				"{n} sanîye": [
+					1
+				]
+			}
+		],
+		"minute": [
+			"{n} deqîqe"
+		],
+		"hour": [
+			"{n} saet"
+		],
+		"day": [
+			"{n} roj"
+		]
+	}
+}

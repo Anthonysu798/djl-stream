@@ -1,0 +1,36 @@
+{
+	"ago": {
+		"minute": [
+			"{n} ka minuto ang milabay"
+		],
+		"hour": [
+			"{n} ka oras ang milabay"
+		],
+		"day": [
+			"{n} ka adlaw ang milabay"
+		],
+		"week": [
+			"{n} ka semana ang milabay"
+		],
+		"month": [
+			"{n} ka bulan ang milabay"
+		],
+		"year": [
+			"{n} ka tuig ang milabay"
+		]
+	},
+	"span": {
+		"second": [
+			"{n} ka segundo"
+		],
+		"minute": [
+			"{n} ka minuto"
+		],
+		"hour": [
+			"{n} ka oras"
+		],
+		"day": [
+			"{n} ka adlaw"
+		]
+	}
+}

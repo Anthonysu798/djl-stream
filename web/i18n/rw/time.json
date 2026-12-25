@@ -1,0 +1,86 @@
+{
+	"ago": {
+		"minute": [
+			"hashize iminota {n}",
+			{
+				"hashize umunota {n}": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"hashize amasaha {n}",
+			{
+				"hashize isaha {n}": [
+					1
+				]
+			}
+		],
+		"day": [
+			"hashize iminsi {n}",
+			{
+				"hashize umunsi {n}": [
+					1
+				]
+			}
+		],
+		"week": [
+			"hashize ibyumweru {n}",
+			{
+				"hashize icyumweru {n}": [
+					1
+				]
+			}
+		],
+		"month": [
+			"hashize amezi {n}",
+			{
+				"hashize ukwezi {n}": [
+					1
+				]
+			}
+		],
+		"year": [
+			"hashize imyaka {n}",
+			{
+				"hashize umwaka {n}": [
+					1
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"amasegonda {n}",
+			{
+				"isegonda {n}": [
+					1
+				]
+			}
+		],
+		"minute": [
+			"iminota {n}",
+			{
+				"umunota {n}": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"amasaha {n}",
+			{
+				"isaha {n}": [
+					1
+				]
+			}
+		],
+		"day": [
+			"iminsi {n}",
+			{
+				"umunsi {n}": [
+					1
+				]
+			}
+		]
+	}
+}

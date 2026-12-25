@@ -1,0 +1,86 @@
+{
+	"ago": {
+		"minute": [
+			"imizuzu eyi-{n} edlulileyo",
+			{
+				"umzuzu o-{n} odlulileyo": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"iiyure ezi-{n} ezidlulileyo",
+			{
+				"iyure e-{n} edlulileyo": [
+					1
+				]
+			}
+		],
+		"day": [
+			"iintsuku ezi-{n} ezidlulileyo",
+			{
+				"usuku olu-{n} oludlulileyo": [
+					1
+				]
+			}
+		],
+		"week": [
+			"iiveki ezi-{n} ezidlulileyo",
+			{
+				"iveki e-{n} edlulileyo": [
+					1
+				]
+			}
+		],
+		"month": [
+			"iinyanga ezi-{n} ezidlulileyo",
+			{
+				"inyanga e-{n} edlulileyo": [
+					1
+				]
+			}
+		],
+		"year": [
+			"iminyaka eyi-{n} edlulileyo",
+			{
+				"unyaka o-{n} odlulileyo": [
+					1
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"imizuzwana eyi-{n}",
+			{
+				"umzuzwana o-{n}": [
+					1
+				]
+			}
+		],
+		"minute": [
+			"imizuzu eyi-{n}",
+			{
+				"umzuzu o-{n}": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"iiyure ezi-{n}",
+			{
+				"iyure e-{n}": [
+					1
+				]
+			}
+		],
+		"day": [
+			"iintsuku ezi-{n}",
+			{
+				"usuku olu-{n}": [
+					1
+				]
+			}
+		]
+	}
+}

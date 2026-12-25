@@ -1,0 +1,36 @@
+{
+	"ago": {
+		"minute": [
+			"ìṣẹ́jú {n} sẹ́yìn"
+		],
+		"hour": [
+			"wákàtí {n} sẹ́yìn"
+		],
+		"day": [
+			"ọjọ́ {n} sẹ́yìn"
+		],
+		"week": [
+			"ọ̀sẹ̀ {n} sẹ́yìn"
+		],
+		"month": [
+			"oṣù {n} sẹ́yìn"
+		],
+		"year": [
+			"ọdún {n} sẹ́yìn"
+		]
+	},
+	"span": {
+		"second": [
+			"ìṣẹ́jú-àáyá {n}"
+		],
+		"minute": [
+			"ìṣẹ́jú {n}"
+		],
+		"hour": [
+			"wákàtí {n}"
+		],
+		"day": [
+			"ọjọ́ {n}"
+		]
+	}
+}

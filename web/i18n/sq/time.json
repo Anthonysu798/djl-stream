@@ -1,0 +1,56 @@
+{
+	"ago": {
+		"minute": [
+			"{n} minuta më parë",
+			{
+				"{n} minutë më parë": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"{n} orë më parë"
+		],
+		"day": [
+			"{n} ditë më parë"
+		],
+		"week": [
+			"{n} javë më parë"
+		],
+		"month": [
+			"{n} muaj më parë"
+		],
+		"year": [
+			"{n} vjet më parë",
+			{
+				"{n} vit më parë": [
+					1
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"{n} sekonda",
+			{
+				"{n} sekondë": [
+					1
+				]
+			}
+		],
+		"minute": [
+			"{n} minuta",
+			{
+				"{n} minutë": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"{n} orë"
+		],
+		"day": [
+			"{n} ditë"
+		]
+	}
+}

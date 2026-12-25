@@ -1,0 +1,76 @@
+{
+	"ago": {
+		"minute": [
+			"{n} daqiiqadood kahor",
+			{
+				"{n} daqiiqad kahor": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"{n} saacadood kahor",
+			{
+				"{n} saacad kahor": [
+					1
+				]
+			}
+		],
+		"day": [
+			"{n} maalmood kahor",
+			{
+				"{n} maalin kahor": [
+					1
+				]
+			}
+		],
+		"week": [
+			"{n} toddobaad kahor"
+		],
+		"month": [
+			"{n} bilood kahor",
+			{
+				"{n} bil kahor": [
+					1
+				]
+			}
+		],
+		"year": [
+			"{n} sannadood kahor",
+			{
+				"{n} sannad kahor": [
+					1
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"{n} ilbiriqsi"
+		],
+		"minute": [
+			"{n} daqiiqo",
+			{
+				"{n} daqiiqad": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"{n} saacadood",
+			{
+				"{n} saacad": [
+					1
+				]
+			}
+		],
+		"day": [
+			"{n} maalmood",
+			{
+				"{n} maalin": [
+					1
+				]
+			}
+		]
+	}
+}

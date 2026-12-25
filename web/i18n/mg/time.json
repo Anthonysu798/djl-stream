@@ -1,0 +1,36 @@
+{
+	"ago": {
+		"minute": [
+			"{n} minitra lasa izay"
+		],
+		"hour": [
+			"{n} ora lasa izay"
+		],
+		"day": [
+			"{n} andro lasa izay"
+		],
+		"week": [
+			"{n} herinandro lasa izay"
+		],
+		"month": [
+			"{n} volana lasa izay"
+		],
+		"year": [
+			"{n} taona lasa izay"
+		]
+	},
+	"span": {
+		"second": [
+			"{n} segondra"
+		],
+		"minute": [
+			"{n} minitra"
+		],
+		"hour": [
+			"{n} ora"
+		],
+		"day": [
+			"{n} andro"
+		]
+	}
+}
