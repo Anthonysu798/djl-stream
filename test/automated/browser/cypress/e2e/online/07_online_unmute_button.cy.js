@@ -17,7 +17,7 @@ filterTests(['desktop'], () => {
 		});
 
 		it('Does not appear when the viewer mutes manually', () => {
-			cy.visit('http://localhost:8080', {
+			cy.visit('http://localhost:8080/main/', {
 				onBeforeLoad(win) {
 					win.localStorage.removeItem('djl_stream_volume');
 				},
@@ -32,7 +32,7 @@ filterTests(['desktop'], () => {
 		});
 
 		it('Does not appear when a persisted mute is restored', () => {
-			cy.visit('http://localhost:8080', {
+			cy.visit('http://localhost:8080/main/', {
 				onBeforeLoad(win) {
 					win.localStorage.setItem('djl_stream_volume', '0');
 				},
@@ -47,7 +47,7 @@ filterTests(['desktop'], () => {
 
 		it('Appears when autoplay had to fall back to muted, and unmutes on click', () => {
 			cy.setConfig('autoplay', 'always');
-			cy.visit('http://localhost:8080', {
+			cy.visit('http://localhost:8080/main/', {
 				onBeforeLoad(win) {
 					win.localStorage.removeItem('djl_stream_volume');
 					// Mimic a browser that blocks audible autoplay so video.js

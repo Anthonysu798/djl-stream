@@ -20,7 +20,7 @@ const identifiers = [
 filterTests(['desktop'], () => {
 	describe(`Has correct identifiers for overrides`, () => {
 		it('Can visit the page', () => {
-			cy.visit('http://localhost:8080/');
+			cy.visit('http://localhost:8080/main/');
 		});
 
 		// Loop over each identifier and verify it exists.
@@ -60,7 +60,7 @@ filterTests(['desktop'], () => {
 					background-color: rgb(0, 0, 255);
 				}`,
 			);
-			cy.visit('http://localhost:8080/');
+			cy.visit('http://localhost:8080/main/');
 		});
 
 		after(() => {
@@ -123,7 +123,7 @@ filterTests(['mobile'], () => {
 					}
 				}`,
 			);
-			cy.visit('http://localhost:8080/');
+			cy.visit('http://localhost:8080/main/');
 		});
 
 		after(() => {

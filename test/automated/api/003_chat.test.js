@@ -24,10 +24,15 @@ test('send a chat message', async () => {
 });
 
 test('fetch chat messages by admin', async () => {
-	const res = await getAdminResponse('chat/messages');
 	const expectedBody = `<p>` + testMessage.body + `</p>`;
 
-	const message = res.body.filter((m) => m.body === expectedBody)[0];
+	// Sending does not wait until the message has arrived.
+	let message;
+	for (let i = 0; i < 40 && !message; i++) {
+		const res = await getAdminResponse('chat/messages');
+		message = res.body.filter((m) => m.body === expectedBody)[0];
+		if (!message) await new Promise((resolve) => setTimeout(resolve, 100));
+	}
 	if (!message) {
 		throw new Error('Message not found');
 	}

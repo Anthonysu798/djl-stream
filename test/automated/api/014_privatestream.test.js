@@ -105,8 +105,12 @@ test('going private ends the connections of those who are watching', async () =>
 	await closed;
 });
 
+// Everybody else's channels stay open, and have an API of their own.
+const PLATFORM =
+	/^\/(account|categories|channels|creator|emoji|platform|search)(\/|$)/;
+
 describe('without the password', () => {
-	test('no documented route answers', async () => {
+	test('no documented route answers, except those of the platform', async () => {
 		const open = [];
 		for (const { method, path } of loadRoutes()) {
 			const target = `/api${path.replace(/{[^}]*}/g, '1')}`;
@@ -118,15 +122,31 @@ describe('without the password', () => {
 			const refusedByTheRoute =
 				/^\/(admin|integrations)\//.test(path) &&
 				(status === 401 || status === 403 || (method === 'OPTIONS' && !body));
-			if (!refusedByTheGate && !refusedByTheRoute) {
+			if (!refusedByTheGate && !refusedByTheRoute && !PLATFORM.test(path)) {
 				open.push(`${method} ${path}`);
 			}
 		}
 		expect(open.sort()).toEqual(['GET /access', 'POST /access']);
 	});
 
+	test('the start page and the lists say nothing about the stream', async () => {
+		await sendAdminPayload('config/streamtitle', { value: 'a secret title' });
+		for (const path of ['/', '/api/channels', '/api/search?q=secret', '/sitemap.xml']) {
+			const { status, body } = await ask(path);
+			expect([path, status]).toEqual([path, 200]);
+			expect(body).not.toMatch(/a secret title|thumbnail\.jpg|\/hls\/stream/);
+		}
+		await sendAdminPayload('config/streamtitle', { value: '' });
+	});
+
 	test.each([
-		'/',
+		'/main',
+		'/main/',
+		'/MAIN/',
+		'/api/channels/main',
+		'/api/channels/MAIN',
+		'/api/channels/main/chat',
+		'/embed/video/?channel=main',
 		'/index.html',
 		'/%69ndex.html',
 		'/%68ls/index.html',
@@ -234,8 +254,12 @@ describe('without the password', () => {
 	});
 
 	test('opening a page leads to the password and back', async () => {
-		const home = await request.get('/').set(PAGE).redirects(0).expect(302);
-		expect(home.headers.location).toBe('/private/');
+		const home = await request
+			.get('/main/')
+			.set(PAGE)
+			.redirects(0)
+			.expect(302);
+		expect(home.headers.location).toBe('/private/?next=%2Fmain%2F');
 		const embed = await request
 			.get('/embed/video/?autoplay=on')
 			.set(PAGE)
@@ -248,7 +272,7 @@ describe('without the password', () => {
 
 	test('link previews show the name and nothing about the stream', async () => {
 		const bot = { 'User-Agent': 'WhatsApp/2.23.20.0' };
-		await request.get('/').set(bot).redirects(0).expect(302);
+		await request.get('/main/').set(bot).redirects(0).expect(302);
 		const { text } = await request.get('/private/').set(bot).expect(200);
 		expect(text).toContain('og:title');
 		expect(text).toContain('noindex');
@@ -295,7 +319,6 @@ describe('with the password', () => {
 			true,
 		);
 		for (const path of [
-			'/',
 			'/embed/video/',
 			'/hls/stream.m3u8',
 			'/api/config',
