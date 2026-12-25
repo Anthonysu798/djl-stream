@@ -204,7 +204,7 @@ func (s *S3Storage) Save(filePath string, retryCount int) (string, error) {
 	defer file.Close()
 
 	// Convert the local path to the variant/file path by stripping the local storage location.
-	normalizedPath := strings.TrimPrefix(filePath, s.location.Directory)
+	normalizedPath := filepath.ToSlash(strings.TrimPrefix(filePath, s.location.Directory))
 	// Build the remote path using the shared HLS prefix.
 	remotePath := s.remoteHLSPrefix() + normalizedPath
 

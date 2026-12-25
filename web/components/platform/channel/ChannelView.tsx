@@ -29,6 +29,10 @@ import styles from './ChannelView.module.scss';
 const { Channel, Shell } = Localization.Platform;
 const { Chat, Page, UserMenu } = Localization.Frontend;
 
+const CHAT_HIDDEN_KEY = 'djl-chat-hidden';
+// Kept by ChatContainer.
+const CHAT_WIDTH_KEY = 'djl-chat-width';
+
 // Keeps the place of the chat until it is there, or the video would jump.
 const ChatSpace: FC = () => {
   const width = Number(getLocalStorage(CHAT_WIDTH_KEY)) || undefined;
@@ -46,10 +50,6 @@ const STACKED = '(width <= 600px), (width <= 900px) and (orientation: portrait)'
 // A phone on its side: the chat is beside the video, and little is left for the
 // row about the channel.
 const NARROW = '(width <= 900px)';
-
-const CHAT_HIDDEN_KEY = 'djl-chat-hidden';
-// Kept by ChatContainer.
-const CHAT_WIDTH_KEY = 'djl-chat-width';
 
 type Tab = 'chat' | 'about' | 'past';
 

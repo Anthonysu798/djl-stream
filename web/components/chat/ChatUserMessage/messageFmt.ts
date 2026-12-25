@@ -40,7 +40,8 @@ export function isOnlyEmoji(body: string): boolean {
   };
   const rest = body
     .replace(/<img\b[^>]*\bemoji\b[^>]*>/g, tally)
-    .replace(/<[^>]+>|&nbsp;/g, '')
+    .split(/<[^>]+>|&nbsp;/)
+    .join('')
     .replace(pictographs, tally)
     .trim();
   return rest === '' && count > 0 && count <= MAX_JUMBO_EMOJI;
