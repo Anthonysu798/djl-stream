@@ -8,7 +8,6 @@ import (
 	"github.com/grafov/m3u8"
 	log "github.com/sirupsen/logrus"
 
-	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/static"
 	"github.com/Anthonysu798/djl-stream/utils"
 )
@@ -53,8 +52,8 @@ func (s *Service) appendOfflineToVariantPlaylist(index int, playlistFilePath str
 }
 
 func (s *Service) makeVariantIndexOffline(index int, offlineFilePath string, offlineFilename string) {
-	playlistFilePath := fmt.Sprintf(filepath.Join(config.HLSStoragePath, "%d/stream.m3u8"), index)
-	segmentFilePath := fmt.Sprintf(filepath.Join(config.HLSStoragePath, "%d/%s"), index, offlineFilename)
+	playlistFilePath := fmt.Sprintf(filepath.Join(s.cfg.HLSDirectory, "%d/stream.m3u8"), index)
+	segmentFilePath := fmt.Sprintf(filepath.Join(s.cfg.HLSDirectory, "%d/%s"), index, offlineFilename)
 
 	if err := utils.Copy(offlineFilePath, segmentFilePath); err != nil {
 		log.Warnln(err)

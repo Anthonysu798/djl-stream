@@ -13,7 +13,6 @@ import (
 
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
-	"github.com/Anthonysu798/djl-stream/services/notifications"
 	"github.com/Anthonysu798/djl-stream/services/rtmp"
 	"github.com/Anthonysu798/djl-stream/services/storage"
 	"github.com/Anthonysu798/djl-stream/services/transcoder"
@@ -47,12 +46,14 @@ func (s *Service) Start(_ context.Context) error {
 	if err := s.setupStorage(); err != nil {
 		log.Errorln("Broadcasts are refused until the storage settings are corrected in the admin:", err)
 		// The offline page still needs somewhere to keep its video.
-		if err := s.useStorage(storage.NewLocalStorage(s.configRepository)); err != nil {
+		if err := s.useStorage(storage.NewLocalStorage(s.configRepository, s.location)); err != nil {
 			return err
 		}
 	}
 
-	s.fileWriter.SetupFileWriterReceiverService(&s.handler)
+	if err := s.fileWriter.SetupFileWriterReceiverService(&s.handler); err != nil {
+		return err
+	}
 
 	if err := s.createInitialOfflineState(); err != nil {
 		log.Error("failed to create the initial offline state")
@@ -86,6 +87,7 @@ func (s *Service) Stop(ctx context.Context) {
 	if err := s.engine.Stop(); err != nil {
 		log.Errorln(err)
 	}
+	defer s.stopStatsTimers()
 
 	// Not connectMu: a reconnect can hold it until the old broadcast has ended.
 	s.localMu.Lock()
@@ -151,7 +153,7 @@ func (s *Service) resetDirectories() error {
 	log.Trace("Resetting file directories to a clean slate.")
 
 	// Wipe hls data directory
-	if err := utils.CleanupDirectory(config.HLSStoragePath); err != nil {
+	if err := utils.CleanupDirectory(s.cfg.HLSDirectory); err != nil {
 		return err
 	}
 
@@ -230,20 +232,21 @@ func (s *Service) transcode(current *localBroadcast, continues bool) {
 		s.fileWriter.StartBroadcast(identifier, onVideo)
 	}
 
-	selectedThumbnailVideoQualityIndex, isVideoPassthrough := s.configRepository.FindHighestVideoQualityIndex(broadcast.OutputSettings)
-	thumbnailGen := transcoder.NewThumbnailGenerator(s.cfg, s.configRepository)
-	thumbnailGen.Start(config.HLSStoragePath, selectedThumbnailVideoQualityIndex, isVideoPassthrough)
+	stopThumbnails := s.startThumbnails(broadcast)
 
 	current.transcoder.SetIdentifier(identifier)
 	current.transcoder.SetOutput(broadcast.LatencyLevel, broadcast.OutputSettings)
 	current.transcoder.SetContinues(continues)
 	current.transcoder.SetSilentAudio(!current.inbound.HasAudio)
 	current.transcoder.SetStdin(current.inbound.Video)
+	if s.isChannel {
+		current.transcoder.SetFinishLimit(channelFinishLimit)
+	}
 	current.transcoder.TranscoderCompleted = func(err error) {
 		waits := s.waitForReconnect(current)
 		// Ends the connection that fed this transcoder, and no other.
 		_ = current.inbound.Video.Close()
-		thumbnailGen.Stop()
+		stopThumbnails()
 		if waits {
 			close(current.finished)
 			return
@@ -255,6 +258,18 @@ func (s *Service) transcode(current *localBroadcast, continues bool) {
 		current.inbound.OnPacket = s.recorder.Connect(continues, current.inbound.HasAudio)
 	}
 	go current.transcoder.Start(true)
+}
+
+// startThumbnails makes pictures of the stream until the function it returns is
+// called. Those of a channel are made by UpdateThumbnail.
+func (s *Service) startThumbnails(broadcast *models.CurrentBroadcast) (stop func()) {
+	if s.isChannel {
+		return func() {}
+	}
+	selectedThumbnailVideoQualityIndex, isVideoPassthrough := s.configRepository.FindHighestVideoQualityIndex(broadcast.OutputSettings)
+	thumbnailGen := transcoder.NewThumbnailGenerator(s.cfg, s.configRepository)
+	thumbnailGen.Start(s.cfg.HLSDirectory, selectedThumbnailVideoQualityIndex, isVideoPassthrough)
+	return thumbnailGen.Stop
 }
 
 // StreamConnected records a broadcast going live and runs the always-on
@@ -277,10 +292,9 @@ func (s *Service) setCurrentBroadcast(broadcast *models.CurrentBroadcast) {
 }
 
 // applyStreamOnline runs the always-on side effects of a stream going live:
-// stats, cleanup/notification timers, and the chat / webhook /
-// federation go-live announcements. It deliberately excludes the transcoder
-// and thumbnail pipeline (engine work), so a remote engine can drive just
-// these reactions through StreamConnected.
+// stats, the cleanup timer and the announcements. It deliberately excludes the
+// transcoder and thumbnail pipeline (engine work), so a remote engine can drive
+// just these reactions through StreamConnected.
 func (s *Service) applyStreamOnline() {
 	now := utils.NullTime{Time: time.Now(), Valid: true}
 	s.statsMu.Lock()
@@ -289,33 +303,13 @@ func (s *Service) applyStreamOnline() {
 	s.stats.LastConnectTime = &now
 	s.stats.SessionMaxViewerCount = 0
 	s.reconnecting = reconnecting{}
+	s.playable = false
 	s.statsMu.Unlock()
 
 	s.StopOfflineCleanupTimer()
 	s.startOnlineCleanupTimer()
 
-	if s.yp != nil {
-		s.yp.Start()
-	}
-
-	s.webhooks.SendStreamStatusEvent(models.StreamStarted)
-
-	_ = s.chat.SendSystemAction("Stay tuned, the stream is **starting**!", true)
-	s.chat.SendAllWelcomeMessage()
-
-	// Send delayed notification messages.
-	s.onlineTimerCancelFunc = s.startLiveStreamNotificationsTimer()
-
-	// Let peer DJL Stream servers refresh their featured-streams listing.
-	// Send one Offer immediately so a go-live propagates to followers
-	// without waiting for the first periodic tick, then start the ticker
-	// to keep the listing fresh for the duration of the stream.
-	if s.configRepository.GetFederationEnabled() {
-		if err := s.activitypub.SendStreamPing(); err != nil {
-			log.Errorf("unable to send immediate go-live stream ping: %v", err)
-		}
-		s.activitypub.StartStreamPingTicker()
-	}
+	s.announcements.Started()
 }
 
 // StreamDisconnected records a broadcast ending and clears the in-flight
@@ -331,7 +325,7 @@ func (s *Service) StreamDisconnected(_ error) {
 
 // applyStreamOffline handles the always-on cleanup when a live stream ends.
 func (s *Service) applyStreamOffline() {
-	_ = s.chat.SendSystemAction("The stream is ending.", true)
+	s.announcements.Ending()
 
 	now := utils.NullTime{Time: time.Now(), Valid: true}
 	s.fileWriter.EndBroadcast()
@@ -346,43 +340,30 @@ func (s *Service) applyStreamOffline() {
 	s.broadcaster = nil
 	s.broadcastMu.Unlock()
 
-	// Stop the federated stream-ping ticker so we don't keep advertising
-	// that we are live after the stream has ended, then tell followers we've
-	// gone offline so they drop us from the live section of their
-	// featured-streams directory immediately instead of waiting for the
-	// staleness sweep.
-	s.activitypub.StopStreamPingTicker()
-	if s.configRepository.GetFederationEnabled() {
-		if err := s.activitypub.SendStreamGoingOffline(); err != nil {
-			log.Errorf("unable to send stream-offline Leave activity: %v", err)
-		}
-	}
-
+	s.announcements.Offline()
 	s.stopOnlineCleanupTimer()
-	if s.onlineTimerCancelFunc != nil {
-		s.onlineTimerCancelFunc()
-	}
-	if s.yp != nil {
-		s.yp.Stop()
-	}
 
 	// If there is no current broadcast available the previous stream
 	// likely failed for some reason. Don't try to append to it. Just
 	// transition to offline.
 	broadcast := s.GetCurrentBroadcast()
 	if broadcast == nil {
-		s.transitionToOfflineVideoStreamContent()
+		if !s.isChannel {
+			s.transitionToOfflineVideoStreamContent()
+		}
 		log.Errorln("unexpected nil currentBroadcast")
 		return
 	}
 
 	s.saveStats()
-	s.webhooks.SendStreamStatusEvent(models.StreamStopped)
+	s.announcements.Ended()
 
 	if err := s.endBroadcastVideo(broadcast); err != nil {
 		log.Errorln("unable to add the offline video to the end of the stream:", err)
 	}
-	s.StartOfflineCleanupTimer()
+	if !s.isChannel {
+		s.StartOfflineCleanupTimer()
+	}
 }
 
 // endBroadcastVideo ends every output of the broadcast with the offline clip.
@@ -443,39 +424,4 @@ func (s *Service) stopOnlineCleanupTimer() {
 	if s.stopOnlineCleanup != nil {
 		s.stopOnlineCleanup()
 	}
-}
-
-func (s *Service) startLiveStreamNotificationsTimer() context.CancelFunc {
-	// Send delayed notification messages.
-	c, cancelFunc := context.WithCancel(context.Background())
-	s.onlineTimerCancelFunc = cancelFunc
-	go func(c context.Context) {
-		select {
-		case <-time.After(time.Minute * 2.0):
-			if s.lastNotified != nil && time.Since(*s.lastNotified) < 10*time.Minute {
-				return
-			}
-
-			// Send Fediverse message.
-			if s.configRepository.GetFederationEnabled() {
-				log.Traceln("Sending Federated Go Live message.")
-				if err := s.activitypub.SendLive(); err != nil {
-					log.Errorln(err)
-				}
-			}
-
-			// Send notification to those who have registered for them.
-			if notificationService, err := notifications.New(s.datastore, s.configRepository); err != nil {
-				log.Errorln(err)
-			} else {
-				notificationService.Notify()
-			}
-
-			now := time.Now()
-			s.lastNotified = &now
-		case <-c.Done():
-		}
-	}(c)
-
-	return cancelFunc
 }

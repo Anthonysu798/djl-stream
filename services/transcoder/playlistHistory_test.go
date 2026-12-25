@@ -104,10 +104,11 @@ func (ignoredUploads) MasterPlaylistWritten(string)  {}
 
 func TestReceiverCarriesPlaylistsOn(t *testing.T) {
 	t.Chdir(t.TempDir())
-	if err := os.MkdirAll(filepath.Join(config.HLSStoragePath, "0"), 0o750); err != nil {
+	cfg := config.NewDefault()
+	if err := os.MkdirAll(filepath.Join(cfg.HLSDirectory, "0"), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	s := NewFileWriterReceiverService(config.NewDefault())
+	s := NewFileWriterReceiverService(cfg, nil)
 	s.callbacks = ignoredUploads{}
 
 	put := func(content string) string {
@@ -117,7 +118,7 @@ func TestReceiverCarriesPlaylistsOn(t *testing.T) {
 		if recorder.Code != http.StatusOK {
 			t.Fatalf("status %d", recorder.Code)
 		}
-		onDisk, err := os.ReadFile(filepath.Join(config.HLSStoragePath, "0", "stream.m3u8"))
+		onDisk, err := os.ReadFile(filepath.Join(cfg.HLSDirectory, "0", "stream.m3u8"))
 		if err != nil {
 			t.Fatal(err)
 		}

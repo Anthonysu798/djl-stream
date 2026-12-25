@@ -56,7 +56,7 @@ func Start(ctx context.Context, cfg *config.Config, enableVerboseLogging bool, h
 	// unauthenticated visitor can't reach the page, the video, chat, or the API.
 	// It lets everyone through while the stream is public and no plugin asks for
 	// a sign-in.
-	handler := chiMW.Recoverer(viewerGate(routes(h, mw, apc, pluginContent, pluginAdmin)))
+	handler := chiMW.Recoverer(mw.KnowOwnScheme(middleware.Protect(viewerGate(routes(h, mw, apc, pluginContent, pluginAdmin)))))
 	if enableVerboseLogging {
 		handler = chiMW.RequestLogger(&chiMW.DefaultLogFormatter{Logger: log.StandardLogger(), NoColor: true})(handler)
 	}
@@ -99,6 +99,10 @@ func appRoutes(h *handlers.Handlers, mw *middleware.Middleware, apc *apcontrolle
 
 	// websocket
 	r.HandleFunc("/ws", h.HandleWebsocketConnection)
+
+	// Pictures that people uploaded for their account.
+	r.HandleFunc("/media/avatars/*", h.ServeAvatar)
+	r.HandleFunc("/media/banners/*", h.ServeBanner)
 
 	// serve files
 	fs := http.FileServer(http.Dir(config.PublicFilesPath))
@@ -259,6 +263,7 @@ func addStaticFileEndpoints(r chi.Router, h *handlers.Handlers, apc *apcontrolle
 	// Images
 	r.HandleFunc("/thumbnail.jpg", h.GetThumbnail)
 	r.HandleFunc("/preview.gif", h.GetPreview)
+	r.HandleFunc("/media/channels/{channelID}/{file}", h.GetChannelPicture)
 	r.HandleFunc("/logo", h.GetLogo)
 	r.HandleFunc("/favicon.ico", h.GetFavicon)
 	// return a logo that's compatible with external social networks
@@ -269,6 +274,7 @@ func addStaticFileEndpoints(r chi.Router, h *handlers.Handlers, apc *apcontrolle
 
 	// robots.txt
 	r.HandleFunc("/robots.txt", h.GetRobotsDotTxt)
+	r.HandleFunc("/sitemap.xml", h.GetSitemap)
 
 	// Return a single emoji image.
 	emojiDir := config.EmojiDir

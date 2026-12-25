@@ -2,7 +2,13 @@ version: "2"
 sql:
   - engine: "sqlite"
     schema: "persistence/migrations"
-    queries: "db/query.sql"
+    queries:
+      - "db/query.sql"
+      - "db/chat.sql"
+      - "db/accounts.sql"
+      - "db/channels.sql"
+      - "db/broadcasts.sql"
+      - "db/levels.sql"
     gen:
       go:
         package: "db"

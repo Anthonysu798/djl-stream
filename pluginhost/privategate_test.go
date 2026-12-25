@@ -85,7 +85,7 @@ func TestPrivateGateClosesEverySpelling(t *testing.T) {
 	gate := ViewerGate(nil, newPrivateStream(t, true))(next.handler())
 
 	for _, target := range []string{
-		"/", "/index.html", "/%69ndex.html", "/?next=/admin/", "/;/admin/", "//admin/", "//index.html", "/./admin/",
+		"/main", "/main/", "/%6dain/", "/MAIN/", "/main/?next=/admin/", "/index.html", "/%69ndex.html", "/;/admin/", "//admin/", "//index.html", "/./admin/",
 		"/admin/../index.html", "/admin/%2e%2e/index.html", "/%61dmin/index.html", "/Admin/",
 		"/private/index.html", "/private/%2e%2e/index.html", "/%70rivate/", "/private//", "/private/x", "/private.html",
 		"/api/access/", "/api/access/../config", "/api/%61ccess", "/api/accessx",
@@ -94,7 +94,7 @@ func TestPrivateGateClosesEverySpelling(t *testing.T) {
 		"/embed/video/", "/embed/chat/readwrite/", "/embed/chat",
 		"/hls/stream.m3u8", "/hls/0/stream.m3u8", "/hls/0/stream-x-1.ts", "/%68ls/index.html",
 		"/ws", "/api/config", "/api/status", "/api/chat", "/api/chat/register", "/api/yp", "/api/v1/instance",
-		"/thumbnail.jpg", "/preview.gif", "/customjavascript", "/img/emoji/x.png", "/public/file.pdf",
+		"/thumbnail.jpg", "/preview.gif", "/customjavascript", "/public/file.pdf",
 		"/plugins/x/", "/plugins/x/_sse/y", "/api/plugins/actions", "/api/plugins/x/icon",
 		"/federation/user/", "/federation/user/live/", "/federation/user/live/inbox", "/federation/user/live/outbox", "/federation/user/live/%2e%2e/%2e%2e/x", "/.well-known/webfinger", "/.well-known/nodeinfo",
 		"/nodeinfo/2.0", "/debug/vars", "/404.html", "/404/",
@@ -160,14 +160,14 @@ func TestPrivateGateAnswers(t *testing.T) {
 		location             string
 		asksPlayer           bool
 	}{
-		{"opening the page", http.MethodGet, "/", page, http.StatusFound, "/private/", false},
+		{"opening the page", http.MethodGet, "/main/", page, http.StatusFound, "/private/?next=%2Fmain%2F", false},
 		{"opening an embed", http.MethodGet, "/embed/video/?autoplay=on", page, http.StatusFound, "/private/?next=%2Fembed%2Fvideo%2F%3Fautoplay%3Don", false},
-		{"a link preview", http.MethodGet, "/", http.Header{"User-Agent": {"WhatsApp/2.23"}, "Accept": {"*/*"}}, http.StatusFound, "/private/", false},
+		{"a link preview", http.MethodGet, "/main/", http.Header{"User-Agent": {"WhatsApp/2.23"}, "Accept": {"*/*"}}, http.StatusFound, "/private/?next=%2Fmain%2F", false},
 		{"a request of the page", http.MethodGet, "/api/status", browser, http.StatusUnauthorized, "", false},
 		{"sending a form", http.MethodPost, "/api/chat/register", page, http.StatusUnauthorized, "", false},
 		{"the video of a page on Apple devices", http.MethodGet, "/hls/stream.m3u8", http.Header{"User-Agent": {"AppleCoreMedia/1.0.0"}}, http.StatusUnauthorized, "", false},
 		{"a player", http.MethodGet, "/hls/stream.m3u8", http.Header{"User-Agent": {playerAgent}, "Accept": {"*/*"}}, http.StatusUnauthorized, "", true},
-		{"a player on the page", http.MethodGet, "/", http.Header{"User-Agent": {playerAgent}, "Accept": {"*/*"}}, http.StatusUnauthorized, "", true},
+		{"a player on the page", http.MethodGet, "/main/", http.Header{"User-Agent": {playerAgent}, "Accept": {"*/*"}}, http.StatusUnauthorized, "", true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -200,8 +200,8 @@ func TestPrivateGateAdmits(t *testing.T) {
 	basic.SetBasicAuth("viewer", privatePassword)
 
 	for name, visit := range map[string]func(){
-		"signed in": func() { ask(gate, http.MethodGet, "/", nil, viewerCookies(t, private)...) },
-		"the admin": func() { ask(gate, http.MethodGet, "/", nil, &http.Cookie{Name: "admin", Value: "yes"}) },
+		"signed in": func() { ask(gate, http.MethodGet, "/main/", nil, viewerCookies(t, private)...) },
+		"the admin": func() { ask(gate, http.MethodGet, "/main/", nil, &http.Cookie{Name: "admin", Value: "yes"}) },
 		"a player":  func() { ask(gate, http.MethodGet, "/hls/stream.m3u8", basic.Header) },
 	} {
 		next.served = false
@@ -298,7 +298,7 @@ func TestPrivateStreamWithLoginPlugin(t *testing.T) {
 	}))
 	page := http.Header{"Accept": {pageAccept}}
 
-	if location := ask(gate, http.MethodGet, "/", page).Header.Get("Location"); location != "/private/" {
+	if location := ask(gate, http.MethodGet, "/main/", page).Header.Get("Location"); location != "/private/?next=%2Fmain%2F" {
 		t.Errorf("first to %q", location)
 	}
 	// The plugin leaves the video open to players. The private stream does not.
@@ -308,11 +308,11 @@ func TestPrivateStreamWithLoginPlugin(t *testing.T) {
 		}
 	}
 	// The session of one is not the session of the other.
-	if ask(gate, http.MethodGet, "/", nil, sessionCookie("token", time.Hour)); next.served {
+	if ask(gate, http.MethodGet, "/main/", nil, sessionCookie("token", time.Hour)); next.served {
 		t.Fatal("the login plugin's session stands in for the password")
 	}
 	cookies := viewerCookies(t, private)
-	if location := ask(gate, http.MethodGet, "/", page, cookies...).Header.Get("Location"); !strings.HasPrefix(location, "/plugins/"+testGateSlug+"/") {
+	if location := ask(gate, http.MethodGet, "/main/", page, cookies...).Header.Get("Location"); !strings.HasPrefix(location, "/plugins/"+testGateSlug+"/") {
 		t.Errorf("then to %q", location)
 	}
 	if ask(gate, http.MethodGet, "/api/config", nil, append(cookies, sessionCookie("token", time.Hour))...); !next.served {

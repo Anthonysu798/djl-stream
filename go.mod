@@ -41,6 +41,7 @@ require (
 	github.com/yuin/goldmark v1.8.8
 	github.com/yuin/goldmark-emoji v1.0.6
 	golang.org/x/crypto v0.61.0
+	golang.org/x/image v0.49.0
 	golang.org/x/mod v0.43.0
 	golang.org/x/net v0.65.0
 	golang.org/x/text v0.45.0

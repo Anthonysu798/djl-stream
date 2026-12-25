@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/pkg/errors"
+
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // Discord is an instance of the Discord service.
@@ -50,7 +53,7 @@ func (t *Discord) Send(content string) error {
 
 	req.Header.Set("Content-Type", "application/json")
 
-	client := &http.Client{}
+	client := utils.GetOperatorHTTPClient(30 * time.Second)
 
 	resp, err := client.Do(req)
 	if err != nil {

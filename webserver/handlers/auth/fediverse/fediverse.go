@@ -55,6 +55,14 @@ func New(deps Deps) *Handler {
 
 // RegisterFediverseOTPRequest registers a new OTP request for the given access token.
 func (h *Handler) RegisterFediverseOTPRequest(u models.User, w http.ResponseWriter, r *http.Request) {
+	if hasAccount, err := h.userRepository.HasAccount(u.ID); err != nil || hasAccount {
+		if err == nil {
+			err = userrepository.ErrHasAccount
+		}
+		webutils.WriteSimpleResponse(w, false, err.Error())
+		return
+	}
+
 	type request struct {
 		FediverseAccount string `json:"account"`
 	}

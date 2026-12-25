@@ -10,16 +10,10 @@ import (
 )
 
 func TestHandleHLSRequestRejectsPathTraversal(t *testing.T) {
-	originalStoragePath := config.HLSStoragePath
-	config.HLSStoragePath = filepath.Join(t.TempDir(), "hls")
-	t.Cleanup(func() {
-		config.HLSStoragePath = originalStoragePath
-	})
-
 	r := httptest.NewRequest(http.MethodGet, "/hls/../outside.ts", nil)
 	w := httptest.NewRecorder()
 
-	(&Handlers{}).HandleHLSRequest(w, r)
+	(&Handlers{cfg: &config.Config{HLSDirectory: filepath.Join(t.TempDir(), "hls")}}).HandleHLSRequest(w, r)
 
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("expected status %d, got %d", http.StatusNotFound, w.Code)

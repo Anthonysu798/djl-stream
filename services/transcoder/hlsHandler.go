@@ -21,7 +21,8 @@ func (h *HLSHandler) SetStorage(storage models.StorageProvider) {
 	h.storage = storage
 }
 
-func (h *HLSHandler) getStorage() models.StorageProvider {
+// Storage returns the storage provider in use, or nil before the first one.
+func (h *HLSHandler) Storage() models.StorageProvider {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	return h.storage
@@ -29,15 +30,15 @@ func (h *HLSHandler) getStorage() models.StorageProvider {
 
 // SegmentWritten is fired when a HLS segment is written to disk.
 func (h *HLSHandler) SegmentWritten(localFilePath string) {
-	h.getStorage().SegmentWritten(localFilePath)
+	h.Storage().SegmentWritten(localFilePath)
 }
 
 // VariantPlaylistWritten is fired when a HLS variant playlist is written to disk.
 func (h *HLSHandler) VariantPlaylistWritten(localFilePath string) {
-	h.getStorage().VariantPlaylistWritten(localFilePath)
+	h.Storage().VariantPlaylistWritten(localFilePath)
 }
 
 // MasterPlaylistWritten is fired when a HLS master playlist is written to disk.
 func (h *HLSHandler) MasterPlaylistWritten(localFilePath string) {
-	h.getStorage().MasterPlaylistWritten(localFilePath)
+	h.Storage().MasterPlaylistWritten(localFilePath)
 }

@@ -3,12 +3,9 @@ package storage
 import (
 	"bufio"
 	"os"
-	"path/filepath"
 
 	"github.com/grafov/m3u8"
 	log "github.com/sirupsen/logrus"
-
-	"github.com/Anthonysu798/djl-stream/config"
 )
 
 // rewritePlaylistLocations will take a local playlist and rewrite it to have absolute URLs to a specified location.
@@ -24,17 +21,11 @@ func rewritePlaylistLocations(localFilePath, remoteServingEndpoint, hlsPrefix st
 		log.Warnln(err)
 	}
 
-	if hlsPrefix == "" {
-		hlsPrefix = "hls"
-	}
-
 	for _, item := range p.Variants {
 		item.URI = remoteServingEndpoint + "/" + hlsPrefix + "/" + item.URI
 	}
 
-	publicPath := filepath.Join(config.HLSStoragePath, filepath.Base(localFilePath))
-
 	newPlaylist := p.String()
 
-	return writePlaylist(newPlaylist, publicPath)
+	return writePlaylist(newPlaylist, localFilePath)
 }

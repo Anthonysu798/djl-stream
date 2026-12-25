@@ -25,7 +25,7 @@ func TestStrangersWithWrongStreamKeys(t *testing.T) {
 	t.Cleanup(func() { log.StandardLogger().ReplaceHooks(make(log.LevelHooks)) })
 	s := &Service{}
 
-	s.refuse(connFrom{address: "192.0.2.1"}, errNoVideo)
+	s.refuse(connFrom{address: "192.0.2.1"}, ErrNoVideo)
 	hook.Reset()
 	for i := range 1000 {
 		s.refuseStreamKey(connFrom{address: fmt.Sprintf("198.51.%d.%d", i/200, i%200)})

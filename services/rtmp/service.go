@@ -8,51 +8,40 @@
 package rtmp
 
 import (
-	"io"
+	"errors"
 	"net"
 	"sync"
-	"time"
 
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
 )
 
-// Service owns the RTMP listener and the single in-flight inbound
-// connection (RTMP allows one broadcaster at a time). Construct with
-// New() and start with Start(...).
+// Service owns the RTMP listener. Its Slot is that of the server's own stream.
+// Construct with New() and start with Start(...).
 type Service struct {
-	// mu guards listener, stopped, broadcaster, pipe, held, ignored and
-	// refusals.
+	Slot
+
+	// mu guards listener, closed, refusals, waiting and greetings.
 	mu sync.Mutex
 
 	// listener accepts inbound connections. Set by Start, closed by Stop.
 	listener net.Listener
-	stopped  bool
+	closed   bool
 
-	// broadcaster is the connection that is on the air, nil while there is
-	// none. Holding it is what makes a broadcaster the only one, and lets
-	// Disconnect() force-close it.
-	broadcaster *inbound
-
-	// pipe is the write end of the FLV bytestream handed to the stream
-	// service via setStreamAsConnected. Closed on disconnect.
-	pipe *io.PipeWriter
-
-	// held has the stream keys that can't go live for now, and when each was
-	// last used. ignored are the connections that use one anyway.
-	held    map[string]time.Time
-	ignored map[*inbound]struct{}
-
-	// refusals remembers broadcasts that were turned away.
+	// refusals remembers wrong stream keys.
 	refusals refusals
 
-	// setStreamAsConnected is invoked once per connection when its video starts
-	// to arrive. An error refuses the broadcast. Set by Start.
-	setStreamAsConnected func(*Broadcast) error
+	// channels has the slots of everybody else. Nil while there are none.
+	channels Channels
 
-	// setBroadcaster is invoked when the inbound onMetaData arrives with
-	// the parsed broadcaster details. Set by Start.
-	setBroadcaster func(models.Broadcaster)
+	// waiting counts the software of channels that is connected and has not sent
+	// any video yet, by address.
+	waiting map[string]int
+
+	// greeting counts the connections that did not say yet what they want to
+	// publish by address, and greetings all of them.
+	greeting  map[string]int
+	greetings int
 
 	// configRepository is consulted at listener bind for the RTMP port and at
 	// connect time for the list of valid stream keys.
@@ -61,6 +50,23 @@ type Service struct {
 	// cfg supplies the optional temporary stream key override set at
 	// startup via the --streamkey CLI flag.
 	cfg *config.Config
+}
+
+// ErrUnknownStreamKey is returned for a stream key that nobody has.
+var ErrUnknownStreamKey = errors.New("there is no such stream key")
+
+// Channels are the streams next to the server's own.
+type Channels interface {
+	// Admit returns where a connection with this stream key goes on the air. It
+	// returns ErrUnknownStreamKey for a key that nobody has, and another error
+	// when the channel can't go live now. leave has to be called once the
+	// connection is off the air, however far it got.
+	Admit(streamKey string) (slot *Slot, leave func(), err error)
+}
+
+// SetChannels lets channels go live too. It has to be called before Start.
+func (s *Service) SetChannels(channels Channels) {
+	s.channels = channels
 }
 
 // Deps is the explicit dependency contract for the RTMP service.

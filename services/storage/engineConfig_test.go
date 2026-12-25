@@ -33,7 +33,7 @@ var _ models.EngineConfig = fakeEngineConfig{}
 // constructed and set up from a plain EngineConfig with no database behind it,
 // and that it reads the configured serving endpoint through the interface.
 func TestLocalStorageBuildsFromEngineConfig(t *testing.T) {
-	s := NewLocalStorage(fakeEngineConfig{servingEndpoint: "https://cdn.example/"})
+	s := NewLocalStorage(fakeEngineConfig{servingEndpoint: "https://cdn.example/"}, ServerLocation("hls"))
 	if err := s.Setup(); err != nil {
 		t.Fatalf("Setup: %v", err)
 	}

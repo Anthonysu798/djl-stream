@@ -37,7 +37,11 @@ type Deps struct {
 	ChatMessageRepository chatmessagerepository.ChatMessageRepository
 	UserRepository        userrepository.UserRepository
 	Events                *dispatcher.Dispatcher
-	RejectionTimeout      time.Duration
+	// Rooms and Activity are for the chats of the channels. The server's own
+	// chat does without.
+	Rooms            models.ChatRooms
+	Activity         models.Activity
+	RejectionTimeout time.Duration
 }
 
 // New constructs a chat Service. Call Start to launch the broadcast
@@ -51,6 +55,8 @@ func New(deps Deps) *Service {
 	s.chatMessageRepository = deps.ChatMessageRepository
 	s.userRepository = deps.UserRepository
 	s.events = deps.Events
+	s.rooms = deps.Rooms
+	s.activity = deps.Activity
 	s.rejectionTimeout = deps.RejectionTimeout
 	if s.rejectionTimeout == 0 {
 		s.rejectionTimeout = defaultChatRejectionTimeout
@@ -94,25 +100,33 @@ func (s *Service) ReloadBlockedWords() {
 	s.blockedWords.Store(wordfilter.New(s.configRepository.GetChatBlockedWords()))
 }
 
-// GetClientsForUser will return chat connections that are owned by a specific user.
+var errNoConnections = errors.New("no connections for user found")
+
+// GetClientsForUser will return chat connections that are owned by a specific
+// user, in the server's own chat and in those of all channels.
 func (s *Service) GetClientsForUser(userID string) ([]*Client, error) {
+	clients := append(s.OwnClientsForUser(userID), s.channels.clientsForUser(userID)...)
+	if len(clients) == 0 {
+		return nil, errNoConnections
+	}
+	return clients, nil
+}
+
+// OwnClientsForUser returns the connections of a user to the server's own chat.
+func (s *Service) OwnClientsForUser(userID string) []*Client {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	clients := map[string][]*Client{}
-
+	var clients []*Client
 	for _, client := range s.clients {
-		clients[client.User.ID] = append(clients[client.User.ID], client)
+		if client.User.ID == userID {
+			clients = append(clients, client)
+		}
 	}
-
-	if _, exists := clients[userID]; !exists {
-		return nil, errors.New("no connections for user found")
-	}
-
-	return clients[userID], nil
+	return clients
 }
 
-// FindClientByID will return a single connected client by ID.
+// FindClientByID will return a single client of the server's own chat by ID.
 func (s *Service) FindClientByID(clientID uint) (*Client, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -120,7 +134,7 @@ func (s *Service) FindClientByID(clientID uint) (*Client, bool) {
 	return client, found
 }
 
-// GetClients will return all the current chat clients connected.
+// GetClients will return all the clients connected to the server's own chat.
 func (s *Service) GetClients() []*Client {
 	if s == nil {
 		return []*Client{}
@@ -267,13 +281,18 @@ func (s *Service) SendSystemMessageToClient(clientID uint, text string) {
 	}
 }
 
-// BroadcastEvent sends all connected clients the outbound object provided.
+// BroadcastEvent sends all clients of the server's own chat the outbound object provided.
 func (s *Service) BroadcastEvent(event events.OutboundEvent) error {
 	return s.Broadcast(event.GetBroadcastPayload())
 }
 
-// HandleClientConnection handles a single inbound websocket connection.
-// Wrapper around the lower-level method so router can bind cleanly.
+// HandleWebsocketConnection handles a single inbound websocket connection. The
+// query names the channel whose chat it is for, and without one it is for the
+// server's own chat.
 func (s *Service) HandleWebsocketConnection(w http.ResponseWriter, r *http.Request) {
+	if channelID := r.URL.Query().Get("channel"); channelID != models.MainChannelID {
+		s.handleChannelConnection(w, r, channelID)
+		return
+	}
 	s.HandleClientConnection(w, r)
 }

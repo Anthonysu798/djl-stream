@@ -1,7 +1,9 @@
 package transcoder
 
 import (
+	"crypto/rand"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -15,8 +17,11 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/config"
-	"github.com/Anthonysu798/djl-stream/utils"
 )
+
+// masterPlaylist is the file that lists the outputs. The transcoder is told this
+// name too.
+const masterPlaylist = "stream.m3u8"
 
 // FileWriterReceiverServiceCallback are to be fired when transcoder responses are written to disk.
 type FileWriterReceiverServiceCallback interface {
@@ -36,6 +41,13 @@ type FileWriterReceiverService struct {
 	cfg       *config.Config
 	callbacks FileWriterReceiverServiceCallback
 
+	// server receives the files. Set by SetupFileWriterReceiverService.
+	server   *http.Server
+	listener net.Listener
+
+	// onFailure is told when nothing can be received anymore.
+	onFailure func(error)
+
 	// updates carries playlists on from one transcoder to the next. updatesMu
 	// guards it.
 	updatesMu sync.Mutex
@@ -43,17 +55,21 @@ type FileWriterReceiverService struct {
 }
 
 // NewFileWriterReceiverService constructs an idle receiver. Call
-// SetupFileWriterReceiverService to bind the listener.
-func NewFileWriterReceiverService(cfg *config.Config) *FileWriterReceiverService {
-	return &FileWriterReceiverService{cfg: cfg}
+// SetupFileWriterReceiverService to bind the listener. onFailure is called when
+// that listener breaks later on.
+func NewFileWriterReceiverService(cfg *config.Config, onFailure func(error)) *FileWriterReceiverService {
+	return &FileWriterReceiverService{cfg: cfg, onFailure: onFailure}
 }
 
 // SetupFileWriterReceiverService will start listening for transcoder responses.
-func (s *FileWriterReceiverService) SetupFileWriterReceiverService(callbacks FileWriterReceiverServiceCallback) {
+// Close ends that.
+func (s *FileWriterReceiverService) SetupFileWriterReceiverService(callbacks FileWriterReceiverServiceCallback) error {
 	s.callbacks = callbacks
 
-	httpServer := http.NewServeMux()
-	httpServer.HandleFunc("/", s.uploadHandler)
+	s.cfg.InternalHLSListenerKey = rand.Text()
+	prefix := "/" + s.cfg.InternalHLSListenerKey
+	mux := http.NewServeMux()
+	mux.Handle(prefix+"/", http.StripPrefix(prefix, http.HandlerFunc(s.uploadHandler)))
 
 	host := s.cfg.InternalHLSListenerHost
 	if host == "" {
@@ -63,21 +79,36 @@ func (s *FileWriterReceiverService) SetupFileWriterReceiverService(callbacks Fil
 
 	listener, err := net.Listen("tcp", localListenerAddress)
 	if err != nil {
-		log.Fatalln("Unable to start internal video writing service", err)
+		return fmt.Errorf("unable to start internal video writing service: %w", err)
 	}
 
 	_, listenerPort, err := net.SplitHostPort(listener.Addr().String())
 	if err != nil {
-		log.Fatalln("Unable to determine internal video writing service port", err)
+		_ = listener.Close()
+		return fmt.Errorf("unable to determine internal video writing service port: %w", err)
 	}
 	s.cfg.InternalHLSListenerPort = listenerPort
 	log.Traceln("Transcoder response service listening on: " + listenerPort)
-	go func() {
-		//nolint: gosec
-		if err := http.Serve(listener, httpServer); err != nil {
-			log.Fatalln("Unable to start internal video writing service", err)
+
+	// Without a limit on the time, because ffmpeg sends a segment while it is
+	// made.
+	s.server = &http.Server{Handler: mux} //nolint:gosec
+	s.listener = listener
+	go func(server *http.Server) {
+		if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
+			s.onFailure(err)
 		}
-	}()
+	}(s.server)
+	return nil
+}
+
+// Close stops listening and ends the connections of the transcoder.
+func (s *FileWriterReceiverService) Close() {
+	if s.server != nil {
+		_ = s.server.Close()
+		// The server only knows it once it has begun to serve.
+		_ = s.listener.Close()
+	}
 }
 
 func (s *FileWriterReceiverService) uploadHandler(w http.ResponseWriter, r *http.Request) {
@@ -86,13 +117,13 @@ func (s *FileWriterReceiverService) uploadHandler(w http.ResponseWriter, r *http
 		return
 	}
 
-	relativePath, writePath, err := safeHLSUploadTarget(config.HLSStoragePath, r.URL.EscapedPath())
+	relativePath, writePath, err := safeHLSUploadTarget(s.cfg.HLSDirectory, r.URL.EscapedPath())
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusBadRequest), http.StatusBadRequest)
 		return
 	}
 
-	root, err := os.OpenRoot(config.HLSStoragePath)
+	root, err := os.OpenRoot(s.cfg.HLSDirectory)
 	if err != nil {
 		returnError(err, w)
 		return
@@ -111,7 +142,7 @@ func (s *FileWriterReceiverService) uploadHandler(w http.ResponseWriter, r *http
 	}
 
 	if written {
-		s.fileWritten(writePath)
+		s.fileWritten(relativePath, writePath)
 	}
 	w.WriteHeader(http.StatusOK)
 }
@@ -127,8 +158,8 @@ func writeUpload(root *os.Root, relativePath string, body io.Reader) error {
 	return err
 }
 
-func (s *FileWriterReceiverService) fileWritten(path string) {
-	if filepath.ToSlash(utils.GetRelativePathFromAbsolutePath(path)) == "hls/stream.m3u8" {
+func (s *FileWriterReceiverService) fileWritten(relativePath, path string) {
+	if relativePath == masterPlaylist {
 		s.callbacks.MasterPlaylistWritten(path)
 	} else if strings.HasSuffix(path, ".ts") {
 		s.callbacks.SegmentWritten(path)

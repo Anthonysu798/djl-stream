@@ -1,10 +1,14 @@
 package middleware
 
 import (
+	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -134,9 +138,104 @@ func TestBasicAuthGuessingIsSlowedToo(t *testing.T) {
 	}
 }
 
+// from returns a request with a password from an address that is a visitor's own.
+func guessFrom(address, password string) *http.Request {
+	req := httptest.NewRequest(http.MethodGet, "http://stream.example/api/admin/status", nil)
+	req.RemoteAddr = address
+	req.SetBasicAuth("admin", password)
+	return req
+}
+
+func TestGuessesFromOneAddressHaveAnEnd(t *testing.T) {
+	m := newSignInMiddleware(t)
+	status := func(req *http.Request) int {
+		rec := httptest.NewRecorder()
+		m.RequireAdminAuth(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })(rec, req)
+		return rec.Code
+	}
+	// All at once, which must not get past the limit.
+	var wrong, refused atomic.Int32
+	var guesses sync.WaitGroup
+	for range 3 * guessesPerAddress {
+		guesses.Go(func() {
+			switch status(guessFrom("203.0.113.7:1", "wrong")) {
+			case http.StatusUnauthorized:
+				wrong.Add(1)
+			case http.StatusTooManyRequests:
+				refused.Add(1)
+			}
+		})
+	}
+	guesses.Wait()
+	if wrong.Load() != guessesPerAddress || refused.Load() != 2*guessesPerAddress {
+		t.Errorf("%d were checked and %d refused", wrong.Load(), refused.Load())
+	}
+	if got := status(guessFrom("203.0.113.7:2", "right")); got != http.StatusTooManyRequests {
+		t.Errorf("the right password after that says so: %d", got)
+	}
+	for range 2 * guessesPerAddress {
+		if got := status(guessFrom("203.0.113.8:1", "right")); got != http.StatusOK {
+			t.Fatalf("the admin elsewhere: %d", got)
+		}
+	}
+}
+
+// Whoever makes up addresses gets a few guesses a second, and hanging up at once
+// does not make it more.
+func TestGuessesOfHiddenVisitorsTakeTurns(t *testing.T) {
+	m := newSignInMiddleware(t)
+	started := time.Now()
+	var guesses sync.WaitGroup
+	for i := range 2 * guessesAtOnce {
+		req := guessFrom("127.0.0.1:1", "wrong")
+		req.Header.Set("X-Forwarded-For", fmt.Sprintf("203.0.113.%d", i))
+		ctx, cancel := context.WithCancel(req.Context())
+		time.AfterFunc(wrongPasswordDelay/4, cancel)
+		guesses.Go(func() {
+			defer cancel()
+			if _, err := m.authenticateAdmin(req.WithContext(ctx)); err == nil {
+				t.Error("let through")
+			}
+		})
+	}
+	guesses.Wait()
+	if took := time.Since(started); took < wrongPasswordDelay {
+		t.Errorf("all are done after %v", took)
+	}
+	if len(m.guesses.places) != 0 {
+		t.Error("a place is still taken")
+	}
+	if _, err := m.authenticateAdmin(guessFrom("127.0.0.1:1", "right")); err != nil {
+		t.Errorf("the admin: %v", err)
+	}
+}
+
+func TestPasswordThatWasRightIsForgottenWithAChange(t *testing.T) {
+	m := newSignInMiddleware(t)
+	for range 2 {
+		if _, err := m.authenticateAdmin(guessFrom("203.0.113.7:1", "right")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = m.configRepository.SetAdminPassword("new")
+	if _, err := m.authenticateAdmin(guessFrom("203.0.113.7:1", "right")); err == nil {
+		t.Error("the old password still works")
+	}
+}
+
+func TestPlantedCookieDoesNotSignOutTheAdmin(t *testing.T) {
+	m := newSignInMiddleware(t)
+	real := sessionCookie(t, signIn(m, "right"))
+	req := httptest.NewRequest(http.MethodGet, "http://stream.example/api/admin/status", nil)
+	req.Header.Set("Cookie", adminSessionCookieName+"=junk; "+real.Name+"="+real.Value)
+	if !m.HasAdminSession(req) {
+		t.Error("signed out")
+	}
+}
+
 func TestSessionStartedWithTheOldPasswordIsOver(t *testing.T) {
 	m := newSignInMiddleware(t)
-	checked, _ := m.checkAdminPassword("right")
+	checked := m.configRepository.GetAdminPassword()
 	_ = m.configRepository.SetAdminPassword("new")
 
 	// A sign-in that was checked just before the change and finishes after it.

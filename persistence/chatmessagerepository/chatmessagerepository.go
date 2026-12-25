@@ -4,9 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/Anthonysu798/djl-stream/db"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/chat/events"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
@@ -16,21 +19,66 @@ import (
 
 const maxBacklogNumber = 50 // Return max number of messages in history request
 
+// ChatMessageRepository stores the messages of every chat. What doesn't say
+// otherwise is about the server's own chat, models.MainChannelID.
 type ChatMessageRepository interface {
+	// SaveUserMessage saves a message in the channel that the event names.
 	SaveUserMessage(event events.UserMessageEvent)
 	SaveFederatedAction(event events.FediverseEngagementEvent)
 	SaveEvent(id string, userID *string, body string, eventType string, hidden *time.Time, timestamp time.Time, image *string, link *string, title *string, subtitle *string)
 	GetChatModerationHistory() []interface{}
 	GetChatHistory() []interface{}
 	GetMessagesFromUser(userID string) ([]events.UserMessageEvent, error)
+	// GetMessageIdsForUserID has the messages of a user in every channel.
 	GetMessageIdsForUserID(userID string) ([]string, error)
+	// SetMessageVisibilityForMessageIDs changes messages of any channel.
 	SetMessageVisibilityForMessageIDs(messageIDs []string, visible bool) error
 	GetMessagesCount() int64
+
+	// GetChannelHistory returns the latest visible messages of a channel, the
+	// oldest first.
+	GetChannelHistory(channelID string) ([]events.UserMessageEvent, error)
+	// SetChannelMessageVisibility leaves out what does not belong to the channel,
+	// and returns the messages that do.
+	SetChannelMessageVisibility(channelID string, messageIDs []string, visible bool) ([]string, error)
+	// GetChannelsOfMessages maps messages to their channel. Those of the server's
+	// own chat, and those that are gone, are not in it.
+	GetChannelsOfMessages(messageIDs []string) (map[string]string, error)
 }
 
 type SqlChatMessageRepository struct {
 	datastore    *datastore.Datastore
-	historyCache *[]interface{}
+	historyCache historyCache
+}
+
+// historyCache keeps the moderation history of the server's own chat.
+type historyCache struct {
+	mu       sync.Mutex
+	messages []interface{}
+	// changes counts how often there was something new, so that what was read
+	// before that is not kept.
+	changes int
+}
+
+func (c *historyCache) get() (messages []interface{}, changes int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.messages, c.changes
+}
+
+func (c *historyCache) keep(messages []interface{}, changes int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.changes == changes {
+		c.messages = messages
+	}
+}
+
+func (c *historyCache) clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.messages = nil
+	c.changes++
 }
 
 // New will create a new instance of the ChatMessageRepository.
@@ -44,7 +92,15 @@ func New(datastore *datastore.Datastore) ChatMessageRepository {
 
 // SaveUserMessage will save a single chat event to the messages database.
 func (r *SqlChatMessageRepository) SaveUserMessage(event events.UserMessageEvent) {
-	r.SaveEvent(event.ID, &event.User.ID, event.Body, event.Type, event.HiddenAt, event.Timestamp, nil, nil, nil, nil)
+	r.save(db.InsertChatMessageParams{
+		ID:        event.ID,
+		UserID:    nullString(&event.User.ID),
+		Body:      nullString(&event.Body),
+		EventType: nullString(&event.Type),
+		HiddenAt:  nullTime(event.HiddenAt),
+		Timestamp: nullTime(&event.Timestamp),
+		ChannelID: event.ChannelID,
+	})
 }
 
 func (r *SqlChatMessageRepository) SaveFederatedAction(event events.FediverseEngagementEvent) {
@@ -53,34 +109,45 @@ func (r *SqlChatMessageRepository) SaveFederatedAction(event events.FediverseEng
 
 // nolint: unparam
 func (r *SqlChatMessageRepository) SaveEvent(id string, userID *string, body string, eventType string, hidden *time.Time, timestamp time.Time, image *string, link *string, title *string, subtitle *string) {
-	defer func() {
-		r.historyCache = nil
-	}()
+	r.save(db.InsertChatMessageParams{
+		ID:        id,
+		UserID:    nullString(userID),
+		Body:      nullString(&body),
+		EventType: nullString(&eventType),
+		HiddenAt:  nullTime(hidden),
+		Timestamp: nullTime(&timestamp),
+		Image:     nullString(image),
+		Link:      nullString(link),
+		Title:     nullString(title),
+		Subtitle:  nullString(subtitle),
+		ChannelID: models.MainChannelID,
+	})
+}
 
-	tx, err := r.datastore.DB.Begin()
-	if err != nil {
-		log.Errorln("error saving", eventType, err)
-		return
+func (r *SqlChatMessageRepository) save(message db.InsertChatMessageParams) {
+	if message.ChannelID == models.MainChannelID {
+		defer r.historyCache.clear()
 	}
 
-	defer tx.Rollback() // nolint
-
-	stmt, err := tx.Prepare("INSERT INTO messages(id, user_id, body, eventType, hidden_at, timestamp, image, link, title, subtitle) values(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-	if err != nil {
-		log.Errorln("error saving", eventType, err)
-		return
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+	if err := r.datastore.GetQueries().InsertChatMessage(context.Background(), message); err != nil {
+		log.Errorln("error saving", message.EventType.String, err)
 	}
+}
 
-	defer stmt.Close()
+func nullString(value *string) sql.NullString {
+	if value == nil {
+		return sql.NullString{}
+	}
+	return sql.NullString{String: *value, Valid: true}
+}
 
-	if _, err = stmt.Exec(id, userID, body, eventType, hidden, timestamp, image, link, title, subtitle); err != nil {
-		log.Errorln("error saving", eventType, err)
-		return
+func nullTime(value *time.Time) sql.NullTime {
+	if value == nil {
+		return sql.NullTime{}
 	}
-	if err = tx.Commit(); err != nil {
-		log.Errorln("error saving", eventType, err)
-		return
-	}
+	return sql.NullTime{Time: *value, Valid: true}
 }
 
 func makeUserMessageEventFromRowData(row rowData) events.UserMessageEvent {
@@ -273,8 +340,9 @@ func getChat(rows *sql.Rows) ([]interface{}, error) {
 
 // GetChatModerationHistory will return all the chat messages suitable for moderation purposes.
 func (r *SqlChatMessageRepository) GetChatModerationHistory() []interface{} {
-	if r.historyCache != nil {
-		return *r.historyCache
+	cached, changes := r.historyCache.get()
+	if cached != nil {
+		return cached
 	}
 
 	tx, err := r.datastore.DB.Begin()
@@ -286,7 +354,7 @@ func (r *SqlChatMessageRepository) GetChatModerationHistory() []interface{} {
 	defer tx.Rollback() // nolint
 
 	// Get all messages regardless of visibility
-	query := "SELECT messages.id, user_id, body, title, subtitle, image, link, eventType, hidden_at, timestamp, display_name, display_color, created_at, disabled_at, previous_names, namechanged_at, authenticated_at, scopes, type FROM messages INNER JOIN users ON messages.user_id = users.id ORDER BY timestamp DESC"
+	query := "SELECT messages.id, user_id, body, title, subtitle, image, link, eventType, hidden_at, timestamp, display_name, display_color, created_at, disabled_at, previous_names, namechanged_at, authenticated_at, scopes, type FROM messages INNER JOIN users ON messages.user_id = users.id WHERE channel_id = '' ORDER BY timestamp DESC"
 	stmt, err := tx.Prepare(query)
 	if err != nil {
 		log.Errorln("error fetching chat moderation history", err)
@@ -309,7 +377,7 @@ func (r *SqlChatMessageRepository) GetChatModerationHistory() []interface{} {
 		return nil
 	}
 
-	r.historyCache = &result
+	r.historyCache.keep(result, changes)
 
 	if err = tx.Commit(); err != nil {
 		log.Errorln("error fetching chat moderation history", err)
@@ -330,7 +398,7 @@ func (r *SqlChatMessageRepository) GetChatHistory() []interface{} {
 	defer tx.Rollback() // nolint
 
 	// Get all visible messages
-	query := "SELECT messages.id, messages.user_id, messages.body, messages.title, messages.subtitle, messages.image, messages.link, messages.eventType, messages.hidden_at, messages.timestamp, users.display_name, users.display_color, users.created_at, users.disabled_at, users.previous_names, users.namechanged_at, users.authenticated_at, users.scopes, users.type FROM users JOIN messages ON users.id = messages.user_id WHERE hidden_at IS NULL AND disabled_at IS NULL ORDER BY timestamp DESC LIMIT ?"
+	query := "SELECT messages.id, messages.user_id, messages.body, messages.title, messages.subtitle, messages.image, messages.link, messages.eventType, messages.hidden_at, messages.timestamp, users.display_name, users.display_color, users.created_at, users.disabled_at, users.previous_names, users.namechanged_at, users.authenticated_at, users.scopes, users.type FROM users JOIN messages ON users.id = messages.user_id WHERE messages.channel_id = '' AND hidden_at IS NULL AND disabled_at IS NULL ORDER BY timestamp DESC LIMIT ?"
 
 	stmt, err := tx.Prepare(query)
 	if err != nil {
@@ -367,7 +435,7 @@ func (r *SqlChatMessageRepository) GetChatHistory() []interface{} {
 	return m
 }
 
-// GetMessagesFromUser returns chat messages that were sent by a specific user.
+// GetMessagesFromUser returns what a user wrote in the server's own chat.
 func (r *SqlChatMessageRepository) GetMessagesFromUser(userID string) ([]events.UserMessageEvent, error) {
 	query, err := r.datastore.GetQueries().GetMessagesFromUser(context.Background(), sql.NullString{String: userID, Valid: true})
 	if err != nil {
@@ -390,11 +458,10 @@ func (r *SqlChatMessageRepository) GetMessagesFromUser(userID string) ([]events.
 	return results, nil
 }
 
-// GetMessageIdsForUserID will return the chat message IDs for a specific user.
+// GetMessageIdsForUserID will return the chat message IDs for a specific user,
+// in every channel.
 func (r *SqlChatMessageRepository) GetMessageIdsForUserID(userID string) ([]string, error) {
-	defer func() {
-		r.historyCache = nil
-	}()
+	defer r.historyCache.clear()
 
 	tx, err := r.datastore.DB.Begin()
 	if err != nil {
@@ -444,9 +511,7 @@ func (r *SqlChatMessageRepository) GetMessageIdsForUserID(userID string) ([]stri
 }
 
 func (r *SqlChatMessageRepository) SetMessageVisibilityForMessageIDs(messageIDs []string, visible bool) error {
-	defer func() {
-		r.historyCache = nil
-	}()
+	defer r.historyCache.clear()
 
 	if len(messageIDs) == 0 {
 		return nil
@@ -493,9 +558,9 @@ func (r *SqlChatMessageRepository) SetMessageVisibilityForMessageIDs(messageIDs 
 	return nil
 }
 
-// GetMessagesCount will return the number of messages in the database.
+// GetMessagesCount will return the number of messages of the server's own chat.
 func (r *SqlChatMessageRepository) GetMessagesCount() int64 {
-	query := `SELECT COUNT(*) FROM messages`
+	query := `SELECT COUNT(*) FROM messages WHERE channel_id = ''`
 	rows, err := r.datastore.DB.Query(query)
 	if err != nil || rows.Err() != nil {
 		return 0
@@ -508,4 +573,71 @@ func (r *SqlChatMessageRepository) GetMessagesCount() int64 {
 		}
 	}
 	return count
+}
+
+// GetChannelHistory implements ChatMessageRepository.
+func (r *SqlChatMessageRepository) GetChannelHistory(channelID string) ([]events.UserMessageEvent, error) {
+	rows, err := r.datastore.GetQueries().GetVisibleChannelMessages(context.Background(), db.GetVisibleChannelMessagesParams{
+		ChannelID: channelID,
+		Limit:     maxBacklogNumber,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	history := make([]events.UserMessageEvent, len(rows))
+	for i, row := range rows {
+		history[i] = events.UserMessageEvent{
+			Event: events.Event{
+				Type:      events.MessageSent,
+				ID:        row.ID,
+				Timestamp: row.Timestamp.Time,
+				ChannelID: channelID,
+			},
+			UserEvent: events.UserEvent{User: &models.User{
+				ID:            row.UserID,
+				DisplayName:   row.DisplayName,
+				DisplayColor:  int(row.DisplayColor),
+				CreatedAt:     row.CreatedAt.Time,
+				Authenticated: row.AuthenticatedAt.Valid,
+				PreviousNames: []string{},
+			}},
+			MessageEvent: events.MessageEvent{Body: row.Body.String, RawBody: row.Body.String},
+		}
+	}
+	slices.Reverse(history)
+	return history, nil
+}
+
+// SetChannelMessageVisibility implements ChatMessageRepository.
+func (r *SqlChatMessageRepository) SetChannelMessageVisibility(channelID string, messageIDs []string, visible bool) ([]string, error) {
+	if channelID == models.MainChannelID {
+		defer r.historyCache.clear()
+	}
+
+	var hiddenAt sql.NullTime
+	if !visible {
+		hiddenAt = sql.NullTime{Time: time.Now(), Valid: true}
+	}
+
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+	return r.datastore.GetQueries().SetChannelMessagesHidden(context.Background(), db.SetChannelMessagesHiddenParams{
+		HiddenAt:  hiddenAt,
+		ChannelID: channelID,
+		Ids:       messageIDs,
+	})
+}
+
+// GetChannelsOfMessages implements ChatMessageRepository.
+func (r *SqlChatMessageRepository) GetChannelsOfMessages(messageIDs []string) (map[string]string, error) {
+	rows, err := r.datastore.GetQueries().GetChannelsOfMessages(context.Background(), messageIDs)
+	if err != nil {
+		return nil, err
+	}
+	channels := make(map[string]string, len(rows))
+	for _, row := range rows {
+		channels[row.ID] = row.ChannelID
+	}
+	return channels, nil
 }

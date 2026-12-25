@@ -25,8 +25,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/smithy-go/middleware"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
-
-	"github.com/Anthonysu798/djl-stream/config"
 )
 
 // S3Storage is the s3 implementation of a storage provider.
@@ -51,6 +49,8 @@ type S3Storage struct {
 
 	lock sync.Mutex
 
+	location Location
+
 	configRepository models.EngineConfig
 
 	performanceTracker *utils.PerformanceTracker
@@ -59,10 +59,11 @@ type S3Storage struct {
 }
 
 // NewS3Storage returns a new S3Storage instance.
-func NewS3Storage(configRepository models.EngineConfig) *S3Storage {
+func NewS3Storage(configRepository models.EngineConfig, location Location) *S3Storage {
 	return &S3Storage{
 		queuedPlaylistUpdates: make(map[string]string),
 		lock:                  sync.Mutex{},
+		location:              location,
 		configRepository:      configRepository,
 		performanceTracker:    utils.NewPerformanceTracker(),
 	}
@@ -203,7 +204,7 @@ func (s *S3Storage) Save(filePath string, retryCount int) (string, error) {
 	defer file.Close()
 
 	// Convert the local path to the variant/file path by stripping the local storage location.
-	normalizedPath := strings.TrimPrefix(filePath, config.HLSStoragePath)
+	normalizedPath := strings.TrimPrefix(filePath, s.location.Directory)
 	// Build the remote path using the shared HLS prefix.
 	remotePath := s.remoteHLSPrefix() + normalizedPath
 
@@ -252,7 +253,7 @@ func (s *S3Storage) Cleanup() error {
 		log.Errorln(err)
 	}
 
-	return localCleanup(4)
+	return localCleanup(s.location.Directory, 4)
 }
 
 // RemoteCleanup will remove old files from the remote storage provider.
@@ -270,6 +271,18 @@ func (s *S3Storage) RemoteCleanup() error {
 		s.deleteObjects(keys)
 	}
 
+	return nil
+}
+
+// RemoveAll removes everything of the stream from the remote storage.
+func (s *S3Storage) RemoveAll() error {
+	objects, err := s.retrieveObjects("")
+	if err != nil {
+		return err
+	}
+	if len(objects) > 0 {
+		s.deleteObjects(objects)
+	}
 	return nil
 }
 
@@ -350,6 +363,12 @@ func (s *S3Storage) deleteObjects(objects []s3object) {
 }
 
 func (s *S3Storage) retrieveAllVideoSegments() ([]s3object, error) {
+	return s.retrieveObjects(".ts")
+}
+
+// retrieveObjects lists what the stream has in the bucket, as far as the names
+// end in suffix.
+func (s *S3Storage) retrieveObjects(suffix string) ([]s3object, error) {
 	paginator := s3.NewListObjectsV2Paginator(s.s3Client, &s3.ListObjectsV2Input{
 		Bucket: aws.String(s.s3Bucket),
 		Prefix: aws.String(s.remoteHLSListingPrefix()),
@@ -362,7 +381,7 @@ func (s *S3Storage) retrieveAllVideoSegments() ([]s3object, error) {
 			return nil, errors.Wrap(err, "Unable to fetch list of items in bucket for cleanup")
 		}
 		for _, item := range page.Contents {
-			if strings.HasSuffix(*item.Key, ".ts") {
+			if strings.HasSuffix(*item.Key, suffix) {
 				allObjects = append(allObjects, s3object{
 					key:          *item.Key,
 					lastModified: *item.LastModified,
@@ -388,7 +407,7 @@ type s3object struct {
 // stored, without a trailing slash. normalizedPath from Save() starts with
 // "/" so concatenation produces "hls/0/segment.ts" or "myprefix/hls/0/segment.ts".
 func (s *S3Storage) remoteHLSPrefix() string {
-	prefix := "hls"
+	prefix := s.location.RemotePrefix
 	if s.s3PathPrefix != "" {
 		prefix = strings.Trim(s.s3PathPrefix, "/") + "/" + prefix
 	}

@@ -58,6 +58,8 @@ type ConfigRepository interface {
 	GetFfMpegPath() string
 	GetS3Config() models.S3
 	SetS3Config(config models.S3) error
+	GetPlatformSettings() models.PlatformSettings
+	SetPlatformSettings(settings models.PlatformSettings) error
 	GetStreamLatencyLevel() models.LatencyLevel
 	SetStreamLatencyLevel(level float64) error
 	GetReconnectWait() time.Duration

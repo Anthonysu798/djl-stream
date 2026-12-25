@@ -9,7 +9,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/models"
 )
 
-func (s *Service) setCurrentBroadcasterInfo(t flvio.Tag, remoteAddr string) {
+func (s *Slot) setCurrentBroadcasterInfo(t flvio.Tag, remoteAddr string) {
 	data, err := getInboundDetailsFromMetadata(t.DebugFields())
 	if err != nil {
 		log.Traceln("Unable to parse inbound broadcaster details:", err)
@@ -26,7 +26,7 @@ func (s *Service) setCurrentBroadcasterInfo(t flvio.Tag, remoteAddr string) {
 			VideoFramerate: data.VideoFramerate,
 			AudioBitrate:   int(data.AudioBitrate),
 			AudioCodec:     getAudioCodec(data.AudioCodec),
-			Encoder:        data.Encoder,
+			Encoder:        shortened(data.Encoder),
 			VideoOnly:      data.AudioCodec == nil,
 		},
 	}

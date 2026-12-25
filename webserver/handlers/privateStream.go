@@ -13,6 +13,7 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/services/privatestream"
 	"github.com/Anthonysu798/djl-stream/static"
 	"github.com/Anthonysu798/djl-stream/utils"
@@ -56,7 +57,7 @@ func (h *Handlers) previewPrivateStream(w http.ResponseWriter, r *http.Request) 
 	}
 	var page bytes.Buffer
 	if err := tmpl.Execute(&page, map[string]string{
-		"Name":        h.configRepository.GetServerName(),
+		"Name":        configrepository.PublicName(h.configRepository),
 		"Description": "A private stream.",
 		"Image":       origin + "/logo/external",
 	}); err != nil {
@@ -75,7 +76,7 @@ func (h *Handlers) GetAccess(w http.ResponseWriter, r *http.Request) {
 	access := h.privateStream.Access()
 	response := generated.Access{Private: access.Private(), SignedIn: access.Admits(r)}
 	if access.Private() {
-		name := h.configRepository.GetServerName()
+		name := configrepository.PublicName(h.configRepository)
 		response.Name = &name
 		if access.ShowsLiveState() {
 			online := h.stream.GetStatus().Online

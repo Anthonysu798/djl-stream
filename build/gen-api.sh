@@ -14,7 +14,7 @@ if ! command -v redocly &>/dev/null; then
 fi
 
 # validate schema
-npx redocly lint $specPath
+redocly lint $specPath
 if [ $? -ne 0 ]; then
 	echo "Open API specification is not valid"
 	exit 1
