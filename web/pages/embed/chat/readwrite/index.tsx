@@ -10,11 +10,11 @@ import {
   currentUserAtom,
   visibleChatMessagesSelector,
   clientConfigStateAtom,
-  appStateAtom,
   serverStatusState,
   isChatAvailableSelector,
   chatAuthenticatedAtom,
 } from '../../../../components/stores/ClientConfigStore';
+import { useSession, useSessionKeeper } from '../../../../components/platform/session';
 import Header from '../../../../components/ui/Header/Header';
 import { Theme } from '../../../../components/theme/Theme';
 import { ComponentError } from '../../../../components/ui/ComponentError/ComponentError';
@@ -27,9 +27,10 @@ export default function ReadWriteChatEmbed() {
   const clientConfig = useAtomValue(clientConfigStateAtom);
   const clientStatus = useAtomValue(serverStatusState);
 
-  const appState = useAtomValue(appStateAtom);
   const isChatAvailable = useAtomValue(isChatAvailableSelector);
   const isUserAuthenticated = useAtomValue(chatAuthenticatedAtom);
+
+  const { known, chatAccessToken, refresh } = useSession();
 
   const { name, chatDisabled, chatRequireAuthentication } = clientConfig;
 
@@ -44,12 +45,23 @@ export default function ReadWriteChatEmbed() {
     if (!isChatAvailable) return Localization.Frontend.chatOffline;
     return Localization.Frontend.Chat.authenticateToChat;
   };
-  const { videoAvailable } = appState;
   const { streamTitle, online } = clientStatus;
 
   const headerText = online ? streamTitle || name : name;
 
   const pageTitle = name ? t(Localization.Frontend.chatEmbedTitle, { name }) : 'Chat';
+
+  // There is no frame of the site around this window that finds out who is signed
+  // in. Signing in opens a tab, so it can have happened whenever somebody comes
+  // back.
+  useSessionKeeper();
+  useEffect(() => {
+    const ask = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    document.addEventListener('visibilitychange', ask);
+    return () => document.removeEventListener('visibilitychange', ask);
+  }, [refresh]);
 
   // This is a hack to force a specific body background color for just this page.
   useEffect(() => {
@@ -87,14 +99,9 @@ export default function ReadWriteChatEmbed() {
         )}
       >
         <div className="embed-container">
-          <ClientConfigStore />
+          <ClientConfigStore session={known ? { chatAccessToken } : null} />
           <Theme />
-          <Header
-            name={headerText}
-            chatAvailable
-            chatDisabled={chatDisabled}
-            online={videoAvailable}
-          />
+          <Header name={headerText} chatAvailable chatDisabled={chatDisabled} />
           {currentUser && (
             <div className="embed-chat">
               <ChatContainer

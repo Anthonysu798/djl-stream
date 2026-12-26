@@ -8,7 +8,7 @@ import { Recording } from '../interfaces/recording';
 import { readableBytes } from '../utils/format';
 
 jest.mock('next/router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
-jest.mock('next-export-i18n', () => {
+jest.mock('../utils/i18n', () => {
   const t = (key: string, vars?: Record<string, string | number>) =>
     [key, ...Object.values(vars ?? {})].join(' ');
   return { useTranslation: () => ({ t }) };

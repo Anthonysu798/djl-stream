@@ -35,7 +35,7 @@ filterTests(['desktop'], () => {
 			// Chat must be connected before the follow arrives: engagement
 			// events are broadcast live over the websocket and are not part of
 			// the chat history backlog.
-			cy.visit('http://localhost:8080/');
+			cy.visit('http://localhost:8080/main/');
 			cy.get('#chat-container').should('be.visible');
 
 			cy.task('fediverse:createActor').then((actor) => {

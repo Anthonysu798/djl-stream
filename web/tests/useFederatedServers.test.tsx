@@ -4,8 +4,6 @@ import { useFederatedServers } from '../hooks/useFederatedServers';
 import { StreamsTab } from '../components/ui/StreamsTab/StreamsTab';
 import { FederatedServersTable } from '../components/admin/FederatedServers/FederatedServersTable';
 
-// next-export-i18n's useTranslation reads from the router; the components and
-// the hook both call it.
 jest.mock('next/router', () => ({
   useRouter: () => ({
     query: {},

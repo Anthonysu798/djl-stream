@@ -1,0 +1,105 @@
+.lead.lead {
+  margin: 0 0 1.25rem;
+  color: var(--ui-text-2);
+
+  + .lead {
+    margin-block-start: -0.5rem;
+  }
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+// As a table, the other columns would leave it no more than a letter.
+@container data-table (width >= 44rem) {
+  .account {
+    min-width: 11rem;
+  }
+}
+
+.stack {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+
+  strong {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  > span:not(.states) {
+    color: var(--ui-text-2);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  > .reporter.reporter {
+    color: var(--ui-text-3);
+  }
+}
+
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+// A dot rather than a filled badge: there can be one in every row.
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+
+  &::before {
+    content: '';
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--ui-live);
+  }
+}
+
+.link {
+  color: var(--ui-text);
+  font-weight: 500;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.wide {
+  width: 100%;
+}
+
+.port {
+  width: 8rem;
+}
+
+.test {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.failure {
+  margin: 0;
+  margin-inline-end: auto;
+  color: var(--ui-error);
+  font-size: 0.8125rem;
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+}

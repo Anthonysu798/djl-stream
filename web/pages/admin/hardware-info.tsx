@@ -1,6 +1,6 @@
 import { Alert } from 'antd';
 import { ReactElement, useEffect, useState } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { CpuIcon } from '@hugeicons/core-free-icons';
 import { fetchData, FETCH_INTERVAL, HARDWARE_STATS } from '../../utils/apis';
 import { Localization } from '../../types/localization';

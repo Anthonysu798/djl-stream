@@ -1,6 +1,7 @@
 /* eslint-disable react/no-danger */
 import { FC } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import escapeHtml from 'lodash/escape';
+import { useTranslation } from '../../../utils/i18n';
 import { LocalizationKey } from '../../../types/localization';
 
 export interface TranslationProps {
@@ -53,7 +54,7 @@ export const Translation: FC<TranslationProps> = ({
     // eslint-disable-next-line no-restricted-syntax
     for (const [k, v] of Object.entries(allVars || {})) {
       const regex = new RegExp(`{{\\s*${k}\\s*}}`, 'g');
-      translatedText = translatedText.replace(regex, String(v));
+      translatedText = translatedText.replace(regex, escapeHtml(String(v)));
     }
   }
 

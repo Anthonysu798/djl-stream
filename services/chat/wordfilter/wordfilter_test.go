@@ -97,7 +97,7 @@ func TestSpelledOut(t *testing.T) {
 	for _, text := range []string{
 		"s h i t", "s  h  i  t", "s   h   i   t", "s..h..i..t", "s...h...i...t", "s - h - i - t",
 		"s__h__i__t", "S. H. I. T.", "s, h, i, t", "s h  i.t", "$  h  1  t", "a  s  s", "a..s..s",
-		"you t - i - t", "s\nh\ni\nt", "w...t...f",
+		"you t - i - t", "s\nh\ni\nt", "w...t...f", "a s h i t", "I s h i t",
 	} {
 		if !filter.Blocks(text) {
 			t.Errorf("%q should be blocked", text)
@@ -243,6 +243,28 @@ func TestCostIsBounded(t *testing.T) {
 			if took > 5*time.Second {
 				t.Errorf("%s against %s took %s", name, listName, took)
 			}
+		}
+	}
+}
+
+func TestNamesThatLookAlike(t *testing.T) {
+	const name = "real_streamer"
+	for _, alike := range []string{
+		"real_streamer", "Real_Streamer", "real_streamer\u200b", "\u2066real_streamer\u2069", " real streamer ", "real-streamer", "real.streamer", "real__streamer",
+		"ｒｅａｌ_streamer", "𝓻𝓮𝓪𝓵_streamer", "rеal_strеamer", "réal_streamer", "real_streame\u0301r",
+	} {
+		if key := NameKey(alike); key != name {
+			t.Errorf("%q has the key %q", alike, key)
+		}
+	}
+	for _, other := range []string{"realstreamer", "real_streamer1", "rea1_streamer", "real_streamers"} {
+		if NameKey(other) == name {
+			t.Errorf("%q is not the same name", other)
+		}
+	}
+	for name, key := range map[string]string{"": "", "___": "", "名前": "名前", "user_100": "user_100"} {
+		if got := NameKey(name); got != key {
+			t.Errorf("%q has the key %q, want %q", name, got, key)
 		}
 	}
 }

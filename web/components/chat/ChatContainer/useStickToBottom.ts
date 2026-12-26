@@ -3,6 +3,9 @@ import { VirtuosoHandle } from 'react-virtuoso';
 
 const AT_BOTTOM = 70;
 const SMOOTH_SCROLL_TIME = 360;
+// Messages that come faster than this would never let a glide reach the end.
+const FAST = 400;
+const RELEASE_DELAY = 400;
 // A scroll upwards only counts as leaving when the viewer caused it. Row
 // measurement and resizing move the list as well.
 const INPUT_WINDOW = 1500;
@@ -18,9 +21,17 @@ export function useStickToBottom() {
   const following = useRef(true);
   const lastInput = useRef(0);
   const smoothUntil = useRef(0);
+  const lastArrival = useRef(0);
   const settleTimer = useRef<ReturnType<typeof setTimeout>>(null);
   const detach = useRef<() => void>(null);
   const [isFollowing, setIsFollowing] = useState(true);
+  // Whether it stands still for somebody who is busy with a message in it, and
+  // whether it goes on afterwards.
+  const [isHeld, setIsHeld] = useState(false);
+  const held = useRef(false);
+  const holders = useRef(new Set<string>());
+  const releaseTimer = useRef<ReturnType<typeof setTimeout>>(null);
+  const goesOn = useRef(false);
 
   const setFollowing = (next: boolean) => {
     following.current = next;
@@ -54,6 +65,28 @@ export function useStickToBottom() {
     settle();
   }, []);
 
+  // Called with the id of a message when somebody turns to it and away from it.
+  const hold = useCallback((id: string, holds: boolean) => {
+    if (holds) holders.current.add(id);
+    else if (!holders.current.delete(id)) return;
+
+    clearTimeout(releaseTimer.current);
+    if (holds) {
+      if (held.current) return;
+      held.current = true;
+      setIsHeld(true);
+      goesOn.current = following.current;
+      if (following.current) setFollowing(false);
+    } else if (!holders.current.size) {
+      // Not at once: they may be on the way to the message beside it.
+      releaseTimer.current = setTimeout(() => {
+        held.current = false;
+        setIsHeld(false);
+        if (goesOn.current) jumpToLatest();
+      }, RELEASE_DELAY);
+    }
+  }, []);
+
   const scrollerRef = useCallback((element: HTMLElement | null) => {
     detach.current?.();
     scroller.current = element;
@@ -66,14 +99,13 @@ export function useStickToBottom() {
     const onScroll = () => {
       const { scrollTop, scrollHeight, clientHeight } = element;
       const distance = scrollHeight - clientHeight - scrollTop;
+      const hasLeft = scrollTop < last - 1 && performance.now() - lastInput.current < INPUT_WINDOW;
       if (distance < AT_BOTTOM) {
-        if (!following.current) setFollowing(true);
-      } else if (
-        following.current &&
-        scrollTop < last - 1 &&
-        performance.now() - lastInput.current < INPUT_WINDOW
-      ) {
-        setFollowing(false);
+        if (!following.current && !held.current) setFollowing(true);
+        if (held.current) goesOn.current = true;
+      } else if (hasLeft) {
+        goesOn.current = false;
+        if (following.current) setFollowing(false);
       }
       last = scrollTop;
     };
@@ -94,16 +126,21 @@ export function useStickToBottom() {
   useEffect(
     () => () => {
       clearTimeout(settleTimer.current);
+      clearTimeout(releaseTimer.current);
       detach.current?.();
     },
     [],
   );
 
-  // One or two new messages glide in; a burst or the history lands at once.
+  // One or two new messages glide in; a burst, the history or a fast chat lands at
+  // once.
   const followOutput = useCallback((added: number) => {
+    const now = performance.now();
+    const isFast = now - lastArrival.current < FAST;
+    if (added > 0) lastArrival.current = now;
     if (!following.current) return false;
-    if (added > 2 || document.hidden || prefersReducedMotion()) return 'auto';
-    smoothUntil.current = performance.now() + SMOOTH_SCROLL_TIME;
+    if (added > 2 || isFast || document.hidden || prefersReducedMotion()) return 'auto';
+    smoothUntil.current = now + SMOOTH_SCROLL_TIME;
     return 'smooth';
   }, []);
 
@@ -112,9 +149,11 @@ export function useStickToBottom() {
     scrollerRef,
     following,
     isFollowing,
+    isHeld,
     followOutput,
     settle,
     holdAtBottom,
     jumpToLatest,
+    hold,
   };
 }

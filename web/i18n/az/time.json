@@ -1,0 +1,36 @@
+{
+	"ago": {
+		"minute": [
+			"{n} dəqiqə əvvəl"
+		],
+		"hour": [
+			"{n} saat əvvəl"
+		],
+		"day": [
+			"{n} gün əvvəl"
+		],
+		"week": [
+			"{n} həftə əvvəl"
+		],
+		"month": [
+			"{n} ay əvvəl"
+		],
+		"year": [
+			"{n} il əvvəl"
+		]
+	},
+	"span": {
+		"second": [
+			"{n} saniyə"
+		],
+		"minute": [
+			"{n} dəqiqə"
+		],
+		"hour": [
+			"{n} saat"
+		],
+		"day": [
+			"{n} gün"
+		]
+	}
+}

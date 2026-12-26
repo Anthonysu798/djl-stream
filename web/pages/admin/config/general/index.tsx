@@ -1,5 +1,5 @@
 import { ReactElement } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../../utils/i18n';
 
 import GeneralConfig from '../../../../components/admin/config/general/GeneralConfig';
 import AppearanceConfig from '../../../../components/admin/config/general/AppearanceConfig';

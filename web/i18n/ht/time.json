@@ -1,0 +1,36 @@
+{
+	"ago": {
+		"minute": [
+			"sa gen {n} minit"
+		],
+		"hour": [
+			"sa gen {n} èdtan"
+		],
+		"day": [
+			"sa gen {n} jou"
+		],
+		"week": [
+			"sa gen {n} semèn"
+		],
+		"month": [
+			"sa gen {n} mwa"
+		],
+		"year": [
+			"sa gen {n} ane"
+		]
+	},
+	"span": {
+		"second": [
+			"{n} segonn"
+		],
+		"minute": [
+			"{n} minit"
+		],
+		"hour": [
+			"{n} èdtan"
+		],
+		"day": [
+			"{n} jou"
+		]
+	}
+}

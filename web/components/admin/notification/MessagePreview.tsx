@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { Localization } from '../../../types/localization';
 import { NEXT_PUBLIC_API_HOST } from '../../../utils/apis';
 import styles from './MessagePreview.module.scss';

@@ -150,14 +150,17 @@ export function createVideoSettingsMenuButton(
         return [lowLatencyItem];
       }
 
+      // The index is the place of a quality in the playlist, not in the menu.
+      const shown = qualities.map(({ index }) => items[index]);
+
       if (qualities.length > 1 && supportsLatencyCompensator) {
-        return [defaultAutoItem, ...items, separator, lowLatencyItem];
+        return [defaultAutoItem, ...shown, separator, lowLatencyItem];
       }
       if (!supportsLatencyCompensator && qualities.length === 1) {
         return [];
       }
 
-      return [defaultAutoItem, ...items];
+      return [defaultAutoItem, ...shown];
     }
   }
 

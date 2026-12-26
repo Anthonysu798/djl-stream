@@ -1,0 +1,57 @@
+.preview {
+  display: grid;
+  gap: 0.625rem;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+}
+
+.screen {
+  position: relative;
+  display: grid;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--ui-radius);
+  background: #000;
+
+  // Nothing to see yet. The mark that something is coming has the theme's color.
+  &:has(> [role='status']) {
+    background: var(--ui-raised);
+  }
+
+  // The player brings its own size for the page of a stream.
+  > * {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+
+  > [role='status'] {
+    place-self: center;
+    width: auto;
+    height: auto;
+  }
+
+  .player > * {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+  }
+
+  // Its own spinner stays visible in there, and there is one already.
+  .player[data-waiting] {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  img {
+    object-fit: contain;
+
+    &:not([hidden]) {
+      display: block;
+    }
+  }
+}

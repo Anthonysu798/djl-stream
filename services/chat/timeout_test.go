@@ -10,6 +10,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/authrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
@@ -29,7 +30,9 @@ func newStoredService(t *testing.T, path string) *Service {
 
 	s := New(Deps{
 		GetStatus:             func() models.Status { return models.Status{Online: true} },
+		Datastore:             ds,
 		ConfigRepository:      configrepository.New(ds),
+		AuthRepository:        authrepository.New(ds),
 		ChatMessageRepository: chatmessagerepository.New(ds),
 		UserRepository:        userrepository.New(ds),
 		Webhooks: webhooks.New(webhooks.Deps{

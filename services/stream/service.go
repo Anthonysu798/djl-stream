@@ -7,11 +7,11 @@
 package stream
 
 import (
-	"context"
 	"sync"
 	"time"
 
 	"github.com/nareix/joy5/av"
+	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
@@ -21,6 +21,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/geoip"
 	"github.com/Anthonysu798/djl-stream/services/rtmp"
+	"github.com/Anthonysu798/djl-stream/services/storage"
 	"github.com/Anthonysu798/djl-stream/services/transcoder"
 	"github.com/Anthonysu798/djl-stream/services/webhooks"
 	"github.com/Anthonysu798/djl-stream/yp"
@@ -49,8 +50,22 @@ type Service struct {
 	// connection. Under statsMu.
 	lastInterruption time.Time
 
+	// playable is true once the current stream has video to watch. Under
+	// statsMu.
+	playable bool
+
+	// stopStatsTimers ends the saving of the stats and the counting of viewers.
+	stopStatsTimers func()
+
 	// storage is the active HLS storage provider (local filesystem or S3).
-	storage models.StorageProvider
+	// location is where it keeps the video.
+	storage  models.StorageProvider
+	location storage.Location
+
+	// isChannel is set for the stream of a channel. It leaves nothing in the
+	// settings of the server and has no offline video, because it is taken down
+	// after the end. See channel.go.
+	isChannel bool
 
 	// connectMu lets one inbound broadcast at a time go live. It is held while
 	// an earlier one ends, which can take long.
@@ -66,9 +81,6 @@ type Service struct {
 
 	// stopping refuses new broadcasts once Stop was called.
 	stopping bool
-
-	// yp talks to the DJL Stream directory.
-	yp *yp.YP
 
 	// broadcastMu guards broadcaster and currentBroadcast, which the status
 	// APIs read while a stream comes and goes.
@@ -88,15 +100,6 @@ type Service struct {
 	offlineCleanupTimer *time.Timer
 	stopOnlineCleanup   func()
 
-	// onlineTimerCancelFunc cancels the delayed live-notification
-	// dispatcher when a stream ends before the notification fires.
-	onlineTimerCancelFunc context.CancelFunc
-
-	// lastNotified is the last time we sent the live-going-online
-	// notification; used to debounce re-notifications when a stream
-	// flaps.
-	lastNotified *time.Time
-
 	// HLS transcoder plumbing. handler routes finished playlists/segments
 	// to the storage provider; fileWriter feeds the transcoder's output
 	// into handler.
@@ -110,23 +113,12 @@ type Service struct {
 	// stream-lifecycle callbacks; admin disconnect goes through it too.
 	rtmp *rtmp.Service
 
-	// activitypub is the federation subsystem; the stream service uses
-	// it to broadcast go-live notifications to followers when a stream
-	// starts.
-	activitypub *activitypub.Service
+	// announcements tell others that a stream starts and ends.
+	announcements Announcements
 
-	// webhooks dispatches stream-status events (started/stopped) to
-	// user-configured HTTP destinations.
+	// webhooks and chat are brought up together with the server's own stream.
 	webhooks *webhooks.Service
-
-	// chat is the websocket chat server; the stream service tells it
-	// when a stream starts/ends so it can send the appropriate
-	// system-message announcements.
-	chat *chat.Service
-
-	// datastore is the database handle the stream service hands to the
-	// notifications subsystem when dispatching delayed go-live pushes.
-	datastore *datastore.Datastore
+	chat     *chat.Service
 
 	// configRepository provides all server settings used during stream
 	// lifecycle (latency level, output variants, stream keys, …).
@@ -174,17 +166,26 @@ type Recorder interface {
 // storage backend, transcoder, RTMP listener, and associated lifecycle.
 func New(deps Deps) *Service {
 	s := &Service{
-		geoIPClient:      geoip.NewClient(),
-		fileWriter:       transcoder.NewFileWriterReceiverService(deps.Config),
+		geoIPClient: geoip.NewClient(),
+		fileWriter: transcoder.NewFileWriterReceiverService(deps.Config, func(err error) {
+			log.Fatalln("Unable to start internal video writing service", err)
+		}),
 		rtmp:             deps.Rtmp,
-		activitypub:      deps.Activitypub,
 		webhooks:         deps.Webhooks,
 		chat:             deps.Chat,
-		yp:               deps.YP,
-		datastore:        deps.Datastore,
 		configRepository: deps.ConfigRepository,
 		cfg:              deps.Config,
+		location:         storage.ServerLocation(deps.Config.HLSDirectory),
 		recorder:         deps.Recorder,
+		stopStatsTimers:  func() {},
+		announcements: &serverAnnouncements{
+			chat:             deps.Chat,
+			webhooks:         deps.Webhooks,
+			yp:               deps.YP,
+			activitypub:      deps.Activitypub,
+			datastore:        deps.Datastore,
+			configRepository: deps.ConfigRepository,
+		},
 	}
 	// The local engine binds the in-process RTMP listener and routes inbound
 	// connections back through the service's StreamEvents handlers.

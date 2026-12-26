@@ -1,8 +1,9 @@
-import { differenceInSeconds, formatDistanceToNow } from 'date-fns';
+import { differenceInMinutes, differenceInSeconds } from 'date-fns';
 import { FC, useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { ViewIcon } from '@hugeicons/core-free-icons';
 import { useTranslation } from '../../../utils/useTranslation';
+import { useFormats } from '../../platform/creator/useFormats';
 import { Localization } from '../../../types/localization';
 import { Icon } from '../Icon/Icon';
 import { LiveBadge } from '../LiveBadge/LiveBadge';
@@ -38,6 +39,7 @@ export const Statusbar: FC<StatusbarProps> = ({
   className,
 }) => {
   const { t } = useTranslation();
+  const formats = useFormats();
   const [, setNow] = useState(new Date());
 
   // Set a timer to update the status bar.
@@ -55,7 +57,7 @@ export const Statusbar: FC<StatusbarProps> = ({
         <span
           className={styles.uptime}
           title={t(Localization.Frontend.Page.liveFor, {
-            duration: formatDistanceToNow(new Date(lastConnectTime)),
+            duration: formats.minutes(differenceInMinutes(new Date(), new Date(lastConnectTime))),
           })}
         >
           {makeTimecode(new Date(lastConnectTime))}
@@ -72,8 +74,8 @@ export const Statusbar: FC<StatusbarProps> = ({
       )}
       {!online && lastDisconnectTime && (
         <span className={styles.lastLive}>
-          {t(Localization.Frontend.lastLiveAgo, {
-            timeAgo: formatDistanceToNow(new Date(lastDisconnectTime)),
+          {t(Localization.Platform.Channel.lastLive, {
+            time: formats.ago(String(lastDisconnectTime)),
           })}
         </span>
       )}

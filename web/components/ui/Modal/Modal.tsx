@@ -3,6 +3,7 @@ import { FC, ReactNode, useEffect, useRef, useState } from 'react';
 import cn from 'classnames';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
+import { useBackToClose } from '../../../utils/useBackToClose';
 import { ComponentError } from '../ComponentError/ComponentError';
 import { Icon } from '../Icon/Icon';
 import { Loader } from '../Loader/Loader';
@@ -77,6 +78,8 @@ export const Modal: FC<ModalProps> = ({
   };
 
   useEffect(() => () => clearTimeout(fallbackTimer.current), []);
+
+  useBackToClose(open && !leaving && mask && keyboard && !!handleCancel, requestClose);
 
   const sheet = useSheetDrag(handleCancel ? requestClose : undefined);
 

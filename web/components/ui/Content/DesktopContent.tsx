@@ -1,7 +1,7 @@
 import { ComponentType, FC } from 'react';
 import dynamic from 'next/dynamic';
 import { TabsProps } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { SocialLink } from '../../../interfaces/social-link.model';
 import { PluginTab } from '../../../interfaces/client-config.model';
@@ -128,13 +128,7 @@ export const DesktopContent: FC<DesktopContentProps> = ({
       )}
     >
       <div id="skip-to-content">
-        <ContentHeader
-          name={name}
-          summary={summary}
-          tags={tags}
-          links={socialHandles}
-          logo="/logo"
-        />
+        <ContentHeader name={name} summary={summary} tags={tags} links={socialHandles} />
       </div>
 
       <div className={styles.tabs}>

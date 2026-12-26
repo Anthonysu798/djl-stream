@@ -61,6 +61,11 @@
       "itemSelectedColor": "#26251e",
       "itemSelectedBg": "rgba(38, 37, 30, 0.08)"
     },
+    "Select": {
+      "optionSelectedBg": "rgba(38, 37, 30, 0.08)",
+      "optionActiveBg": "rgba(38, 37, 30, 0.05)",
+      "controlItemBgActiveHover": "rgba(38, 37, 30, 0.12)"
+    },
     "Table": {
       "headerColor": "#66655d",
       "rowHoverBg": "rgba(38, 37, 30, 0.03)",

@@ -1,0 +1,86 @@
+.root {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.5rem;
+  max-width: 26rem;
+  margin: 0;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+
+  // 16px keeps phones from zooming in.
+  font-size: 1rem;
+  cursor: text;
+
+  // The marked box shows the focus.
+  &:focus-visible {
+    outline: 0;
+  }
+
+  &::selection {
+    background: transparent;
+  }
+
+  // The browser paints a suggested code, and its own background, over the boxes.
+  &:autofill {
+    -webkit-text-fill-color: transparent;
+    transition: background-color 0s 100000s;
+  }
+}
+
+.box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 3.5rem;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: var(--ui-radius);
+  background: var(--ui-raised);
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color var(--ui-fast) var(--ui-ease-out),
+    box-shadow var(--ui-fast) var(--ui-ease-out);
+}
+
+.root[data-invalid] .box:not(.marked) {
+  border-color: var(--ui-error);
+}
+
+.root .marked {
+  border-color: var(--ui-focus);
+  box-shadow: 0 0 0 3px var(--ui-brand-tint);
+
+  &:empty::after {
+    content: '';
+    width: 2px;
+    height: 1.375rem;
+    background: var(--ui-text);
+    animation: code-caret 1.1s steps(1) infinite;
+  }
+}
+
+@keyframes code-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marked:empty::after {
+    animation: none;
+  }
+}

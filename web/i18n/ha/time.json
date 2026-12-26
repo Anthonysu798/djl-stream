@@ -1,0 +1,86 @@
+{
+	"ago": {
+		"minute": [
+			"mintuna {n} da suka gabata",
+			{
+				"minti {n} da ya gabata": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"awanni {n} da suka gabata",
+			{
+				"awa {n} da ta gabata": [
+					1
+				]
+			}
+		],
+		"day": [
+			"kwanaki {n} da suka gabata",
+			{
+				"kwana {n} da ya gabata": [
+					1
+				]
+			}
+		],
+		"week": [
+			"makonni {n} da suka gabata",
+			{
+				"mako {n} da ya gabata": [
+					1
+				]
+			}
+		],
+		"month": [
+			"watanni {n} da suka gabata",
+			{
+				"wata {n} da ya gabata": [
+					1
+				]
+			}
+		],
+		"year": [
+			"shekaru {n} da suka gabata",
+			{
+				"shekara {n} da ta gabata": [
+					1
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"daƙiƙoƙi {n}",
+			{
+				"daƙiƙa {n}": [
+					1
+				]
+			}
+		],
+		"minute": [
+			"mintoci {n}",
+			{
+				"minti {n}": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"sa′o′i {n}",
+			{
+				"sa′a {n}": [
+					1
+				]
+			}
+		],
+		"day": [
+			"ranaku {n}",
+			{
+				"rana {n}": [
+					1
+				]
+			}
+		]
+	}
+}

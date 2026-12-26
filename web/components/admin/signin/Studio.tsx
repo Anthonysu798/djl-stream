@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { useSelectedLanguage } from 'next-export-i18n';
+import { useSelectedLanguage } from '../../../utils/i18n';
 import { formatTimeAgo } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';
 import { Localization } from '../../../types/localization';

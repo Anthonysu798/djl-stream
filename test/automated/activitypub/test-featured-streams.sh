@@ -413,10 +413,20 @@ approve_featured_request() {
     local auth
     auth=$(get_admin_auth)
 
-    curl -s -X POST "http://localhost:${web_port}/api/admin/followers/approve" \
-        -H "Authorization: Basic ${auth}" \
-        -H "Content-Type: application/json" \
-        -d "{\"actorIRI\": \"${actor_iri}\", \"approved\": true}"
+    # The request travels between the servers on its own, so it may not have
+    # arrived yet. Until then there is nothing to approve.
+    local response
+    for _ in $(seq 1 40); do
+        response=$(curl -s -X POST "http://localhost:${web_port}/api/admin/followers/approve" \
+            -H "Authorization: Basic ${auth}" \
+            -H "Content-Type: application/json" \
+            -d "{\"actorIRI\": \"${actor_iri}\", \"approved\": true}")
+        if [[ "$(echo "${response}" | jq -r '.success // false' 2>/dev/null)" == "true" ]]; then
+            break
+        fi
+        sleep 0.5
+    done
+    echo "${response}"
 }
 
 # get_featured_servers WEB_PORT [auth] -> prints JSON body

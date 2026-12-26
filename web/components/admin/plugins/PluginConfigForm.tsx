@@ -1,6 +1,6 @@
 import { FC, useEffect, useState } from 'react';
 import { Alert, Button, Form, Input, InputNumber, Switch, message } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { Plugin } from '../../../interfaces/plugin';
 import { Localization } from '../../../types/localization';
 import { fetchData, pluginConfigUrl } from '../../../utils/apis';

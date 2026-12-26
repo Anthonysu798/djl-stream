@@ -3,7 +3,7 @@ setup();
 
 describe(`Basic tests`, () => {
 	it('Can visit the page', () => {
-		cy.visit('http://localhost:8080/');
+		cy.visit('http://localhost:8080/main/');
 	});
 
 	// Verify the tags show up

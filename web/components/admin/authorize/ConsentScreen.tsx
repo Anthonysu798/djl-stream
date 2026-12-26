@@ -1,6 +1,6 @@
 import { FC, ReactNode, useState } from 'react';
 import { Button } from 'antd';
-import { useSelectedLanguage } from 'next-export-i18n';
+import { useSelectedLanguage } from '../../../utils/i18n';
 import { textDirection } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';
 import type { AuthorizeRequest } from '../../../utils/authorizeRequest';

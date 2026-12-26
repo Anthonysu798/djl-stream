@@ -3,7 +3,7 @@ import { FilterDropdownProps, SortOrder } from 'antd/lib/table/interface';
 import { formatDistanceToNow } from 'date-fns';
 import { FC } from 'react';
 import cn from 'classnames';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { Search01Icon, UserMultiple02Icon } from '@hugeicons/core-free-icons';
 import { Localization } from '../../types/localization';
 import { Client } from '../../types/chat';

@@ -1,0 +1,67 @@
+// The corners are cut in squares, like the logo.
+.badge {
+  --square: 2px;
+
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.375rem;
+  height: 1.125rem;
+  padding: 0 0.3125rem;
+  background: var(--ui-raised-hover);
+  color: var(--ui-text-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  clip-path: polygon(
+    var(--square) 0,
+    calc(100% - var(--square)) 0,
+    calc(100% - var(--square)) var(--square),
+    100% var(--square),
+    100% calc(100% - var(--square)),
+    calc(100% - var(--square)) calc(100% - var(--square)),
+    calc(100% - var(--square)) 100%,
+    var(--square) 100%,
+    var(--square) calc(100% - var(--square)),
+    0 calc(100% - var(--square)),
+    0 var(--square),
+    var(--square) var(--square)
+  );
+}
+
+.large {
+  --square: 6px;
+
+  min-width: 4.25rem;
+  height: 3.75rem;
+  padding: 0 0.875rem;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+.badge[data-tier='1'] {
+  background: var(--ui-brand-tint);
+  color: var(--ui-brand-text);
+}
+
+.badge[data-tier='2'] {
+  background: color-mix(in oklab, var(--ui-brand) 34%, var(--ui-bg));
+  color: var(--ui-text);
+}
+
+// On white it would look like the step before.
+:global(:root[data-theme='light']) .badge[data-tier='2'] {
+  background: color-mix(in oklab, var(--ui-brand) 58%, var(--ui-bg));
+}
+
+.badge[data-tier='3'] {
+  background: var(--ui-brand);
+  color: var(--ui-on-brand);
+}
+
+.badge[data-tier='4'] {
+  background: var(--ui-text);
+  color: var(--ui-bg);
+}

@@ -133,7 +133,7 @@ const INCLUDED_COMPONENTS = [
   'Spin',
   // Browser notifications modal (components/modals/BrowserNotifyModal)
   // (uses the same set as above)
-  // Auth modal (components/modals/AuthModal + FediAuthModal + IndieAuthModal)
+  // Tabs of the server's own page (components/ui/Content)
   'Tabs',
   'Collapse',
   // User dropdown (components/common/UserDropdown)

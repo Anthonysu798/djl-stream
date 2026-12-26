@@ -1,4 +1,5 @@
 import { useAtomValue } from 'jotai';
+import { FC } from 'react';
 import Head from 'next/head';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { useTranslation } from '../../../../utils/useTranslation';
@@ -10,11 +11,14 @@ import {
   clientConfigStateAtom,
   isChatAvailableSelector,
 } from '../../../../components/stores/ClientConfigStore';
+import { ChannelChatEmbed } from '../../../../components/platform/channel/ChannelChatEmbed';
+import { useEmbedChannel } from '../../../../components/platform/channel/useEmbedChannel';
 import { Theme } from '../../../../components/theme/Theme';
 import { ComponentError } from '../../../../components/ui/ComponentError/ComponentError';
 import { Localization } from '../../../../types/localization';
 
-export default function ReadOnlyChatEmbed() {
+// The chat of the server's own stream.
+const OwnChatEmbed: FC = () => {
   const currentUser = useAtomValue(currentUserAtom);
   const messages = useAtomValue(visibleChatMessagesSelector);
   const clientConfig = useAtomValue(clientConfigStateAtom);
@@ -53,4 +57,12 @@ export default function ReadOnlyChatEmbed() {
       </ErrorBoundary>
     </div>
   );
+};
+
+// The chat to read along: of the server's own stream, or with ?channel= that of
+// somebody with an account.
+export default function ReadOnlyChatEmbed() {
+  const handle = useEmbedChannel();
+  if (handle === null) return null;
+  return handle ? <ChannelChatEmbed handle={handle} /> : <OwnChatEmbed />;
 }

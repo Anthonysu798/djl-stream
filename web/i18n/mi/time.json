@@ -1,0 +1,36 @@
+{
+	"ago": {
+		"minute": [
+			"{n} meneti i mua"
+		],
+		"hour": [
+			"{n} haora i mua"
+		],
+		"day": [
+			"{n} rā i mua"
+		],
+		"week": [
+			"{n} wiki i mua"
+		],
+		"month": [
+			"{n} marama i mua"
+		],
+		"year": [
+			"{n} tau i mua"
+		]
+	},
+	"span": {
+		"second": [
+			"{n} hēkona"
+		],
+		"minute": [
+			"{n} meneti"
+		],
+		"hour": [
+			"{n} haora"
+		],
+		"day": [
+			"{n} rā"
+		]
+	}
+}

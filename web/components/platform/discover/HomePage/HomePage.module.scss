@@ -1,0 +1,72 @@
+@use '../../../../styles/mixins' as *;
+
+// Most answers are there before anybody would wonder. A quiet site then doesn't
+// flash the shape of a page that is full.
+.waiting {
+  animation: appear var(--ui-slow) var(--ui-ease-out) 300ms backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.guest {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+
+  p {
+    margin: 0;
+  }
+
+  button {
+    flex: none;
+  }
+
+  a {
+    display: inline-block;
+    margin-inline-start: 0.375rem;
+    padding: 0.375rem 0;
+    color: var(--ui-text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--ui-line-strong);
+    text-underline-offset: 0.25em;
+
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+}
+
+.nobody {
+  padding: 0.5rem 2rem;
+  border-radius: var(--ui-radius-panel);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-edge-light);
+}
+
+@include screen(mobile) {
+  .guest {
+    justify-content: space-between;
+
+    a {
+      margin-inline-start: 0;
+      padding-block: 0;
+    }
+
+    // The room around its icon must not push it out of line.
+    button {
+      margin-inline-end: -0.75rem;
+    }
+  }
+
+  .nobody {
+    padding-inline: 1.25rem;
+  }
+}

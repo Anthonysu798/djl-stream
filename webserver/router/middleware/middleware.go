@@ -18,6 +18,8 @@ type Middleware struct {
 	userRepository   userrepository.UserRepository
 	// adminSessions holds the sessions of browsers signed in to the admin.
 	adminSessions *adminSessionStore
+	// guesses limits how often somebody can try the admin password.
+	guesses *passwordGuard
 	// passwordChange is held while the admin password is being changed.
 	passwordChange sync.Mutex
 }
@@ -36,5 +38,6 @@ func New(deps Deps) *Middleware {
 		authRepository:   deps.AuthRepository,
 		userRepository:   deps.UserRepository,
 		adminSessions:    newAdminSessionStore(),
+		guesses:          newPasswordGuard(),
 	}
 }

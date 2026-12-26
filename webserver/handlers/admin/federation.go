@@ -76,7 +76,11 @@ func (a *Admin) SetFederationActivityPrivate(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if err := a.configRepository.SetFederationIsPrivate(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := a.configRepository.SetFederationIsPrivate(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -101,7 +105,11 @@ func (a *Admin) SetFederationShowEngagement(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	if err := a.configRepository.SetFederationShowEngagement(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := a.configRepository.SetFederationShowEngagement(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -143,7 +151,11 @@ func (a *Admin) SetFederationHideFollowersTab(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	if err := a.configRepository.SetFederationHideFollowersTab(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := a.configRepository.SetFederationHideFollowersTab(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -161,7 +173,11 @@ func (a *Admin) SetFederationUsername(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := a.configRepository.SetFederationUsername(configValue.Value.(string)); err != nil {
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	if err := a.configRepository.SetFederationUsername(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -180,7 +196,11 @@ func (a *Admin) SetFederationGoLiveMessage(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if err := a.configRepository.SetFederationGoLiveMessage(configValue.Value.(string)); err != nil {
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	if err := a.configRepository.SetFederationGoLiveMessage(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -202,7 +222,11 @@ func (a *Admin) SetFederationBlockDomains(w http.ResponseWriter, r *http.Request
 
 	domainStrings := make([]string, 0)
 	for _, domain := range configValues {
-		domainStrings = append(domainStrings, domain.Value.(string))
+		value, ok := valueOf[string](w, domain)
+		if !ok {
+			return
+		}
+		domainStrings = append(domainStrings, value)
 	}
 
 	if err := a.configRepository.SetBlockedFederatedDomains(domainStrings); err != nil {

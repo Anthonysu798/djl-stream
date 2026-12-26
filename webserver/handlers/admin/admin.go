@@ -41,6 +41,7 @@ type Admin struct {
 	webhookRepository     webhookrepository.WebhookRepository
 	chatMessageRepository chatmessagerepository.ChatMessageRepository
 	userRepository        userrepository.UserRepository
+	accounts              AccountFinder
 	apBuilder             *apmodels.Builder
 	apSigner              *apcrypto.Signer
 	privateStream         *privatestream.Service
@@ -54,6 +55,12 @@ type Admin struct {
 	// Appearance UI can flag plugin styling that combines with the
 	// admin's own colors.
 	pluginStyleContributors func() []models.PluginStyleInfo
+}
+
+// AccountFinder tells which chat users belong to an account.
+type AccountFinder interface {
+	// AccountByUserID returns models.ErrAccountNotFound for one that doesn't.
+	AccountByUserID(userID string) (*models.Account, error)
 }
 
 // Deps lists every service a *Admin consumes. New deps appear here as
@@ -71,6 +78,7 @@ type Deps struct {
 	WebhookRepository     webhookrepository.WebhookRepository
 	ChatMessageRepository chatmessagerepository.ChatMessageRepository
 	UserRepository        userrepository.UserRepository
+	Accounts              AccountFinder
 	APBuilder             *apmodels.Builder
 	APSigner              *apcrypto.Signer
 	PrivateStream         *privatestream.Service
@@ -97,6 +105,7 @@ func New(deps Deps) *Admin {
 		webhookRepository:       deps.WebhookRepository,
 		chatMessageRepository:   deps.ChatMessageRepository,
 		userRepository:          deps.UserRepository,
+		accounts:                deps.Accounts,
 		apBuilder:               deps.APBuilder,
 		apSigner:                deps.APSigner,
 		privateStream:           deps.PrivateStream,

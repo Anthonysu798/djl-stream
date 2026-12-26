@@ -1,0 +1,297 @@
+@use '../../../styles/mixins' as *;
+
+.rail {
+  position: sticky;
+  top: var(--site-bar);
+  flex: none;
+  align-self: flex-start;
+  width: var(--site-rail);
+  height: calc(100dvh - var(--site-bar));
+  margin: 0;
+  padding: 0.75rem 0.5rem 2rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-inline-end: 1px solid var(--ui-line);
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.toggle {
+  display: grid;
+  place-items: center;
+  float: inline-end;
+  width: 2rem;
+  height: 2rem;
+  margin-inline-end: 0.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-chip);
+  background: transparent;
+  color: var(--ui-text-3);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ui-wash-strong);
+    color: var(--ui-text);
+  }
+}
+
+:global([dir='rtl']) .toggle svg {
+  transform: scaleX(-1);
+}
+
+.section + .section {
+  margin-block-start: 1.25rem;
+}
+
+.title {
+  margin: 0;
+  padding: 0 0.5rem;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+
+  // In line with the button that folds the list.
+  line-height: 2rem;
+}
+
+.empty {
+  margin: 0;
+  padding: 0 0.5rem;
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+}
+
+.channel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.3125rem 0.5rem;
+  border-radius: var(--ui-radius);
+  color: var(--ui-text);
+  text-decoration: none;
+  transition: background-color var(--ui-fast) var(--ui-ease-out);
+
+  &:hover {
+    background: var(--ui-wash-strong);
+    color: var(--ui-text);
+  }
+
+  &[aria-current] {
+    background: var(--ui-raised);
+  }
+
+  &[data-offline] > :first-child {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.name,
+.category {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.category {
+  // Room for the marks of tall scripts, which reach over the last letter too.
+  margin: -0.125rem;
+  padding: 0.125rem;
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+}
+
+.viewers {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+
+  &::before {
+    content: '';
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--ui-live);
+  }
+}
+
+.offline {
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+}
+
+.more {
+  margin: 0.25rem 0.5rem 0;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--ui-text-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ui-text);
+    text-decoration: underline;
+  }
+}
+
+.waiting {
+  clear: both;
+
+  // Most answers are there before anybody would wonder.
+  animation: appear var(--ui-slow) var(--ui-ease-out) 300ms backwards;
+
+  span {
+    position: relative;
+    display: block;
+    width: 2rem;
+    height: 2rem;
+    margin: 0.375rem 0.5rem 0.75rem;
+    border-radius: 50%;
+    background: var(--ui-raised);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 0.625rem;
+      inset-inline-start: 2.625rem;
+      width: 6.5rem;
+      height: 0.75rem;
+      border-radius: var(--ui-radius-chip);
+      background: inherit;
+    }
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.hint {
+  display: grid;
+  max-width: 16rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+
+  b {
+    font-size: 0.875rem;
+  }
+
+  span {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+// Folded: pictures only. The rest is in the hint and for screen readers.
+@mixin folded {
+  .empty,
+  .more {
+    display: none;
+  }
+
+  .who,
+  .viewers,
+  .offline,
+  .title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .section + .section {
+    margin-block-start: 0.5rem;
+    padding-block-start: 0.5rem;
+    border-block-start: 1px solid var(--ui-line);
+  }
+
+  .channel {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .toggle {
+    float: none;
+    margin: 0 auto 0.5rem;
+  }
+
+  .waiting span {
+    margin-inline: auto;
+
+    &::after {
+      display: none;
+    }
+  }
+
+  // A dot on the picture says who is live once the count is gone.
+  .channel:not([data-offline]) > :first-child::after {
+    content: '';
+    position: absolute;
+    inset-block-end: -1px;
+    inset-inline-end: -1px;
+    width: 0.625rem;
+    height: 0.625rem;
+    border: 2px solid var(--ui-bg);
+    border-radius: 50%;
+    background: var(--ui-live);
+  }
+}
+
+:global(:root[data-rail]) {
+  @include folded;
+}
+
+@media (width <= 1200px) {
+  .toggle {
+    display: none;
+  }
+
+  .rail {
+    @include folded;
+
+    // Without words an empty list is only a stripe at the side.
+    &:not(:has(li, .waiting)) {
+      display: none;
+    }
+  }
+}
+
+@include screen(tablet) {
+  .rail {
+    display: none;
+  }
+}

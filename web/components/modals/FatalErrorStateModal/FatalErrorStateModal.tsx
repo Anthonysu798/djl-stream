@@ -1,6 +1,6 @@
 import { Button } from 'antd';
 import { FC, useState } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { Alert02Icon } from '@hugeicons/core-free-icons';
 import { Icon } from '../../ui/Icon/Icon';
 import { Modal } from '../../ui/Modal/Modal';

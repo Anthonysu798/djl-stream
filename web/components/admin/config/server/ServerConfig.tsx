@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../../utils/i18n';
 import {
   TEXTFIELD_TYPE_NUMBER,
   TEXTFIELD_TYPE_PASSWORD,

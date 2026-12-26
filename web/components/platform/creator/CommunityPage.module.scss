@@ -1,0 +1,58 @@
+// Names and dates stay close enough to be read as one line.
+.page {
+  max-width: 58rem;
+}
+
+.views {
+  margin: 0 0 1rem;
+}
+
+.count {
+  color: var(--ui-text-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.people {
+  margin: 0;
+  padding: 0;
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+}
+
+.failed {
+  padding: 0 1.25rem;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  padding: 0.75rem;
+  border-block-start: 1px solid var(--ui-line);
+}
+
+.add {
+  margin: 0;
+  padding: 1.125rem 1.25rem;
+  border-block-end: 1px solid var(--ui-line);
+}
+
+.addRow {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 28rem;
+
+  > span {
+    flex: 1;
+  }
+}
+
+@media (width <= 481px) {
+  .add {
+    padding-inline: 1rem;
+  }
+}

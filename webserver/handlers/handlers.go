@@ -26,6 +26,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/auth/fediverse"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/auth/indieauth"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/moderation"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/platform"
 	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 	"github.com/Anthonysu798/djl-stream/yp"
 )
@@ -56,6 +57,7 @@ type Handlers struct {
 	notificationsRepository notificationsrepository.NotificationsRepository
 	apBuilder               *apmodels.Builder
 	privateStream           *privatestream.Service
+	platform                *platform.Handler
 	cfg                     *config.Config
 
 	// pluginActions, when non-nil, returns the current set of action
@@ -125,6 +127,7 @@ type Deps struct {
 	NotificationsRepository notificationsrepository.NotificationsRepository
 	APBuilder               *apmodels.Builder
 	PrivateStream           *privatestream.Service
+	Platform                *platform.Handler
 	Config                  *config.Config
 	// PluginActions is an optional getter that returns action buttons
 	// contributed by loaded plugins. Wired by main.go to the plugin host's
@@ -186,6 +189,7 @@ func NewHandlers(deps Deps) *Handlers {
 		notificationsRepository: deps.NotificationsRepository,
 		apBuilder:               deps.APBuilder,
 		privateStream:           deps.PrivateStream,
+		platform:                deps.Platform,
 		cfg:                     deps.Config,
 		pluginActions:           deps.PluginActions,
 		pluginCSSContent:        deps.PluginCSSContent,

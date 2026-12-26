@@ -1,0 +1,142 @@
+.root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+}
+
+.search {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 0.5rem;
+  border-block-end: 1px solid var(--ui-line);
+
+  svg {
+    position: absolute;
+    inset-block-start: 1.125rem;
+    inset-inline-start: 1.25rem;
+    color: var(--ui-text-3);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    height: 2.375rem;
+    padding: 0;
+    padding-inline: 2.375rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius);
+    outline: 0;
+    background: var(--ui-raised);
+    color: var(--ui-text);
+    font: inherit;
+    font-size: 0.875rem;
+
+    &::placeholder {
+      color: var(--ui-text-3);
+    }
+
+    &:focus {
+      border-color: var(--ui-focus);
+    }
+  }
+}
+
+.list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0.375rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+
+  > * {
+    margin: 0;
+  }
+
+  &:empty {
+    display: none;
+  }
+}
+
+.label {
+  margin: 0;
+  padding: 0.625rem 0.625rem 0.25rem;
+  color: var(--ui-text-3);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  margin: 0;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--ui-radius-chip);
+  outline: 0;
+  cursor: pointer;
+
+  &[data-active] {
+    background: var(--ui-wash-strong);
+  }
+}
+
+.names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+
+  // Some scripts reach further down.
+  bdi {
+    line-height: 1.5;
+  }
+}
+
+.english {
+  color: var(--ui-text-3);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.tick {
+  color: var(--ui-brand-text);
+}
+
+.none {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+  text-align: center;
+
+  &:empty {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .option {
+    min-height: 2.75rem;
+  }
+
+  // 16px keeps phones from zooming in.
+  .search input {
+    height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  .search svg {
+    inset-block-start: 1.3125rem;
+  }
+}

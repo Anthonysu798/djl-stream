@@ -12,7 +12,8 @@
   }
 
   :global(.ant-modal-header) {
-    padding: 1rem 4rem 0.5rem 0.75rem;
+    padding: 1rem 0.75rem 0.5rem;
+    padding-inline-end: 4rem;
     color: var(--theme-color-components-chat-text);
     background: var(--theme-color-components-chat-background);
   }

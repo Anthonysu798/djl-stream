@@ -261,6 +261,7 @@ func TestGateSessionWebSocket(t *testing.T) {
 				configRepository:         configrepository.New(ds),
 				authRepository:           authrepository.New(ds),
 				maxSocketConnectionLimit: 10,
+				channels:                 channelRooms{sockets: map[origin]int{}},
 			}
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if tc.gate {

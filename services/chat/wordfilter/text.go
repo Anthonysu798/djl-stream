@@ -52,6 +52,53 @@ func fold(text string) string {
 	}, text)
 }
 
+// Fold brings text into the form in which words are compared: without case,
+// styled letters and characters that nobody can see.
+func Fold(text string) string { return fold(text) }
+
+// NameKey is the same for names that look alike: without case, accents, styled
+// letters and characters that nobody can see, with letters of other alphabets as
+// the Latin ones they look like, and with one sign for all that separates words.
+// Usernames in lower case are their own key.
+func NameKey(name string) string {
+	var key strings.Builder
+	separates := false
+	for _, r := range norm.NFD.String(fold(name)) {
+		switch {
+		case unicode.Is(unicode.M, r):
+			continue
+		case r == '_' || r == '-' || r == '.' || unicode.IsSpace(r):
+			separates = true
+			continue
+		case unicode.IsLetter(r) && r > unicode.MaxASCII && lookalikes[r] != "":
+			r = rune(lookalikes[r][0])
+		}
+		if separates && key.Len() > 0 {
+			key.WriteByte('_')
+		}
+		separates = false
+		key.WriteRune(r)
+	}
+	return key.String()
+}
+
+// Gist is what is left of a text without case, disguises, numbers, signs and
+// stretched letters. Two texts with the same one say the same thing. It is
+// empty for a text without letters.
+func Gist(text string) string {
+	var letters []rune
+	for _, word := range strings.Fields(fold(text)) {
+		// A digit inside a word stands for a letter.
+		word = strings.TrimFunc(word, func(r rune) bool { return !unicode.In(r, unicode.L, unicode.M) })
+		for _, r := range word {
+			if isWordRune(r) {
+				letters = append(letters, r)
+			}
+		}
+	}
+	return skeleton(letters)
+}
+
 // span is where a word starts and ends in a text.
 type span struct{ start, end int }
 
@@ -145,9 +192,18 @@ func spelledOut(text []rune, words []span) [][]rune {
 		if len(letters) >= longWord || (len(letters) == longWord-1 && !listed) {
 			joined = append(joined, letters)
 		}
+		// The "a" of "a w o r d" can be a word of its own. The last one is not left
+		// out, or "h e l l o" would be a bad word.
+		if len(letters) > longWord && isWordAlone(letters[0]) {
+			joined = append(joined, letters[1:])
+		}
 	}
 	return joined
 }
+
+// isWordAlone reports whether a letter is a word in a language that is widely
+// spoken, such as "a", "I", "y" or "o".
+func isWordAlone(letter rune) bool { return strings.ContainsRune("aeiouy", letter) }
 
 // isListSeparator tells what is between initials, "A. B.", or the items of a
 // list, "a, b", from one character that is repeated or has a space around it.

@@ -4,7 +4,7 @@ import { FC, useEffect, useState } from 'react';
 import Head from 'next/head';
 import dynamic from 'next/dynamic';
 import { Button } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import styles from './OfflineEmbed.module.scss';
 import { Modal } from '../Modal/Modal';
 import { DotField } from '../DotField/DotField';

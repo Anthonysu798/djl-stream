@@ -1,6 +1,7 @@
 import { CSSProperties, RefObject, useEffect, useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { clientConfigStateAtom } from '../stores/ClientConfigStore';
+import { clientConfigStateAtom } from '../stores/clientConfigAtom';
+import { uiThemeAtom } from '../theme/uiTheme';
 
 // Perceived lightness, 0 to 1, of a computed CSS color. Browsers serialize
 // color-mix() results as oklab() or color(srgb), plain colors as rgb().
@@ -21,13 +22,14 @@ const LIGHT_GROUND = { '--author-l-min': 0, '--author-l-max': 0.5 } as AuthorGro
 // their text always tells which kind of ground it was chosen for.
 export function useAuthorGround(ref: RefObject<HTMLElement>): AuthorGround {
   const { appearanceVariables, customStyles, pluginStyles } = useAtomValue(clientConfigStateAtom);
+  const theme = useAtomValue(uiThemeAtom);
   const [ground, setGround] = useState<AuthorGround>(DARK_GROUND);
 
   useEffect(() => {
     if (!ref.current) return;
     const lightness = colorLightness(getComputedStyle(ref.current).color);
     setGround(lightness !== null && lightness < 0.55 ? LIGHT_GROUND : DARK_GROUND);
-  }, [ref, appearanceVariables, customStyles, pluginStyles]);
+  }, [ref, appearanceVariables, customStyles, pluginStyles, theme]);
 
   return ground;
 }

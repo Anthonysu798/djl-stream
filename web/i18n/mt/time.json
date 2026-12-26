@@ -1,0 +1,228 @@
+{
+	"ago": {
+		"minute": [
+			"{n} minuta ilu",
+			{
+				"{n} minuti ilu": [
+					2,
+					3,
+					4,
+					5,
+					6,
+					7,
+					8,
+					9,
+					10
+				],
+				"{n}-il minuta ilu": [
+					11,
+					12,
+					13,
+					14,
+					15,
+					16,
+					17,
+					18,
+					19
+				],
+				"minuta ilu": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"{n} siegħa ilu",
+			{
+				"{n}-il siegħa ilu": [
+					11,
+					12,
+					13,
+					14,
+					15,
+					16,
+					17,
+					18,
+					19
+				],
+				"{n} sigħat ilu": [
+					3,
+					4,
+					5,
+					6,
+					7,
+					8,
+					9,
+					10
+				],
+				"siegħa ilu": [
+					1
+				],
+				"sagħtejn ilu": [
+					2
+				]
+			}
+		],
+		"day": [
+			"{n} ġurnata ilu",
+			{
+				"{n}-il ġurnata ilu": [
+					11,
+					12,
+					13,
+					14,
+					15,
+					16,
+					17,
+					18,
+					19
+				],
+				"{n} ġranet ilu": [
+					3,
+					4,
+					5,
+					6,
+					7,
+					8,
+					9,
+					10
+				],
+				"ġurnata ilu": [
+					1
+				],
+				"jumejn ilu": [
+					2
+				]
+			}
+		],
+		"week": [
+			"{n} ġimgħa ilu",
+			{
+				"{n}-il ġimgħa ilu": [
+					11,
+					12,
+					13,
+					14,
+					15,
+					16,
+					17,
+					18,
+					19
+				],
+				"{n} ġimgħat ilu": [
+					3,
+					4,
+					5,
+					6,
+					7,
+					8,
+					9,
+					10
+				],
+				"ġimgħa ilu": [
+					1
+				],
+				"ġimagħtejn ilu": [
+					2
+				]
+			}
+		],
+		"month": [
+			"{n} xahar ilu",
+			{
+				"{n}-il xahar ilu": [
+					11,
+					12,
+					13,
+					14,
+					15,
+					16,
+					17,
+					18,
+					19
+				],
+				"{n} xhur ilu": [
+					3,
+					4,
+					5,
+					6,
+					7,
+					8,
+					9,
+					10
+				],
+				"xahar ilu": [
+					1
+				],
+				"xahrejn ilu": [
+					2
+				]
+			}
+		],
+		"year": [
+			"{n} sena ilu",
+			{
+				"{n}-il sena ilu": [
+					11,
+					12,
+					13,
+					14,
+					15,
+					16,
+					17,
+					18,
+					19
+				],
+				"{n} snin ilu": [
+					3,
+					4,
+					5,
+					6,
+					7,
+					8,
+					9,
+					10
+				],
+				"sena ilu": [
+					1
+				],
+				"sentejn ilu": [
+					2
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"{n} sekondi",
+			{
+				"{n} sekonda": [
+					1
+				]
+			}
+		],
+		"minute": [
+			"{n} minuti",
+			{
+				"{n} minuta": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"{n} sigħat",
+			{
+				"{n} siegħa": [
+					1
+				]
+			}
+		],
+		"day": [
+			"{n} jiem",
+			{
+				"{n} jum": [
+					1
+				]
+			}
+		]
+	}
+}

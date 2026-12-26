@@ -4730,8 +4730,2886 @@ paths:
         '401':
           $ref: '#/components/responses/401PrivateStream'
 
+  /platform:
+    get:
+      summary: Get what a visitor needs to know about the site
+      operationId: GetPlatformInfo
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformInfo'
+  /account/session:
+    get:
+      summary: Get who is signed in
+      operationId: GetAccountSession
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSession'
+  /account/challenge:
+    get:
+      summary: Get a proof-of-work challenge
+      operationId: GetProofChallenge
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProofChallenge'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/availability:
+    get:
+      summary: Check whether a username can be taken
+      operationId: GetUsernameAvailability
+      tags: ['Internal', 'Platform']
+      parameters:
+        - in: query
+          name: username
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - available
+                properties:
+                  available:
+                    type: boolean
+                  code:
+                    type: string
+                    description: Why not.
+                    enum: ['taken', 'invalid', 'reserved']
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/signup:
+    post:
+      summary: Create an account and sign in
+      operationId: SignUp
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - username
+                - email
+                - password
+                - acceptTerms
+                - proof
+              properties:
+                username:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+                acceptTerms:
+                  type: boolean
+                language:
+                  type: string
+                website:
+                  type: string
+                  description: Has to stay empty.
+                proof:
+                  $ref: '#/components/schemas/ProofSolution'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSession'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: It clashes with what is already there
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/signin:
+    post:
+      summary: Sign in with a username or email address
+      operationId: SignIn
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - login
+                - password
+              properties:
+                login:
+                  type: string
+                password:
+                  type: string
+                proof:
+                  $ref: '#/components/schemas/ProofSolution'
+                  description: Needed when the answer was proof_required.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSession'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/signout:
+    post:
+      summary: Sign out this browser
+      operationId: SignOut
+      tags: ['Internal', 'Platform']
+      responses:
+        '204':
+          description: Done
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/verify:
+    post:
+      summary: Confirm the email address with the code that was sent
+      operationId: VerifyEmail
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - code
+              properties:
+                code:
+                  type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSession'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/verify/resend:
+    post:
+      summary: Send a new code
+      operationId: ResendVerification
+      tags: ['Internal', 'Platform']
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/password/forgot:
+    post:
+      summary: Send a code to choose a new password. The answer never says whether the account exists
+      operationId: ForgotPassword
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - proof
+              properties:
+                email:
+                  type: string
+                proof:
+                  $ref: '#/components/schemas/ProofSolution'
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/password/reset:
+    post:
+      summary: Choose a new password with a code
+      operationId: ResetPassword
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - code
+                - password
+              properties:
+                email:
+                  type: string
+                code:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSession'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/password:
+    put:
+      summary: Change the password and sign out everywhere else
+      operationId: ChangePassword
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - current
+                - password
+              properties:
+                current:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/email:
+    put:
+      summary: Change the email address
+      operationId: ChangeEmail
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - password
+                - email
+              properties:
+                password:
+                  type: string
+                email:
+                  type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAccount'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: It clashes with what is already there
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/profile:
+    put:
+      summary: Change the public profile
+      operationId: UpdateProfile
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - bio
+                - links
+              properties:
+                bio:
+                  type: string
+                links:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SocialLink'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAccount'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/preferences:
+    put:
+      summary: Change language and theme
+      operationId: UpdatePreferences
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                language:
+                  type: string
+                theme:
+                  type: string
+                  enum: ['dark', 'light', '']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAccount'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/avatar:
+    put:
+      summary: Set the avatar from a data URL
+      operationId: SetAvatar
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - image
+              properties:
+                image:
+                  type: string
+                  description: 'A PNG, JPEG or WebP picture as a data URL, up to 200 KB.'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAccount'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '413':
+          description: The request is too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    delete:
+      summary: Remove the avatar
+      operationId: RemoveAvatar
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAccount'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/banner:
+    put:
+      summary: Set the banner from a data URL
+      operationId: SetBanner
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - image
+              properties:
+                image:
+                  type: string
+                  description: 'A PNG, JPEG or WebP picture as a data URL, up to 200 KB.'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAccount'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '413':
+          description: The request is too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    delete:
+      summary: Remove the banner
+      operationId: RemoveBanner
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformAccount'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/sessions:
+    get:
+      summary: List the browsers that are signed in
+      operationId: GetAccountSessions
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountSession'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    delete:
+      summary: Sign out everywhere else
+      operationId: EndOtherSessions
+      tags: ['Internal', 'Platform']
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/sessions/{sessionId}:
+    parameters:
+      - in: path
+        name: sessionId
+        required: true
+        schema:
+          type: string
+    delete:
+      summary: Sign out one browser
+      operationId: EndAccountSession
+      tags: ['Internal', 'Platform']
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/delete:
+    post:
+      summary: Delete the account and its channel for good
+      operationId: DeleteAccount
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - password
+              properties:
+                password:
+                  type: string
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/following:
+    get:
+      summary: 'List followed channels, live ones first'
+      operationId: GetFollowedChannels
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelList'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/level:
+    get:
+      summary: 'Get level, streak and what was earned today'
+      operationId: GetLevel
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LevelDetails'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /account/level/claim:
+    post:
+      summary: Claim the reward of today
+      operationId: ClaimDailyReward
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LevelDetails'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: It clashes with what is already there
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /channels:
+    get:
+      summary: 'List channels, live ones by default'
+      operationId: GetChannels
+      tags: ['Internal', 'Platform']
+      parameters:
+        - in: query
+          name: category
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: language
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: sort
+          required: false
+          schema:
+            type: string
+            enum: ['viewers', 'recent']
+        - in: query
+          name: state
+          required: false
+          schema:
+            type: string
+            enum: ['live', 'all']
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelList'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /search:
+    get:
+      summary: Search channels and categories
+      operationId: SearchPlatform
+      tags: ['Internal', 'Platform']
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSearchResults'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /categories:
+    get:
+      summary: 'List categories, the most watched first'
+      operationId: GetCategories
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+  /channels/{handle}:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get the page of a channel
+      operationId: GetChannel
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelPage'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /channels/{handle}/chat:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get the latest messages of a channel
+      operationId: GetChannelChat
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessages'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /channels/{handle}/follow:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Follow a channel
+      operationId: FollowChannel
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelViewer'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    delete:
+      summary: Stop following a channel
+      operationId: UnfollowChannel
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelViewer'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /channels/{handle}/watch:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Say that a channel is being watched. Sent every 30 seconds
+      operationId: WatchChannel
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - viewers
+                properties:
+                  viewers:
+                    type: integer
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /channels/{handle}/report:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Report a channel to the operator
+      operationId: ReportChannel
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                  enum: ['violence', 'hate', 'sexual', 'minors', 'self_harm', 'copyright', 'spam', 'impersonation', 'other']
+                details:
+                  type: string
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /channels/{handle}/moderation/settings:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get the chat settings of a channel
+      operationId: GetChannelChatSettings
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSettings'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    put:
+      summary: Change the chat settings of a channel
+      operationId: UpdateChannelChatSettings
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatSettings'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSettings'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /channels/{handle}/moderation/messages:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Hide or show messages of a channel
+      operationId: HideChannelMessages
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ids
+                - visible
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+                visible:
+                  type: boolean
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /channels/{handle}/moderation/bans:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    get:
+      summary: List who can not chat in a channel
+      operationId: GetChannelBans
+      tags: ['Internal', 'Platform']
+      parameters:
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelPeople'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /channels/{handle}/moderation/bans/{username}:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: username
+        required: true
+        schema:
+          type: string
+    put:
+      summary: Keep somebody from chatting in a channel
+      operationId: BanFromChannel
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                minutes:
+                  type: integer
+                  description: Left out for a ban without an end.
+                reason:
+                  type: string
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    delete:
+      summary: Let somebody chat in a channel again
+      operationId: UnbanFromChannel
+      tags: ['Internal', 'Platform']
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /channels/{handle}/moderation/moderators:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+    get:
+      summary: List the moderators of a channel
+      operationId: GetChannelModerators
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelPeople'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /channels/{handle}/moderation/moderators/{username}:
+    parameters:
+      - in: path
+        name: handle
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: username
+        required: true
+        schema:
+          type: string
+    put:
+      summary: Make somebody a moderator of a channel
+      operationId: AddChannelModerator
+      tags: ['Internal', 'Platform']
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    delete:
+      summary: Take back the role of a moderator
+      operationId: RemoveChannelModerator
+      tags: ['Internal', 'Platform']
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /creator/channel:
+    get:
+      summary: 'Get the details of one''s own channel'
+      operationId: GetCreatorChannel
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorChannel'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    put:
+      summary: 'Change the details of one''s own channel'
+      operationId: UpdateCreatorChannel
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatorChannel'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorChannel'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /creator/streamkey:
+    get:
+      summary: Get the stream key
+      operationId: GetCreatorStreamKey
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamKeyDetails'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    post:
+      summary: Replace the stream key
+      operationId: ResetCreatorStreamKey
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StreamKeyDetails'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /creator/status:
+    get:
+      summary: 'Get how one''s own stream is doing'
+      operationId: GetCreatorStatus
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorStatus'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /creator/stream/end:
+    post:
+      summary: 'End one''s own stream'
+      operationId: EndCreatorStream
+      tags: ['Internal', 'Platform']
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: It clashes with what is already there
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /creator/stats:
+    get:
+      summary: 'Get how one''s own channel did'
+      operationId: GetCreatorStats
+      tags: ['Internal', 'Platform']
+      parameters:
+        - in: query
+          name: days
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorStats'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /creator/followers:
+    get:
+      summary: 'List followers, the newest first'
+      operationId: GetCreatorFollowers
+      tags: ['Internal', 'Platform']
+      parameters:
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelPeople'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/settings:
+    get:
+      summary: Get the settings of the platform
+      operationId: GetPlatformSettings
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSettings'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    put:
+      summary: Change the settings of the platform
+      operationId: UpdatePlatformSettings
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlatformSettings'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformSettings'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/settings/testemail:
+    post:
+      summary: Send an email to check the settings
+      operationId: SendTestEmail
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - to
+              properties:
+                to:
+                  type: string
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/accounts:
+    get:
+      summary: List accounts
+      operationId: GetPlatformAccounts
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      parameters:
+        - in: query
+          name: q
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: state
+          required: false
+          schema:
+            type: string
+            enum: ['all', 'suspended', 'live']
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAccountList'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/accounts/{accountId}/suspend:
+    parameters:
+      - in: path
+        name: accountId
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Suspend an account and end its stream
+      operationId: SuspendAccount
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    delete:
+      summary: Lift the suspension of an account
+      operationId: RestoreAccount
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/accounts/{accountId}:
+    parameters:
+      - in: path
+        name: accountId
+        required: true
+        schema:
+          type: string
+    delete:
+      summary: Delete an account and its channel for good
+      operationId: DeletePlatformAccount
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/reports:
+    get:
+      summary: List open reports
+      operationId: GetPlatformReports
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChannelReport'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/reports/{reportId}/resolve:
+    parameters:
+      - in: path
+        name: reportId
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Mark a report as handled
+      operationId: ResolvePlatformReport
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/categories/{slug}:
+    parameters:
+      - in: path
+        name: slug
+        required: true
+        schema:
+          type: string
+    put:
+      summary: Add or rename a category
+      operationId: SavePlatformCategory
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    delete:
+      summary: Delete a category
+      operationId: DeletePlatformCategory
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
 components:
   schemas:
+    PlatformError:
+      description: Why a request to the platform was refused.
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          description: 'What went wrong, for the interface to translate.'
+        message:
+          type: string
+          description: The same in English.
+        field:
+          type: string
+          description: The field of the request that has to change.
+    PlatformOperator:
+      description: 'Who runs the site, for the legal pages. What is not filled in is empty.'
+      type: object
+      required:
+        - name
+        - address
+        - contact
+        - law
+      properties:
+        name:
+          type: string
+          description: The legal name of the person or company.
+        address:
+          type: string
+        contact:
+          type: string
+          description: An email address or the https address of a contact page.
+        law:
+          type: string
+          description: 'Whose law applies, such as "the laws of Ontario, Canada".'
+    PlatformInfo:
+      description: What a visitor needs to know about the site.
+      type: object
+      required:
+        - name
+        - signupsOpen
+        - emailEnabled
+        - streaming
+        - watching
+        - operator
+      properties:
+        name:
+          type: string
+        signupsOpen:
+          type: boolean
+        emailEnabled:
+          type: boolean
+          description: Whether this server can send email. Without it nothing has to be verified.
+        streaming:
+          type: integer
+          description: Channels that are live.
+        watching:
+          type: integer
+          description: Viewers on all of them.
+        operator:
+          $ref: '#/components/schemas/PlatformOperator'
+    SocialLink:
+      description: A link on a profile.
+      type: object
+      required:
+        - platform
+        - url
+      properties:
+        platform:
+          type: string
+        url:
+          type: string
+    PlatformAccount:
+      description: The signed-in person.
+      type: object
+      required:
+        - id
+        - username
+        - email
+        - emailVerified
+        - bio
+        - links
+        - language
+        - theme
+        - createdAt
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        emailVerified:
+          type: boolean
+        pendingEmail:
+          type: string
+          description: A new address that replaces the one above once it is verified.
+        avatarUrl:
+          type: string
+        bannerUrl:
+          type: string
+        bio:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/SocialLink'
+        language:
+          type: string
+        theme:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    LevelSummary:
+      description: How far somebody is.
+      type: object
+      required:
+        - level
+        - xp
+        - levelStartXp
+        - nextLevelXp
+        - streakDays
+        - canClaim
+        - nextReward
+      properties:
+        level:
+          type: integer
+        xp:
+          type: integer
+        levelStartXp:
+          type: integer
+        nextLevelXp:
+          type: integer
+          description: The XP at which the next level starts. The same as levelStartXp at the highest level.
+        streakDays:
+          type: integer
+        canClaim:
+          type: boolean
+          description: 'Whether today''s reward is still there.'
+        nextReward:
+          type: integer
+          description: The XP of the next daily reward.
+    XpSource:
+      description: What one kind of activity earned today.
+      type: object
+      required:
+        - source
+        - xp
+        - limit
+      properties:
+        source:
+          type: string
+          enum: ['watch', 'chat', 'follow', 'stream', 'daily']
+        xp:
+          type: integer
+        limit:
+          type: integer
+    LevelDetails:
+      description: Everything on the level page.
+      type: object
+      required:
+        - summary
+        - longestStreak
+        - today
+        - claimedDays
+      properties:
+        summary:
+          $ref: '#/components/schemas/LevelSummary'
+        longestStreak:
+          type: integer
+        today:
+          type: array
+          items:
+            $ref: '#/components/schemas/XpSource'
+        claimedDays:
+          type: array
+          items:
+            type: string
+          description: 'The days of the last 7 with a claimed reward, as YYYY-MM-DD in UTC.'
+    PlatformSession:
+      description: Who is signed in. Without account nobody is.
+      type: object
+      required:
+        - isLive
+      properties:
+        account:
+          $ref: '#/components/schemas/PlatformAccount'
+        chatAccessToken:
+          type: string
+          description: Opens the chat socket.
+        level:
+          $ref: '#/components/schemas/LevelSummary'
+        isLive:
+          type: boolean
+    ProofChallenge:
+      description: Find the number whose SHA-256 together with the salt is the challenge.
+      type: object
+      required:
+        - salt
+        - challenge
+        - maxNumber
+        - signature
+      properties:
+        salt:
+          type: string
+        challenge:
+          type: string
+        maxNumber:
+          type: integer
+        signature:
+          type: string
+    ProofSolution:
+      description: A solved challenge. It works once.
+      type: object
+      required:
+        - salt
+        - challenge
+        - number
+        - signature
+      properties:
+        salt:
+          type: string
+        challenge:
+          type: string
+        number:
+          type: integer
+        signature:
+          type: string
+    AccountSession:
+      description: A browser that is signed in.
+      type: object
+      required:
+        - id
+        - current
+        - createdAt
+        - lastSeenAt
+        - userAgent
+        - ipAddress
+      properties:
+        id:
+          type: string
+        current:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+        userAgent:
+          type: string
+        ipAddress:
+          type: string
+    Category:
+      description: What a stream is about.
+      type: object
+      required:
+        - slug
+        - name
+        - channels
+        - viewers
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+        channels:
+          type: integer
+          description: Live channels in it.
+        viewers:
+          type: integer
+    ChannelCard:
+      description: A channel in a list.
+      type: object
+      required:
+        - id
+        - handle
+        - name
+        - title
+        - language
+        - tags
+        - mature
+        - isLive
+        - viewers
+        - followerCount
+      properties:
+        id:
+          type: string
+        handle:
+          type: string
+          description: The address of the channel.
+        name:
+          type: string
+        avatarUrl:
+          type: string
+        title:
+          type: string
+        category:
+          $ref: '#/components/schemas/Category'
+        language:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        mature:
+          type: boolean
+        isLive:
+          type: boolean
+        viewers:
+          type: integer
+        startedAt:
+          type: string
+          format: date-time
+        lastLiveAt:
+          type: string
+          format: date-time
+        thumbnailUrl:
+          type: string
+        followerCount:
+          type: integer
+    ChannelList:
+      description: Some of the channels that match.
+      type: object
+      required:
+        - total
+        - channels
+      properties:
+        total:
+          type: integer
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelCard'
+    ChatRules:
+      description: What a visitor has to know before chatting.
+      type: object
+      required:
+        - protection
+        - slowModeSeconds
+        - followersOnlyMinutes
+        - minAccountAgeMinutes
+        - minLevel
+        - allowLinks
+        - rules
+      properties:
+        protection:
+          type: string
+          enum: ['off', 'low', 'medium', 'high']
+        slowModeSeconds:
+          type: integer
+        followersOnlyMinutes:
+          type: integer
+          description: How long somebody must have followed. -1 when everybody may chat.
+        minAccountAgeMinutes:
+          type: integer
+        minLevel:
+          type: integer
+        allowLinks:
+          type: boolean
+        rules:
+          type: string
+          description: The rules in the words of the owner.
+    ChatSettings:
+      description: The chat rules with what only the owner and moderators see.
+      type: object
+      required:
+        - rules
+        - blockedWords
+      properties:
+        rules:
+          $ref: '#/components/schemas/ChatRules'
+        blockedWords:
+          type: array
+          items:
+            type: string
+    ChannelViewer:
+      description: What the signed-in person is to a channel.
+      type: object
+      required:
+        - isFollowing
+        - isOwner
+        - isModerator
+        - isBanned
+      properties:
+        isFollowing:
+          type: boolean
+        followedAt:
+          type: string
+          format: date-time
+        isOwner:
+          type: boolean
+        isModerator:
+          type: boolean
+        bannedUntil:
+          type: string
+          format: date-time
+        isBanned:
+          type: boolean
+    Broadcast:
+      description: A time that a channel was live.
+      type: object
+      required:
+        - id
+        - title
+        - startedAt
+        - peakViewers
+        - averageViewers
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        category:
+          $ref: '#/components/schemas/Category'
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+        peakViewers:
+          type: integer
+        averageViewers:
+          type: integer
+    ChannelPage:
+      description: Everything on the page of a channel.
+      type: object
+      required:
+        - channel
+        - bio
+        - links
+        - createdAt
+        - level
+        - reconnecting
+        - viewer
+        - chat
+        - broadcasts
+      properties:
+        channel:
+          $ref: '#/components/schemas/ChannelCard'
+        bannerUrl:
+          type: string
+        bio:
+          type: string
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/SocialLink'
+        createdAt:
+          type: string
+          format: date-time
+        level:
+          type: integer
+        playbackUrl:
+          type: string
+          description: The HLS playlist while the channel is live.
+        reconnecting:
+          type: boolean
+          description: Whether the channel is live but its creator has lost the connection.
+        viewer:
+          $ref: '#/components/schemas/ChannelViewer'
+        chat:
+          $ref: '#/components/schemas/ChatRules'
+        broadcasts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Broadcast'
+          description: The latest ones that have ended.
+    PlatformSearchResults:
+      description: Channels and categories that match.
+      type: object
+      required:
+        - channels
+        - categories
+      properties:
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelCard'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    CreatorChannel:
+      description: What the owner says about the channel.
+      type: object
+      required:
+        - title
+        - categorySlug
+        - language
+        - tags
+        - mature
+      properties:
+        title:
+          type: string
+        categorySlug:
+          type: string
+        language:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        mature:
+          type: boolean
+    StreamKeyDetails:
+      description: What the broadcasting software needs.
+      type: object
+      required:
+        - serverUrl
+        - streamKey
+      properties:
+        serverUrl:
+          type: string
+        streamKey:
+          type: string
+    CreatorVideo:
+      description: The video that arrives.
+      type: object
+      required:
+        - width
+        - height
+        - framerate
+        - videoCodec
+        - audioCodec
+        - videoBitrate
+        - audioBitrate
+        - encoder
+      properties:
+        width:
+          type: integer
+        height:
+          type: integer
+        framerate:
+          type: number
+        videoCodec:
+          type: string
+        audioCodec:
+          type: string
+        videoBitrate:
+          type: integer
+          description: kbit/s
+        audioBitrate:
+          type: integer
+          description: kbit/s
+        encoder:
+          type: string
+    CreatorStatus:
+      description: How the stream is doing.
+      type: object
+      required:
+        - isLive
+        - reconnecting
+        - viewers
+        - peakViewers
+        - followerCount
+        - serverUrl
+      properties:
+        isLive:
+          type: boolean
+        reconnecting:
+          type: boolean
+        startedAt:
+          type: string
+          format: date-time
+        viewers:
+          type: integer
+        peakViewers:
+          type: integer
+        followerCount:
+          type: integer
+        serverUrl:
+          type: string
+          description: Where the broadcasting software sends the stream.
+        refused:
+          type: string
+          description: Why the latest attempt to go live was refused.
+          enum: ['server_full', 'suspended', 'email_unverified', 'already_live', 'no_video']
+        video:
+          $ref: '#/components/schemas/CreatorVideo'
+    DayCount:
+      description: A number for one UTC day.
+      type: object
+      required:
+        - day
+        - count
+      properties:
+        day:
+          type: string
+        count:
+          type: integer
+    CreatorStats:
+      description: How the channel did.
+      type: object
+      required:
+        - followers
+        - viewers
+        - followerCount
+        - newFollowers
+        - minutesLive
+        - averageViewers
+        - peakViewers
+        - broadcasts
+      properties:
+        followers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayCount'
+          description: New followers per day.
+        viewers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayCount'
+          description: Average viewers per day.
+        followerCount:
+          type: integer
+        newFollowers:
+          type: integer
+        minutesLive:
+          type: integer
+        averageViewers:
+          type: integer
+        peakViewers:
+          type: integer
+        broadcasts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Broadcast'
+    ChannelPerson:
+      description: 'A follower, moderator or banned person of a channel.'
+      type: object
+      required:
+        - username
+        - level
+        - since
+      properties:
+        username:
+          type: string
+        avatarUrl:
+          type: string
+        level:
+          type: integer
+        since:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+        reason:
+          type: string
+    ChannelPeople:
+      description: Some of the people of a channel.
+      type: object
+      required:
+        - total
+        - people
+      properties:
+        total:
+          type: integer
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelPerson'
+    AdminAccount:
+      description: An account as the operator sees it.
+      type: object
+      required:
+        - id
+        - username
+        - email
+        - emailVerified
+        - createdAt
+        - suspendedReason
+        - isLive
+        - followerCount
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        email:
+          type: string
+        emailVerified:
+          type: boolean
+        avatarUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+        suspendedAt:
+          type: string
+          format: date-time
+        suspendedReason:
+          type: string
+        isLive:
+          type: boolean
+        followerCount:
+          type: integer
+    AdminAccountList:
+      description: Some of the accounts that match.
+      type: object
+      required:
+        - total
+        - accounts
+      properties:
+        total:
+          type: integer
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAccount'
+    ChannelReport:
+      description: A complaint about a channel.
+      type: object
+      required:
+        - id
+        - channel
+        - accountId
+        - reporter
+        - reason
+        - details
+        - createdAt
+      properties:
+        id:
+          type: string
+        channel:
+          type: string
+        accountId:
+          type: string
+          description: The account that the channel belongs to.
+        reporter:
+          type: string
+        reason:
+          type: string
+        details:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+    PlatformSettings:
+      description: How the operator runs the platform.
+      type: object
+      required:
+        - signupsOpen
+        - maxLiveChannels
+        - streamServerUrl
+        - smtpHost
+        - smtpPort
+        - smtpUsername
+        - smtpPasswordSet
+        - smtpFrom
+        - smtpSecurity
+        - operator
+      properties:
+        signupsOpen:
+          type: boolean
+        maxLiveChannels:
+          type: integer
+        streamServerUrl:
+          type: string
+          description: Shown to creators. Empty to work it out from the address of the site.
+        smtpHost:
+          type: string
+        smtpPort:
+          type: integer
+        smtpUsername:
+          type: string
+        smtpPassword:
+          type: string
+          description: Only sent to the server. Left out to keep the one there is.
+        smtpPasswordSet:
+          type: boolean
+        smtpFrom:
+          type: string
+        smtpSecurity:
+          type: string
+          enum: ['starttls', 'tls', 'none']
+        operator:
+          $ref: '#/components/schemas/PlatformOperator'
     Error:
       type: object
       description: Structure for an error response
@@ -6281,6 +9159,8 @@ components:
       scheme: bearer
 
 tags:
+  - name: Platform
+    description: Accounts, channels and everything around them. Used by the web interface.
   - name: External
     description: |-
       These APIs are specifically exposed for building third party applications or tooling. They use auth tokens to authenticate and are designed to be stable and reliable.

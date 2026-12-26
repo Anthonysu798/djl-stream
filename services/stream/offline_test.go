@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/services/rtmp"
 )
 
@@ -71,7 +70,7 @@ func (ts *testStream) waitForPlaylist(t *testing.T, what string, matches func(st
 	t.Helper()
 	var content []byte
 	for deadline := time.Now().Add(waitLimit); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-		content, _ = os.ReadFile(filepath.Join(config.HLSStoragePath, "0", "stream.m3u8"))
+		content, _ = os.ReadFile(filepath.Join(ts.cfg.HLSDirectory, "0", "stream.m3u8"))
 		if matches(string(content)) {
 			return string(content)
 		}
@@ -92,7 +91,9 @@ func TestOfflineClipReplacesAResumedStream(t *testing.T) {
 	if err := ts.setupStorage(); err != nil {
 		t.Fatal(err)
 	}
-	ts.fileWriter.SetupFileWriterReceiverService(&ts.handler)
+	if err := ts.fileWriter.SetupFileWriterReceiverService(&ts.handler); err != nil {
+		t.Fatal(err)
+	}
 
 	first := ts.goLive(t, "key")
 	ts.waitForPlaylist(t, "the first segment", func(p string) bool { return strings.Count(p, "#EXTINF") == 1 })

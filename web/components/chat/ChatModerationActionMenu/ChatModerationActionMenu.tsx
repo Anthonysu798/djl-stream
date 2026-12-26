@@ -1,10 +1,9 @@
 import { Button, Dropdown, DropdownProps, MenuProps, message } from 'antd';
 import { useAtomValue } from 'jotai';
-import { FC, useState } from 'react';
+import { FC, useEffect, useState } from 'react';
 import {
   Clock01Icon,
   InformationCircleIcon,
-  MoreHorizontalIcon,
   UndoIcon,
   UserBlock01Icon,
   ViewOffSlashIcon,
@@ -18,6 +17,7 @@ import { Modal } from '../../ui/Modal/Modal';
 import { ChatModerationDetailsModal } from '../ChatModerationDetailsModal/ChatModerationDetailsModal';
 import { banUser, getUserTimeout, setMessageVisibility, timeOutUser } from '../moderationActions';
 import { Localization } from '../../../types/localization';
+import { keepEnter, MessageMenuButton } from './MessageMenuButton';
 import styles from './ChatModerationActionMenu.module.scss';
 
 const copy = Localization.Frontend.Moderation;
@@ -30,6 +30,9 @@ export type ChatModerationActionMenuProps = {
   userDisplayName: string;
   // Only the admin can time out moderators, and nobody a bot.
   canTimeOut?: boolean;
+  startsOpen?: boolean;
+  // Whether the menu or one of its dialogs is open.
+  onBusy?: (isBusy: boolean) => void;
 };
 
 export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
@@ -38,9 +41,12 @@ export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
   userDisplayName,
   accessToken,
   canTimeOut = true,
+  startsOpen = false,
+  onBusy,
 }) => {
   const { t } = useTranslation();
   const clockSkew = useAtomValue(clockSkewAtom);
+  const [isOpen, setIsOpen] = useState(startsOpen);
   const [showDetails, setShowDetails] = useState(false);
   const [showBan, setShowBan] = useState(false);
   const [banning, setBanning] = useState(false);
@@ -96,17 +102,23 @@ export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
     setBanning(false);
   };
 
-  const onOpenChange: DropdownProps['onOpenChange'] = async (open, info) => {
+  const onOpenChange: DropdownProps['onOpenChange'] = (open, info) => {
     returnMenuFocus(open, info);
-    if (!open || !canTimeOut) return;
-    setTimeoutState(undefined);
-    try {
-      setTimeoutState({ until: await getUserTimeout(userID, accessToken) });
-    } catch (error) {
-      // The menu works without knowing.
-      console.error(error);
-    }
+    setIsOpen(open);
   };
+
+  useEffect(() => {
+    if (!isOpen || !canTimeOut) return;
+    setTimeoutState(undefined);
+    getUserTimeout(userID, accessToken).then(
+      until => setTimeoutState({ until }),
+      // The menu works without knowing.
+      console.error,
+    );
+  }, [isOpen]);
+
+  const isBusy = isOpen || showDetails || showBan;
+  useEffect(() => onBusy?.(isBusy), [isBusy]);
 
   // Like hiding, this can be taken back, so it happens at once.
   const timeOut = async (minutes: number) => {
@@ -201,18 +213,13 @@ export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
     <>
       <Dropdown
         autoFocus
+        open={isOpen}
         onOpenChange={onOpenChange}
-        menu={{ items }}
+        menu={{ items, onClick: keepEnter }}
         trigger={['click']}
         placement="bottomRight"
       >
-        <button
-          type="button"
-          className={styles.trigger}
-          aria-label={t(copy.menuLabel, { name: userDisplayName })}
-        >
-          <Icon icon={MoreHorizontalIcon} size={16} />
-        </button>
+        <MessageMenuButton name={userDisplayName} />
       </Dropdown>
       <Modal
         title={userDisplayName}

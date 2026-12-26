@@ -25,10 +25,9 @@ import { AppProps } from 'next/app';
 import { ReactElement, ReactNode, useEffect } from 'react';
 import { NextPage } from 'next';
 import { Provider } from 'jotai';
-import { useRouter } from 'next/router';
-import { useSelectedLanguage } from 'next-export-i18n';
-import { loadViewerLocale, shouldCleanUrlAfterFlip } from '../utils/localeLoader';
+import { preferredLanguage, showLanguage, useSelectedLanguage } from '../utils/i18n';
 import { AntdProvider } from '../components/theme/AntdProvider';
+import { languageTag } from '../utils/format';
 import { ensureLocalStorage } from '../utils/ensureLocalStorage';
 import { registerServiceWorker } from '../utils/registerServiceWorker';
 import { reloadAfterUpgrade } from '../utils/reloadAfterUpgrade';
@@ -45,37 +44,23 @@ type AppPropsWithLayout = AppProps & {
   Component: NextPageWithLayout;
 };
 
-// Removes the ?lang= parameter the locale loader adds to trigger a language
-// switch, once that switch has verifiably landed (this component's own
-// selected language changed to it). Copied URLs stay clean instead of
-// pinning the viewer's language onto whoever opens them. Explicit viewer-set
-// ?lang= values are never registered for cleanup, so they stay put.
+// Fetches the texts of the visitor's language. Everything shows in English until
+// they are there.
 function LocaleSync() {
-  const router = useRouter();
   const { lang } = useSelectedLanguage();
   useEffect(() => {
-    // Screen readers pick their voice from this.
-    document.documentElement.lang = lang;
-    if (shouldCleanUrlAfterFlip(lang)) {
-      const rest = { ...router.query };
-      delete rest.lang;
-      router.replace({ query: rest }, undefined, { shallow: true, scroll: false });
-    }
+    showLanguage(preferredLanguage());
+  }, []);
+  useEffect(() => {
+    // Screen readers pick their voice from this, and browsers the shapes of
+    // Chinese characters.
+    document.documentElement.lang = languageTag(lang);
   }, [lang]);
   return null;
 }
 
 export default function App({ Component, pageProps }: AppPropsWithLayout) {
   const layout = Component.getLayout ?? (page => page);
-
-  // Fetch the viewer's locale catalog (one small chunk) once the router can
-  // report ?lang=. Everything renders in English until it lands.
-  const router = useRouter();
-  useEffect(() => {
-    if (router.isReady) {
-      loadViewerLocale(router);
-    }
-  }, [router.isReady]);
 
   // Register the production service worker (generated at build time by
   // build-scripts/generate-sw.js). Dev never registers one: a rewrite

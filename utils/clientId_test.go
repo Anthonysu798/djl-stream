@@ -145,18 +145,22 @@ func TestWarningsAboutProxies(t *testing.T) {
 		headers map[string]string
 		want    string
 	}{
-		{"nginx", "", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor}, ""},
+		{"nginx that is not named", "", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor}, "does not name"},
+		{"Docker's own address", "", "172.17.0.1", map[string]string{"X-Forwarded-For": visitor}, "does not name"},
+		{"nginx that is named", "127.0.0.1", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor}, ""},
+		{"a visitor on this machine", "", "127.0.0.1", nil, ""},
 		{"a proxy that is not named", "", "203.0.113.20", map[string]string{"X-Forwarded-For": visitor}, "not a trusted proxy"},
 		{"Cloudflare in front of nginx", "", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor + ", " + cloudflare, "CF-Connecting-IP": visitor}, `"cloudflare"`},
 		{"another network in front of nginx", "", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor + ", 203.0.113.80", "CDN-Loop": "Fastly"}, "content delivery network"},
-		{"Cloudflare is named", "cloudflare", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor + ", " + cloudflare, "CF-Connecting-IP": visitor, "CDN-Loop": "cloudflare"}, ""},
-		{"a tunnel of Cloudflare's", "", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor, "CF-Connecting-IP": visitor, "CDN-Loop": "cloudflare"}, ""},
+		{"Cloudflare is named, but not nginx", "cloudflare", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor + ", " + cloudflare, "CF-Connecting-IP": visitor, "CDN-Loop": "cloudflare"}, "does not name"},
+		{"Cloudflare and nginx are named", "cloudflare, 127.0.0.1", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor + ", " + cloudflare, "CF-Connecting-IP": visitor, "CDN-Loop": "cloudflare"}, ""},
+		{"a tunnel of Cloudflare's", "127.0.0.1", "127.0.0.1", map[string]string{"X-Forwarded-For": visitor, "CF-Connecting-IP": visitor, "CDN-Loop": "cloudflare"}, ""},
 		{"no proxy", "none", "203.0.113.20", map[string]string{"X-Forwarded-For": visitor}, ""},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			untrustedProxyWarning, hiddenVisitorsWarning = sync.Once{}, sync.Once{}
+			untrustedProxyWarning, unnamedProxyWarning, hiddenVisitorsWarning = sync.Once{}, sync.Once{}, sync.Once{}
 			logged := logtest.NewGlobal()
 			request := httptest.NewRequest("GET", "/", nil)
 			for name, value := range test.headers {

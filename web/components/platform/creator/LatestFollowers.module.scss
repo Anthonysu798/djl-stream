@@ -1,0 +1,15 @@
+.list {
+  margin: 0;
+  padding: 0;
+}
+
+.nobody {
+  margin: 0;
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+
+  strong {
+    display: block;
+    color: var(--ui-text);
+  }
+}

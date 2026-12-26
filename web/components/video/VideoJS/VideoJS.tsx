@@ -1,7 +1,7 @@
 import React, { FC } from 'react';
 import videojs from 'video.js';
 import type VideoJsPlayer from 'video.js/dist/types/player';
-import { useSelectedLanguage, useTranslation } from 'next-export-i18n';
+import { useSelectedLanguage, useTranslation } from '../../../utils/i18n';
 import { Localization } from '../../../types/localization';
 import styles from './VideoJS.module.scss';
 

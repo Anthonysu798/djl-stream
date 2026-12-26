@@ -1,6 +1,6 @@
 import { FC, useId, useMemo } from 'react';
 import cn from 'classnames';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import CodeMirror, { EditorView } from '@uiw/react-codemirror';
 import { createTheme } from '@uiw/codemirror-themes';
 import { tags } from '@lezer/highlight';

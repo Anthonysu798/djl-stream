@@ -1,5 +1,5 @@
 import { FC, useState } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
 import { MessageType } from '../../types/chat';
 import { Localization } from '../../types/localization';

@@ -20,6 +20,81 @@ type ServerInterface interface {
 	// SignInToStream Sign in to a private stream
 	// (POST /access)
 	SignInToStream(w http.ResponseWriter, r *http.Request)
+	// GetUsernameAvailability Check whether a username can be taken
+	// (GET /account/availability)
+	GetUsernameAvailability(w http.ResponseWriter, r *http.Request, params GetUsernameAvailabilityParams)
+	// RemoveAvatar Remove the avatar
+	// (DELETE /account/avatar)
+	RemoveAvatar(w http.ResponseWriter, r *http.Request)
+	// SetAvatar Set the avatar from a data URL
+	// (PUT /account/avatar)
+	SetAvatar(w http.ResponseWriter, r *http.Request)
+	// RemoveBanner Remove the banner
+	// (DELETE /account/banner)
+	RemoveBanner(w http.ResponseWriter, r *http.Request)
+	// SetBanner Set the banner from a data URL
+	// (PUT /account/banner)
+	SetBanner(w http.ResponseWriter, r *http.Request)
+	// GetProofChallenge Get a proof-of-work challenge
+	// (GET /account/challenge)
+	GetProofChallenge(w http.ResponseWriter, r *http.Request)
+	// DeleteAccount Delete the account and its channel for good
+	// (POST /account/delete)
+	DeleteAccount(w http.ResponseWriter, r *http.Request)
+	// ChangeEmail Change the email address
+	// (PUT /account/email)
+	ChangeEmail(w http.ResponseWriter, r *http.Request)
+	// GetFollowedChannels List followed channels, live ones first
+	// (GET /account/following)
+	GetFollowedChannels(w http.ResponseWriter, r *http.Request)
+	// GetLevel Get level, streak and what was earned today
+	// (GET /account/level)
+	GetLevel(w http.ResponseWriter, r *http.Request)
+	// ClaimDailyReward Claim the reward of today
+	// (POST /account/level/claim)
+	ClaimDailyReward(w http.ResponseWriter, r *http.Request)
+	// ChangePassword Change the password and sign out everywhere else
+	// (PUT /account/password)
+	ChangePassword(w http.ResponseWriter, r *http.Request)
+	// ForgotPassword Send a code to choose a new password. The answer never says whether the account exists
+	// (POST /account/password/forgot)
+	ForgotPassword(w http.ResponseWriter, r *http.Request)
+	// ResetPassword Choose a new password with a code
+	// (POST /account/password/reset)
+	ResetPassword(w http.ResponseWriter, r *http.Request)
+	// UpdatePreferences Change language and theme
+	// (PUT /account/preferences)
+	UpdatePreferences(w http.ResponseWriter, r *http.Request)
+	// UpdateProfile Change the public profile
+	// (PUT /account/profile)
+	UpdateProfile(w http.ResponseWriter, r *http.Request)
+	// GetAccountSession Get who is signed in
+	// (GET /account/session)
+	GetAccountSession(w http.ResponseWriter, r *http.Request)
+	// EndOtherSessions Sign out everywhere else
+	// (DELETE /account/sessions)
+	EndOtherSessions(w http.ResponseWriter, r *http.Request)
+	// GetAccountSessions List the browsers that are signed in
+	// (GET /account/sessions)
+	GetAccountSessions(w http.ResponseWriter, r *http.Request)
+	// EndAccountSession Sign out one browser
+	// (DELETE /account/sessions/{sessionId})
+	EndAccountSession(w http.ResponseWriter, r *http.Request, sessionId string)
+	// SignIn Sign in with a username or email address
+	// (POST /account/signin)
+	SignIn(w http.ResponseWriter, r *http.Request)
+	// SignOut Sign out this browser
+	// (POST /account/signout)
+	SignOut(w http.ResponseWriter, r *http.Request)
+	// SignUp Create an account and sign in
+	// (POST /account/signup)
+	SignUp(w http.ResponseWriter, r *http.Request)
+	// VerifyEmail Confirm the email address with the code that was sent
+	// (POST /account/verify)
+	VerifyEmail(w http.ResponseWriter, r *http.Request)
+	// ResendVerification Send a new code
+	// (POST /account/verify/resend)
+	ResendVerification(w http.ResponseWriter, r *http.Request)
 	// GetExternalAPIUsers Get all access tokens
 	// (GET /admin/accesstokens)
 	GetExternalAPIUsers(w http.ResponseWriter, r *http.Request)
@@ -584,6 +659,39 @@ type ServerInterface interface {
 
 	// (OPTIONS /admin/metrics/video)
 	GetVideoPlaybackMetricsOptions(w http.ResponseWriter, r *http.Request)
+	// GetPlatformAccounts List accounts
+	// (GET /admin/platform/accounts)
+	GetPlatformAccounts(w http.ResponseWriter, r *http.Request, params GetPlatformAccountsParams)
+	// DeletePlatformAccount Delete an account and its channel for good
+	// (DELETE /admin/platform/accounts/{accountId})
+	DeletePlatformAccount(w http.ResponseWriter, r *http.Request, accountId string)
+	// RestoreAccount Lift the suspension of an account
+	// (DELETE /admin/platform/accounts/{accountId}/suspend)
+	RestoreAccount(w http.ResponseWriter, r *http.Request, accountId string)
+	// SuspendAccount Suspend an account and end its stream
+	// (POST /admin/platform/accounts/{accountId}/suspend)
+	SuspendAccount(w http.ResponseWriter, r *http.Request, accountId string)
+	// DeletePlatformCategory Delete a category
+	// (DELETE /admin/platform/categories/{slug})
+	DeletePlatformCategory(w http.ResponseWriter, r *http.Request, slug string)
+	// SavePlatformCategory Add or rename a category
+	// (PUT /admin/platform/categories/{slug})
+	SavePlatformCategory(w http.ResponseWriter, r *http.Request, slug string)
+	// GetPlatformReports List open reports
+	// (GET /admin/platform/reports)
+	GetPlatformReports(w http.ResponseWriter, r *http.Request)
+	// ResolvePlatformReport Mark a report as handled
+	// (POST /admin/platform/reports/{reportId}/resolve)
+	ResolvePlatformReport(w http.ResponseWriter, r *http.Request, reportId string)
+	// GetPlatformSettings Get the settings of the platform
+	// (GET /admin/platform/settings)
+	GetPlatformSettings(w http.ResponseWriter, r *http.Request)
+	// UpdatePlatformSettings Change the settings of the platform
+	// (PUT /admin/platform/settings)
+	UpdatePlatformSettings(w http.ResponseWriter, r *http.Request)
+	// SendTestEmail Send an email to check the settings
+	// (POST /admin/platform/settings/testemail)
+	SendTestEmail(w http.ResponseWriter, r *http.Request)
 	// DeletePrometheusAPI Endpoint to interface with Prometheus
 	// (DELETE /admin/prometheus)
 	DeletePrometheusAPI(w http.ResponseWriter, r *http.Request)
@@ -710,6 +818,57 @@ type ServerInterface interface {
 	// HandleIndieAuthEndpointPost Handles IndieAuth from form submission
 	// (POST /auth/provider/indieauth)
 	HandleIndieAuthEndpointPost(w http.ResponseWriter, r *http.Request)
+	// GetCategories List categories, the most watched first
+	// (GET /categories)
+	GetCategories(w http.ResponseWriter, r *http.Request)
+	// GetChannels List channels, live ones by default
+	// (GET /channels)
+	GetChannels(w http.ResponseWriter, r *http.Request, params GetChannelsParams)
+	// GetChannel Get the page of a channel
+	// (GET /channels/{handle})
+	GetChannel(w http.ResponseWriter, r *http.Request, handle string)
+	// GetChannelChat Get the latest messages of a channel
+	// (GET /channels/{handle}/chat)
+	GetChannelChat(w http.ResponseWriter, r *http.Request, handle string)
+	// UnfollowChannel Stop following a channel
+	// (DELETE /channels/{handle}/follow)
+	UnfollowChannel(w http.ResponseWriter, r *http.Request, handle string)
+	// FollowChannel Follow a channel
+	// (POST /channels/{handle}/follow)
+	FollowChannel(w http.ResponseWriter, r *http.Request, handle string)
+	// GetChannelBans List who can not chat in a channel
+	// (GET /channels/{handle}/moderation/bans)
+	GetChannelBans(w http.ResponseWriter, r *http.Request, handle string, params GetChannelBansParams)
+	// UnbanFromChannel Let somebody chat in a channel again
+	// (DELETE /channels/{handle}/moderation/bans/{username})
+	UnbanFromChannel(w http.ResponseWriter, r *http.Request, handle string, username string)
+	// BanFromChannel Keep somebody from chatting in a channel
+	// (PUT /channels/{handle}/moderation/bans/{username})
+	BanFromChannel(w http.ResponseWriter, r *http.Request, handle string, username string)
+	// HideChannelMessages Hide or show messages of a channel
+	// (POST /channels/{handle}/moderation/messages)
+	HideChannelMessages(w http.ResponseWriter, r *http.Request, handle string)
+	// GetChannelModerators List the moderators of a channel
+	// (GET /channels/{handle}/moderation/moderators)
+	GetChannelModerators(w http.ResponseWriter, r *http.Request, handle string)
+	// RemoveChannelModerator Take back the role of a moderator
+	// (DELETE /channels/{handle}/moderation/moderators/{username})
+	RemoveChannelModerator(w http.ResponseWriter, r *http.Request, handle string, username string)
+	// AddChannelModerator Make somebody a moderator of a channel
+	// (PUT /channels/{handle}/moderation/moderators/{username})
+	AddChannelModerator(w http.ResponseWriter, r *http.Request, handle string, username string)
+	// GetChannelChatSettings Get the chat settings of a channel
+	// (GET /channels/{handle}/moderation/settings)
+	GetChannelChatSettings(w http.ResponseWriter, r *http.Request, handle string)
+	// UpdateChannelChatSettings Change the chat settings of a channel
+	// (PUT /channels/{handle}/moderation/settings)
+	UpdateChannelChatSettings(w http.ResponseWriter, r *http.Request, handle string)
+	// ReportChannel Report a channel to the operator
+	// (POST /channels/{handle}/report)
+	ReportChannel(w http.ResponseWriter, r *http.Request, handle string)
+	// WatchChannel Say that a channel is being watched. Sent every 30 seconds
+	// (POST /channels/{handle}/watch)
+	WatchChannel(w http.ResponseWriter, r *http.Request, handle string)
 	// GetChatMessages Gets a list of chat messages
 	// (GET /chat)
 	GetChatMessages(w http.ResponseWriter, r *http.Request, params GetChatMessagesParams)
@@ -731,6 +890,30 @@ type ServerInterface interface {
 	// GetWebConfig Get the web config
 	// (GET /config)
 	GetWebConfig(w http.ResponseWriter, r *http.Request)
+	// GetCreatorChannel Get the details of one's own channel
+	// (GET /creator/channel)
+	GetCreatorChannel(w http.ResponseWriter, r *http.Request)
+	// UpdateCreatorChannel Change the details of one's own channel
+	// (PUT /creator/channel)
+	UpdateCreatorChannel(w http.ResponseWriter, r *http.Request)
+	// GetCreatorFollowers List followers, the newest first
+	// (GET /creator/followers)
+	GetCreatorFollowers(w http.ResponseWriter, r *http.Request, params GetCreatorFollowersParams)
+	// GetCreatorStats Get how one's own channel did
+	// (GET /creator/stats)
+	GetCreatorStats(w http.ResponseWriter, r *http.Request, params GetCreatorStatsParams)
+	// GetCreatorStatus Get how one's own stream is doing
+	// (GET /creator/status)
+	GetCreatorStatus(w http.ResponseWriter, r *http.Request)
+	// EndCreatorStream End one's own stream
+	// (POST /creator/stream/end)
+	EndCreatorStream(w http.ResponseWriter, r *http.Request)
+	// GetCreatorStreamKey Get the stream key
+	// (GET /creator/streamkey)
+	GetCreatorStreamKey(w http.ResponseWriter, r *http.Request)
+	// ResetCreatorStreamKey Replace the stream key
+	// (POST /creator/streamkey)
+	ResetCreatorStreamKey(w http.ResponseWriter, r *http.Request)
 	// GetCustomEmojiList Get list of custom emojis supported in the chat
 	// (GET /emoji)
 	GetCustomEmojiList(w http.ResponseWriter, r *http.Request)
@@ -836,9 +1019,15 @@ type ServerInterface interface {
 	// Ping Tell the backend you're an active viewer
 	// (GET /ping)
 	Ping(w http.ResponseWriter, r *http.Request)
+	// GetPlatformInfo Get what a visitor needs to know about the site
+	// (GET /platform)
+	GetPlatformInfo(w http.ResponseWriter, r *http.Request)
 	// RemoteFollow Request remote follow
 	// (POST /remotefollow)
 	RemoteFollow(w http.ResponseWriter, r *http.Request)
+	// SearchPlatform Search channels and categories
+	// (GET /search)
+	SearchPlatform(w http.ResponseWriter, r *http.Request, params SearchPlatformParams)
 	// GetAllSocialPlatforms Get all social platforms
 	// (GET /socialplatforms)
 	GetAllSocialPlatforms(w http.ResponseWriter, r *http.Request)
@@ -866,6 +1055,156 @@ func (_ Unimplemented) GetAccess(w http.ResponseWriter, r *http.Request) {
 // SignInToStream Sign in to a private stream
 // (POST /access)
 func (_ Unimplemented) SignInToStream(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetUsernameAvailability Check whether a username can be taken
+// (GET /account/availability)
+func (_ Unimplemented) GetUsernameAvailability(w http.ResponseWriter, r *http.Request, params GetUsernameAvailabilityParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveAvatar Remove the avatar
+// (DELETE /account/avatar)
+func (_ Unimplemented) RemoveAvatar(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetAvatar Set the avatar from a data URL
+// (PUT /account/avatar)
+func (_ Unimplemented) SetAvatar(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveBanner Remove the banner
+// (DELETE /account/banner)
+func (_ Unimplemented) RemoveBanner(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetBanner Set the banner from a data URL
+// (PUT /account/banner)
+func (_ Unimplemented) SetBanner(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProofChallenge Get a proof-of-work challenge
+// (GET /account/challenge)
+func (_ Unimplemented) GetProofChallenge(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteAccount Delete the account and its channel for good
+// (POST /account/delete)
+func (_ Unimplemented) DeleteAccount(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ChangeEmail Change the email address
+// (PUT /account/email)
+func (_ Unimplemented) ChangeEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetFollowedChannels List followed channels, live ones first
+// (GET /account/following)
+func (_ Unimplemented) GetFollowedChannels(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetLevel Get level, streak and what was earned today
+// (GET /account/level)
+func (_ Unimplemented) GetLevel(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ClaimDailyReward Claim the reward of today
+// (POST /account/level/claim)
+func (_ Unimplemented) ClaimDailyReward(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ChangePassword Change the password and sign out everywhere else
+// (PUT /account/password)
+func (_ Unimplemented) ChangePassword(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ForgotPassword Send a code to choose a new password. The answer never says whether the account exists
+// (POST /account/password/forgot)
+func (_ Unimplemented) ForgotPassword(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResetPassword Choose a new password with a code
+// (POST /account/password/reset)
+func (_ Unimplemented) ResetPassword(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdatePreferences Change language and theme
+// (PUT /account/preferences)
+func (_ Unimplemented) UpdatePreferences(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateProfile Change the public profile
+// (PUT /account/profile)
+func (_ Unimplemented) UpdateProfile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAccountSession Get who is signed in
+// (GET /account/session)
+func (_ Unimplemented) GetAccountSession(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EndOtherSessions Sign out everywhere else
+// (DELETE /account/sessions)
+func (_ Unimplemented) EndOtherSessions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAccountSessions List the browsers that are signed in
+// (GET /account/sessions)
+func (_ Unimplemented) GetAccountSessions(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EndAccountSession Sign out one browser
+// (DELETE /account/sessions/{sessionId})
+func (_ Unimplemented) EndAccountSession(w http.ResponseWriter, r *http.Request, sessionId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignIn Sign in with a username or email address
+// (POST /account/signin)
+func (_ Unimplemented) SignIn(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignOut Sign out this browser
+// (POST /account/signout)
+func (_ Unimplemented) SignOut(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignUp Create an account and sign in
+// (POST /account/signup)
+func (_ Unimplemented) SignUp(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// VerifyEmail Confirm the email address with the code that was sent
+// (POST /account/verify)
+func (_ Unimplemented) VerifyEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResendVerification Send a new code
+// (POST /account/verify/resend)
+func (_ Unimplemented) ResendVerification(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1905,6 +2244,72 @@ func (_ Unimplemented) GetVideoPlaybackMetricsOptions(w http.ResponseWriter, r *
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetPlatformAccounts List accounts
+// (GET /admin/platform/accounts)
+func (_ Unimplemented) GetPlatformAccounts(w http.ResponseWriter, r *http.Request, params GetPlatformAccountsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeletePlatformAccount Delete an account and its channel for good
+// (DELETE /admin/platform/accounts/{accountId})
+func (_ Unimplemented) DeletePlatformAccount(w http.ResponseWriter, r *http.Request, accountId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RestoreAccount Lift the suspension of an account
+// (DELETE /admin/platform/accounts/{accountId}/suspend)
+func (_ Unimplemented) RestoreAccount(w http.ResponseWriter, r *http.Request, accountId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SuspendAccount Suspend an account and end its stream
+// (POST /admin/platform/accounts/{accountId}/suspend)
+func (_ Unimplemented) SuspendAccount(w http.ResponseWriter, r *http.Request, accountId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeletePlatformCategory Delete a category
+// (DELETE /admin/platform/categories/{slug})
+func (_ Unimplemented) DeletePlatformCategory(w http.ResponseWriter, r *http.Request, slug string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SavePlatformCategory Add or rename a category
+// (PUT /admin/platform/categories/{slug})
+func (_ Unimplemented) SavePlatformCategory(w http.ResponseWriter, r *http.Request, slug string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPlatformReports List open reports
+// (GET /admin/platform/reports)
+func (_ Unimplemented) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResolvePlatformReport Mark a report as handled
+// (POST /admin/platform/reports/{reportId}/resolve)
+func (_ Unimplemented) ResolvePlatformReport(w http.ResponseWriter, r *http.Request, reportId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetPlatformSettings Get the settings of the platform
+// (GET /admin/platform/settings)
+func (_ Unimplemented) GetPlatformSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdatePlatformSettings Change the settings of the platform
+// (PUT /admin/platform/settings)
+func (_ Unimplemented) UpdatePlatformSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SendTestEmail Send an email to check the settings
+// (POST /admin/platform/settings/testemail)
+func (_ Unimplemented) SendTestEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // DeletePrometheusAPI Endpoint to interface with Prometheus
 // (DELETE /admin/prometheus)
 func (_ Unimplemented) DeletePrometheusAPI(w http.ResponseWriter, r *http.Request) {
@@ -2142,6 +2547,108 @@ func (_ Unimplemented) HandleIndieAuthEndpointPost(w http.ResponseWriter, r *htt
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetCategories List categories, the most watched first
+// (GET /categories)
+func (_ Unimplemented) GetCategories(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetChannels List channels, live ones by default
+// (GET /channels)
+func (_ Unimplemented) GetChannels(w http.ResponseWriter, r *http.Request, params GetChannelsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetChannel Get the page of a channel
+// (GET /channels/{handle})
+func (_ Unimplemented) GetChannel(w http.ResponseWriter, r *http.Request, handle string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetChannelChat Get the latest messages of a channel
+// (GET /channels/{handle}/chat)
+func (_ Unimplemented) GetChannelChat(w http.ResponseWriter, r *http.Request, handle string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnfollowChannel Stop following a channel
+// (DELETE /channels/{handle}/follow)
+func (_ Unimplemented) UnfollowChannel(w http.ResponseWriter, r *http.Request, handle string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// FollowChannel Follow a channel
+// (POST /channels/{handle}/follow)
+func (_ Unimplemented) FollowChannel(w http.ResponseWriter, r *http.Request, handle string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetChannelBans List who can not chat in a channel
+// (GET /channels/{handle}/moderation/bans)
+func (_ Unimplemented) GetChannelBans(w http.ResponseWriter, r *http.Request, handle string, params GetChannelBansParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnbanFromChannel Let somebody chat in a channel again
+// (DELETE /channels/{handle}/moderation/bans/{username})
+func (_ Unimplemented) UnbanFromChannel(w http.ResponseWriter, r *http.Request, handle string, username string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// BanFromChannel Keep somebody from chatting in a channel
+// (PUT /channels/{handle}/moderation/bans/{username})
+func (_ Unimplemented) BanFromChannel(w http.ResponseWriter, r *http.Request, handle string, username string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// HideChannelMessages Hide or show messages of a channel
+// (POST /channels/{handle}/moderation/messages)
+func (_ Unimplemented) HideChannelMessages(w http.ResponseWriter, r *http.Request, handle string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetChannelModerators List the moderators of a channel
+// (GET /channels/{handle}/moderation/moderators)
+func (_ Unimplemented) GetChannelModerators(w http.ResponseWriter, r *http.Request, handle string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveChannelModerator Take back the role of a moderator
+// (DELETE /channels/{handle}/moderation/moderators/{username})
+func (_ Unimplemented) RemoveChannelModerator(w http.ResponseWriter, r *http.Request, handle string, username string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddChannelModerator Make somebody a moderator of a channel
+// (PUT /channels/{handle}/moderation/moderators/{username})
+func (_ Unimplemented) AddChannelModerator(w http.ResponseWriter, r *http.Request, handle string, username string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetChannelChatSettings Get the chat settings of a channel
+// (GET /channels/{handle}/moderation/settings)
+func (_ Unimplemented) GetChannelChatSettings(w http.ResponseWriter, r *http.Request, handle string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateChannelChatSettings Change the chat settings of a channel
+// (PUT /channels/{handle}/moderation/settings)
+func (_ Unimplemented) UpdateChannelChatSettings(w http.ResponseWriter, r *http.Request, handle string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReportChannel Report a channel to the operator
+// (POST /channels/{handle}/report)
+func (_ Unimplemented) ReportChannel(w http.ResponseWriter, r *http.Request, handle string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// WatchChannel Say that a channel is being watched. Sent every 30 seconds
+// (POST /channels/{handle}/watch)
+func (_ Unimplemented) WatchChannel(w http.ResponseWriter, r *http.Request, handle string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetChatMessages Gets a list of chat messages
 // (GET /chat)
 func (_ Unimplemented) GetChatMessages(w http.ResponseWriter, r *http.Request, params GetChatMessagesParams) {
@@ -2180,6 +2687,54 @@ func (_ Unimplemented) UpdateUserTimeout(w http.ResponseWriter, r *http.Request,
 // GetWebConfig Get the web config
 // (GET /config)
 func (_ Unimplemented) GetWebConfig(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCreatorChannel Get the details of one's own channel
+// (GET /creator/channel)
+func (_ Unimplemented) GetCreatorChannel(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateCreatorChannel Change the details of one's own channel
+// (PUT /creator/channel)
+func (_ Unimplemented) UpdateCreatorChannel(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCreatorFollowers List followers, the newest first
+// (GET /creator/followers)
+func (_ Unimplemented) GetCreatorFollowers(w http.ResponseWriter, r *http.Request, params GetCreatorFollowersParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCreatorStats Get how one's own channel did
+// (GET /creator/stats)
+func (_ Unimplemented) GetCreatorStats(w http.ResponseWriter, r *http.Request, params GetCreatorStatsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCreatorStatus Get how one's own stream is doing
+// (GET /creator/status)
+func (_ Unimplemented) GetCreatorStatus(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EndCreatorStream End one's own stream
+// (POST /creator/stream/end)
+func (_ Unimplemented) EndCreatorStream(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCreatorStreamKey Get the stream key
+// (GET /creator/streamkey)
+func (_ Unimplemented) GetCreatorStreamKey(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResetCreatorStreamKey Replace the stream key
+// (POST /creator/streamkey)
+func (_ Unimplemented) ResetCreatorStreamKey(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2376,9 +2931,21 @@ func (_ Unimplemented) Ping(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetPlatformInfo Get what a visitor needs to know about the site
+// (GET /platform)
+func (_ Unimplemented) GetPlatformInfo(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // RemoteFollow Request remote follow
 // (POST /remotefollow)
 func (_ Unimplemented) RemoteFollow(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SearchPlatform Search channels and categories
+// (GET /search)
+func (_ Unimplemented) SearchPlatform(w http.ResponseWriter, r *http.Request, params SearchPlatformParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2434,6 +3001,387 @@ func (siw *ServerInterfaceWrapper) SignInToStream(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SignInToStream(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetUsernameAvailability operation middleware
+func (siw *ServerInterfaceWrapper) GetUsernameAvailability(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetUsernameAvailabilityParams
+
+	// ------------- Required query parameter "username" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "username", r.URL.Query(), &params.Username, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "username"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetUsernameAvailability(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveAvatar operation middleware
+func (siw *ServerInterfaceWrapper) RemoveAvatar(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveAvatar(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetAvatar operation middleware
+func (siw *ServerInterfaceWrapper) SetAvatar(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetAvatar(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveBanner operation middleware
+func (siw *ServerInterfaceWrapper) RemoveBanner(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveBanner(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetBanner operation middleware
+func (siw *ServerInterfaceWrapper) SetBanner(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetBanner(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProofChallenge operation middleware
+func (siw *ServerInterfaceWrapper) GetProofChallenge(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProofChallenge(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAccount operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAccount(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAccount(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeEmail operation middleware
+func (siw *ServerInterfaceWrapper) ChangeEmail(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFollowedChannels operation middleware
+func (siw *ServerInterfaceWrapper) GetFollowedChannels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFollowedChannels(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLevel operation middleware
+func (siw *ServerInterfaceWrapper) GetLevel(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLevel(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClaimDailyReward operation middleware
+func (siw *ServerInterfaceWrapper) ClaimDailyReward(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClaimDailyReward(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangePassword operation middleware
+func (siw *ServerInterfaceWrapper) ChangePassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangePassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ForgotPassword operation middleware
+func (siw *ServerInterfaceWrapper) ForgotPassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ForgotPassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResetPassword operation middleware
+func (siw *ServerInterfaceWrapper) ResetPassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetPassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdatePreferences operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePreferences(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePreferences(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProfile operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProfile(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAccountSession operation middleware
+func (siw *ServerInterfaceWrapper) GetAccountSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAccountSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EndOtherSessions operation middleware
+func (siw *ServerInterfaceWrapper) EndOtherSessions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EndOtherSessions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAccountSessions operation middleware
+func (siw *ServerInterfaceWrapper) GetAccountSessions(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAccountSessions(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EndAccountSession operation middleware
+func (siw *ServerInterfaceWrapper) EndAccountSession(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sessionId" -------------
+	var sessionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sessionId", chi.URLParam(r, "sessionId"), &sessionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sessionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EndAccountSession(w, r, sessionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignIn operation middleware
+func (siw *ServerInterfaceWrapper) SignIn(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignIn(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignOut operation middleware
+func (siw *ServerInterfaceWrapper) SignOut(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignOut(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignUp operation middleware
+func (siw *ServerInterfaceWrapper) SignUp(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignUp(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// VerifyEmail operation middleware
+func (siw *ServerInterfaceWrapper) VerifyEmail(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.VerifyEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResendVerification operation middleware
+func (siw *ServerInterfaceWrapper) ResendVerification(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResendVerification(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5187,6 +6135,290 @@ func (siw *ServerInterfaceWrapper) GetVideoPlaybackMetricsOptions(w http.Respons
 	handler.ServeHTTP(w, r)
 }
 
+// GetPlatformAccounts operation middleware
+func (siw *ServerInterfaceWrapper) GetPlatformAccounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPlatformAccountsParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPlatformAccounts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePlatformAccount operation middleware
+func (siw *ServerInterfaceWrapper) DeletePlatformAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "accountId" -------------
+	var accountId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", chi.URLParam(r, "accountId"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accountId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePlatformAccount(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreAccount operation middleware
+func (siw *ServerInterfaceWrapper) RestoreAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "accountId" -------------
+	var accountId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", chi.URLParam(r, "accountId"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accountId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreAccount(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SuspendAccount operation middleware
+func (siw *ServerInterfaceWrapper) SuspendAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "accountId" -------------
+	var accountId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", chi.URLParam(r, "accountId"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accountId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SuspendAccount(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePlatformCategory operation middleware
+func (siw *ServerInterfaceWrapper) DeletePlatformCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "slug" -------------
+	var slug string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "slug", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePlatformCategory(w, r, slug)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SavePlatformCategory operation middleware
+func (siw *ServerInterfaceWrapper) SavePlatformCategory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "slug" -------------
+	var slug string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "slug", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SavePlatformCategory(w, r, slug)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPlatformReports operation middleware
+func (siw *ServerInterfaceWrapper) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPlatformReports(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResolvePlatformReport operation middleware
+func (siw *ServerInterfaceWrapper) ResolvePlatformReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "reportId" -------------
+	var reportId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "reportId", chi.URLParam(r, "reportId"), &reportId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reportId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResolvePlatformReport(w, r, reportId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPlatformSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetPlatformSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPlatformSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdatePlatformSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdatePlatformSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdatePlatformSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendTestEmail operation middleware
+func (siw *ServerInterfaceWrapper) SendTestEmail(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendTestEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeletePrometheusAPI operation middleware
 func (siw *ServerInterfaceWrapper) DeletePrometheusAPI(w http.ResponseWriter, r *http.Request) {
 
@@ -6016,6 +7248,573 @@ func (siw *ServerInterfaceWrapper) HandleIndieAuthEndpointPost(w http.ResponseWr
 	handler.ServeHTTP(w, r)
 }
 
+// GetCategories operation middleware
+func (siw *ServerInterfaceWrapper) GetCategories(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCategories(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetChannels operation middleware
+func (siw *ServerInterfaceWrapper) GetChannels(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetChannelsParams
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", r.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "language" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "language", r.URL.Query(), &params.Language, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "language"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "language", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetChannels(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetChannel operation middleware
+func (siw *ServerInterfaceWrapper) GetChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetChannel(w, r, handle)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetChannelChat operation middleware
+func (siw *ServerInterfaceWrapper) GetChannelChat(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetChannelChat(w, r, handle)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnfollowChannel operation middleware
+func (siw *ServerInterfaceWrapper) UnfollowChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnfollowChannel(w, r, handle)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FollowChannel operation middleware
+func (siw *ServerInterfaceWrapper) FollowChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FollowChannel(w, r, handle)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetChannelBans operation middleware
+func (siw *ServerInterfaceWrapper) GetChannelBans(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetChannelBansParams
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetChannelBans(w, r, handle, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnbanFromChannel operation middleware
+func (siw *ServerInterfaceWrapper) UnbanFromChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", chi.URLParam(r, "username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnbanFromChannel(w, r, handle, username)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BanFromChannel operation middleware
+func (siw *ServerInterfaceWrapper) BanFromChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", chi.URLParam(r, "username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BanFromChannel(w, r, handle, username)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// HideChannelMessages operation middleware
+func (siw *ServerInterfaceWrapper) HideChannelMessages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.HideChannelMessages(w, r, handle)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetChannelModerators operation middleware
+func (siw *ServerInterfaceWrapper) GetChannelModerators(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetChannelModerators(w, r, handle)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveChannelModerator operation middleware
+func (siw *ServerInterfaceWrapper) RemoveChannelModerator(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", chi.URLParam(r, "username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveChannelModerator(w, r, handle, username)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddChannelModerator operation middleware
+func (siw *ServerInterfaceWrapper) AddChannelModerator(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "username" -------------
+	var username string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "username", chi.URLParam(r, "username"), &username, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "username", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddChannelModerator(w, r, handle, username)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetChannelChatSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetChannelChatSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetChannelChatSettings(w, r, handle)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateChannelChatSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateChannelChatSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateChannelChatSettings(w, r, handle)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReportChannel operation middleware
+func (siw *ServerInterfaceWrapper) ReportChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportChannel(w, r, handle)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WatchChannel operation middleware
+func (siw *ServerInterfaceWrapper) WatchChannel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "handle" -------------
+	var handle string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "handle", chi.URLParam(r, "handle"), &handle, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "handle", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WatchChannel(w, r, handle)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetChatMessages operation middleware
 func (siw *ServerInterfaceWrapper) GetChatMessages(w http.ResponseWriter, r *http.Request) {
 
@@ -6208,6 +8007,169 @@ func (siw *ServerInterfaceWrapper) GetWebConfig(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetWebConfig(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCreatorChannel operation middleware
+func (siw *ServerInterfaceWrapper) GetCreatorChannel(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCreatorChannel(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCreatorChannel operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCreatorChannel(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCreatorChannel(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCreatorFollowers operation middleware
+func (siw *ServerInterfaceWrapper) GetCreatorFollowers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCreatorFollowersParams
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCreatorFollowers(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCreatorStats operation middleware
+func (siw *ServerInterfaceWrapper) GetCreatorStats(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCreatorStatsParams
+
+	// ------------- Optional query parameter "days" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "days", r.URL.Query(), &params.Days, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "days"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "days", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCreatorStats(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCreatorStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetCreatorStatus(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCreatorStatus(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EndCreatorStream operation middleware
+func (siw *ServerInterfaceWrapper) EndCreatorStream(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EndCreatorStream(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCreatorStreamKey operation middleware
+func (siw *ServerInterfaceWrapper) GetCreatorStreamKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCreatorStreamKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResetCreatorStreamKey operation middleware
+func (siw *ServerInterfaceWrapper) ResetCreatorStreamKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetCreatorStreamKey(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6841,11 +8803,58 @@ func (siw *ServerInterfaceWrapper) Ping(w http.ResponseWriter, r *http.Request) 
 	handler.ServeHTTP(w, r)
 }
 
+// GetPlatformInfo operation middleware
+func (siw *ServerInterfaceWrapper) GetPlatformInfo(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPlatformInfo(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RemoteFollow operation middleware
 func (siw *ServerInterfaceWrapper) RemoteFollow(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoteFollow(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SearchPlatform operation middleware
+func (siw *ServerInterfaceWrapper) SearchPlatform(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchPlatformParams
+
+	// ------------- Required query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchPlatform(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7854,6 +9863,195 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/fediverse/verify", wrapper.VerifyFediverseOTPRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/platform", wrapper.GetPlatformInfo)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/account/session", wrapper.GetAccountSession)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/account/challenge", wrapper.GetProofChallenge)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/account/availability", wrapper.GetUsernameAvailability)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/account/signup", wrapper.SignUp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/account/signin", wrapper.SignIn)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/account/signout", wrapper.SignOut)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/account/verify", wrapper.VerifyEmail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/account/verify/resend", wrapper.ResendVerification)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/account/password/forgot", wrapper.ForgotPassword)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/account/password/reset", wrapper.ResetPassword)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/account/password", wrapper.ChangePassword)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/account/email", wrapper.ChangeEmail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/account/profile", wrapper.UpdateProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/account/preferences", wrapper.UpdatePreferences)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/account/avatar", wrapper.RemoveAvatar)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/account/avatar", wrapper.SetAvatar)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/account/banner", wrapper.RemoveBanner)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/account/banner", wrapper.SetBanner)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/account/sessions", wrapper.EndOtherSessions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/account/sessions", wrapper.GetAccountSessions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/account/sessions/{sessionId}", wrapper.EndAccountSession)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/account/delete", wrapper.DeleteAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/account/following", wrapper.GetFollowedChannels)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/account/level", wrapper.GetLevel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/account/level/claim", wrapper.ClaimDailyReward)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channels", wrapper.GetChannels)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/search", wrapper.SearchPlatform)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/categories", wrapper.GetCategories)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channels/{handle}", wrapper.GetChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channels/{handle}/chat", wrapper.GetChannelChat)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/channels/{handle}/follow", wrapper.UnfollowChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channels/{handle}/follow", wrapper.FollowChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channels/{handle}/watch", wrapper.WatchChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channels/{handle}/report", wrapper.ReportChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channels/{handle}/moderation/settings", wrapper.GetChannelChatSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/channels/{handle}/moderation/settings", wrapper.UpdateChannelChatSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channels/{handle}/moderation/messages", wrapper.HideChannelMessages)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channels/{handle}/moderation/bans", wrapper.GetChannelBans)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/channels/{handle}/moderation/bans/{username}", wrapper.UnbanFromChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/channels/{handle}/moderation/bans/{username}", wrapper.BanFromChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channels/{handle}/moderation/moderators", wrapper.GetChannelModerators)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/channels/{handle}/moderation/moderators/{username}", wrapper.RemoveChannelModerator)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/channels/{handle}/moderation/moderators/{username}", wrapper.AddChannelModerator)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/creator/channel", wrapper.GetCreatorChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/creator/channel", wrapper.UpdateCreatorChannel)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/creator/streamkey", wrapper.GetCreatorStreamKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/creator/streamkey", wrapper.ResetCreatorStreamKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/creator/status", wrapper.GetCreatorStatus)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/creator/stream/end", wrapper.EndCreatorStream)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/creator/stats", wrapper.GetCreatorStats)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/creator/followers", wrapper.GetCreatorFollowers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/settings", wrapper.GetPlatformSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/admin/platform/settings", wrapper.UpdatePlatformSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/settings/testemail", wrapper.SendTestEmail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/accounts", wrapper.GetPlatformAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/admin/platform/accounts/{accountId}/suspend", wrapper.RestoreAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/accounts/{accountId}/suspend", wrapper.SuspendAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/admin/platform/accounts/{accountId}", wrapper.DeletePlatformAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/reports", wrapper.GetPlatformReports)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/reports/{reportId}/resolve", wrapper.ResolvePlatformReport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/admin/platform/categories/{slug}", wrapper.DeletePlatformCategory)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/admin/platform/categories/{slug}", wrapper.SavePlatformCategory)
 	})
 
 	return r

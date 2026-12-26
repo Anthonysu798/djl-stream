@@ -1,6 +1,6 @@
 import { Alert } from 'antd';
 import { ReactElement, useContext, useEffect, useState } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 
 import { DiscordNotify } from '../../components/admin/notification/discord';
 import { BrowserNotify } from '../../components/admin/notification/browser';

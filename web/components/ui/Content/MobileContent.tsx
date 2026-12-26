@@ -2,7 +2,7 @@ import { ComponentType, FC, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Button, Dropdown } from 'antd';
 import type { TabsProps } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { ErrorBoundary } from 'react-error-boundary';
 import classNames from 'classnames';
 import { Menu01Icon } from '@hugeicons/core-free-icons';
@@ -73,7 +73,7 @@ export const MobileContent: FC<MobileContentProps> = ({
 
   const aboutTabContent = (
     <>
-      <ContentHeader name={name} summary={summary} tags={tags} links={socialHandles} logo="/logo" />
+      <ContentHeader name={name} summary={summary} tags={tags} links={socialHandles} />
       {!!extraPageContent && (
         <div className={styles.bottomPageContentContainer}>
           <CustomPageContent content={extraPageContent} />

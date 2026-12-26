@@ -26,6 +26,12 @@ type Config struct {
 	// TempDir is where we store temporary files.
 	TempDir string
 
+	// HLSDirectory is where the video of the stream is written to.
+	HLSDirectory string
+
+	// ChannelsDirectory has a folder for every stream of a channel.
+	ChannelsDirectory string
+
 	// BackupDirectory is the directory we write backup files to.
 	BackupDirectory string
 
@@ -40,6 +46,11 @@ type Config struct {
 	// binds to. Discovered at runtime when the receiver opens its
 	// listener and read by the transcoder when it spins up.
 	InternalHLSListenerPort string
+
+	// InternalHLSListenerKey is what the path of every upload to the
+	// receiver begins with, so that no other program on the machine and no
+	// website in a browser on it can add to a stream. Made at runtime too.
+	InternalHLSListenerKey string
 
 	// InternalHLSListenerHost is the interface the in-process HLS receiver
 	// binds to, and the host the transcoder's ffmpeg PUTs finished segments
@@ -68,6 +79,8 @@ func NewDefault() *Config {
 		DatabaseFilePath:        "data/djl-stream.db",
 		LogDirectory:            "./data/logs",
 		TempDir:                 "./data/tmp",
+		HLSDirectory:            filepath.Join(DataDirectory, "hls"),
+		ChannelsDirectory:       filepath.Join(DataDirectory, "channels"),
 		BackupDirectory:         filepath.Join(DataDirectory, "backup"),
 		WebServerPort:           8080,
 		WebServerIP:             "0.0.0.0",
@@ -80,6 +93,16 @@ func NewDefault() *Config {
 	}
 }
 
+// ForChannel returns the configuration that one stream of a channel runs with,
+// which writes everything to this folder within ChannelsDirectory. It is a copy,
+// because every stream has folders and a listener of its own.
+func (c *Config) ForChannel(folder string) *Config {
+	channel := *c
+	channel.HLSDirectory = filepath.Join(c.ChannelsDirectory, folder, "hls")
+	channel.TempDir = filepath.Join(c.ChannelsDirectory, folder, "tmp")
+	return &channel
+}
+
 // VersionNumber is the current version string. Set at build time via
 // linker flags; defaults to StaticVersionNumber for local builds.
 var VersionNumber = StaticVersionNumber
@@ -90,7 +113,10 @@ var GitCommit = ""
 
 // BuildPlatform is the optional platform this release was built for.
 // Set at build time via linker flags; "dev" for local builds.
-var BuildPlatform = "dev"
+var BuildPlatform = DevelopmentPlatform
+
+// DevelopmentPlatform is the platform of a build that is not a release.
+const DevelopmentPlatform = "dev"
 
 // GetCommit will return an identifier used for identifying the point in time this build took place.
 func GetCommit() string {

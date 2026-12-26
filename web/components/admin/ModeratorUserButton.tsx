@@ -1,6 +1,6 @@
 import { FC } from 'react';
 import { Button } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { Shield01Icon } from '@hugeicons/core-free-icons';
 import { User } from '../../types/chat';
 import { Localization } from '../../types/localization';

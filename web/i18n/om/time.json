@@ -1,0 +1,66 @@
+{
+	"ago": {
+		"minute": [
+			"daqiiqaawwan {n} darban",
+			{
+				"daqiiqaa {n} darbe": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"sa’aatiiwwan {n} darban",
+			{
+				"sa’aatii {n} darbe": [
+					1
+				]
+			}
+		],
+		"day": [
+			"guyyoota {n} darban",
+			{
+				"guyyaa {n} darbe": [
+					1
+				]
+			}
+		],
+		"week": [
+			"torbanoota {n} darban",
+			{
+				"torbee {n} darbe": [
+					1
+				]
+			}
+		],
+		"month": [
+			"ji’oota {n} darban",
+			{
+				"ji’a {n} darbe": [
+					1
+				]
+			}
+		],
+		"year": [
+			"waggoota {n} dura",
+			{
+				"waggaa {n} dura": [
+					1
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"sekondii {n}"
+		],
+		"minute": [
+			"daqiiqaa {n}"
+		],
+		"hour": [
+			"sa’aatii {n}"
+		],
+		"day": [
+			"guyyaa {n}"
+		]
+	}
+}

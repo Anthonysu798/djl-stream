@@ -9,7 +9,7 @@ import {
 import { ServerWarning } from '../types/server-warning';
 
 jest.mock('next/router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
-jest.mock('next-export-i18n', () => {
+jest.mock('../utils/i18n', () => {
   const t = (key: string) => key;
   return { useTranslation: () => ({ t }) };
 });

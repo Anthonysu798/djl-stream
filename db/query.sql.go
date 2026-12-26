@@ -185,16 +185,20 @@ func (q *Queries) ApproveFederationFollower(ctx context.Context, arg ApproveFede
 }
 
 const banIPAddress = `-- name: BanIPAddress :exec
-INSERT INTO ip_bans(ip_address, notes) values(?, ?)
+INSERT INTO ip_bans(ip_address, notes, own_chat_only) VALUES (?, ?, ?)
+ON CONFLICT(ip_address) DO UPDATE SET notes = excluded.notes, own_chat_only = excluded.own_chat_only WHERE ip_bans.own_chat_only
 `
 
 type BanIPAddressParams struct {
-	IpAddress string
-	Notes     sql.NullString
+	IpAddress   string
+	Notes       sql.NullString
+	OwnChatOnly bool
 }
 
+// A ban from everywhere stays when the address is banned from the server's own
+// chat as well.
 func (q *Queries) BanIPAddress(ctx context.Context, arg BanIPAddressParams) error {
-	_, err := q.db.ExecContext(ctx, banIPAddress, arg.IpAddress, arg.Notes)
+	_, err := q.db.ExecContext(ctx, banIPAddress, arg.IpAddress, arg.Notes, arg.OwnChatOnly)
 	return err
 }
 
@@ -831,7 +835,7 @@ func (q *Queries) GetFollowersToValidate(ctx context.Context, limit int64) ([]Ge
 }
 
 const getIPAddressBans = `-- name: GetIPAddressBans :many
-SELECT ip_address, notes, created_at FROM ip_bans
+SELECT ip_address, notes, created_at, own_chat_only FROM ip_bans
 `
 
 func (q *Queries) GetIPAddressBans(ctx context.Context) ([]IpBan, error) {
@@ -843,7 +847,12 @@ func (q *Queries) GetIPAddressBans(ctx context.Context) ([]IpBan, error) {
 	var items []IpBan
 	for rows.Next() {
 		var i IpBan
-		if err := rows.Scan(&i.IpAddress, &i.Notes, &i.CreatedAt); err != nil {
+		if err := rows.Scan(
+			&i.IpAddress,
+			&i.Notes,
+			&i.CreatedAt,
+			&i.OwnChatOnly,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -938,7 +947,7 @@ func (q *Queries) GetMaxAcceptedFederatedServerPriority(ctx context.Context) (in
 }
 
 const getMessagesFromUser = `-- name: GetMessagesFromUser :many
-SELECT id, body, hidden_at, timestamp FROM messages WHERE eventType = 'CHAT' AND user_id = ? ORDER BY TIMESTAMP DESC
+SELECT id, body, hidden_at, timestamp FROM messages WHERE eventType = 'CHAT' AND user_id = ? AND channel_id = '' ORDER BY TIMESTAMP DESC
 `
 
 type GetMessagesFromUserRow struct {
@@ -1335,8 +1344,13 @@ func (q *Queries) GetUniqueDirectoryDeliveryInboxes(ctx context.Context) ([]stri
 }
 
 const getUserByAccessToken = `-- name: GetUserByAccessToken :one
-SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, users.type = 'API' AS is_bot FROM users, user_access_tokens WHERE token = ? AND users.id = user_id
+SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, users.type = 'API' AS is_bot FROM users, user_access_tokens WHERE token = ?1 AND users.id = user_id AND NOT EXISTS (SELECT 1 FROM account_sessions WHERE chat_token = user_access_tokens.token AND expires_at <= ?2)
 `
+
+type GetUserByAccessTokenParams struct {
+	Token string
+	Now   time.Time
+}
 
 type GetUserByAccessTokenRow struct {
 	ID              string
@@ -1353,8 +1367,9 @@ type GetUserByAccessTokenRow struct {
 	IsBot           bool
 }
 
-func (q *Queries) GetUserByAccessToken(ctx context.Context, token string) (GetUserByAccessTokenRow, error) {
-	row := q.db.QueryRowContext(ctx, getUserByAccessToken, token)
+// The token of a session is over with it, and not when somebody gets to delete it.
+func (q *Queries) GetUserByAccessToken(ctx context.Context, arg GetUserByAccessTokenParams) (GetUserByAccessTokenRow, error) {
+	row := q.db.QueryRowContext(ctx, getUserByAccessToken, arg.Token, arg.Now)
 	var i GetUserByAccessTokenRow
 	err := row.Scan(
 		&i.ID,
@@ -1730,14 +1745,21 @@ func (q *Queries) GetUsersPaginatedAsc(ctx context.Context, arg GetUsersPaginate
 }
 
 const isDisplayNameAvailable = `-- name: IsDisplayNameAvailable :one
-SELECT count(*) FROM users WHERE display_name = ? AND ( type='API' OR authenticated_at IS NOT NULL ) AND disabled_at IS NULL
+SELECT (SELECT count(*) FROM users WHERE lower(display_name) = lower(?1) AND ( type='API' OR authenticated_at IS NOT NULL ) AND disabled_at IS NULL)
+	+ (SELECT count(*) FROM accounts WHERE username_key = ?2 OR trim(replace(username_key, '__', '_'), '_') = ?2)
 `
 
-func (q *Queries) IsDisplayNameAvailable(ctx context.Context, displayName string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, isDisplayNameAvailable, displayName)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
+type IsDisplayNameAvailableParams struct {
+	DisplayName string
+	UsernameKey string
+}
+
+// Counts who has the name already. username_key is wordfilter.NameKey of it.
+func (q *Queries) IsDisplayNameAvailable(ctx context.Context, arg IsDisplayNameAvailableParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, isDisplayNameAvailable, arg.DisplayName, arg.UsernameKey)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const isIPAddressBlocked = `-- name: IsIPAddressBlocked :one
@@ -1746,6 +1768,17 @@ SELECT count(*) FROM ip_bans WHERE ip_address = ?
 
 func (q *Queries) IsIPAddressBlocked(ctx context.Context, ipAddress string) (int64, error) {
 	row := q.db.QueryRowContext(ctx, isIPAddressBlocked, ipAddress)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const isIPAddressBlockedEverywhere = `-- name: IsIPAddressBlockedEverywhere :one
+SELECT count(*) FROM ip_bans WHERE ip_address = ? AND NOT own_chat_only
+`
+
+func (q *Queries) IsIPAddressBlockedEverywhere(ctx context.Context, ipAddress string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, isIPAddressBlockedEverywhere, ipAddress)
 	var count int64
 	err := row.Scan(&count)
 	return count, err

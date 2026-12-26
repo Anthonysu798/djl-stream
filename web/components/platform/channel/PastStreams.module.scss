@@ -1,0 +1,81 @@
+.past {
+  margin: 0;
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+    gap: 0.25rem 1.25rem;
+    align-items: baseline;
+    margin: 0;
+    padding: 0.75rem 0;
+    border-block-end: 1px solid var(--ui-line);
+
+    &:last-child {
+      border: 0;
+    }
+  }
+
+  time {
+    color: var(--ui-text-2);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.note {
+  margin: 0 0 0.25rem;
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+}
+
+.what {
+  min-width: 0;
+  margin: 0;
+
+  h3 {
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  a {
+    color: var(--ui-text-3);
+    font-size: 0.8125rem;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ui-text);
+      text-decoration: underline;
+    }
+  }
+}
+
+.numbers {
+  display: grid;
+  margin: 0;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+@container (width < 32rem) {
+  .past li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .past time {
+    grid-column: 1 / -1;
+    font-size: 0.8125rem;
+  }
+}

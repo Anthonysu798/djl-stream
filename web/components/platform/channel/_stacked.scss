@@ -1,0 +1,8 @@
+// Where there is no room for the chat beside the video, it goes below. A phone
+// on its side has the room, but not the height. Keep in step with STACKED in
+// ChannelView.tsx.
+@mixin stacked {
+  @media (width <= 600px), (width <= 900px) and (orientation: portrait) {
+    @content;
+  }
+}

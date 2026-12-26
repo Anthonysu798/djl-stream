@@ -2,7 +2,9 @@
 
 This is the single source of truth for agent instructions in this repository. `CLAUDE.md` and `.github/copilot-instructions.md` point here.
 
-DJL Stream is a self-hosted live streaming server: a Go backend plus a React/Next.js frontend. One frontend project builds two apps, the public viewer page and the admin at `/admin`, and the Go binary serves both. The backend exposes internal APIs for those apps plus a documented public API that third-party clients depend on.
+DJL Stream is a self-hosted live streaming platform: a Go backend plus a React/Next.js frontend. People sign up, every account has one channel, and many channels are live at once. The server's own stream, which is set up in the admin, is the channel `main` with the empty string as its id. One frontend project builds the site and the admin at `/admin`, and the Go binary serves both. The backend exposes internal APIs for those apps plus a documented public API that third-party clients depend on. That public API is about `main` and stays as it is.
+
+The design is in `docs/superpowers/specs/2026-12-24-multi-user-platform-design.md`.
 
 ## Quick Reference
 
@@ -40,7 +42,7 @@ DJL Stream is a self-hosted live streaming server: a Go backend plus a React/Nex
 - **Never** copy frontend build output into `static/web/` and never commit that directory. It is generated during release builds; local development uses the dev server.
 - **UI work**: components stay standalone and reusable with a story beside them, and `npm run build-storybook` must keep passing. Pattern guide: `web/components/_COMPONENT_HOW_TO.md`.
 - **APIs**: edit `openapi.yaml` first, then run `make api-generate` (wraps `build/gen-api.sh`, which needs `npm install -g @redocly/cli`). It regenerates `webserver/handlers/generated/`; never hand-edit generated files, implement the stubs in `webserver/handlers/`.
-- **Database**: schema changes are new numbered goose migrations in `persistence/migrations/`, and a migration that has shipped is never edited. Queries live in `db/query.sql`; run `make sqlc` after changing either, and don't hand-write SQL in Go. Adding a migration also means updating the pinned assertions in `persistence/migrations/migrations_test.go`. Walkthrough: `db/README.md`.
+- **Database**: schema changes are new numbered goose migrations in `persistence/migrations/`, and a migration that has shipped is never edited. Queries live in `db/*.sql`, one file per area (`accounts`, `channels`, `broadcasts`, `levels`, `chat`, and `query.sql` for the rest); run `make sqlc` after changing either, and don't hand-write SQL in Go. Adding a migration also means updating the pinned assertions in `persistence/migrations/migrations_test.go`. Walkthrough: `db/README.md`.
 - **Tests**: Go tests beside the code, JS unit tests via `npm test`, API integration tests in `test/automated/api/`, browser flows in `test/automated/browser/`. Other suites live under `test/automated/` (`activitypub/`, `auth/`, `hls/`, `plugins/`, `upgrades/`).
 
 ## Testing the Web Frontend
@@ -51,6 +53,8 @@ Do not test against `http://localhost:8080`. That serves the web bundle embedded
 
 `./test/ocTestStream.sh` starts a real stream against the local server when live-stream state is needed. The admin UI is at `/admin`. Scripts can use HTTP Basic Auth as `admin` / `abc123` instead of signing in.
 
+A server without an SMTP server in its settings asks nobody to confirm an email address, so new accounts can chat and stream at once. One address can create 5 accounts an hour; `DJL_STREAM_SIGNUPS_PER_HOUR` raises that for tests. To stream on a channel, sign up, copy the key from the dashboard and send video to `rtmp://localhost:1935/live`.
+
 A server with a new data directory makes up its own admin password and stream key and prints them once. The two options above replace them with the ones that the web dev server, `ocTestStream.sh` and the suites in `test/automated/` use.
 
 ## Repository Structure
@@ -60,20 +64,25 @@ A server with a new data directory makes up its own admin password and stream ke
 - `static/web/`: generated web bundle. Never edit or commit it.
 - `test/automated/`: integration, browser, and protocol test suites.
 - `build/`: build and code generation scripts.
-- `docs/`: internal design and reference docs (`guide.md`, `Release.md`, `SECURITY.md`, `product-definition.md`).
+- `docs/`: internal design and reference docs (`guide.md`, `Release.md`, `SECURITY.md`, `product-definition.md`, `superpowers/specs/`).
 
 ### Backend Structure
 
 - `main.go`: entry point and composition root. Initializes logging, database, config, core services, and metrics, then constructs every migrated service from `services/` and injects them into the HTTP router and other consumers. See "Service migration pattern" below.
 - `webserver/router/`: Chi (v5) HTTP router with HTTP/2 support. Routes under `/api/`, `/api/admin/`, federation endpoints, `/hls/`, and `/ws`.
-- `webserver/handlers/`: request handlers for web, admin, static files, HLS, moderation, auth.
+- `webserver/handlers/`: request handlers for web, admin, static files, HLS, moderation, auth. `pageMetadata.go` and `platformPages.go` answer the addresses of channels and categories, give bots pages they can read, and make the sitemap.
+- `webserver/handlers/platform/`: the API of accounts, channels, creators and the operator (tag Platform in the spec). `platformRoutes.go` binds the routes and checks that a change comes from this site.
 - `webserver/handlers/generated/`: auto-generated API types and Chi server stubs from the OpenAPI spec. Do not hand-edit.
 - `webserver/router/middleware/`: authentication (`RequireAdminAuth()` for admin endpoints, via the session cookie the sign-in page sets or HTTP Basic Auth) and ActivityPub content negotiation.
-- `persistence/`: repository implementations (config, user, chat message, webhook, auth, federated servers, notifications) plus goose migrations. All database access goes through these.
-- `db/`: sqlc-generated type-safe database code. Queries in `db/query.sql`; the schema comes from the migrations, there is no `schema.sql`. Run `make sqlc` after changes.
+- `persistence/`: repository implementations (accounts, channels, broadcasts, levels, config, user, chat message, webhook, auth, federated servers, notifications) plus goose migrations. All database access goes through these.
+- `db/`: sqlc-generated type-safe database code. Queries in `db/*.sql`; the schema comes from the migrations, there is no `schema.sql`. Run `make sqlc` after changes.
 - `services/`: constructor-injected services (stream, chat, transcoder, storage, rtmp, activitypub, plugins, webhooks, notifications, geoip, cache, datastore, dispatcher).
+  - `accounts` (sign-up, sessions, codes, profile), `botguard` (proof of work), `mailer` (SMTP), `media` (uploaded pictures)
+  - `channels` (settings, follows, directory, moderators, bans, reports), `broadcasts` (one `stream.Service` per live channel, viewers), `levels` (XP, streaks)
+  - They meet through the interfaces in `models/platform.go`. The chat has a room per channel.
+- `models/reservedHandles.go`: names nobody can sign up with, because a channel lives at `/<username>`. A new top-level page or route has to be in it, and a test checks that.
 - `services/activitypub/`: federation (controllers, inbox/outbox, HTTP signatures, WebFinger, NodeInfo, delivery queue).
-- `pluginhost/`: plugin host surface (auth gates, chat bots, plugin events, per-plugin SQLite storage in `sqlite.go`) on top of `services/plugins/`.
+- `pluginhost/`: plugin host surface (auth gates, the password gate of a private stream, which closes only `main`, chat bots, plugin events, per-plugin SQLite storage in `sqlite.go`) on top of `services/plugins/`.
 - `models/`: shared data models. `config/`: defaults and constants. `auth/`: IndieAuth and Fediverse chat auth, and the first admin password and stream key. `yp/`: directory registration. `utils/`, `logging/`, `metrics/`, `notifications/`: supporting packages.
 - `tools/`: separate `go.mod` for dev tool pins, installed to `./bin/`.
 
@@ -93,12 +102,13 @@ When a service publishes events to multiple listeners, model the listeners as in
 
 ### Frontend Structure
 
-- `web/pages/`: Next.js pages router with static export (viewer, `admin/`, `embed/`).
+- `web/pages/`: Next.js pages router with static export: the site (`index`, `browse`, `category`, `channel`, `search`, `following`, sign-in pages, `settings/`, `dashboard/`, `level`, `help/`, `legal/`), `admin/` and `embed/`. `/<username>` is served from `channel` and `/category/<slug>` from `category`; link to them with `components/platform/links.tsx`.
+- `web/components/platform/`: everything of the site. `Shell/` is the frame, `info/` has the help, the legal documents and `PageHead`, which every page of the site needs for its title.
 - `web/components/`: React components by domain (`admin/`, `chat/`, `common/`, `layouts/`, `modals/`, `ui/`, `video/`, `action-buttons/`, `theme/`).
 - `web/components/stores/`: jotai state and the client config/status stores.
 - `web/components/theme/`: Ant Design token theming (`AntdProvider.tsx`).
 - `web/interfaces/`: TypeScript interfaces.
-- `web/i18n/`: localization files (next-export-i18n).
+- `web/i18n/`: localization files, a folder per language. `languages.ts` lists the languages and which are written from right to left. `utils/i18n.ts` loads them: English is part of the page, the others are fetched. Languages with `ownTime` have words for times in `time.json`, which `npm run i18n:time-words` writes, because some browsers have none. The texts of the site are under `Platform.<Area>` in each `translation.json`, with their keys in `types/platform/<area>.ts`.
 - `web/style-definitions/`: design token definitions.
 
 ### Key Technical Details
@@ -108,7 +118,7 @@ When a service publishes events to multiple listeners, model the listeners as in
 - **Frontend**: Next.js 16 (pages router, static export), React 18, TypeScript.
 - **UI library**: Ant Design v6. Tokens are themed in `web/components/theme/AntdProvider.tsx` and component CSS is pre-extracted to `web/styles/antd.css` via `npm run antd:extract`.
 - **State management**: jotai.
-- **Styling**: SCSS with component-scoped files.
+- **Styling**: SCSS with component-scoped files. Logical properties only, because the site mirrors for right-to-left languages.
 - **API spec**: OpenAPI 3.1 in `openapi.yaml`.
 - **Go linting**: golangci-lint with cyclop (max complexity 15), dupl (threshold 200), gosec, gocritic, forbidigo (no `fmt.Print*`, `print`, `println`, or `panic`), and others. Full config in `.golangci.yml`.
 - **JS linting**: ESLint with airbnb config, Prettier, Stylelint, and knip for unused code detection.
@@ -117,12 +127,13 @@ When a service publishes events to multiple listeners, model the listeners as in
 
 ## Guidelines
 
-1. All user-facing UI strings must be localizable. Prefer the `Translation` component because it carries default text; use `next-export-i18n`'s `t()` only for strings built at runtime. Test with `?lang=de` (untranslated strings won't visibly change, but previously translated ones must not regress). Keys are listed in `web/types/localization.ts`.
-2. `web/i18n/*/translation.json` files are tab-indented and outside prettier's config. Add keys with a tab-preserving edit; running prettier on them rewrites the entire file.
+1. All user-facing UI strings must be localizable. On the site and for new strings, use `useTranslation` from `web/utils/useTranslation.ts` with a key from `web/types/localization.ts` or `web/types/platform/`. It returns plain text; the `Translation` component is for texts with markup. Don't build a sentence from parts, and give counts a second key that ends in `_one`. Test with `?lang=de`, and with `?lang=ar` for a mirrored page. The legal documents are the exception: they are in English only, in `web/components/platform/info/legal/`.
+2. The JSON files in `web/i18n/` are tab-indented and outside prettier's config. Add keys with a tab-preserving edit; running prettier on them rewrites the entire file.
 3. UI components use Ant Design v6. When you use an antd component that isn't already in the build, add it to the manifest in `web/build-scripts/extract-antd-styles.js` and run `npm run antd:extract`.
 4. All database access goes through the `persistence/` repositories.
 5. Substantial Federation or ActivityPub changes must be reflected in `FEDERATION.md`, which documents only the peer-visible protocol contract, not internal implementation.
-6. Public API changes (config, status, HLS, directory, auth, payload shapes) affect downstream native clients. Call that out in the PR.
+6. When you change which personal data is stored, for how long, or what the browser keeps, change the privacy policy and the cookie page in `web/components/platform/info/legal/` with it. The help in `web/components/platform/info/articles.ts` has to stay true as well.
+7. Public API changes (config, status, HLS, directory, auth, payload shapes) affect downstream native clients. Call that out in the PR.
 
 ## Pull Requests
 

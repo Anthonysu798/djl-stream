@@ -2,83 +2,60 @@
 
 ## Why
 
-By defining the goals and target user bases we have something stable to guide decisions, features, conversations and keep clarity around what is being built.
-
-While these definitions and lists should not be seen as exhaustive, in theory, once this is seen as "complete" there should be few, if any changes, as that would note a large change in direction and goals.
+A stable description of the goals and the people we build for guides decisions and features. Changing it means a change of direction. [PRODUCT.md](../PRODUCT.md) has the short version that design work starts from, and the [platform design](superpowers/specs/2026-12-24-multi-user-platform-design.md) says how it is built.
 
 ## Vision
 
-> The out-of-the-box personal broadcast platform for DIY streamers and integrators.
+> A live streaming platform that a community can run itself.
 
 ## Primary Goals
 
-- Useful out of the box.
-- Fast to get running.
-- Self-contained.
-- An alternative, not a competitor.
-- For individuals, not service providers.
-- Easy to integrate into other projects/products.
-- Low barrier to entry.
-- Empowering.
-- Customizable and hackable.
+- Useful out of the box, and running within minutes.
+- Self-contained: one program and one database, on one machine.
+- Open to people who only want to watch, chat or stream and never see the server.
+- Safe to open to strangers: bots, spam and abuse are dealt with on the server, without a third-party service.
+- Usable in every widely spoken language.
+- Easy to integrate: the public API, embeds, webhooks and plugins of the server's own channel stay as they are.
+- Free of advertising, tracking and payments.
 
 ## Primary Users
 
-### The DIY Streamer
+### The Creator
 
-An individual who is streaming as a hobby, a project, or is moving their audience from an existing streaming platform.
+Somebody who streams as a hobby, a project or a job, on a channel of the site.
 
-**Needs**:
+**Needs**: to be live within minutes, to be found, to know that the stream is fine, a chat that stays pleasant, and people who come back.
 
-- Security/ownership of their own stream.
-- Building an independent space.
-- Personalization.
-- Tools to manage a relationship with their audience.
-
-**Pains**:
-
-- Kicked off other streaming services.
-- Feeling of inequality or bias.
-- Their content has low visibility.
-- Platform rules do not align with them.
-- Do not agree with the forced ads, tracking and analytics.
-
-### The Integrator
-
-An individual or organization that has existing content, products or platforms that they want to add live streaming functionality to.
-
-**Needs**:
-
-- Broadcasting without censorship.
-- Full ownership of their brand.
-- Embedding and 3rd party playback.
-- Support private or invite-only streams.
-- Independence.
-
-**Pains**:
-
-- Censorship.
-- Rules.
-- Ads.
-- Risk of losing viewers from competitors and distractions.
-
-**Desires**:
-
-- Hosting events.
-- Running their own broadcasting service.
-
-## Secondary Users
+**Pains**: setup that only experts understand, chats full of bots, a refused stream without a reason, rules that nobody explains.
 
 ### The Viewer
 
-An audience member that is often, but not always, taking part in chat.
+Somebody who watches, and often but not always takes part in chat.
 
-**Needs**:
+**Needs**: good video on any connection, to see what is on right now, channels to follow, and a chat worth reading.
 
-- To watch high quality video.
-- Ways to interact with the streamer. Chat, memes, emoji.
-- Calls to actions, links, next steps.
+**Pains**: an account that is asked for too early, not knowing which rules hold, spam.
 
-**Pains**:
+### The Operator
 
-- Understanding the interface and knowing they're in the correct place.
+The person or group that runs the site for a community, a school, a label or an event.
+
+**Needs**: control over who can join and how much the server carries, reports that can be handled in minutes, full ownership of the data, and no surprises after an upgrade.
+
+**Pains**: abuse, legal duties, unclear load, many moving parts.
+
+## Secondary Users
+
+### The Moderator
+
+Helps the owner of a channel. Every action has to be quick, and possible to take back.
+
+### The Integrator
+
+Adds live video to an existing product, mostly through the server's own channel: embeds, the API, webhooks and private streams.
+
+## Not Goals
+
+- Payments, subscriptions, gifted currency, direct messages, native apps and clips.
+- One site on several servers, or federation for every channel.
+- Competing for size. A site is as large as its community and its server.

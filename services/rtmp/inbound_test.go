@@ -115,12 +115,15 @@ type testServer struct {
 	live chan *Broadcast
 }
 
-func newTestServer(t *testing.T) *testServer {
+func newTestServer(t *testing.T, prepare ...func(*Service)) *testServer {
 	t.Helper()
 	key := "key"
 	s := &testServer{
 		Service: New(Deps{ConfigRepository: streamConfig{keys: []models.StreamKey{{Key: &key}}}, Config: &config.Config{}}),
 		live:    make(chan *Broadcast, 10),
+	}
+	for _, do := range prepare {
+		do(s.Service)
 	}
 	go s.Start(func(b *Broadcast) error {
 		go func() { _, _ = io.Copy(io.Discard, b.Video) }()

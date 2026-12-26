@@ -8,7 +8,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
-	"reflect"
+	"regexp"
 	"strings"
 
 	log "github.com/sirupsen/logrus"
@@ -40,7 +40,11 @@ func (a *Admin) SetTags(w http.ResponseWriter, r *http.Request) {
 
 	tagStrings := make([]string, 0)
 	for _, tag := range configValues {
-		tagStrings = append(tagStrings, strings.TrimLeft(tag.Value.(string), "#"))
+		value, ok := valueOf[string](w, tag)
+		if !ok {
+			return
+		}
+		tagStrings = append(tagStrings, strings.TrimLeft(value, "#"))
 	}
 
 	configRepository := a.configRepository
@@ -69,7 +73,10 @@ func (a *Admin) SetStreamTitle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	value := configValue.Value.(string)
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
 	configRepository := a.configRepository
 
 	if err := configRepository.SetStreamTitle(value); err != nil {
@@ -112,7 +119,11 @@ func (a *Admin) SetServerName(w http.ResponseWriter, r *http.Request) {
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetServerName(configValue.Value.(string)); err != nil {
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetServerName(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -138,7 +149,11 @@ func (a *Admin) SetServerSummary(w http.ResponseWriter, r *http.Request) {
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetServerSummary(configValue.Value.(string)); err != nil {
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetServerSummary(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -164,7 +179,11 @@ func (a *Admin) SetCustomOfflineMessage(w http.ResponseWriter, r *http.Request) 
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetCustomOfflineMessage(strings.TrimSpace(configValue.Value.(string))); err != nil {
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetCustomOfflineMessage(strings.TrimSpace(value)); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -184,7 +203,11 @@ func (a *Admin) SetServerWelcomeMessage(w http.ResponseWriter, r *http.Request) 
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetServerWelcomeMessage(strings.TrimSpace(configValue.Value.(string))); err != nil {
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetServerWelcomeMessage(strings.TrimSpace(value)); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -204,7 +227,11 @@ func (a *Admin) SetExtraPageContent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetExtraPageBodyContent(configValue.Value.(string)); err != nil {
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetExtraPageBodyContent(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -224,7 +251,11 @@ func (a *Admin) SetAdminPassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetAdminPassword(configValue.Value.(string)); err != nil {
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetAdminPassword(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -382,7 +413,11 @@ func (a *Admin) SetNSFW(w http.ResponseWriter, r *http.Request) {
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetNSFW(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetNSFW(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -421,6 +456,10 @@ func (a *Admin) SetAutoplay(w http.ResponseWriter, r *http.Request) {
 	webutils.WriteSimpleResponse(w, true, "changed")
 }
 
+// ffmpegProgram is a path whose last part has ffmpeg in it, such as
+// /opt/bin/ffmpeg-7.1 or C:\tools\ffmpeg.exe.
+var ffmpegProgram = regexp.MustCompile(`(?i)^[^\x00-\x1f]*ffmpeg[^/\\\x00-\x1f]*$`)
+
 // SetFfmpegPath will handle the web config request to validate and set an updated copy of ffmpg.
 func (a *Admin) SetFfmpegPath(w http.ResponseWriter, r *http.Request) {
 	if !requirePOST(w, r) {
@@ -432,14 +471,21 @@ func (a *Admin) SetFfmpegPath(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	path := configValue.Value.(string)
+	path, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	// The server runs this file, so it can't be just any program.
+	if !ffmpegProgram.MatchString(path) {
+		webutils.WriteSimpleResponse(w, false, "the file name of the ffmpeg path has to contain ffmpeg")
+		return
+	}
 	if err := utils.VerifyFFMpegPath(path); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
 
-	configRepository := a.configRepository
-	if err := configRepository.SetFfmpegPath(configValue.Value.(string)); err != nil {
+	if err := a.configRepository.SetFfmpegPath(path); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -517,7 +563,11 @@ func (a *Admin) SetRTMPServerBindAddress(w http.ResponseWriter, r *http.Request)
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetRTMPBindAddress(configValue.Value.(string)); err != nil {
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetRTMPBindAddress(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -537,7 +587,11 @@ func (a *Admin) SetRTMPServerPort(w http.ResponseWriter, r *http.Request) {
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetRTMPPortNumber(configValue.Value.(float64)); err != nil {
+	value, ok := valueOf[float64](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetRTMPPortNumber(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -603,7 +657,11 @@ func (a *Admin) SetSocketHostOverride(w http.ResponseWriter, r *http.Request) {
 
 	configRepository := a.configRepository
 
-	if err := configRepository.SetWebsocketOverrideHost(configValue.Value.(string)); err != nil {
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetWebsocketOverrideHost(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -624,7 +682,11 @@ func (a *Admin) SetDirectoryEnabled(w http.ResponseWriter, r *http.Request) {
 
 	configRepository := a.configRepository
 
-	if err := configRepository.SetDirectoryEnabled(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetDirectoryEnabled(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -644,7 +706,11 @@ func (a *Admin) SetStreamLatencyLevel(w http.ResponseWriter, r *http.Request) {
 
 	configRepository := a.configRepository
 
-	if err := configRepository.SetStreamLatencyLevel(configValue.Value.(float64)); err != nil {
+	value, ok := valueOf[float64](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetStreamLatencyLevel(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, "error setting stream latency "+err.Error())
 		return
 	}
@@ -742,6 +808,13 @@ func (a *Admin) SetStreamOutputVariants(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	for i := range videoVariants.Value {
+		if err := videoVariants.Value[i].Validate(); err != nil {
+			webutils.WriteSimpleResponse(w, false, err.Error())
+			return
+		}
+	}
+
 	configRepository := a.configRepository
 	if err := configRepository.SetStreamOutputVariants(videoVariants.Value); err != nil {
 		webutils.WriteSimpleResponse(w, false, "unable to update video config with provided values "+err.Error())
@@ -796,7 +869,11 @@ func (a *Admin) SetChatDisabled(w http.ResponseWriter, r *http.Request) {
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetChatDisabled(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetChatDisabled(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -817,7 +894,11 @@ func (a *Admin) SetVideoCodec(w http.ResponseWriter, r *http.Request) {
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetVideoCodec(configValue.Value.(string)); err != nil {
+	value, ok := valueOf[string](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetVideoCodec(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, "unable to update codec")
 		return
 	}
@@ -856,7 +937,11 @@ func (a *Admin) SetCustomStyles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetCustomStyles(customStyles.Value.(string)); err != nil {
+	value, ok := valueOf[string](w, customStyles)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetCustomStyles(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -873,7 +958,11 @@ func (a *Admin) SetCustomJavascript(w http.ResponseWriter, r *http.Request) {
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetCustomJavascript(customJavascript.Value.(string)); err != nil {
+	value, ok := valueOf[string](w, customJavascript)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetCustomJavascript(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -955,7 +1044,11 @@ func (a *Admin) SetChatJoinMessagesEnabled(w http.ResponseWriter, r *http.Reques
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetChatJoinMessagesEnabled(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetChatJoinMessagesEnabled(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -976,7 +1069,11 @@ func (a *Admin) SetHideViewerCount(w http.ResponseWriter, r *http.Request) {
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetHideViewerCount(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetHideViewerCount(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -997,7 +1094,11 @@ func (a *Admin) SetDisableSearchIndexing(w http.ResponseWriter, r *http.Request)
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetDisableSearchIndexing(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetDisableSearchIndexing(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -1040,7 +1141,11 @@ func (a *Admin) SetChatSpamProtectionEnabled(w http.ResponseWriter, r *http.Requ
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetChatSpamProtectionEnabled(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetChatSpamProtectionEnabled(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -1059,7 +1164,11 @@ func (a *Admin) SetChatSlurFilterEnabled(w http.ResponseWriter, r *http.Request)
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetChatSlurFilterEnabled(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetChatSlurFilterEnabled(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -1078,7 +1187,11 @@ func (a *Admin) SetChatRequireAuthentication(w http.ResponseWriter, r *http.Requ
 	}
 
 	configRepository := a.configRepository
-	if err := configRepository.SetChatRequireAuthentication(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := configRepository.SetChatRequireAuthentication(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -1107,22 +1220,28 @@ func getValueFromRequest(w http.ResponseWriter, r *http.Request) (ConfigValue, b
 }
 
 func getValuesFromRequest(w http.ResponseWriter, r *http.Request) ([]ConfigValue, bool) {
-	var values []ConfigValue
-
-	decoder := json.NewDecoder(r.Body)
-	var configValue ConfigValue
-	if err := decoder.Decode(&configValue); err != nil {
-		webutils.WriteSimpleResponse(w, false, "unable to parse array of values")
-		return values, false
+	configValue, ok := getValueFromRequest(w, r)
+	if !ok {
+		return nil, false
 	}
-
-	object := reflect.ValueOf(configValue.Value)
-
-	for i := 0; i < object.Len(); i++ {
-		values = append(values, ConfigValue{Value: object.Index(i).Interface()})
+	list, ok := valueOf[[]any](w, configValue)
+	if !ok {
+		return nil, false
 	}
-
+	values := make([]ConfigValue, len(list))
+	for i, value := range list {
+		values[i].Value = value
+	}
 	return values, true
+}
+
+// valueOf returns the value of a setting, or answers that it is of another kind.
+func valueOf[T any](w http.ResponseWriter, setting ConfigValue) (T, bool) {
+	value, ok := setting.Value.(T)
+	if !ok {
+		webutils.WriteSimpleResponse(w, false, fmt.Sprintf("the value has to be a %T", value))
+	}
+	return value, ok
 }
 
 // SetStreamKeys will set the valid stream keys.

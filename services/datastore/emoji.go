@@ -59,7 +59,8 @@ func UpdateEmojiList(force bool) (time.Time, error) {
 					return nil
 				}
 
-				emojiPath := filepath.Join(config.EmojiDir, path)
+				// An address, which has no backslashes on Windows either.
+				emojiPath := config.EmojiDir + path
 				fileName := d.Name()
 				fileBase := fileName[:len(fileName)-len(filepath.Ext(fileName))]
 				singleEmoji := generated.Emoji{Name: &fileBase, Url: &emojiPath}

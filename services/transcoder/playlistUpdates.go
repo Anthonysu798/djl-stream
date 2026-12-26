@@ -6,8 +6,6 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
-
-	"github.com/Anthonysu798/djl-stream/config"
 )
 
 // playlistUpdates describes the transcoder that writes the variant playlists
@@ -45,7 +43,7 @@ func (s *FileWriterReceiverService) StartBroadcast(identifier string, onVideo fu
 // earlier one wrote, in playlists of size segments. Players see the new video
 // when there are first segments of it.
 func (s *FileWriterReceiverService) ContinueBroadcast(identifier string, size, first int, onVideo func()) error {
-	paths, err := filepath.Glob(filepath.Join(config.HLSStoragePath, "*", "stream.m3u8"))
+	paths, err := filepath.Glob(filepath.Join(s.cfg.HLSDirectory, "*", "stream.m3u8"))
 	if err != nil {
 		return err
 	}
@@ -55,7 +53,7 @@ func (s *FileWriterReceiverService) ContinueBroadcast(identifier string, size, f
 		if err != nil {
 			return err
 		}
-		relativePath, err := filepath.Rel(config.HLSStoragePath, name)
+		relativePath, err := filepath.Rel(s.cfg.HLSDirectory, name)
 		if err != nil {
 			return err
 		}

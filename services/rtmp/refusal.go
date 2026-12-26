@@ -22,7 +22,8 @@ const (
 	streamKeyLogInterval = time.Minute
 )
 
-var errNoVideo = errors.New("no H.264 video is coming in")
+// ErrNoVideo refuses software that sends nothing that can be shown.
+var ErrNoVideo = errors.New("no H.264 video is coming in")
 
 // Refusal is a broadcast that was turned away.
 type Refusal struct {
@@ -30,12 +31,9 @@ type Refusal struct {
 	Time    time.Time
 }
 
-// refusals keeps the two kinds apart. A broadcast without video comes from
-// somebody who has a stream key. A wrong stream key can come from anybody, so it
-// must not take the place of anything else.
+// refusals is about wrong stream keys. They can come from anybody, so they are
+// kept apart from the refusals of a slot, which are about somebody who has one.
 type refusals struct {
-	video *Refusal
-
 	// streamKeys has the time of the last wrong stream key by address.
 	streamKeys map[string]time.Time
 
@@ -48,13 +46,13 @@ type refusals struct {
 // RefusedVideo returns the last broadcast that was turned away because there was
 // no video in it that can be shown. It is nil when that is long ago or a
 // broadcast went live since.
-func (s *Service) RefusedVideo() *Refusal {
+func (s *Slot) RefusedVideo() *Refusal {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.refusals.video == nil || time.Since(s.refusals.video.Time) >= refusalMemory {
+	if s.refusedVideo == nil || time.Since(s.refusedVideo.Time) >= refusalMemory {
 		return nil
 	}
-	return s.refusals.video
+	return s.refusedVideo
 }
 
 // RefusedStreamKey is RefusedVideo for a wrong stream key. An attempt from the
@@ -80,23 +78,37 @@ func (s *Service) RefusedStreamKey(address string) *Refusal {
 	return last
 }
 
-func (s *Service) forgetRefusals() {
+func (s *Slot) forgetRefusedVideo() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.refusals.video = nil
+	s.refusedVideo = nil
+}
+
+func (s *Service) forgetRefusedStreamKeys() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.refusals.streamKeys = nil
 }
 
 // refuse logs that a broadcast is turned away and remembers what the streamer
 // can do something about.
-func (s *Service) refuse(conn net.Conn, err error) {
-	log.Errorf("Refused the broadcast from %s: %s", conn.RemoteAddr(), err)
-	if !errors.Is(err, errNoVideo) {
+func (s *Slot) refuse(conn net.Conn, err error) {
+	const message = "Refused the broadcast from %s: %s"
+	if s.onRefused == nil && errors.Is(err, ErrAlreadyLive) {
+		log.Errorln("stream already running; can not overtake an existing stream from", conn.RemoteAddr().String())
+	} else if s.onRefused == nil {
+		log.Errorf(message, conn.RemoteAddr(), err)
+	} else {
+		// Creators can't fill the log of the operator with what they do wrong.
+		log.Debugf(message, conn.RemoteAddr(), err)
+		s.onRefused(err)
+	}
+	if !errors.Is(err, ErrNoVideo) {
 		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.refusals.video = &Refusal{Address: hostOf(conn), Time: time.Now()}
+	s.refusedVideo = &Refusal{Address: hostOf(conn), Time: time.Now()}
 }
 
 // refuseStreamKey is refuse for a wrong stream key. It is not an error of this

@@ -1,0 +1,100 @@
+// Eight rooms, each with its own light. The same families as the letters that
+// stand in for a missing profile picture.
+.cover {
+  --room: #2c1c10;
+  --beam: #4a2f19;
+  --lit: #ffcf9e;
+  --half: #c98a52;
+  --dark: #1a0f07;
+
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--ui-radius);
+  background: var(--room);
+
+  path[data-tone='a'] {
+    fill: var(--lit);
+  }
+
+  path[data-tone='b'] {
+    fill: var(--half);
+  }
+
+  path[data-tone='c'] {
+    fill: var(--dark);
+  }
+
+  path[data-tone='m'],
+  path[data-tone='f'] {
+    fill: var(--beam);
+    transition: fill var(--ui-base) var(--ui-ease-out);
+  }
+}
+
+.cover[data-hue='1'] {
+  --room: #2a1621;
+  --beam: #4a273b;
+  --lit: #ffc1dc;
+  --half: #c06e95;
+  --dark: #190b13;
+}
+
+.cover[data-hue='2'] {
+  --room: #0f2826;
+  --beam: #1b4540;
+  --lit: #a5ece0;
+  --half: #4fa396;
+  --dark: #071614;
+}
+
+.cover[data-hue='3'] {
+  --room: #1f220f;
+  --beam: #393e1b;
+  --lit: #e2eb9b;
+  --half: #98a24a;
+  --dark: #111307;
+}
+
+.cover[data-hue='4'] {
+  --room: #142034;
+  --beam: #233756;
+  --lit: #b9d5ff;
+  --half: #6b91c9;
+  --dark: #0a111d;
+}
+
+.cover[data-hue='5'] {
+  --room: #2b1412;
+  --beam: #4c2520;
+  --lit: #ffc0b5;
+  --half: #c76d5f;
+  --dark: #190a08;
+}
+
+.cover[data-hue='6'] {
+  --room: #211a33;
+  --beam: #3a2f56;
+  --lit: #d8caff;
+  --half: #8f7bc6;
+  --dark: #120d1e;
+}
+
+.cover[data-hue='7'] {
+  --room: #13281a;
+  --beam: #22442b;
+  --lit: #b2eec0;
+  --half: #5da372;
+  --dark: #09160d;
+}
+
+.cover.off {
+  --room: var(--ui-tray);
+  --lit: color-mix(in oklab, var(--ui-text) 24%, var(--ui-tray));
+  --half: color-mix(in oklab, var(--ui-text) 15%, var(--ui-tray));
+  --dark: color-mix(in oklab, var(--ui-text) 6%, var(--ui-tray));
+
+  aspect-ratio: 16 / 9;
+  border-radius: inherit;
+}

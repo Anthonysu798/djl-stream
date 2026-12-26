@@ -1,6 +1,6 @@
 import { Button, ButtonProps } from 'antd';
 import { FC } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { FavouriteIcon } from '@hugeicons/core-free-icons';
 import { Localization } from '../../types/localization';
 import { Icon } from '../ui/Icon/Icon';

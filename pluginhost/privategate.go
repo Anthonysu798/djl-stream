@@ -41,6 +41,7 @@ const (
 //   - fediverse-actor: other servers need its key to believe that the stream has
 //     left. It answers without the profile.
 //   - external-api: every route checks an access token that the owner made.
+//   - platform: the channels of other people, see platformgate.go.
 var privateExemptions = []gateExemption{
 	{"admin", exemptAdminRoutes},
 	{"static-assets", exemptStaticAssets},
@@ -50,6 +51,7 @@ var privateExemptions = []gateExemption{
 	{"private-stream-sign-in", exemptPrivateStreamSignIn},
 	{"fediverse-actor", exemptFediverseActor},
 	{"external-api", exemptExternalAPIRoutes},
+	{"platform", exemptPlatform},
 }
 
 // exemptFediverseActor has the document of the actor, but not its inbox, outbox

@@ -1,6 +1,6 @@
 import { FC, useEffect, useState } from 'react';
 import { Button, Input, Modal } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { Refresh01Icon } from '@hugeicons/core-free-icons';
 import { Localization } from '../../../types/localization';
 import { DEFAULT_TEXTFIELD_URL_PATTERN, isValidUrl } from '../../../utils/validators';

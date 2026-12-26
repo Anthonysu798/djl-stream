@@ -1,0 +1,58 @@
+.rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.25rem 1.25rem;
+
+  // The rows have room around them for the pointer, which is not to look like a gap.
+  margin: -0.375rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    min-width: 0;
+    margin: 0;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-inline: -0.625rem;
+  padding: 0.625rem;
+  border-radius: var(--ui-radius);
+  color: var(--ui-text);
+  text-decoration: none;
+  transition: background-color var(--ui-fast) var(--ui-ease-out);
+
+  &:hover {
+    background: var(--ui-wash-strong);
+    color: var(--ui-text);
+  }
+}
+
+.words {
+  display: grid;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.name,
+.meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  /* stylelint-disable-next-line value-no-vendor-prefix */
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.meta {
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+}

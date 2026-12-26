@@ -1,0 +1,90 @@
+@use '../../../styles/mixins' as *;
+
+// Messages about what was done stay clear of the bar at the bottom of a phone.
+// A page can move them further up.
+html:has(.site) {
+  @include screen(tablet) {
+    --toast-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+.site {
+  --site-bar: 3.5rem;
+  --site-rail: 15rem;
+  --site-bottom: 0px;
+
+  min-height: 100dvh;
+}
+
+:global(:root[data-rail]) .site {
+  --site-rail: 3.75rem;
+}
+
+.body {
+  display: flex;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+
+  // It only has the focus so that the next key starts there.
+  &,
+  &:focus-visible {
+    outline: 0;
+  }
+}
+
+.default {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--site-bar) - var(--site-bottom));
+  padding: 1.5rem 1.75rem 0;
+}
+
+// Pushes the footer to the end of the window on a page with little on it.
+.page {
+  flex: 1;
+  min-width: 0;
+}
+
+.plain {
+  display: grid;
+  min-height: calc(100dvh - var(--site-bar));
+  padding: 1.5rem;
+}
+
+.skip {
+  position: fixed;
+  inset-block-start: -4rem;
+  inset-inline-start: 0.75rem;
+  z-index: 40;
+  padding: 0.625rem 1rem;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-action);
+  color: var(--ui-on-action);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  &:focus {
+    inset-block-start: 0.5rem;
+  }
+}
+
+@media (width <= 1200px) {
+  .site {
+    --site-rail: 3.75rem;
+  }
+}
+
+@include screen(tablet) {
+  .site {
+    --site-bottom: calc(3.5rem + env(safe-area-inset-bottom));
+
+    padding-block-end: var(--site-bottom);
+  }
+
+  .default {
+    padding: 1rem 1rem 0;
+  }
+}

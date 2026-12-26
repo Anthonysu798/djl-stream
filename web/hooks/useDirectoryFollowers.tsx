@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { message } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../utils/i18n';
 import { Localization } from '../types/localization';
 
 // DirectoryFollower is a directory that is currently listing this server: it
@@ -81,9 +81,8 @@ export function useDirectoryFollowers(): UseDirectoryFollowersResult {
     }
   };
 
-  // Fetch once on mount. fetchDirectories must NOT be a dependency: it is keyed
-  // on `t`, which next-export-i18n returns fresh each render, so depending on it
-  // would loop. Consumers refetch explicitly via remove.
+  // Fetch once on mount. fetchDirectories is keyed on `t`, which changes with the
+  // language. Consumers refetch explicitly via remove.
   useEffect(() => {
     fetchDirectories();
   }, []);

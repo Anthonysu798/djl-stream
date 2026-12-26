@@ -1,9 +1,16 @@
+import { Platform } from './platform';
+
 /**
  * Centralized localization keys for type-safe translation handling.
  * This provides a single source of truth for all translation keys used in the application.
  * Keys are organized by logical sections using TypeScript namespaces.
  */
 export const Localization = {
+  /**
+   * The public site: discovery, channels, accounts, the creator dashboard, help
+   */
+  Platform,
+
   /**
    * Frontend keys used in the main user-facing web application
    */
@@ -104,10 +111,6 @@ export const Localization = {
 
     // Header component
     Header: {
-      skipToPlayer: 'Frontend.Header.skipToPlayer',
-      skipToOfflineMessage: 'Frontend.Header.skipToOfflineMessage',
-      skipToContent: 'Frontend.Header.skipToContent',
-      skipToFooter: 'Frontend.Header.skipToFooter',
       chatWillBeAvailable: 'Frontend.Header.chatWillBeAvailable',
       chatOffline: 'Frontend.Header.chatOffline',
     },
@@ -257,37 +260,6 @@ export const Localization = {
       showChat: 'Frontend.UserMenu.showChat',
       popOut: 'Frontend.UserMenu.popOut',
       putBack: 'Frontend.UserMenu.putBack',
-    },
-    AuthModal: {
-      title: 'Frontend.AuthModal.title',
-      description: 'Frontend.AuthModal.description',
-      errorTitle: 'Frontend.AuthModal.errorTitle',
-      genericError: 'Frontend.AuthModal.genericError',
-      privacyNote: 'Frontend.AuthModal.privacyNote',
-      alreadyAuthenticated: 'Frontend.AuthModal.alreadyAuthenticated',
-      chattingAs: 'Frontend.AuthModal.chattingAs',
-    },
-    IndieAuthModal: {
-      description: 'Frontend.IndieAuthModal.description',
-      domainLabel: 'Frontend.IndieAuthModal.domainLabel',
-      continueButton: 'Frontend.IndieAuthModal.continueButton',
-      unsupportedUrl: 'Frontend.IndieAuthModal.unsupportedUrl',
-      noRedirect: 'Frontend.IndieAuthModal.noRedirect',
-      learnTitle: 'Frontend.IndieAuthModal.learnTitle',
-      learnDescription: 'Frontend.IndieAuthModal.learnDescription',
-      learnLink: 'Frontend.IndieAuthModal.learnLink',
-    },
-    FediAuthModal: {
-      description: 'Frontend.FediAuthModal.description',
-      accountLabel: 'Frontend.FediAuthModal.accountLabel',
-      sendCode: 'Frontend.FediAuthModal.sendCode',
-      codeLabel: 'Frontend.FediAuthModal.codeLabel',
-      codeDescription: 'Frontend.FediAuthModal.codeDescription',
-      codeHelp: 'Frontend.FediAuthModal.codeHelp',
-      verifyButton: 'Frontend.FediAuthModal.verifyButton',
-      changeAccount: 'Frontend.FediAuthModal.changeAccount',
-      learnTitle: 'Frontend.FediAuthModal.learnTitle',
-      learnDescription: 'Frontend.FediAuthModal.learnDescription',
     },
     FatalError: {
       reload: 'Frontend.FatalError.reload',

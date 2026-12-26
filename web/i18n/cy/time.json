@@ -1,0 +1,64 @@
+{
+	"ago": {
+		"minute": [
+			"{n} munud yn ôl"
+		],
+		"hour": [
+			"{n} awr yn ôl"
+		],
+		"day": [
+			"{n} diwrnod yn ôl",
+			{
+				"{n} ddiwrnod yn ôl": [
+					2
+				]
+			}
+		],
+		"week": [
+			"{n} wythnos yn ôl"
+		],
+		"month": [
+			"{n} mis yn ôl",
+			{
+				"{n} fis yn ôl": [
+					2
+				]
+			}
+		],
+		"year": [
+			"{n} o flynyddoedd yn ôl",
+			{
+				"blwyddyn yn ôl": [
+					1
+				],
+				"{n} flynedd yn ôl": [
+					2
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"{n} eiliad"
+		],
+		"minute": [
+			"{n} munud",
+			{
+				"{n} funud": [
+					2
+				]
+			}
+		],
+		"hour": [
+			"{n} awr"
+		],
+		"day": [
+			"{n} diwrnod",
+			{
+				"{n} ddiwrnod": [
+					2
+				]
+			}
+		]
+	}
+}

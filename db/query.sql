@@ -179,13 +179,19 @@ SELECT COALESCE(shared_inbox, inbox) as delivery_inbox FROM ap_followers WHERE a
 SELECT iri, inbox, shared_inbox, name, username, image, created_at FROM ap_followers WHERE approved_at IS NOT NULL AND disabled_at IS NULL AND directory IS 1 ORDER BY created_at DESC;
 
 -- name: BanIPAddress :exec
-INSERT INTO ip_bans(ip_address, notes) values(?, ?);
+-- A ban from everywhere stays when the address is banned from the server's own
+-- chat as well.
+INSERT INTO ip_bans(ip_address, notes, own_chat_only) VALUES (?, ?, ?)
+ON CONFLICT(ip_address) DO UPDATE SET notes = excluded.notes, own_chat_only = excluded.own_chat_only WHERE ip_bans.own_chat_only;
 
 -- name: RemoveIPAddressBan :exec
 DELETE FROM ip_bans WHERE ip_address = ?;
 
 -- name: IsIPAddressBlocked :one
 SELECT count(*) FROM ip_bans WHERE ip_address = ?;
+
+-- name: IsIPAddressBlockedEverywhere :one
+SELECT count(*) FROM ip_bans WHERE ip_address = ? AND NOT own_chat_only;
 
 -- name: GetIPAddressBans :many
 SELECT * FROM ip_bans;
@@ -229,7 +235,8 @@ SELECT user_id, type, provider FROM auth WHERE user_id IN (sqlc.slice('user_ids'
 INSERT INTO user_access_tokens(token, user_id) values(?, ?);
 
 -- name: GetUserByAccessToken :one
-SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, users.type = 'API' AS is_bot FROM users, user_access_tokens WHERE token = ? AND users.id = user_id;
+-- The token of a session is over with it, and not when somebody gets to delete it.
+SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, users.type = 'API' AS is_bot FROM users, user_access_tokens WHERE token = @token AND users.id = user_id AND NOT EXISTS (SELECT 1 FROM account_sessions WHERE chat_token = user_access_tokens.token AND expires_at <= @now);
 
 -- name: GetUserByID :one
 SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot FROM users WHERE id = ?;
@@ -247,10 +254,12 @@ UPDATE user_access_tokens SET user_id = ? WHERE token = ?;
 UPDATE users SET authenticated_at = CURRENT_TIMESTAMP WHERE id = ?;
 
 -- name: GetMessagesFromUser :many
-SELECT id, body, hidden_at, timestamp FROM messages WHERE eventType = 'CHAT' AND user_id = ? ORDER BY TIMESTAMP DESC;
+SELECT id, body, hidden_at, timestamp FROM messages WHERE eventType = 'CHAT' AND user_id = ? AND channel_id = '' ORDER BY TIMESTAMP DESC;
 
 -- name: IsDisplayNameAvailable :one
-SELECT count(*) FROM users WHERE display_name = ? AND ( type='API' OR authenticated_at IS NOT NULL ) AND disabled_at IS NULL;
+-- Counts who has the name already. username_key is wordfilter.NameKey of it.
+SELECT (SELECT count(*) FROM users WHERE lower(display_name) = lower(@display_name) AND ( type='API' OR authenticated_at IS NOT NULL ) AND disabled_at IS NULL)
+	+ (SELECT count(*) FROM accounts WHERE username_key = @username_key OR trim(replace(username_key, '__', '_'), '_') = @username_key);
 
 -- name: ChangeDisplayName :exec
 UPDATE users SET display_name = ?, previous_names = previous_names || ?, namechanged_at = ? WHERE id = ?;

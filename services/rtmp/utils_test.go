@@ -1,6 +1,9 @@
 package rtmp
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func Test_secretMatch(t *testing.T) {
 	tests := []struct {
@@ -31,5 +34,24 @@ func Test_secretMatch(t *testing.T) {
 				t.Errorf("secretMatch() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// Whoever has a stream key decides what is in there, and it must not end the
+// server.
+func TestCodecsOfAnyKind(t *testing.T) {
+	for _, codec := range []any{true, false, []any{}, map[string]any{"a": 1.0}, 1e300, -1.0, "", 5} {
+		if got := getAudioCodec(codec); got != unknownString {
+			t.Errorf("audio %v is %q", codec, got)
+		}
+		if got := getVideoCodec(codec); got != unknownString {
+			t.Errorf("video %v is %q", codec, got)
+		}
+	}
+	if got := getVideoCodec("avc1"); got != "avc1" {
+		t.Errorf("a name is %q", got)
+	}
+	if got := getVideoCodec(strings.Repeat("x", 5000)); len(got) > maxDescriptionLength {
+		t.Errorf("a name has %d characters", len(got))
 	}
 }

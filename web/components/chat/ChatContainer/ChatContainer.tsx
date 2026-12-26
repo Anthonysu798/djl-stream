@@ -1,38 +1,38 @@
 import { Virtuoso } from 'react-virtuoso';
-import { useState, useMemo, useRef, CSSProperties, FC, useEffect, useLayoutEffect } from 'react';
+import {
+  ComponentType,
+  FC,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
-import { Interweave } from 'interweave';
 import { useAtomValue, useSetAtom } from 'jotai';
 import cn from 'classnames';
-import { ArrowRightDoubleIcon } from '@hugeicons/core-free-icons';
 import { useTranslation } from '../../../utils/useTranslation';
-import {
-  ConnectedClientInfoEvent,
-  FediverseEvent,
-  MessageType,
-  NameChangeEvent,
-} from '../../../interfaces/socket-events';
+import { MessageType } from '../../../interfaces/socket-events';
 import styles from './ChatContainer.module.scss';
 import { ChatMessage } from '../../../interfaces/chat-message.model';
-import { ChatUserMessage } from '../ChatUserMessage/ChatUserMessage';
+import type { MessageMenuProps } from '../ChatUserMessage/ChatUserMessage';
 import { ChatTimeoutNotice } from '../ChatTimeoutNotice/ChatTimeoutNotice';
-import { ChatTextField } from '../ChatTextField/ChatTextField';
-import { ChatModeratorNotification } from '../ChatModeratorNotification/ChatModeratorNotification';
-import { ChatSystemMessage } from '../ChatSystemMessage/ChatSystemMessage';
-import { ChatEventMessage, ChatEventType } from '../ChatEventMessage/ChatEventMessage';
+import { ChatTextField, ChatTextFieldProps } from '../ChatTextField/ChatTextField';
+import { ChatRow } from './ChatRow';
+import { isByModerator } from './isByModerator';
 import { ScrollToBotBtn } from './ScrollToBotBtn';
+import { ChatHeader } from './ChatHeader';
 import { ChatPlaceholder, ChatPlaceholderProps } from './ChatPlaceholder';
 import { clampChatWidth, ResizeHandle } from './ResizeHandle';
 import { countRuns } from './messageRuns';
 import { useChatConnection } from './useChatConnection';
 import { useStickToBottom } from './useStickToBottom';
+import { useAnnouncer } from './useAnnouncer';
+import { latestMention, wasHidden } from './concernsReader';
 import { useAuthorGround } from '../useAuthorGround';
-import { ChatActionMessage } from '../ChatActionMessage/ChatActionMessage';
-import { ChatSocialMessage } from '../ChatSocialMessage/ChatSocialMessage';
-import { ChatNameChangeMessage } from '../ChatNameChangeMessage/ChatNameChangeMessage';
-import { User } from '../../../interfaces/user.model';
 import { ComponentError } from '../../ui/ComponentError/ComponentError';
-import { Icon } from '../../ui/Icon/Icon';
 import { Loader } from '../../ui/Loader/Loader';
 import {
   appStateAtom,
@@ -41,8 +41,11 @@ import {
   chatTimeoutEndAtom,
   clientConfigStateAtom,
   isReadingBackAtom,
+  websocketServiceAtom,
 } from '../../stores/ClientConfigStore';
 import { getLocalStorage, setLocalStorage } from '../../../utils/localStorage';
+import { messageText } from '../../../utils/messageText';
+import { openLinksInNewTab } from '../../../utils/openLinksInNewTab';
 import { Localization } from '../../../types/localization';
 
 export type ChatContainerProps = {
@@ -58,6 +61,17 @@ export type ChatContainerProps = {
   readonly?: boolean;
   inputEnabled?: boolean;
   inputDisabledPlaceholder?: string;
+  // What the chat of a channel adds: its rules above the field, more about the
+  // field, something else instead of it, its own moderation and its own way to
+  // put the chat away.
+  notice?: ReactNode;
+  field?: Partial<ChatTextFieldProps>;
+  insteadOfField?: ReactNode;
+  messageMenu?: ComponentType<MessageMenuProps>;
+  onHide?: () => void;
+  // Something about the reader that only the chat of a channel knows. A new one
+  // is read out.
+  announcement?: { text: string };
 };
 
 const DEFAULT_CHAT_WIDTH = 340;
@@ -65,16 +79,14 @@ const CHAT_WIDTH_KEY = 'djl-chat-width';
 // More arriving at once than this is a backlog, and lands without motion.
 const MAX_ANIMATED_BATCH = 3;
 const ENTER_TIME = 400;
+// The server answers something that the reader sent within this time.
+const ANSWER_TIME = 5000;
 const NONE: ReadonlySet<string> = new Set();
+// Room under the last message, which scrolls with the list.
+const LIST_PARTS = { Footer: () => <div className={styles.end} /> };
 
-function checkIsModerator(message: ChatMessage | ConnectedClientInfoEvent) {
-  const { user } = message;
-
-  const u = new User(user);
-  return u.isModerator;
-}
-
-function getInitialWidth(): number {
+// As wide as somebody made it, if the window has room for that.
+function getWidth(): number {
   const saved = Number(getLocalStorage(CHAT_WIDTH_KEY));
   return clampChatWidth(saved || DEFAULT_CHAT_WIDTH);
 }
@@ -92,6 +104,12 @@ export const ChatContainer: FC<ChatContainerProps> = ({
   readonly = false,
   inputEnabled,
   inputDisabledPlaceholder,
+  notice,
+  field,
+  insteadOfField,
+  messageMenu,
+  onHide,
+  announcement,
 }) => {
   // If inputEnabled is explicitly set, use that; otherwise fall back to chatAvailable
   const { t } = useTranslation();
@@ -103,7 +121,7 @@ export const ChatContainer: FC<ChatContainerProps> = ({
   const setIsReadingBack = useSetAtom(isReadingBackAtom);
   const connection = useChatConnection();
   const [unread, setUnread] = useState(0);
-  const [width, setWidth] = useState(() => (desktop ? getInitialWidth() : 0));
+  const [width, setWidth] = useState(getWidth);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const authorGround = useAuthorGround(containerRef);
@@ -112,10 +130,12 @@ export const ChatContainer: FC<ChatContainerProps> = ({
     scrollerRef,
     following,
     isFollowing,
+    isHeld,
     followOutput,
     settle,
     holdAtBottom,
     jumpToLatest,
+    hold,
   } = useStickToBottom();
 
   // What the latest change to the list added. Worked out while rendering, so
@@ -124,6 +144,7 @@ export const ChatContainer: FC<ChatContainerProps> = ({
     messages,
     added: [] as ChatMessage[],
     fresh: NONE,
+    freshUntil: 0,
     runs: countRuns(messages),
     shrank: false,
   }));
@@ -137,20 +158,11 @@ export const ChatContainer: FC<ChatContainerProps> = ({
       messages,
       added,
       fresh: animates ? new Set(added.map(({ id }) => id)) : NONE,
+      freshUntil: Date.now() + ENTER_TIME,
       runs: countRuns(messages, arrivals),
       shrank: messages.length < arrivals.messages.length,
     });
   }
-
-  // A row that scrolls out of the list and back must not enter again.
-  useEffect(() => {
-    if (!arrivals.fresh.size) return undefined;
-    const timer = setTimeout(
-      () => setArrivals(current => ({ ...current, fresh: NONE })),
-      ENTER_TIME,
-    );
-    return () => clearTimeout(timer);
-  }, [arrivals.fresh]);
 
   useEffect(() => {
     const { added } = arrivals;
@@ -175,115 +187,18 @@ export const ChatContainer: FC<ChatContainerProps> = ({
     return () => setIsReadingBack(false);
   }, [isFollowing]);
 
-  const getFediverseMessage = (message: FediverseEvent) => <ChatSocialMessage message={message} />;
-
-  const getUserJoinedMessage = (message: ChatMessage) => {
-    const {
-      user: { displayName, displayColor },
-    } = message;
-    const isAuthorModerator = checkIsModerator(message);
-    return (
-      <ChatEventMessage
-        type={ChatEventType.Join}
-        displayName={displayName}
-        userColor={displayColor}
-        isAuthorModerator={isAuthorModerator}
-      />
-    );
-  };
-
-  const getUserPartMessage = (message: ChatMessage) => {
-    const {
-      user: { displayName, displayColor },
-    } = message;
-    const isAuthorModerator = checkIsModerator(message);
-    return (
-      <ChatEventMessage
-        type={ChatEventType.Part}
-        displayName={displayName}
-        userColor={displayColor}
-        isAuthorModerator={isAuthorModerator}
-      />
-    );
-  };
-
-  const getActionMessage = (message: ChatMessage) => {
-    const { body } = message;
-    return <ChatActionMessage body={body} />;
-  };
-
-  const getConnectedInfoMessage = (message: ConnectedClientInfoEvent) => {
-    const modStatusUpdate = checkIsModerator(message);
-    if (!modStatusUpdate) {
-      // Important note: We can't return null or an element with zero width
-      // or zero height. So to work around this we return a very small 1x1 div.
-      const st: CSSProperties = { width: '1px', height: '1px' };
-      return <div style={st} />;
-    }
-
-    // Alert the user that they are a moderator.
-    return <ChatModeratorNotification />;
-  };
-
-  const getUserChatMessageView = (index: number, message: ChatMessage) => {
-    const isAuthorModerator = checkIsModerator(message);
-
-    return (
-      <ChatUserMessage
-        message={message}
-        showModeratorMenu={isModerator} // Moderators have access to an additional menu
-        highlightString={usernameToHighlight} // What to highlight in the message
-        sentBySelf={message.user?.id === chatUserId} // The local user sent this message
-        sameUserAsLast={arrivals.runs[index] > 1}
-        sameUserAsNext={arrivals.runs[index + 1] > 1}
-        isAuthorModerator={isAuthorModerator}
-        isAuthorBot={message.user?.isBot}
-        isAuthorAuthenticated={message.user?.authenticated}
-        key={message.id}
-      />
-    );
-  };
-  const getViewForMessage = (
-    index: number,
-    message: ChatMessage | NameChangeEvent | ConnectedClientInfoEvent | FediverseEvent,
-  ) => {
-    switch (message.type) {
-      case MessageType.CHAT:
-        return getUserChatMessageView(index, message as ChatMessage);
-      case MessageType.NAME_CHANGE:
-        return <ChatNameChangeMessage message={message as NameChangeEvent} />;
-      case MessageType.CONNECTED_USER_INFO:
-        return getConnectedInfoMessage(message as ConnectedClientInfoEvent);
-      case MessageType.USER_JOINED:
-        return getUserJoinedMessage(message as ChatMessage);
-      case MessageType.USER_PARTED:
-        return getUserPartMessage(message as ChatMessage);
-      case MessageType.CHAT_ACTION:
-        return getActionMessage(message as ChatMessage);
-      case MessageType.SYSTEM:
-        return (
-          <ChatSystemMessage
-            message={message as ChatMessage}
-            highlightString={usernameToHighlight} // What to highlight in the message
-            key={message.id}
-          />
-        );
-      case MessageType.FEDIVERSE_ENGAGEMENT_FOLLOW:
-        return getFediverseMessage(message as FediverseEvent);
-      case MessageType.FEDIVERSE_ENGAGEMENT_LIKE:
-        return getFediverseMessage(message as FediverseEvent);
-      case MessageType.FEDIVERSE_ENGAGEMENT_REPOST:
-        return getFediverseMessage(message as FediverseEvent);
-
-      default:
-        return null;
-    }
-  };
-
   const renderRow = (index: number, message: ChatMessage) => (
-    <div className={cn(styles.row, arrivals.fresh.has(message.id) && styles.entering)}>
-      {getViewForMessage(index, message)}
-    </div>
+    <ChatRow
+      message={message}
+      usernameToHighlight={usernameToHighlight}
+      chatUserId={chatUserId}
+      isModerator={isModerator}
+      messageMenu={messageMenu}
+      sameUserAsLast={arrivals.runs[index] > 1}
+      sameUserAsNext={arrivals.runs[index + 1] > 1}
+      freshUntil={arrivals.fresh.has(message.id) ? arrivals.freshUntil : 0}
+      onHold={hold}
+    />
   );
 
   const hasMessages = messages.length > 0;
@@ -296,6 +211,7 @@ export const ChatContainer: FC<ChatContainerProps> = ({
           ref={list}
           scrollerRef={scrollerRef}
           data={messages}
+          components={LIST_PARTS}
           itemContent={renderRow}
           initialTopMostItemIndex={{ index: 'LAST', align: 'end' }}
           followOutput={() => followOutput(arrivals.added.length)}
@@ -304,41 +220,84 @@ export const ChatContainer: FC<ChatContainerProps> = ({
           alignToBottom
         />
       ),
-    [messages, arrivals, usernameToHighlight, chatUserId, isModerator],
+    [messages, arrivals, usernameToHighlight, chatUserId, isModerator, messageMenu],
   );
 
-  // Re-clamp the chat size whenever the window resizes
   useEffect(() => {
     if (!desktop) return undefined;
-    const reclamp = () => setWidth(clampChatWidth);
-    window.addEventListener('resize', reclamp);
-    return () => window.removeEventListener('resize', reclamp);
+    const fit = () => setWidth(getWidth());
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
   }, [desktop]);
 
-  const resize = (next: number) => {
+  const resize = useCallback((next: number) => {
     setWidth(next);
     setLocalStorage(CHAT_WIDTH_KEY, String(next));
-  };
+  }, []);
 
-  // This button goes away with the column, so the one that brings the chat back
+  // The button goes away with the column, so the one that brings the chat back
   // takes the focus.
-  const hideChat = () => {
+  const hideChat = useCallback(() => {
+    if (onHide) {
+      onHide();
+      return;
+    }
     setChatState(ChatState.HIDDEN);
     setTimeout(() => document.getElementById('show-chat-button')?.focus());
-  };
+  }, [onHide]);
 
-  // Retrieve, clean, and attach username to newest chat message to be read out by screenreader
-  function getLastMessage() {
-    const lastMessage = messages[messages.length - 1];
-    if (typeof lastMessage?.body === 'undefined') {
-      return '';
+  const { spoken, announce, announceMention } = useAnnouncer();
+  const socket = useAtomValue(websocketServiceAtom);
+  const heard = useRef(messages);
+
+  // What a screen reader hears of the chat is only what concerns the reader. All
+  // the rest is in the list.
+  useEffect(() => {
+    const before = heard.current;
+    heard.current = messages;
+    const { added } = arrivals;
+    // Moderators are told about what they do themselves.
+    if (!isModerator && wasHidden(before, messages, chatUserId)) {
+      announce(t(Localization.Frontend.Moderation.messageHidden));
     }
-    const message = lastMessage.body.replace(/(<([^>]+)>)/gi, '');
-    return lastMessage.user
-      ? t(Localization.Frontend.Chat.announceUser, { name: lastMessage.user.displayName, message })
-      : t(Localization.Frontend.Chat.announceSystem, { message });
-  }
-  const lastMessage = getLastMessage();
+    // What was there before the reader came is history.
+    if (!before.length && added.length > 1) return;
+    added.forEach(message => {
+      const isAnswer =
+        message.type === MessageType.CHAT_ACTION && Date.now() - socket?.lastSentAt < ANSWER_TIME;
+      if (isAnswer) announce(messageText(message.body));
+      if (message.type === MessageType.CONNECTED_USER_INFO && isByModerator(message)) {
+        announce(t(Localization.Frontend.Chat.moderatorNotification));
+      }
+    });
+    const mention = latestMention(added, { id: chatUserId, name: usernameToHighlight });
+    if (mention) {
+      const message = messageText(mention.body);
+      announceMention(
+        mention.user
+          ? t(Localization.Frontend.Chat.announceUser, { name: mention.user.displayName, message })
+          : t(Localization.Frontend.Chat.announceSystem, { message }),
+      );
+    }
+  }, [arrivals.messages]);
+
+  useEffect(() => {
+    if (announcement) announce(announcement.text);
+  }, [announcement]);
+
+  // Whether the reader may still write in the chat of the server, once they could.
+  // A channel has more to say about it, in its announcements.
+  const writing = useRef<'never' | 'open' | 'closed'>('never');
+  useEffect(() => {
+    if (field || readonly || !showInput) return;
+    if (chatOpen) {
+      if (writing.current === 'closed') announce(t(Localization.Frontend.Chat.timeoutOver));
+      writing.current = 'open';
+    } else if (writing.current === 'open') {
+      announce(inputDisabledPlaceholder || t(Localization.Frontend.chatDisabled));
+      writing.current = 'closed';
+    }
+  }, [chatOpen]);
 
   // Without messages, the placeholder already says that chat is connecting.
   const connectionNotice =
@@ -377,31 +336,21 @@ export const ChatContainer: FC<ChatContainerProps> = ({
         className={cn(styles.chatContainer, readonly && 'readonly-chat')}
         style={{ ...authorGround, ...(desktop && { width: `${width}px` }) }}
       >
-        {desktop && (
-          <div className={styles.header}>
-            <h2 className={styles.title}>{t(Localization.Frontend.Chat.title)}</h2>
-            <button
-              type="button"
-              className={styles.hide}
-              aria-label={t(Localization.Frontend.UserMenu.hideChat)}
-              title={t(Localization.Frontend.UserMenu.hideChat)}
-              onClick={hideChat}
-            >
-              <Icon icon={ArrowRightDoubleIcon} size={18} />
-            </button>
-          </div>
-        )}
+        {desktop && <ChatHeader onHide={hideChat} />}
         <div
           className={styles.list}
           style={{ height }}
           role="log"
-          // Rows come and go as the list is virtualized, so the newest message
-          // is announced from the region below instead.
+          // Rows come and go as the list is virtualized, and there are far too
+          // many to read out. The region below says what concerns the reader.
           aria-live="off"
           aria-label={t(Localization.Frontend.Chat.messagesLabel)}
+          onClickCapture={openLinksInNewTab}
         >
           {hasMessages ? messageList : <ChatPlaceholder state={getPlaceholderState()} />}
-          {hasMessages && !isFollowing && <ScrollToBotBtn unread={unread} onClick={jumpToLatest} />}
+          {hasMessages && !isFollowing && (!isHeld || unread > 0) && (
+            <ScrollToBotBtn unread={unread} onClick={jumpToLatest} />
+          )}
         </div>
         {connectionNotice && (
           <div className={styles.connection}>
@@ -409,29 +358,29 @@ export const ChatContainer: FC<ChatContainerProps> = ({
           </div>
         )}
         {showInput && <ChatTimeoutNotice endsAt={chatOpen ? timeoutEnd : null} />}
-        {showInput && (
+        {notice}
+        {insteadOfField}
+        {showInput && !insteadOfField && (
           <ChatTextField
             enabled={chatOpen && !timeoutEnd}
             focusInput={focusInput}
+            isConnected={connection === 'connected'}
             disabledPlaceholder={
               chatOpen && timeoutEnd
                 ? t(Localization.Frontend.Chat.timeoutPlaceholder)
                 : inputDisabledPlaceholder
             }
+            // eslint-disable-next-line react/jsx-props-no-spreading
+            {...field}
           />
         )}
         {desktop && (
-          <ResizeHandle
-            container={containerRef}
-            width={width}
-            defaultWidth={DEFAULT_CHAT_WIDTH}
-            onResize={resize}
-          />
+          <ResizeHandle width={width} defaultWidth={DEFAULT_CHAT_WIDTH} onResize={resize} />
         )}
       </div>
-      <span className={styles.chatAccessibilityHidden} aria-live="polite">
-        <Interweave content={lastMessage} />
-      </span>
+      <div className={styles.chatAccessibilityHidden} role="status">
+        <span key={spoken.id}>{spoken.text}</span>
+      </div>
     </ErrorBoundary>
   );
 };

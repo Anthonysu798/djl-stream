@@ -10,6 +10,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
+	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/utils"
 )
@@ -47,24 +48,26 @@ const (
 // RequireAdminAuth and any caller that needs the same check without
 // rejecting the request (e.g. a handler filling an "authenticated"
 // boolean on a downstream payload).
+//
+// A change that another website had the browser of the admin send is not theirs.
 func (m *Middleware) IsAdminRequest(r *http.Request) bool {
-	_, ok := m.authenticateAdmin(r)
-	return ok
-}
-
-// authenticateAdmin also returns the password hash that r was checked against.
-func (m *Middleware) authenticateAdmin(r *http.Request) (string, bool) {
-	if user, pass, ok := r.BasicAuth(); ok && subtle.ConstantTimeCompare([]byte(user), []byte("admin")) == 1 {
-		if password, ok := m.checkAdminPassword(pass); ok {
-			return password, true
-		}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead && !isAdminOriginAllowed(r) {
+		return false
 	}
-	return m.configRepository.GetAdminPassword(), m.HasAdminSession(r)
+	_, err := m.authenticateAdmin(r)
+	return err == nil
 }
 
-func (m *Middleware) checkAdminPassword(attempt string) (string, bool) {
-	password := m.configRepository.GetAdminPassword()
-	return password, utils.CompareHash(password, attempt) == nil
+// authenticateAdmin returns the password hash that r was checked against, or why
+// it is not from the admin.
+func (m *Middleware) authenticateAdmin(r *http.Request) (string, error) {
+	if m.HasAdminSession(r) {
+		return m.configRepository.GetAdminPassword(), nil
+	}
+	if user, pass, ok := r.BasicAuth(); ok && subtle.ConstantTimeCompare([]byte(user), []byte("admin")) == 1 {
+		return m.tryAdminPassword(r, pass)
+	}
+	return "", errWrongPassword
 }
 
 func isAdminOriginAllowed(r *http.Request) bool {
@@ -91,8 +94,11 @@ func isAdminOriginAllowed(r *http.Request) bool {
 	return strings.EqualFold(origin.Scheme, scheme) && strings.EqualFold(origin.Host, r.Host)
 }
 
+// isDevelopmentAdminOrigin reports whether a request comes from the dev server of
+// the web app. A release never trusts it: that address belongs to whatever else
+// somebody develops on the machine.
 func isDevelopmentAdminOrigin(r *http.Request) bool {
-	if r.Header.Get("Origin") != developmentAdminOrigin {
+	if config.BuildPlatform != config.DevelopmentPlatform || r.Header.Get("Origin") != developmentAdminOrigin {
 		return false
 	}
 
@@ -143,12 +149,9 @@ func requireAdminOrigin(handler http.HandlerFunc) http.HandlerFunc {
 // password.
 func (m *Middleware) RequireAdminAuth(handler http.HandlerFunc) http.HandlerFunc {
 	return requireAdminOrigin(func(w http.ResponseWriter, r *http.Request) {
-		password, ok := m.authenticateAdmin(r)
-		if !ok {
-			if _, _, attempted := r.BasicAuth(); attempted {
-				slowDownGuessing(r)
-			}
-			rejectAdminRequest(w, r)
+		password, err := m.authenticateAdmin(r)
+		if err != nil {
+			rejectAdminRequest(w, r, err)
 			return
 		}
 

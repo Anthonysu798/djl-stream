@@ -1,6 +1,6 @@
 import { FC } from 'react';
 import { Button, Dropdown } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { FavouriteIcon, MoreHorizontalIcon, Notification03Icon } from '@hugeicons/core-free-icons';
 import { returnMenuFocus } from '../../../utils/returnMenuFocus';
 import { Localization } from '../../../types/localization';

@@ -14155,12 +14155,13 @@ textarea.ant-input-number-filled.ant-input-number-status-warning:not(.ant-input-
   background: transparent;
 }
 .djl.ant-select-css-var {
+  --ant-control-item-bg-active-hover: rgba(242, 240, 233, 0.13);
   --ant-select-internal_fixed_item_margin: 2px;
   --ant-select-z-index-popup: 1050;
   --ant-select-option-selected-color: #f2f0e9;
   --ant-select-option-selected-font-weight: 600;
-  --ant-select-option-selected-bg: #575654;
-  --ant-select-option-active-bg: rgba(242, 240, 233, 0.08);
+  --ant-select-option-selected-bg: rgba(242, 240, 233, 0.09);
+  --ant-select-option-active-bg: rgba(242, 240, 233, 0.05);
   --ant-select-option-padding: 8px 12px;
   --ant-select-option-font-size: 14px;
   --ant-select-option-line-height: 1.5714285714285714;
@@ -25629,12 +25630,13 @@ a[disabled] {
   --ant-switch-inner-max-margin-sm: 21px;
 }
 .djl-light.ant-select-css-var {
+  --ant-control-item-bg-active-hover: rgba(38, 37, 30, 0.12);
   --ant-select-internal_fixed_item_margin: 2px;
   --ant-select-z-index-popup: 1050;
   --ant-select-option-selected-color: #26251e;
   --ant-select-option-selected-font-weight: 600;
-  --ant-select-option-selected-bg: #666660;
-  --ant-select-option-active-bg: rgba(38, 37, 30, 0.04);
+  --ant-select-option-selected-bg: rgba(38, 37, 30, 0.08);
+  --ant-select-option-active-bg: rgba(38, 37, 30, 0.05);
   --ant-select-option-padding: 8px 12px;
   --ant-select-option-font-size: 14px;
   --ant-select-option-line-height: 1.5714285714285714;
@@ -27710,12 +27712,13 @@ a[disabled] {
   --ant-switch-inner-max-margin-sm: 21px;
 }
 :root[data-theme='light'] .djl.ant-select-css-var {
+  --ant-control-item-bg-active-hover: rgba(38, 37, 30, 0.12);
   --ant-select-internal_fixed_item_margin: 2px;
   --ant-select-z-index-popup: 1050;
   --ant-select-option-selected-color: #26251e;
   --ant-select-option-selected-font-weight: 600;
-  --ant-select-option-selected-bg: #666660;
-  --ant-select-option-active-bg: rgba(38, 37, 30, 0.04);
+  --ant-select-option-selected-bg: rgba(38, 37, 30, 0.08);
+  --ant-select-option-active-bg: rgba(38, 37, 30, 0.05);
   --ant-select-option-padding: 8px 12px;
   --ant-select-option-font-size: 14px;
   --ant-select-option-line-height: 1.5714285714285714;

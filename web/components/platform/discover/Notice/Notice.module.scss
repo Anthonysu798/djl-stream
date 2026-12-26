@@ -1,0 +1,61 @@
+@use '../../../../styles/mixins' as *;
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding-block: 1.5rem;
+
+  // The title of a page, or what follows it, starts where it does on other pages.
+  h1 + &,
+  &:has(h1) {
+    padding-block-start: 0;
+  }
+}
+
+.picture {
+  flex: none;
+  width: 8.5rem;
+}
+
+.words {
+  max-width: 34rem;
+
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+  }
+
+  p {
+    margin: 0.5rem 0 0;
+    color: var(--ui-text-2);
+    font-size: 0.9375rem;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-block-start: 1.25rem;
+}
+
+@include screen(mobile) {
+  .notice {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+
+  .picture {
+    width: 6.5rem;
+  }
+}

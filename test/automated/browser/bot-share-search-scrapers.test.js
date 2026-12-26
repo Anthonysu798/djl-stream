@@ -43,6 +43,6 @@ describe('Video embed page', () => {
     expect(twitterUrl).toBe('http://localhost:5309/');
 
     const twitterImage = await getMetaTagContent('twitter:image');
-    expect(twitterImage).toBe('http://localhost:5309/logo/external');
+    expect(twitterImage).toBe('http://localhost:5309/thumbnail.jpg');
   });
 });

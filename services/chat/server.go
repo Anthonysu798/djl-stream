@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -34,6 +36,7 @@ const payloadKeyType = "type" //nolint:goconst
 
 // Service is an instance of the chat server. Construct via New(Deps).
 type Service struct {
+	// clients are those of the server's own chat.
 	clients map[uint]*Client
 
 	// send outbound message payload to all clients
@@ -87,6 +90,12 @@ type Service struct {
 	// throughout the chat message lifecycle.
 	userRepository userrepository.UserRepository
 
+	// channels has the chats of the channels, and rooms and activity are what
+	// they need to know and to tell.
+	channels channelRooms
+	rooms    models.ChatRooms
+	activity models.Activity
+
 	// chatMessagesSentCounter is the Prometheus counter incremented on
 	// each accepted inbound message.
 	chatMessagesSentCounter prometheus.Gauge
@@ -115,6 +124,15 @@ func newServer(webhooksSvc *webhooks.Service) *Service {
 		geoipClient:              geoip.NewClient(),
 		webhooks:                 webhooksSvc,
 		userPartedTimers:         map[string]*pendingUserPart{},
+		channels: channelRooms{
+			open:      map[string]*channelRoom{},
+			sockets:   map[origin]int{},
+			infos:     newShortCache[string, *roomInfo](lookupLifetime),
+			members:   newShortCache[memberKey, *models.ChatMember](lookupLifetime),
+			memory:    newMemory(),
+			partDelay: 10 * time.Second,
+			now:       time.Now,
+		},
 	}
 
 	return server
@@ -139,7 +157,7 @@ func (s *Service) Run() {
 }
 
 // Addclient registers new connection as a User.
-func (s *Service) Addclient(conn *websocket.Conn, user *models.User, accessToken string, userAgent string, ipAddress string) *Client {
+func (s *Service) Addclient(conn *websocket.Conn, user *models.User, accessToken string, userAgent string, ipAddress string, place seat) *Client {
 	client := &Client{
 		server:      s,
 		conn:        conn,
@@ -149,6 +167,9 @@ func (s *Service) Addclient(conn *websocket.Conn, user *models.User, accessToken
 		send:        make(chan []byte, 256),
 		UserAgent:   userAgent,
 		ConnectedAt: time.Now(),
+		// From a file on this server, so nobody waits for it.
+		Geo:           s.geoipClient.GetGeoFromIP(ipAddress),
+		channelClient: channelClient{place: place},
 	}
 
 	// isNewJoin tracks whether this connection is a genuinely new chat join, as
@@ -157,14 +178,11 @@ func (s *Service) Addclient(conn *websocket.Conn, user *models.User, accessToken
 	// NOT consulted here: it governs only the visible broadcast in
 	// sendUserJoinedMessage, not whether the join occurred (so webhooks still
 	// fire when join/part messages are hidden). See #4950.
-	isNewJoin := true
-
+	//
 	// If there are existing clients connected for this user this is not a new
-	// join. Do not put this under a mutex, as GetClientsForUser already has a
+	// join. Do not put this under a mutex, as OwnClientsForUser already has a
 	// lock.
-	if existingConnectedClients, _ := s.GetClientsForUser(user.ID); len(existingConnectedClients) > 0 {
-		isNewJoin = false
-	}
+	isNewJoin := len(s.OwnClientsForUser(user.ID)) == 0
 
 	s.mu.Lock()
 	{
@@ -194,11 +212,6 @@ func (s *Service) Addclient(conn *websocket.Conn, user *models.User, accessToken
 		}
 		s.sendWelcomeMessageToClient(client)
 	}
-
-	// Asynchronously, optionally, fetch GeoIP data.
-	go func(client *Client) {
-		client.Geo = s.geoipClient.GetGeoFromIP(ipAddress)
-	}(client)
 
 	return client
 }
@@ -235,6 +248,7 @@ func (s *Service) handleClientDisconnected(c *Client) {
 
 	log.Debugln("Deleting", c.Id)
 	delete(s.clients, c.Id)
+	s.channels.release(c.place)
 
 	for _, client := range s.clients {
 		if client.User.ID == c.User.ID {
@@ -299,6 +313,18 @@ func (s *Service) sendUserPartedMessage(c *Client, pending *pendingUserPart) {
 	s.webhooks.SendChatEventUserParted(userPartEvent)
 }
 
+// isFromThisSite reports whether a page of this site opens a connection. Browsers
+// let any website do that, and send the cookies along if it is on a sibling
+// domain. Programs send no origin.
+func isFromThisSite(r *http.Request) bool {
+	value := r.Header.Get("Origin")
+	if value == "" {
+		return true
+	}
+	origin, err := url.Parse(value)
+	return err == nil && strings.EqualFold(origin.Host, r.Host)
+}
+
 // HandleClientConnection is fired when a single client connects to the websocket.
 func (s *Service) HandleClientConnection(w http.ResponseWriter, r *http.Request) {
 	if s.configRepository.GetChatDisabled() {
@@ -317,19 +343,18 @@ func (s *Service) HandleClientConnection(w http.ResponseWriter, r *http.Request)
 		log.Errorln("error determining if IP address is blocked: ", err)
 	}
 
-	s.mu.RLock()
-	clientCount := len(s.clients)
-	s.mu.RUnlock()
-	if uint64(clientCount) >= s.maxSocketConnectionLimit {
-		log.Warnln("rejecting incoming client connection as it exceeds the max client count of", s.maxSocketConnectionLimit)
-		_, _ = w.Write([]byte(events.ErrorMaxConnectionsExceeded))
+	place := newSeat(ownSocket, utils.RateLimitKeys(r))
+	if status := s.admit(place); status != 0 {
+		log.Debugln("there is no room for another connection to the server's own chat")
+		http.Error(w, events.ErrorMaxConnectionsExceeded, status)
 		return
 	}
-
-	// To allow dev web environments to connect.
-	upgrader.CheckOrigin = func(r *http.Request) bool {
-		return true
-	}
+	entered := false
+	defer func() {
+		if !entered {
+			s.channels.release(place)
+		}
+	}()
 
 	// Read the access token before upgrading so we can set the chat identity
 	// cookie on the handshake response — once the connection is upgraded the
@@ -341,7 +366,7 @@ func (s *Service) HandleClientConnection(w http.ResponseWriter, r *http.Request)
 	if accessToken != "" {
 		responseHeader = http.Header{}
 		utils.AddChatAccessTokenCookieHeader(responseHeader, r, accessToken)
-	} else if t := plugins.SessionTokenFromContext(r.Context()); t != "" {
+	} else if t := plugins.SessionTokenFromContext(r.Context()); t != "" && isFromThisSite(r) {
 		// Viewer authenticated through the plugin auth gate: the signed gate
 		// session cookie (already verified by the gate middleware) carries the
 		// access token, surfaced here via the request context. No query param
@@ -400,10 +425,11 @@ func (s *Service) HandleClientConnection(w http.ResponseWriter, r *http.Request)
 
 	userAgent := r.UserAgent()
 
-	s.Addclient(conn, user, accessToken, userAgent, ipAddress)
+	entered = true
+	s.Addclient(conn, user, accessToken, userAgent, ipAddress, place)
 }
 
-// Broadcast sends message to all connected clients.
+// Broadcast sends message to all clients of the server's own chat.
 func (s *Service) Broadcast(payload events.EventPayload) error {
 	data, err := json.Marshal(payload)
 	if err != nil {
@@ -458,22 +484,18 @@ func (s *Service) DisconnectClients(clients []*Client) {
 	}
 }
 
-// SendConnectedClientInfoToUser will find all the connected clients assigned to a user
-// and re-send each the connected client info.
+// SendConnectedClientInfoToUser will find all the clients of a user in the server's own
+// chat and re-send each the connected client info.
 func (s *Service) SendConnectedClientInfoToUser(userID string) error {
-	clients, err := s.GetClientsForUser(userID)
-	if err != nil {
-		return err
+	clients := s.OwnClientsForUser(userID)
+	if len(clients) == 0 {
+		return errNoConnections
 	}
 
 	// Get an updated reference to the user.
 	user := s.userRepository.GetUserByID(userID)
 	if user == nil {
 		return fmt.Errorf("user not found")
-	}
-
-	if err != nil {
-		return err
 	}
 
 	for _, client := range clients {
@@ -486,12 +508,12 @@ func (s *Service) SendConnectedClientInfoToUser(userID string) error {
 	return nil
 }
 
-// SendActionToUser will send system action text to all connected clients
-// assigned to a user ID.
+// SendActionToUser will send system action text to all clients of a user in the
+// server's own chat.
 func (s *Service) SendActionToUser(userID string, text string) error {
-	clients, err := s.GetClientsForUser(userID)
-	if err != nil {
-		return err
+	clients := s.OwnClientsForUser(userID)
+	if len(clients) == 0 {
+		return errNoConnections
 	}
 
 	for _, client := range clients {

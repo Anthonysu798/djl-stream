@@ -37,7 +37,11 @@ func assertNumericPort(t *testing.T, port string) {
 func TestReceiverBindHost(t *testing.T) {
 	t.Run("empty host defaults to loopback and records the port", func(t *testing.T) {
 		cfg := &config.Config{}
-		NewFileWriterReceiverService(cfg).SetupFileWriterReceiverService(noopReceiverCallbacks{})
+		receiver := NewFileWriterReceiverService(cfg, func(err error) { t.Error(err) })
+		if err := receiver.SetupFileWriterReceiverService(noopReceiverCallbacks{}); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(receiver.Close)
 		assertNumericPort(t, cfg.InternalHLSListenerPort)
 	})
 
@@ -49,9 +53,48 @@ func TestReceiverBindHost(t *testing.T) {
 		_ = probe.Close()
 
 		cfg := &config.Config{InternalHLSListenerHost: "::1"}
-		NewFileWriterReceiverService(cfg).SetupFileWriterReceiverService(noopReceiverCallbacks{})
+		receiver := NewFileWriterReceiverService(cfg, func(err error) { t.Error(err) })
+		if err := receiver.SetupFileWriterReceiverService(noopReceiverCallbacks{}); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(receiver.Close)
 		assertNumericPort(t, cfg.InternalHLSListenerPort)
 	})
+}
+
+// Any program on the machine can reach the port, and so can a website that is
+// open in a browser there.
+func TestOnlyTheTranscoderCanUpload(t *testing.T) {
+	cfg := &config.Config{HLSDirectory: t.TempDir()}
+	receiver := NewFileWriterReceiverService(cfg, func(err error) { t.Error(err) })
+	if err := receiver.SetupFileWriterReceiverService(noopReceiverCallbacks{}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(receiver.Close)
+	put := func(path string) int {
+		t.Helper()
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodPut, "http://127.0.0.1:"+cfg.InternalHLSListenerPort+path, strings.NewReader("#EXTM3U"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = response.Body.Close()
+		return response.StatusCode
+	}
+	for _, path := range []string{"/stream.m3u8", "/0/stream.m3u8", "/" + strings.Repeat("A", 26) + "/stream.m3u8"} {
+		if status := put(path); status == http.StatusOK {
+			t.Errorf("%s: status %d", path, status)
+		}
+	}
+	if status := put("/" + cfg.InternalHLSListenerKey + "/stream.m3u8"); status != http.StatusOK {
+		t.Errorf("the transcoder: status %d", status)
+	}
+	if files, _ := os.ReadDir(cfg.HLSDirectory); len(files) != 1 {
+		t.Errorf("%d files", len(files))
+	}
 }
 
 type receiverCallbacks struct {
@@ -72,27 +115,21 @@ func (c *receiverCallbacks) MasterPlaylistWritten(path string) {
 	c.masterPlaylists = append(c.masterPlaylists, path)
 }
 
-func withTestHLSStoragePath(t *testing.T) string {
+func makeTestHLSDirectory(t *testing.T) string {
 	t.Helper()
 
-	originalPath := config.HLSStoragePath
 	basePath := filepath.Join(t.TempDir(), "hls")
 	if err := os.MkdirAll(filepath.Join(basePath, "0"), 0o750); err != nil {
 		t.Fatal(err)
 	}
 
-	config.HLSStoragePath = basePath
-	t.Cleanup(func() {
-		config.HLSStoragePath = originalPath
-	})
-
 	return basePath
 }
 
 func TestReceiverUploadWritesOnlySafeHLSPaths(t *testing.T) {
-	basePath := withTestHLSStoragePath(t)
+	basePath := makeTestHLSDirectory(t)
 	callbacks := &receiverCallbacks{}
-	receiver := &FileWriterReceiverService{callbacks: callbacks}
+	receiver := &FileWriterReceiverService{callbacks: callbacks, cfg: &config.Config{HLSDirectory: basePath}}
 
 	cases := []struct {
 		target    string
@@ -135,7 +172,7 @@ func TestReceiverUploadWritesOnlySafeHLSPaths(t *testing.T) {
 }
 
 func TestSafeHLSUploadPath(t *testing.T) {
-	basePath := withTestHLSStoragePath(t)
+	basePath := makeTestHLSDirectory(t)
 
 	validCases := map[string]string{
 		"/stream.m3u8":       filepath.Join(basePath, "stream.m3u8"),
@@ -204,7 +241,7 @@ func TestReceiverUploadCannotEscapeThroughSymlink(t *testing.T) {
 		t.Skip("symlink creation requires privileges on Windows")
 	}
 
-	basePath := withTestHLSStoragePath(t)
+	basePath := makeTestHLSDirectory(t)
 	outsidePath := filepath.Join(t.TempDir(), "outside")
 	if err := os.MkdirAll(outsidePath, 0o750); err != nil {
 		t.Fatal(err)
@@ -214,7 +251,7 @@ func TestReceiverUploadCannotEscapeThroughSymlink(t *testing.T) {
 	}
 
 	callbacks := &receiverCallbacks{}
-	receiver := &FileWriterReceiverService{callbacks: callbacks}
+	receiver := &FileWriterReceiverService{callbacks: callbacks, cfg: &config.Config{HLSDirectory: basePath}}
 	req := httptest.NewRequest(http.MethodPut, "/link/evil.ts", strings.NewReader("segment"))
 	res := httptest.NewRecorder()
 
@@ -232,9 +269,9 @@ func TestReceiverUploadCannotEscapeThroughSymlink(t *testing.T) {
 }
 
 func TestReceiverUploadRejectsUnsafePaths(t *testing.T) {
-	basePath := withTestHLSStoragePath(t)
+	basePath := makeTestHLSDirectory(t)
 	callbacks := &receiverCallbacks{}
-	receiver := &FileWriterReceiverService{callbacks: callbacks}
+	receiver := &FileWriterReceiverService{callbacks: callbacks, cfg: &config.Config{HLSDirectory: basePath}}
 
 	cases := []string{
 		"/../evil.ts",
@@ -268,9 +305,9 @@ func TestReceiverUploadRejectsUnsafePaths(t *testing.T) {
 }
 
 func TestReceiverUploadRejectsNonPutMethods(t *testing.T) {
-	withTestHLSStoragePath(t)
+	basePath := makeTestHLSDirectory(t)
 	callbacks := &receiverCallbacks{}
-	receiver := &FileWriterReceiverService{callbacks: callbacks}
+	receiver := &FileWriterReceiverService{callbacks: callbacks, cfg: &config.Config{HLSDirectory: basePath}}
 
 	req := httptest.NewRequest(http.MethodPost, "/0/segment.ts", strings.NewReader("segment"))
 	res := httptest.NewRecorder()

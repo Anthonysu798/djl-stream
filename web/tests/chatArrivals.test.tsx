@@ -5,7 +5,7 @@ import { countRuns } from '../components/chat/ChatContainer/messageRuns';
 import { ChatMessage } from '../interfaces/chat-message.model';
 import { MessageType } from '../interfaces/socket-events';
 
-jest.mock('next-export-i18n', () => ({
+jest.mock('../utils/i18n', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 // Its sanitizer comes as an ES module, which jest does not load.

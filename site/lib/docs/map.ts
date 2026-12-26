@@ -123,6 +123,16 @@ export const groups: { title: string; pages: PageEntry[] }[] = [
     title: 'Page and audience',
     pages: [
       {
+        slug: 'platform',
+        label: 'Run a platform',
+        title: 'Run your own streaming platform with many channels',
+        description:
+          'Let people sign up and stream on your server: what to set up first, email, how many channels can be live, protection from bots, moderation and legal pages.',
+        keywords:
+          'multi user accounts sign up channels creators twitch kick alternative moderation smtp',
+        parts: [guide('Running a platform', { bare: true })],
+      },
+      {
         slug: 'private-stream',
         label: 'Private streams',
         title: 'Private live streaming with a password',
@@ -141,7 +151,7 @@ export const groups: { title: string; pages: PageEntry[] }[] = [
         intro:
           'Change what your page says, how it looks, how chat works and which emoji people can use.',
         keywords: 'theme branding design css moderation mute ban filter banned words',
-        parts: [guide('Your page'), guide('Chat'), guide('Custom emoji')],
+        parts: [guide('Your channel'), guide('Chat'), guide('Custom emoji')],
       },
       {
         slug: 'embed',
@@ -151,7 +161,7 @@ export const groups: { title: string; pages: PageEntry[] }[] = [
           'Embed your live stream or its chat on any website with an iframe, use the chat as an overlay, and open the stream in a player such as VLC.',
         keywords: 'iframe overlay wordpress hls m3u8',
         parts: [
-          guide('Embedding your stream', { bare: true }),
+          guide('Embedding a stream', { bare: true }),
           guide('Viewers', { only: 'hls/stream.m3u8', title: 'Open the stream in another player' }),
         ],
       },

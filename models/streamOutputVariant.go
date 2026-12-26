@@ -30,6 +30,31 @@ type StreamOutputVariant struct {
 	CPUUsageLevel int `json:"cpuUsageLevel"`
 }
 
+// What ffmpeg can make something of, with room to spare.
+const (
+	maxVideoBitrate = 200_000
+	maxAudioBitrate = 1_000
+	maxPictureSide  = 8_192
+	maxFramerate    = 240
+)
+
+// Validate refuses numbers that ffmpeg can't work with. With one of them no
+// channel could go live.
+func (q *StreamOutputVariant) Validate() error {
+	for name, setting := range map[string]struct{ value, most int }{
+		"video bitrate": {q.VideoBitrate, maxVideoBitrate},
+		"audio bitrate": {q.AudioBitrate, maxAudioBitrate},
+		"width":         {q.ScaledWidth, maxPictureSide},
+		"height":        {q.ScaledHeight, maxPictureSide},
+		"framerate":     {q.Framerate, maxFramerate},
+	} {
+		if setting.value < 0 || setting.value > setting.most {
+			return fmt.Errorf("the %s has to be between 0 and %d", name, setting.most)
+		}
+	}
+	return nil
+}
+
 // GetFramerate returns the framerate or default.
 func (q *StreamOutputVariant) GetFramerate() int {
 	if q.IsVideoPassthrough {

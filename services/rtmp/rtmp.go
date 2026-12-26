@@ -2,20 +2,41 @@ package rtmp
 
 import (
 	"errors"
-	"fmt"
 	"io"
 	"net"
-	"os"
+	"runtime/debug"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/nareix/joy5/av"
 	"github.com/nareix/joy5/format/flv"
-	"github.com/nareix/joy5/format/flv/flvio"
 	"github.com/nareix/joy5/format/rtmp"
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/models"
+)
+
+const (
+	// maxStreamKeyLength is more than any stream key of a channel has.
+	maxStreamKeyLength = 200
+
+	// maxWaitingPerAddress is how much software of channels can be connected
+	// from one address without having sent any video. Normally that takes less
+	// than a second.
+	maxWaitingPerAddress = 5
+
+	// maxGreetings is how many connections there can be that did not say yet what
+	// they want to publish, and maxGreetingsPerAddress how many from one address.
+	// Software takes less than a second for that, and has 15 at most.
+	maxGreetings           = 500
+	maxGreetingsPerAddress = 20
+
+	// maxAheadBytes ends the search for an audio track in a stream that is much
+	// larger than it should be, and maxMetadata is how many descriptions of the
+	// video are kept until the stream is live.
+	maxAheadBytes = 48 << 20
+	maxMetadata   = 8
 )
 
 // Start binds the RTMP listener and runs the accept loop. Blocks until
@@ -23,7 +44,13 @@ import (
 // authenticated connection and can refuse it with an error; setBroadcaster is
 // invoked when the inbound metadata tag arrives.
 func (s *Service) Start(setStreamAsConnected func(*Broadcast) error, setBroadcaster func(models.Broadcaster)) {
-	s.setStreamAsConnected = setStreamAsConnected
+	s.setStreamAsConnected = func(broadcast *Broadcast) error {
+		if err := setStreamAsConnected(broadcast); err != nil {
+			return err
+		}
+		s.forgetRefusedStreamKeys()
+		return nil
+	}
 	s.setBroadcaster = setBroadcaster
 
 	bindAddr := s.configRepository.GetRTMPBindAddress()
@@ -56,8 +83,55 @@ func (s *Service) Start(setStreamAsConnected func(*Broadcast) error, setBroadcas
 			time.Sleep(time.Second)
 			continue
 		}
-		go srv.HandleNetConn(nc)
+		go s.receive(srv, nc)
 	}
+}
+
+// receive looks after one connection until it ends.
+func (s *Service) receive(srv *rtmp.Server, nc net.Conn) {
+	leave, ok := s.greet(nc)
+	if !ok {
+		_ = nc.Close()
+		return
+	}
+	defer leave()
+	// What strangers send must not take the whole server down, whatever the
+	// library makes of it.
+	defer func() {
+		if reason := recover(); reason != nil {
+			log.Errorf("ended a broadcast from %s that could not be read: %v\n%s", nc.RemoteAddr(), reason, debug.Stack())
+			_ = nc.Close()
+		}
+	}()
+	srv.HandleNetConn(newGuard(nc, leave))
+}
+
+// greet counts a connection until leave is called. Visitors on a private address
+// can be all there are, for example with Docker Desktop, so they only have the
+// limit of all together.
+func (s *Service) greet(nc net.Conn) (leave func(), ok bool) {
+	address := networkOf(nc)
+	if ip := net.ParseIP(hostOf(nc)); ip == nil || ip.IsLoopback() || ip.IsPrivate() {
+		address = ""
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.greetings >= maxGreetings || (address != "" && s.greeting[address] >= maxGreetingsPerAddress) {
+		return nil, false
+	}
+	if s.greeting == nil {
+		s.greeting = make(map[string]int)
+	}
+	s.greetings++
+	s.greeting[address]++
+	return sync.OnceFunc(func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.greetings--
+		if s.greeting[address]--; s.greeting[address] == 0 {
+			delete(s.greeting, address)
+		}
+	}), true
 }
 
 // setListener records the listener for Stop. It closes it and returns false
@@ -65,7 +139,7 @@ func (s *Service) Start(setStreamAsConnected func(*Broadcast) error, setBroadcas
 func (s *Service) setListener(lis net.Listener) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.stopped {
+	if s.closed {
 		_ = lis.Close()
 		return false
 	}
@@ -76,77 +150,80 @@ func (s *Service) setListener(lis net.Listener) bool {
 // Stop ends the accept loop and disconnects the broadcaster, if any.
 func (s *Service) Stop() {
 	s.mu.Lock()
-	s.stopped = true
+	s.closed = true
 	if s.listener != nil {
 		_ = s.listener.Close()
 	}
-	for in := range s.ignored {
-		s.dropIgnored(in)
-	}
 	s.mu.Unlock()
 
-	s.Disconnect()
+	s.Slot.Stop()
 }
 
 // handleConn is fired when an inbound RTMP connection takes place.
 func (s *Service) handleConn(c *rtmp.Conn, nc net.Conn) {
-	streamKey, ok := s.matchStreamKey(c.URL.Path)
-	if !ok {
-		s.refuseStreamKey(nc)
-		_ = nc.Close()
+	if streamKey, ok := s.matchStreamKey(c.URL.Path); ok {
+		s.serve(newInbound(c, nc, streamKey), func() {})
 		return
 	}
 
-	in := newInbound(c, nc, streamKey)
-	defer s.forget(in)
-	s.disconnectSilent(streamKey)
-	rtmpOut, rtmpIn := io.Pipe()
-	if !s.claimBroadcast(in, rtmpIn) {
-		if s.isHeld(streamKey) {
-			s.ignore(in)
-			return
+	streamKey := streamKeyOf(c.URL.Path)
+	slot, leave, err := s.admit(streamKey)
+	if err != nil {
+		if errors.Is(err, ErrUnknownStreamKey) {
+			s.refuseStreamKey(nc)
+		} else {
+			log.Debugf("Refused the broadcast from %s: %s", nc.RemoteAddr(), err)
 		}
-		log.Errorln("stream already running; can not overtake an existing stream from", nc.RemoteAddr().String())
 		_ = nc.Close()
 		return
 	}
-	// Does nothing once the broadcast was put on hold.
-	defer s.handleDisconnect(in)
-
-	log.Infoln("Inbound stream connected from", nc.RemoteAddr().String())
-	in.broadcast.Video = rtmpOut
-	if err := s.goLive(in); err != nil {
-		s.refuse(nc, err)
-	} else {
-		forwardPackets(in, nc, rtmpIn, in.broadcast.OnPacket)
+	in := newInbound(c, nc, streamKey)
+	in.needsFrame = true
+	if !s.awaitVideo(in) {
+		log.Debugln("Too much software without video is connected from", hostOf(nc))
+		leave()
+		_ = nc.Close()
+		return
 	}
-
-	if s.isHeld(streamKey) {
-		s.ignore(in)
-	}
+	defer in.stopWaiting()
+	slot.serve(in, sync.OnceFunc(leave))
 }
 
-// goLive hands a connection to the stream service once it is known what comes
-// in.
-func (s *Service) goLive(in *inbound) error {
-	if err := in.readAhead(); err != nil && (in.hasVideo || !errors.Is(err, os.ErrDeadlineExceeded)) {
-		return fmt.Errorf("the connection ended before the stream could start: %w", err)
+// awaitVideo notes software that has yet to send video. It returns false when
+// there is too much from the same address already. Until there is video it takes
+// no place of a live channel, so this is all that limits it.
+func (s *Service) awaitVideo(in *inbound) bool {
+	address := networkOf(in.conn)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.waiting[address] >= maxWaitingPerAddress {
+		return false
 	}
-	if !in.hasVideo {
-		return errNoVideo
+	if s.waiting == nil {
+		s.waiting = make(map[string]int)
 	}
-	if err := s.setStreamAsConnected(&in.broadcast); err != nil {
-		return err
+	s.waiting[address]++
+	in.onVideoKnown = func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.waiting[address]--
+		if s.waiting[address] == 0 {
+			delete(s.waiting, address)
+		}
 	}
-
-	s.forgetRefusals()
-	in.announce(func(t flvio.Tag) {
-		s.setCurrentBroadcasterInfo(t, in.conn.RemoteAddr().String())
-	})
-	return nil
+	return true
 }
 
-// matchStreamKey returns the stream key that the path ends in, if it is valid.
+// admit finds the slot of a channel by its stream key.
+func (s *Service) admit(streamKey string) (*Slot, func(), error) {
+	if s.channels == nil || streamKey == "" || len(streamKey) > maxStreamKeyLength {
+		return nil, nil, ErrUnknownStreamKey
+	}
+	return s.channels.Admit(streamKey)
+}
+
+// matchStreamKey returns the stream key that the path ends in, if it is one of
+// the server's own.
 func (s *Service) matchStreamKey(path string) (string, bool) {
 	validStreamingKeys := s.configRepository.GetStreamKeys()
 
@@ -191,61 +268,4 @@ func forwardPackets(c packetReader, nc net.Conn, rtmpIn io.Writer, onPacket func
 			onPacket(pkt)
 		}
 	}
-}
-
-// claimBroadcast makes in the one broadcaster. It returns false when there
-// already is one, or when its stream key is on hold.
-func (s *Service) claimBroadcast(in *inbound, pipe *io.PipeWriter) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.stopped || s.broadcaster != nil || s.holds(in.broadcast.StreamKey) {
-		return false
-	}
-	s.broadcaster = in
-	s.pipe = pipe
-	return true
-}
-
-// disconnectSilent makes room for a broadcaster that is back before the loss of
-// its old connection was noticed.
-func (s *Service) disconnectSilent(streamKey string) {
-	in := s.currentBroadcaster()
-	if in == nil || in.broadcast.StreamKey != streamKey || in.silentFor() < takeOverSilence {
-		return
-	}
-	in.broadcast.End(ConnectionLost)
-	s.handleDisconnect(in)
-}
-
-func (s *Service) currentBroadcaster() *inbound {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.broadcaster
-}
-
-// handleDisconnect ends the connection of in. It does nothing when in is not
-// the current broadcaster anymore.
-func (s *Service) handleDisconnect(in *inbound) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if in == nil || s.broadcaster != in {
-		return
-	}
-
-	log.Infoln("Inbound stream disconnected.")
-	_ = in.conn.Close()
-	_ = s.pipe.Close()
-	s.broadcaster = nil
-	s.pipe = nil
-}
-
-// Disconnect will force disconnect the current inbound RTMP connection.
-func (s *Service) Disconnect() {
-	log.Traceln("Inbound stream disconnect requested.")
-	in := s.currentBroadcaster()
-	if in == nil {
-		return
-	}
-	in.broadcast.End(EndedByServer)
-	s.handleDisconnect(in)
 }

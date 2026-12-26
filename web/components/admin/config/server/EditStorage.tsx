@@ -1,6 +1,6 @@
 import { Alert, Button } from 'antd';
 import { useContext } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../../utils/i18n';
 import { UpdateArgs } from '../../../../types/config-section';
 import { ServerStatusContext } from '../../../../utils/server-status-context';
 import { AlertMessageContext } from '../../../../utils/alert-message-context';

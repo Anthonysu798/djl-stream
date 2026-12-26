@@ -19,7 +19,7 @@ import {
 } from 'recharts';
 import { Button } from 'antd';
 import { Download04Icon } from '@hugeicons/core-free-icons';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { Localization } from '../../types/localization';
 import { Icon } from '../ui/Icon/Icon';
 import { saveChartImage } from './saveChartImage';

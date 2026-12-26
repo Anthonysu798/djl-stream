@@ -17,6 +17,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
 	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
 	"github.com/Anthonysu798/djl-stream/services/dispatcher"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 const (
@@ -295,7 +296,7 @@ func (s *Service) sendWebhook(job Job) error {
 	req.Header.Set("djl-stream-signature", signature)
 	req.Header.Set("Content-Type", "application/json")
 
-	client := &http.Client{Timeout: 30 * time.Second}
+	client := utils.GetOperatorHTTPClient(30 * time.Second)
 
 	resp, err := client.Do(req)
 	if err != nil {

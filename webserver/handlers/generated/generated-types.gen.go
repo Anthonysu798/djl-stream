@@ -13,19 +13,91 @@ import (
 
 // Defines values for AutoplayMode.
 const (
-	Always    AutoplayMode = "always"
-	Off       AutoplayMode = "off"
-	SoundOnly AutoplayMode = "sound-only"
+	AutoplayModeAlways    AutoplayMode = "always"
+	AutoplayModeOff       AutoplayMode = "off"
+	AutoplayModeSoundOnly AutoplayMode = "sound-only"
 )
 
 // Valid indicates whether the value is a known member of the AutoplayMode enum.
 func (e AutoplayMode) Valid() bool {
 	switch e {
-	case Always:
+	case AutoplayModeAlways:
 		return true
-	case Off:
+	case AutoplayModeOff:
 		return true
-	case SoundOnly:
+	case AutoplayModeSoundOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChatRulesProtection.
+const (
+	ChatRulesProtectionHigh   ChatRulesProtection = "high"
+	ChatRulesProtectionLow    ChatRulesProtection = "low"
+	ChatRulesProtectionMedium ChatRulesProtection = "medium"
+	ChatRulesProtectionOff    ChatRulesProtection = "off"
+)
+
+// Valid indicates whether the value is a known member of the ChatRulesProtection enum.
+func (e ChatRulesProtection) Valid() bool {
+	switch e {
+	case ChatRulesProtectionHigh:
+		return true
+	case ChatRulesProtectionLow:
+		return true
+	case ChatRulesProtectionMedium:
+		return true
+	case ChatRulesProtectionOff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreatorStatusRefused.
+const (
+	CreatorStatusRefusedAlreadyLive     CreatorStatusRefused = "already_live"
+	CreatorStatusRefusedEmailUnverified CreatorStatusRefused = "email_unverified"
+	CreatorStatusRefusedNoVideo         CreatorStatusRefused = "no_video"
+	CreatorStatusRefusedServerFull      CreatorStatusRefused = "server_full"
+	CreatorStatusRefusedSuspended       CreatorStatusRefused = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the CreatorStatusRefused enum.
+func (e CreatorStatusRefused) Valid() bool {
+	switch e {
+	case CreatorStatusRefusedAlreadyLive:
+		return true
+	case CreatorStatusRefusedEmailUnverified:
+		return true
+	case CreatorStatusRefusedNoVideo:
+		return true
+	case CreatorStatusRefusedServerFull:
+		return true
+	case CreatorStatusRefusedSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlatformSettingsSmtpSecurity.
+const (
+	None     PlatformSettingsSmtpSecurity = "none"
+	Starttls PlatformSettingsSmtpSecurity = "starttls"
+	Tls      PlatformSettingsSmtpSecurity = "tls"
+)
+
+// Valid indicates whether the value is a known member of the PlatformSettingsSmtpSecurity enum.
+func (e PlatformSettingsSmtpSecurity) Valid() bool {
+	switch e {
+	case None:
+		return true
+	case Starttls:
+		return true
+	case Tls:
 		return true
 	default:
 		return false
@@ -191,6 +263,75 @@ func (e WebhookEventType) Valid() bool {
 	}
 }
 
+// Defines values for XpSourceSource.
+const (
+	Chat   XpSourceSource = "chat"
+	Daily  XpSourceSource = "daily"
+	Follow XpSourceSource = "follow"
+	Stream XpSourceSource = "stream"
+	Watch  XpSourceSource = "watch"
+)
+
+// Valid indicates whether the value is a known member of the XpSourceSource enum.
+func (e XpSourceSource) Valid() bool {
+	switch e {
+	case Chat:
+		return true
+	case Daily:
+		return true
+	case Follow:
+		return true
+	case Stream:
+		return true
+	case Watch:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetUsernameAvailability200JSONResponseBodyCode.
+const (
+	Invalid  GetUsernameAvailability200JSONResponseBodyCode = "invalid"
+	Reserved GetUsernameAvailability200JSONResponseBodyCode = "reserved"
+	Taken    GetUsernameAvailability200JSONResponseBodyCode = "taken"
+)
+
+// Valid indicates whether the value is a known member of the GetUsernameAvailability200JSONResponseBodyCode enum.
+func (e GetUsernameAvailability200JSONResponseBodyCode) Valid() bool {
+	switch e {
+	case Invalid:
+		return true
+	case Reserved:
+		return true
+	case Taken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdatePreferencesJSONBodyTheme.
+const (
+	Dark  UpdatePreferencesJSONBodyTheme = "dark"
+	Empty UpdatePreferencesJSONBodyTheme = ""
+	Light UpdatePreferencesJSONBodyTheme = "light"
+)
+
+// Valid indicates whether the value is a known member of the UpdatePreferencesJSONBodyTheme enum.
+func (e UpdatePreferencesJSONBodyTheme) Valid() bool {
+	switch e {
+	case Dark:
+		return true
+	case Empty:
+		return true
+	case Light:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReorderFederatedServerJSONBodyDirection.
 const (
 	Down ReorderFederatedServerJSONBodyDirection = "down"
@@ -209,21 +350,42 @@ func (e ReorderFederatedServerJSONBodyDirection) Valid() bool {
 	}
 }
 
+// Defines values for GetPlatformAccountsParamsState.
+const (
+	GetPlatformAccountsParamsStateAll       GetPlatformAccountsParamsState = "all"
+	GetPlatformAccountsParamsStateLive      GetPlatformAccountsParamsState = "live"
+	GetPlatformAccountsParamsStateSuspended GetPlatformAccountsParamsState = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the GetPlatformAccountsParamsState enum.
+func (e GetPlatformAccountsParamsState) Valid() bool {
+	switch e {
+	case GetPlatformAccountsParamsStateAll:
+		return true
+	case GetPlatformAccountsParamsStateLive:
+		return true
+	case GetPlatformAccountsParamsStateSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetUsersParamsStatus.
 const (
-	Active GetUsersParamsStatus = "active"
-	All    GetUsersParamsStatus = "all"
-	Bots   GetUsersParamsStatus = "bots"
+	GetUsersParamsStatusActive GetUsersParamsStatus = "active"
+	GetUsersParamsStatusAll    GetUsersParamsStatus = "all"
+	GetUsersParamsStatusBots   GetUsersParamsStatus = "bots"
 )
 
 // Valid indicates whether the value is a known member of the GetUsersParamsStatus enum.
 func (e GetUsersParamsStatus) Valid() bool {
 	switch e {
-	case Active:
+	case GetUsersParamsStatusActive:
 		return true
-	case All:
+	case GetUsersParamsStatusAll:
 		return true
-	case Bots:
+	case GetUsersParamsStatusBots:
 		return true
 	default:
 		return false
@@ -248,6 +410,81 @@ func (e GetUsersParamsSort) Valid() bool {
 	}
 }
 
+// Defines values for GetChannelsParamsSort.
+const (
+	Recent  GetChannelsParamsSort = "recent"
+	Viewers GetChannelsParamsSort = "viewers"
+)
+
+// Valid indicates whether the value is a known member of the GetChannelsParamsSort enum.
+func (e GetChannelsParamsSort) Valid() bool {
+	switch e {
+	case Recent:
+		return true
+	case Viewers:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetChannelsParamsState.
+const (
+	GetChannelsParamsStateAll  GetChannelsParamsState = "all"
+	GetChannelsParamsStateLive GetChannelsParamsState = "live"
+)
+
+// Valid indicates whether the value is a known member of the GetChannelsParamsState enum.
+func (e GetChannelsParamsState) Valid() bool {
+	switch e {
+	case GetChannelsParamsStateAll:
+		return true
+	case GetChannelsParamsStateLive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReportChannelJSONBodyReason.
+const (
+	Copyright     ReportChannelJSONBodyReason = "copyright"
+	Hate          ReportChannelJSONBodyReason = "hate"
+	Impersonation ReportChannelJSONBodyReason = "impersonation"
+	Minors        ReportChannelJSONBodyReason = "minors"
+	Other         ReportChannelJSONBodyReason = "other"
+	SelfHarm      ReportChannelJSONBodyReason = "self_harm"
+	Sexual        ReportChannelJSONBodyReason = "sexual"
+	Spam          ReportChannelJSONBodyReason = "spam"
+	Violence      ReportChannelJSONBodyReason = "violence"
+)
+
+// Valid indicates whether the value is a known member of the ReportChannelJSONBodyReason enum.
+func (e ReportChannelJSONBodyReason) Valid() bool {
+	switch e {
+	case Copyright:
+		return true
+	case Hate:
+		return true
+	case Impersonation:
+		return true
+	case Minors:
+		return true
+	case Other:
+		return true
+	case SelfHarm:
+		return true
+	case Sexual:
+		return true
+	case Spam:
+		return true
+	case Violence:
+		return true
+	default:
+		return false
+	}
+}
+
 // Access defines model for Access.
 type Access struct {
 	// Name The name of the server, while the stream is private.
@@ -261,12 +498,43 @@ type Access struct {
 	SignedIn bool `json:"signedIn"`
 }
 
+// AccountSession A browser that is signed in.
+type AccountSession struct {
+	CreatedAt  time.Time `json:"createdAt"`
+	Current    bool      `json:"current"`
+	Id         string    `json:"id"`
+	IpAddress  string    `json:"ipAddress"`
+	LastSeenAt time.Time `json:"lastSeenAt"`
+	UserAgent  string    `json:"userAgent"`
+}
+
 // ActionMessage defines model for ActionMessage.
 type ActionMessage struct {
 	Body      *string `json:"body,omitempty"`
 	Id        *string `json:"id,omitempty"`
 	Timestamp *string `json:"timestamp,omitempty"`
 	Type      *string `json:"type,omitempty"`
+}
+
+// AdminAccount An account as the operator sees it.
+type AdminAccount struct {
+	AvatarUrl       *string    `json:"avatarUrl,omitempty"`
+	CreatedAt       time.Time  `json:"createdAt"`
+	Email           string     `json:"email"`
+	EmailVerified   bool       `json:"emailVerified"`
+	FollowerCount   int        `json:"followerCount"`
+	Id              string     `json:"id"`
+	IsLive          bool       `json:"isLive"`
+	LastSeenAt      *time.Time `json:"lastSeenAt,omitempty"`
+	SuspendedAt     *time.Time `json:"suspendedAt,omitempty"`
+	SuspendedReason string     `json:"suspendedReason"`
+	Username        string     `json:"username"`
+}
+
+// AdminAccountList Some of the accounts that match.
+type AdminAccountList struct {
+	Accounts []AdminAccount `json:"accounts"`
+	Total    int            `json:"total"`
 }
 
 // AdminConfigValue defines model for AdminConfigValue.
@@ -461,6 +729,19 @@ type BaseAPIResponse struct {
 	Success   *bool   `json:"success,omitempty"`
 }
 
+// Broadcast A time that a channel was live.
+type Broadcast struct {
+	AverageViewers int `json:"averageViewers"`
+
+	// Category What a stream is about.
+	Category    *Category  `json:"category,omitempty"`
+	EndedAt     *time.Time `json:"endedAt,omitempty"`
+	Id          string     `json:"id"`
+	PeakViewers int        `json:"peakViewers"`
+	StartedAt   time.Time  `json:"startedAt"`
+	Title       string     `json:"title"`
+}
+
 // Broadcaster defines model for Broadcaster.
 type Broadcaster struct {
 	RemoteAddr    *string               `json:"remoteAddr,omitempty"`
@@ -478,6 +759,110 @@ type BrowserConfig struct {
 type BrowserNotificationConfiguration struct {
 	Enabled       *bool   `json:"enabled,omitempty"`
 	GoLiveMessage *string `json:"goLiveMessage,omitempty"`
+}
+
+// Category What a stream is about.
+type Category struct {
+	// Channels Live channels in it.
+	Channels int    `json:"channels"`
+	Name     string `json:"name"`
+	Slug     string `json:"slug"`
+	Viewers  int    `json:"viewers"`
+}
+
+// ChannelCard A channel in a list.
+type ChannelCard struct {
+	AvatarUrl *string `json:"avatarUrl,omitempty"`
+
+	// Category What a stream is about.
+	Category      *Category `json:"category,omitempty"`
+	FollowerCount int       `json:"followerCount"`
+
+	// Handle The address of the channel.
+	Handle       string     `json:"handle"`
+	Id           string     `json:"id"`
+	IsLive       bool       `json:"isLive"`
+	Language     string     `json:"language"`
+	LastLiveAt   *time.Time `json:"lastLiveAt,omitempty"`
+	Mature       bool       `json:"mature"`
+	Name         string     `json:"name"`
+	StartedAt    *time.Time `json:"startedAt,omitempty"`
+	Tags         []string   `json:"tags"`
+	ThumbnailUrl *string    `json:"thumbnailUrl,omitempty"`
+	Title        string     `json:"title"`
+	Viewers      int        `json:"viewers"`
+}
+
+// ChannelList Some of the channels that match.
+type ChannelList struct {
+	Channels []ChannelCard `json:"channels"`
+	Total    int           `json:"total"`
+}
+
+// ChannelPage Everything on the page of a channel.
+type ChannelPage struct {
+	BannerUrl *string `json:"bannerUrl,omitempty"`
+	Bio       string  `json:"bio"`
+
+	// Broadcasts The latest ones that have ended.
+	Broadcasts []Broadcast `json:"broadcasts"`
+
+	// Channel A channel in a list.
+	Channel ChannelCard `json:"channel"`
+
+	// Chat What a visitor has to know before chatting.
+	Chat      ChatRules    `json:"chat"`
+	CreatedAt time.Time    `json:"createdAt"`
+	Level     int          `json:"level"`
+	Links     []SocialLink `json:"links"`
+
+	// PlaybackUrl The HLS playlist while the channel is live.
+	PlaybackUrl *string `json:"playbackUrl,omitempty"`
+
+	// Reconnecting Whether the channel is live but its creator has lost the connection.
+	Reconnecting bool `json:"reconnecting"`
+
+	// Viewer What the signed-in person is to a channel.
+	Viewer ChannelViewer `json:"viewer"`
+}
+
+// ChannelPeople Some of the people of a channel.
+type ChannelPeople struct {
+	People []ChannelPerson `json:"people"`
+	Total  int             `json:"total"`
+}
+
+// ChannelPerson A follower, moderator or banned person of a channel.
+type ChannelPerson struct {
+	AvatarUrl *string    `json:"avatarUrl,omitempty"`
+	Level     int        `json:"level"`
+	Reason    *string    `json:"reason,omitempty"`
+	Since     time.Time  `json:"since"`
+	Until     *time.Time `json:"until,omitempty"`
+	Username  string     `json:"username"`
+}
+
+// ChannelReport A complaint about a channel.
+type ChannelReport struct {
+	// AccountId The account that the channel belongs to.
+	AccountId  string     `json:"accountId"`
+	Channel    string     `json:"channel"`
+	CreatedAt  time.Time  `json:"createdAt"`
+	Details    string     `json:"details"`
+	Id         string     `json:"id"`
+	Reason     string     `json:"reason"`
+	Reporter   string     `json:"reporter"`
+	ResolvedAt *time.Time `json:"resolvedAt,omitempty"`
+}
+
+// ChannelViewer What the signed-in person is to a channel.
+type ChannelViewer struct {
+	BannedUntil *time.Time `json:"bannedUntil,omitempty"`
+	FollowedAt  *time.Time `json:"followedAt,omitempty"`
+	IsBanned    bool       `json:"isBanned"`
+	IsFollowing bool       `json:"isFollowing"`
+	IsModerator bool       `json:"isModerator"`
+	IsOwner     bool       `json:"isOwner"`
 }
 
 // ChatClient defines model for ChatClient.
@@ -498,6 +883,32 @@ type ChatMessages = []ChatMessages_Item
 // ChatMessages_Item defines model for ChatMessages.Item.
 type ChatMessages_Item struct {
 	union json.RawMessage
+}
+
+// ChatRules What a visitor has to know before chatting.
+type ChatRules struct {
+	AllowLinks bool `json:"allowLinks"`
+
+	// FollowersOnlyMinutes How long somebody must have followed. -1 when everybody may chat.
+	FollowersOnlyMinutes int                 `json:"followersOnlyMinutes"`
+	MinAccountAgeMinutes int                 `json:"minAccountAgeMinutes"`
+	MinLevel             int                 `json:"minLevel"`
+	Protection           ChatRulesProtection `json:"protection"`
+
+	// Rules The rules in the words of the owner.
+	Rules           string `json:"rules"`
+	SlowModeSeconds int    `json:"slowModeSeconds"`
+}
+
+// ChatRulesProtection defines model for ChatRules.Protection.
+type ChatRulesProtection string
+
+// ChatSettings The chat rules with what only the owner and moderators see.
+type ChatSettings struct {
+	BlockedWords []string `json:"blockedWords"`
+
+	// Rules What a visitor has to know before chatting.
+	Rules ChatRules `json:"rules"`
 }
 
 // CmcdReport A CMCD v2 (CTA-5004-A) report keyed by CMCD key names. Any valid CMCD key is accepted; the keys below are the ones consumed.
@@ -552,10 +963,78 @@ type CollectedMetrics struct {
 	Memory *[]TimestampedValue `json:"memory,omitempty"`
 }
 
+// CreatorChannel What the owner says about the channel.
+type CreatorChannel struct {
+	CategorySlug string   `json:"categorySlug"`
+	Language     string   `json:"language"`
+	Mature       bool     `json:"mature"`
+	Tags         []string `json:"tags"`
+	Title        string   `json:"title"`
+}
+
+// CreatorStats How the channel did.
+type CreatorStats struct {
+	AverageViewers int         `json:"averageViewers"`
+	Broadcasts     []Broadcast `json:"broadcasts"`
+	FollowerCount  int         `json:"followerCount"`
+
+	// Followers New followers per day.
+	Followers    []DayCount `json:"followers"`
+	MinutesLive  int        `json:"minutesLive"`
+	NewFollowers int        `json:"newFollowers"`
+	PeakViewers  int        `json:"peakViewers"`
+
+	// Viewers Average viewers per day.
+	Viewers []DayCount `json:"viewers"`
+}
+
+// CreatorStatus How the stream is doing.
+type CreatorStatus struct {
+	FollowerCount int  `json:"followerCount"`
+	IsLive        bool `json:"isLive"`
+	PeakViewers   int  `json:"peakViewers"`
+	Reconnecting  bool `json:"reconnecting"`
+
+	// Refused Why the latest attempt to go live was refused.
+	Refused *CreatorStatusRefused `json:"refused,omitempty"`
+
+	// ServerUrl Where the broadcasting software sends the stream.
+	ServerUrl string     `json:"serverUrl"`
+	StartedAt *time.Time `json:"startedAt,omitempty"`
+
+	// Video The video that arrives.
+	Video   *CreatorVideo `json:"video,omitempty"`
+	Viewers int           `json:"viewers"`
+}
+
+// CreatorStatusRefused Why the latest attempt to go live was refused.
+type CreatorStatusRefused string
+
+// CreatorVideo The video that arrives.
+type CreatorVideo struct {
+	// AudioBitrate kbit/s
+	AudioBitrate int     `json:"audioBitrate"`
+	AudioCodec   string  `json:"audioCodec"`
+	Encoder      string  `json:"encoder"`
+	Framerate    float32 `json:"framerate"`
+	Height       int     `json:"height"`
+
+	// VideoBitrate kbit/s
+	VideoBitrate int    `json:"videoBitrate"`
+	VideoCodec   string `json:"videoCodec"`
+	Width        int    `json:"width"`
+}
+
 // CurrentBroadcast defines model for CurrentBroadcast.
 type CurrentBroadcast struct {
 	LatencyLevel   *LatencyLevel          `json:"latencyLevel,omitempty"`
 	OutputSettings *[]StreamOutputVariant `json:"outputSettings,omitempty"`
+}
+
+// DayCount A number for one UTC day.
+type DayCount struct {
+	Count int    `json:"count"`
+	Day   string `json:"day"`
 }
 
 // DiscordNotificationConfiguration defines model for DiscordNotificationConfiguration.
@@ -778,6 +1257,33 @@ type LatencyLevel struct {
 	Level *int `json:"level,omitempty"`
 }
 
+// LevelDetails Everything on the level page.
+type LevelDetails struct {
+	// ClaimedDays The days of the last 7 with a claimed reward, as YYYY-MM-DD in UTC.
+	ClaimedDays   []string `json:"claimedDays"`
+	LongestStreak int      `json:"longestStreak"`
+
+	// Summary How far somebody is.
+	Summary LevelSummary `json:"summary"`
+	Today   []XpSource   `json:"today"`
+}
+
+// LevelSummary How far somebody is.
+type LevelSummary struct {
+	// CanClaim Whether today's reward is still there.
+	CanClaim     bool `json:"canClaim"`
+	Level        int  `json:"level"`
+	LevelStartXp int  `json:"levelStartXp"`
+
+	// NextLevelXp The XP at which the next level starts. The same as levelStartXp at the highest level.
+	NextLevelXp int `json:"nextLevelXp"`
+
+	// NextReward The XP of the next daily reward.
+	NextReward int `json:"nextReward"`
+	StreakDays int `json:"streakDays"`
+	Xp         int `json:"xp"`
+}
+
 // MessageEvent defines model for MessageEvent.
 type MessageEvent struct {
 	Body *string `json:"body,omitempty"`
@@ -834,6 +1340,110 @@ type PaginatedUsers struct {
 	Results *Users `json:"results,omitempty"`
 	Total   *int   `json:"total,omitempty"`
 }
+
+// PlatformAccount The signed-in person.
+type PlatformAccount struct {
+	AvatarUrl     *string      `json:"avatarUrl,omitempty"`
+	BannerUrl     *string      `json:"bannerUrl,omitempty"`
+	Bio           string       `json:"bio"`
+	CreatedAt     time.Time    `json:"createdAt"`
+	Email         string       `json:"email"`
+	EmailVerified bool         `json:"emailVerified"`
+	Id            string       `json:"id"`
+	Language      string       `json:"language"`
+	Links         []SocialLink `json:"links"`
+
+	// PendingEmail A new address that replaces the one above once it is verified.
+	PendingEmail *string `json:"pendingEmail,omitempty"`
+	Theme        string  `json:"theme"`
+	Username     string  `json:"username"`
+}
+
+// PlatformError Why a request to the platform was refused.
+type PlatformError struct {
+	// Code What went wrong, for the interface to translate.
+	Code string `json:"code"`
+
+	// Field The field of the request that has to change.
+	Field *string `json:"field,omitempty"`
+
+	// Message The same in English.
+	Message string `json:"message"`
+}
+
+// PlatformInfo What a visitor needs to know about the site.
+type PlatformInfo struct {
+	// EmailEnabled Whether this server can send email. Without it nothing has to be verified.
+	EmailEnabled bool   `json:"emailEnabled"`
+	Name         string `json:"name"`
+
+	// Operator Who runs the site, for the legal pages. What is not filled in is empty.
+	Operator    PlatformOperator `json:"operator"`
+	SignupsOpen bool             `json:"signupsOpen"`
+
+	// Streaming Channels that are live.
+	Streaming int `json:"streaming"`
+
+	// Watching Viewers on all of them.
+	Watching int `json:"watching"`
+}
+
+// PlatformOperator Who runs the site, for the legal pages. What is not filled in is empty.
+type PlatformOperator struct {
+	Address string `json:"address"`
+
+	// Contact An email address or the https address of a contact page.
+	Contact string `json:"contact"`
+
+	// Law Whose law applies, such as "the laws of Ontario, Canada".
+	Law string `json:"law"`
+
+	// Name The legal name of the person or company.
+	Name string `json:"name"`
+}
+
+// PlatformSearchResults Channels and categories that match.
+type PlatformSearchResults struct {
+	Categories []Category    `json:"categories"`
+	Channels   []ChannelCard `json:"channels"`
+}
+
+// PlatformSession Who is signed in. Without account nobody is.
+type PlatformSession struct {
+	// Account The signed-in person.
+	Account *PlatformAccount `json:"account,omitempty"`
+
+	// ChatAccessToken Opens the chat socket.
+	ChatAccessToken *string `json:"chatAccessToken,omitempty"`
+	IsLive          bool    `json:"isLive"`
+
+	// Level How far somebody is.
+	Level *LevelSummary `json:"level,omitempty"`
+}
+
+// PlatformSettings How the operator runs the platform.
+type PlatformSettings struct {
+	MaxLiveChannels int `json:"maxLiveChannels"`
+
+	// Operator Who runs the site, for the legal pages. What is not filled in is empty.
+	Operator    PlatformOperator `json:"operator"`
+	SignupsOpen bool             `json:"signupsOpen"`
+	SmtpFrom    string           `json:"smtpFrom"`
+	SmtpHost    string           `json:"smtpHost"`
+
+	// SmtpPassword Only sent to the server. Left out to keep the one there is.
+	SmtpPassword    *string                      `json:"smtpPassword,omitempty"`
+	SmtpPasswordSet bool                         `json:"smtpPasswordSet"`
+	SmtpPort        int                          `json:"smtpPort"`
+	SmtpSecurity    PlatformSettingsSmtpSecurity `json:"smtpSecurity"`
+	SmtpUsername    string                       `json:"smtpUsername"`
+
+	// StreamServerUrl Shown to creators. Empty to work it out from the address of the site.
+	StreamServerUrl string `json:"streamServerUrl"`
+}
+
+// PlatformSettingsSmtpSecurity defines model for PlatformSettings.SmtpSecurity.
+type PlatformSettingsSmtpSecurity string
 
 // PlaybackClient A single client currently playing back video, with its most recent playback health.
 type PlaybackClient struct {
@@ -928,6 +1538,22 @@ type PrivateStreamUpdate struct {
 	Message       *string             `json:"message,omitempty"`
 	PrivateStream *AdminPrivateStream `json:"privateStream,omitempty"`
 	Success       *bool               `json:"success,omitempty"`
+}
+
+// ProofChallenge Find the number whose SHA-256 together with the salt is the challenge.
+type ProofChallenge struct {
+	Challenge string `json:"challenge"`
+	MaxNumber int    `json:"maxNumber"`
+	Salt      string `json:"salt"`
+	Signature string `json:"signature"`
+}
+
+// ProofSolution A solved challenge. It works once.
+type ProofSolution struct {
+	Challenge string `json:"challenge"`
+	Number    int    `json:"number"`
+	Salt      string `json:"salt"`
+	Signature string `json:"signature"`
 }
 
 // PublicFederatedServer A public featured DJL Stream server, ordered by canonical priority.
@@ -1030,6 +1656,12 @@ type SocialHandle struct {
 	Url      *string `json:"url,omitempty"`
 }
 
+// SocialLink A link on a profile.
+type SocialLink struct {
+	Platform string `json:"platform"`
+	Url      string `json:"url"`
+}
+
 // Status Response for status
 type Status struct {
 	LastConnectTime    *string `json:"lastConnectTime,omitempty"`
@@ -1056,6 +1688,12 @@ type StreamHealthOverview struct {
 type StreamKey struct {
 	Comment *string `json:"comment,omitempty"`
 	Key     *string `json:"key,omitempty"`
+}
+
+// StreamKeyDetails What the broadcasting software needs.
+type StreamKeyDetails struct {
+	ServerUrl string `json:"serverUrl"`
+	StreamKey string `json:"streamKey"`
 }
 
 // StreamOutputVariant defines model for StreamOutputVariant.
@@ -1211,6 +1849,16 @@ type Webhook struct {
 // WebhookEventType defines model for WebhookEventType.
 type WebhookEventType string
 
+// XpSource What one kind of activity earned today.
+type XpSource struct {
+	Limit  int            `json:"limit"`
+	Source XpSourceSource `json:"source"`
+	Xp     int            `json:"xp"`
+}
+
+// XpSourceSource defines model for XpSource.Source.
+type XpSourceSource string
+
 // YPDetails defines model for YPDetails.
 type YPDetails struct {
 	Description           *string         `json:"description,omitempty"`
@@ -1277,6 +1925,102 @@ type SignInToStreamJSONBody struct {
 	// GuestKey The part of the guest link after the "#".
 	GuestKey *string `json:"guestKey,omitempty"`
 	Password *string `json:"password,omitempty"`
+}
+
+// GetUsernameAvailabilityParams defines parameters for GetUsernameAvailability.
+type GetUsernameAvailabilityParams struct {
+	Username string `form:"username" json:"username"`
+}
+
+// GetUsernameAvailability200JSONResponseBodyCode defines parameters for GetUsernameAvailability.
+type GetUsernameAvailability200JSONResponseBodyCode string
+
+// SetAvatarJSONBody defines parameters for SetAvatar.
+type SetAvatarJSONBody struct {
+	// Image A PNG, JPEG or WebP picture as a data URL, up to 200 KB.
+	Image string `json:"image"`
+}
+
+// SetBannerJSONBody defines parameters for SetBanner.
+type SetBannerJSONBody struct {
+	// Image A PNG, JPEG or WebP picture as a data URL, up to 200 KB.
+	Image string `json:"image"`
+}
+
+// DeleteAccountJSONBody defines parameters for DeleteAccount.
+type DeleteAccountJSONBody struct {
+	Password string `json:"password"`
+}
+
+// ChangeEmailJSONBody defines parameters for ChangeEmail.
+type ChangeEmailJSONBody struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+// ChangePasswordJSONBody defines parameters for ChangePassword.
+type ChangePasswordJSONBody struct {
+	Current  string `json:"current"`
+	Password string `json:"password"`
+}
+
+// ForgotPasswordJSONBody defines parameters for ForgotPassword.
+type ForgotPasswordJSONBody struct {
+	Email string `json:"email"`
+
+	// Proof A solved challenge. It works once.
+	Proof ProofSolution `json:"proof"`
+}
+
+// ResetPasswordJSONBody defines parameters for ResetPassword.
+type ResetPasswordJSONBody struct {
+	Code     string `json:"code"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+// UpdatePreferencesJSONBody defines parameters for UpdatePreferences.
+type UpdatePreferencesJSONBody struct {
+	Language *string                         `json:"language,omitempty"`
+	Theme    *UpdatePreferencesJSONBodyTheme `json:"theme,omitempty"`
+}
+
+// UpdatePreferencesJSONBodyTheme defines parameters for UpdatePreferences.
+type UpdatePreferencesJSONBodyTheme string
+
+// UpdateProfileJSONBody defines parameters for UpdateProfile.
+type UpdateProfileJSONBody struct {
+	Bio   string       `json:"bio"`
+	Links []SocialLink `json:"links"`
+}
+
+// SignInJSONBody defines parameters for SignIn.
+type SignInJSONBody struct {
+	Login    string `json:"login"`
+	Password string `json:"password"`
+
+	// Proof Needed when the answer was proof_required.
+	Proof *ProofSolution `json:"proof,omitempty"`
+}
+
+// SignUpJSONBody defines parameters for SignUp.
+type SignUpJSONBody struct {
+	AcceptTerms bool    `json:"acceptTerms"`
+	Email       string  `json:"email"`
+	Language    *string `json:"language,omitempty"`
+	Password    string  `json:"password"`
+
+	// Proof A solved challenge. It works once.
+	Proof    ProofSolution `json:"proof"`
+	Username string        `json:"username"`
+
+	// Website Has to stay empty.
+	Website *string `json:"website,omitempty"`
+}
+
+// VerifyEmailJSONBody defines parameters for VerifyEmail.
+type VerifyEmailJSONBody struct {
+	Code string `json:"code"`
 }
 
 // CreateExternalAPIUserJSONBody defines parameters for CreateExternalAPIUser.
@@ -1428,6 +2172,32 @@ type AdminLoginJSONBody struct {
 	Password string `json:"password"`
 }
 
+// GetPlatformAccountsParams defines parameters for GetPlatformAccounts.
+type GetPlatformAccountsParams struct {
+	Q      *string                         `form:"q,omitempty" json:"q,omitempty"`
+	State  *GetPlatformAccountsParamsState `form:"state,omitempty" json:"state,omitempty"`
+	Offset *int                            `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *int                            `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GetPlatformAccountsParamsState defines parameters for GetPlatformAccounts.
+type GetPlatformAccountsParamsState string
+
+// SuspendAccountJSONBody defines parameters for SuspendAccount.
+type SuspendAccountJSONBody struct {
+	Reason string `json:"reason"`
+}
+
+// SavePlatformCategoryJSONBody defines parameters for SavePlatformCategory.
+type SavePlatformCategoryJSONBody struct {
+	Name string `json:"name"`
+}
+
+// SendTestEmailJSONBody defines parameters for SendTestEmail.
+type SendTestEmailJSONBody struct {
+	To string `json:"to"`
+}
+
 // GetUsersParams defines parameters for GetUsers.
 type GetUsersParams struct {
 	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty"`
@@ -1523,6 +2293,50 @@ type HandleIndieAuthEndpointPost200JSONResponseBody struct {
 	union json.RawMessage
 }
 
+// GetChannelsParams defines parameters for GetChannels.
+type GetChannelsParams struct {
+	Category *string                 `form:"category,omitempty" json:"category,omitempty"`
+	Language *string                 `form:"language,omitempty" json:"language,omitempty"`
+	Sort     *GetChannelsParamsSort  `form:"sort,omitempty" json:"sort,omitempty"`
+	State    *GetChannelsParamsState `form:"state,omitempty" json:"state,omitempty"`
+	Offset   *int                    `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit    *int                    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GetChannelsParamsSort defines parameters for GetChannels.
+type GetChannelsParamsSort string
+
+// GetChannelsParamsState defines parameters for GetChannels.
+type GetChannelsParamsState string
+
+// GetChannelBansParams defines parameters for GetChannelBans.
+type GetChannelBansParams struct {
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// BanFromChannelJSONBody defines parameters for BanFromChannel.
+type BanFromChannelJSONBody struct {
+	// Minutes Left out for a ban without an end.
+	Minutes *int    `json:"minutes,omitempty"`
+	Reason  *string `json:"reason,omitempty"`
+}
+
+// HideChannelMessagesJSONBody defines parameters for HideChannelMessages.
+type HideChannelMessagesJSONBody struct {
+	Ids     []string `json:"ids"`
+	Visible bool     `json:"visible"`
+}
+
+// ReportChannelJSONBody defines parameters for ReportChannel.
+type ReportChannelJSONBody struct {
+	Details *string                     `json:"details,omitempty"`
+	Reason  ReportChannelJSONBodyReason `json:"reason"`
+}
+
+// ReportChannelJSONBodyReason defines parameters for ReportChannel.
+type ReportChannelJSONBodyReason string
+
 // GetChatMessagesParams defines parameters for GetChatMessages.
 type GetChatMessagesParams struct {
 	AccessToken AccessToken `form:"accessToken" json:"accessToken"`
@@ -1557,6 +2371,17 @@ type UpdateUserEnabledParams struct {
 // UpdateUserTimeoutParams defines parameters for UpdateUserTimeout.
 type UpdateUserTimeoutParams struct {
 	AccessToken AccessToken `form:"accessToken" json:"accessToken"`
+}
+
+// GetCreatorFollowersParams defines parameters for GetCreatorFollowers.
+type GetCreatorFollowersParams struct {
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GetCreatorStatsParams defines parameters for GetCreatorStats.
+type GetCreatorStatsParams struct {
+	Days *int `form:"days,omitempty" json:"days,omitempty"`
 }
 
 // GetFollowersParams defines parameters for GetFollowers.
@@ -1600,8 +2425,49 @@ type RemoteFollowJSONBody struct {
 	Account *string `json:"account,omitempty"`
 }
 
+// SearchPlatformParams defines parameters for SearchPlatform.
+type SearchPlatformParams struct {
+	Q string `form:"q" json:"q"`
+}
+
 // SignInToStreamJSONRequestBody defines body for SignInToStream for application/json ContentType.
 type SignInToStreamJSONRequestBody SignInToStreamJSONBody
+
+// SetAvatarJSONRequestBody defines body for SetAvatar for application/json ContentType.
+type SetAvatarJSONRequestBody SetAvatarJSONBody
+
+// SetBannerJSONRequestBody defines body for SetBanner for application/json ContentType.
+type SetBannerJSONRequestBody SetBannerJSONBody
+
+// DeleteAccountJSONRequestBody defines body for DeleteAccount for application/json ContentType.
+type DeleteAccountJSONRequestBody DeleteAccountJSONBody
+
+// ChangeEmailJSONRequestBody defines body for ChangeEmail for application/json ContentType.
+type ChangeEmailJSONRequestBody ChangeEmailJSONBody
+
+// ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
+type ChangePasswordJSONRequestBody ChangePasswordJSONBody
+
+// ForgotPasswordJSONRequestBody defines body for ForgotPassword for application/json ContentType.
+type ForgotPasswordJSONRequestBody ForgotPasswordJSONBody
+
+// ResetPasswordJSONRequestBody defines body for ResetPassword for application/json ContentType.
+type ResetPasswordJSONRequestBody ResetPasswordJSONBody
+
+// UpdatePreferencesJSONRequestBody defines body for UpdatePreferences for application/json ContentType.
+type UpdatePreferencesJSONRequestBody UpdatePreferencesJSONBody
+
+// UpdateProfileJSONRequestBody defines body for UpdateProfile for application/json ContentType.
+type UpdateProfileJSONRequestBody UpdateProfileJSONBody
+
+// SignInJSONRequestBody defines body for SignIn for application/json ContentType.
+type SignInJSONRequestBody SignInJSONBody
+
+// SignUpJSONRequestBody defines body for SignUp for application/json ContentType.
+type SignUpJSONRequestBody SignUpJSONBody
+
+// VerifyEmailJSONRequestBody defines body for VerifyEmail for application/json ContentType.
+type VerifyEmailJSONRequestBody VerifyEmailJSONBody
 
 // CreateExternalAPIUserJSONRequestBody defines body for CreateExternalAPIUser for application/json ContentType.
 type CreateExternalAPIUserJSONRequestBody CreateExternalAPIUserJSONBody
@@ -1822,6 +2688,18 @@ type AnswerIndieAuthRequestJSONRequestBody AnswerIndieAuthRequestJSONBody
 // AdminLoginJSONRequestBody defines body for AdminLogin for application/json ContentType.
 type AdminLoginJSONRequestBody AdminLoginJSONBody
 
+// SuspendAccountJSONRequestBody defines body for SuspendAccount for application/json ContentType.
+type SuspendAccountJSONRequestBody SuspendAccountJSONBody
+
+// SavePlatformCategoryJSONRequestBody defines body for SavePlatformCategory for application/json ContentType.
+type SavePlatformCategoryJSONRequestBody SavePlatformCategoryJSONBody
+
+// UpdatePlatformSettingsJSONRequestBody defines body for UpdatePlatformSettings for application/json ContentType.
+type UpdatePlatformSettingsJSONRequestBody = PlatformSettings
+
+// SendTestEmailJSONRequestBody defines body for SendTestEmail for application/json ContentType.
+type SendTestEmailJSONRequestBody SendTestEmailJSONBody
+
 // DeleteUserJSONRequestBody defines body for DeleteUser for application/json ContentType.
 type DeleteUserJSONRequestBody DeleteUserJSONBody
 
@@ -1843,6 +2721,18 @@ type StartIndieAuthFlowJSONRequestBody StartIndieAuthFlowJSONBody
 // HandleIndieAuthEndpointPostFormdataRequestBody defines body for HandleIndieAuthEndpointPost for application/x-www-form-urlencoded ContentType.
 type HandleIndieAuthEndpointPostFormdataRequestBody HandleIndieAuthEndpointPostFormdataBody
 
+// BanFromChannelJSONRequestBody defines body for BanFromChannel for application/json ContentType.
+type BanFromChannelJSONRequestBody BanFromChannelJSONBody
+
+// HideChannelMessagesJSONRequestBody defines body for HideChannelMessages for application/json ContentType.
+type HideChannelMessagesJSONRequestBody HideChannelMessagesJSONBody
+
+// UpdateChannelChatSettingsJSONRequestBody defines body for UpdateChannelChatSettings for application/json ContentType.
+type UpdateChannelChatSettingsJSONRequestBody = ChatSettings
+
+// ReportChannelJSONRequestBody defines body for ReportChannel for application/json ContentType.
+type ReportChannelJSONRequestBody ReportChannelJSONBody
+
 // UpdateMessageVisibilityJSONRequestBody defines body for UpdateMessageVisibility for application/json ContentType.
 type UpdateMessageVisibilityJSONRequestBody = MessageVisibilityUpdate
 
@@ -1854,6 +2744,9 @@ type UpdateUserEnabledJSONRequestBody UpdateUserEnabledJSONBody
 
 // UpdateUserTimeoutJSONRequestBody defines body for UpdateUserTimeout for application/json ContentType.
 type UpdateUserTimeoutJSONRequestBody = UserTimeoutUpdate
+
+// UpdateCreatorChannelJSONRequestBody defines body for UpdateCreatorChannel for application/json ContentType.
+type UpdateCreatorChannelJSONRequestBody = CreatorChannel
 
 // SendChatActionJSONRequestBody defines body for SendChatAction for application/json ContentType.
 type SendChatActionJSONRequestBody = MessageEvent

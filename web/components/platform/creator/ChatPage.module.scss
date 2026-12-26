@@ -1,0 +1,46 @@
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 24rem;
+}
+
+// A label and its control stay close enough to be read as one line.
+.page {
+  max-width: 58rem;
+}
+
+.select.select {
+  width: 100%;
+  border-color: var(--ui-line-strong);
+  background: var(--ui-raised);
+
+  &:focus-within {
+    border-color: var(--ui-focus);
+    box-shadow: 0 0 0 3px var(--ui-brand-tint);
+  }
+}
+
+// 16px keeps phones from zooming in.
+.rules.rules {
+  border-color: var(--ui-line-strong);
+  background: var(--ui-raised);
+  font-size: 1rem;
+
+  &:focus {
+    border-color: var(--ui-focus);
+    box-shadow: 0 0 0 3px var(--ui-brand-tint);
+  }
+}
+
+.rulesFoot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+
+  > span {
+    flex: 1;
+    color: var(--ui-text-3);
+    font-size: 0.8125rem;
+  }
+}

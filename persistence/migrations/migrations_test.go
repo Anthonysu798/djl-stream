@@ -63,6 +63,11 @@ func TestRun_FreshDatabase(t *testing.T) {
 		"notifications", "messages", "auth", "ip_bans",
 		"federated_servers",
 		"ap_delivery_queue",
+		"accounts", "account_sessions", "account_codes",
+		"account_levels", "account_xp_days",
+		"categories", "channels", "channel_follows",
+		"channel_moderators", "channel_bans", "broadcasts",
+		"channel_reports",
 		"goose_db_version",
 	}
 	for _, name := range expectedTables {
@@ -83,8 +88,8 @@ func TestRun_FreshDatabase(t *testing.T) {
 		t.Error("fresh install should not have legacy config table")
 	}
 
-	if v := gooseVersion(t, db); v != 10 {
-		t.Errorf("goose version = %d, want 10", v)
+	if v := gooseVersion(t, db); v != 11 {
+		t.Errorf("goose version = %d, want 11", v)
 	}
 
 	if !columnExists(t, db, "federated_servers", "priority") {
@@ -93,6 +98,10 @@ func TestRun_FreshDatabase(t *testing.T) {
 
 	if !columnExists(t, db, "notifications", "session") {
 		t.Error("notifications table is missing session column")
+	}
+
+	if !columnExists(t, db, "messages", "channel_id") {
+		t.Error("messages table is missing channel_id column")
 	}
 
 	// Calling Run a second time should be a no-op (idempotent).
@@ -116,8 +125,8 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// Goose should record the latest migration.
-	if v := gooseVersion(t, db); v != 10 {
-		t.Errorf("goose version = %d, want 10", v)
+	if v := gooseVersion(t, db); v != 11 {
+		t.Errorf("goose version = %d, want 11", v)
 	}
 
 	// Config version should still be 9, the legacy bridge was not invoked.
@@ -127,12 +136,12 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 		t.Errorf("config.version = %d, want 9", version)
 	}
 
-	// goose_db_version, federated_servers, and the durable ActivityPub
-	// delivery queue are added to a legacy schema.
+	// goose_db_version, federated_servers, the durable ActivityPub delivery
+	// queue, and the 12 tables of the platform are added to a legacy schema.
 	var newTableCount int
 	mustScan(t, db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table'`), &newTableCount)
-	if newTableCount != tableCount+3 {
-		t.Errorf("table count changed from %d to %d (expected +3)", tableCount, newTableCount)
+	if newTableCount != tableCount+15 {
+		t.Errorf("table count changed from %d to %d (expected +15)", tableCount, newTableCount)
 	}
 
 	if !columnExists(t, db, "users", "disabled_reason") {
@@ -170,8 +179,8 @@ func TestRun_LegacyDatabasePreV9(t *testing.T) {
 	}
 
 	// Goose should have recorded the latest migration.
-	if v := gooseVersion(t, db); v != 10 {
-		t.Errorf("goose version = %d, want 10", v)
+	if v := gooseVersion(t, db); v != 11 {
+		t.Errorf("goose version = %d, want 11", v)
 	}
 }
 

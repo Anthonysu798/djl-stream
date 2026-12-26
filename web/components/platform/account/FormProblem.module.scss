@@ -1,0 +1,23 @@
+.problem {
+  display: flex;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--ui-radius);
+  background: var(--ui-error-tint);
+  color: var(--ui-text);
+  font-size: 0.875rem;
+  line-height: 1.4;
+
+  // Clear of the bars at the top and bottom of the site.
+  scroll-margin-block: 5rem;
+
+  svg {
+    margin-block-start: 0.0625rem;
+    color: var(--ui-error);
+  }
+
+  &:empty {
+    display: none;
+  }
+}

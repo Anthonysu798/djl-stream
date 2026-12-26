@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	logtest "github.com/sirupsen/logrus/hooks/test"
+
+	"github.com/Anthonysu798/djl-stream/config"
 )
 
 func TestInvalidAccessTokenLogIncludesRequestContext(t *testing.T) {
@@ -133,6 +135,19 @@ func TestRequireAdminAuthAllowsSameOriginMutation(t *testing.T) {
 
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("expected same-origin request to reach authentication, got %d", rec.Code)
+	}
+}
+
+func TestReleaseDoesNotTrustTheDevServer(t *testing.T) {
+	config.BuildPlatform = "linux-amd64"
+	defer func() { config.BuildPlatform = config.DevelopmentPlatform }()
+	middleware := New(Deps{})
+	req := httptest.NewRequest(http.MethodOptions, "http://localhost:8080/api/admin/status", nil)
+	req.Header.Set("Origin", developmentAdminOrigin)
+	rec := httptest.NewRecorder()
+	middleware.RequireAdminAuth(func(http.ResponseWriter, *http.Request) { t.Error("let through") })(rec, req)
+	if rec.Code != http.StatusForbidden || rec.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Errorf("status %d, %v", rec.Code, rec.Header())
 	}
 }
 

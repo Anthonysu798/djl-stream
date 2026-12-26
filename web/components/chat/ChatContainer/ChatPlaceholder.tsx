@@ -4,7 +4,7 @@ import {
   BubbleChatIcon,
   WifiDisconnected01Icon,
 } from '@hugeicons/core-free-icons';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { Localization } from '../../../types/localization';
 import { DotField } from '../../ui/DotField/DotField';
 import { Icon } from '../../ui/Icon/Icon';

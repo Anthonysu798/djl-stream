@@ -1,7 +1,7 @@
 import { Meta, StoryObj } from '@storybook/nextjs';
 import { useState } from 'react';
 import { Button } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { AdminFixture } from './AdminFixture';
 import { CommandMenu } from './CommandMenu';
 import { Sidebar } from './Sidebar';

@@ -1,10 +1,12 @@
-import { FC, KeyboardEvent, PointerEvent, RefObject } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { FC, KeyboardEvent, memo, PointerEvent } from 'react';
+import { useTranslation } from '../../../utils/i18n';
 import { Localization } from '../../../types/localization';
 import styles from './ChatContainer.module.scss';
 
 const MIN_WIDTH = 260;
-const MAX_SHARE = 0.666;
+// What the page of a channel has room for, see .side in ChannelView.module.scss.
+// Any more would only be a stretch where dragging does nothing.
+const MAX_SHARE = 0.45;
 const KEY_STEP = 16;
 
 const maxWidth = () => Math.max(MIN_WIDTH, Math.round(window.innerWidth * MAX_SHARE));
@@ -13,20 +15,16 @@ export const clampChatWidth = (desired: number) =>
   Math.round(Math.max(MIN_WIDTH, Math.min(maxWidth(), desired)));
 
 export type ResizeHandleProps = {
-  container: RefObject<HTMLElement>;
   width: number;
   defaultWidth: number;
   onResize: (width: number) => void;
 };
 
-// The whole left edge of the chat column. Drag it, or use the arrow keys;
+const isMirrored = (element: HTMLElement) => getComputedStyle(element).direction === 'rtl';
+
+// The whole edge between the video and the chat column. Drag it, or use the arrow keys;
 // a double click goes back to the default width.
-export const ResizeHandle: FC<ResizeHandleProps> = ({
-  container,
-  width,
-  defaultWidth,
-  onResize,
-}) => {
+const Handle: FC<ResizeHandleProps> = ({ width, defaultWidth, onResize }) => {
   const { t } = useTranslation();
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -34,10 +32,12 @@ export const ResizeHandle: FC<ResizeHandleProps> = ({
     // Prevent selecting the page as you resize it
     event.preventDefault();
     const handle = event.currentTarget;
-    const { right } = container.current.getBoundingClientRect();
-    const grip = event.clientX - container.current.getBoundingClientRect().left;
+    // The chat grows away from the end of the page: to the left, or to the right
+    // where the page is mirrored.
+    const outward = isMirrored(handle) ? 1 : -1;
+    const start = event.clientX;
     const move = (moved: globalThis.PointerEvent) =>
-      onResize(clampChatWidth(right - moved.clientX + grip));
+      onResize(clampChatWidth(width + (moved.clientX - start) * outward));
     const end = () => {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('lostpointercapture', end);
@@ -50,10 +50,11 @@ export const ResizeHandle: FC<ResizeHandleProps> = ({
     handle.addEventListener('lostpointercapture', end);
   };
 
-  const onKeyDown = (event: KeyboardEvent) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = isMirrored(event.currentTarget) ? -KEY_STEP : KEY_STEP;
     const next = {
-      ArrowLeft: width + KEY_STEP,
-      ArrowRight: width - KEY_STEP,
+      ArrowLeft: width + step,
+      ArrowRight: width - step,
       Home: MIN_WIDTH,
       End: maxWidth(),
     }[event.key];
@@ -81,3 +82,5 @@ export const ResizeHandle: FC<ResizeHandleProps> = ({
     />
   );
 };
+
+export const ResizeHandle = memo(Handle);

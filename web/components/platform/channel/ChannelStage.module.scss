@@ -1,0 +1,64 @@
+// The picture fills the width, unless the row about the channel would not fit
+// under it anymore. Then it is letterboxed.
+.player,
+.screen {
+  flex: none;
+  width: 100%;
+  margin: 0;
+  color: #f4f2ec;
+  background: #000 center / contain no-repeat;
+}
+
+.screen {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  max-height: var(--player-container-height);
+}
+
+// On black in both themes, like a video.
+.gate {
+  max-width: 30rem;
+  margin: 0;
+  padding: 1rem 1.5rem;
+  text-align: center;
+  text-wrap: balance;
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  p {
+    margin: 0.375rem 0 0;
+    color: rgb(244 242 236 / 78%);
+    font-size: 0.9375rem;
+  }
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+
+  > button {
+    color: #f4f2ec;
+    background: rgb(255 255 255 / 14%);
+
+    &:hover {
+      color: #f4f2ec;
+      background: rgb(255 255 255 / 22%);
+    }
+  }
+
+  > a {
+    color: rgb(244 242 236 / 78%);
+
+    &:hover {
+      color: #f4f2ec;
+      background: rgb(255 255 255 / 10%);
+    }
+  }
+}

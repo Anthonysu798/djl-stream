@@ -30,7 +30,23 @@ var openOnPrivateStream = []string{
 	"/private",
 	"/private/",
 	"/robots.txt",
+
+	// The platform. The password is only about the server's own stream.
+	"/",
+	"/api/categories",
+	"/api/channels",
+	"/api/emoji",
+	"/api/platform",
+	"/api/search",
+	"/img/emoji/x",
+	"/media/avatars/x",
+	"/media/banners/x",
+	"/media/channels/x/x",
+	"/sitemap.xml",
 }
+
+// openBelowOnPrivateStream is the same for everything below an address.
+var openBelowOnPrivateStream = []string{"/api/account/", "/api/channels/", "/api/creator/"}
 
 var routeParameter = regexp.MustCompile(`\{[^}]*\}|\*`)
 
@@ -82,12 +98,17 @@ func TestPrivateStreamClosesEveryRoute(t *testing.T) {
 	for path := range paths {
 		hasOwnCredential := strings.HasPrefix(path, "/admin/") || strings.HasPrefix(path, "/api/admin/") ||
 			strings.HasPrefix(path, "/api/integrations/")
-		want := hasOwnCredential || slices.Contains(openOnPrivateStream, path)
+		want := hasOwnCredential || slices.Contains(openOnPrivateStream, path) ||
+			slices.ContainsFunc(openBelowOnPrivateStream, func(prefix string) bool { return strings.HasPrefix(path, prefix) })
 		for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodDelete, http.MethodOptions} {
 			// The key of the actor can be fetched, and nothing sent to it.
 			want := want || (path == "/federation/user/x" && method == http.MethodGet)
 			if got := reaches(method, path); got != want {
 				t.Errorf("%s %s answers without the password: %v, want %v", method, path, got, want)
+			}
+			// The channel of the server itself is the private one.
+			if main := strings.Replace(path, "/api/channels/x", "/api/channels/main", 1); main != path && reaches(method, main) {
+				t.Errorf("%s %s answers without the password", method, main)
 			}
 		}
 	}

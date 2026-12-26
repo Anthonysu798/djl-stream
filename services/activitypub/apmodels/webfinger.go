@@ -65,9 +65,9 @@ func MakeWebFingerRequestResponseFromData(data []map[string]interface{}) Webfing
 	response := WebfingerProfileRequestResponse{}
 	for _, link := range data {
 		if link["rel"] == "self" {
-			return WebfingerProfileRequestResponse{
-				Self: link["href"].(string),
-			}
+			// The answer of another server can have anything there.
+			response.Self, _ = link["href"].(string)
+			return response
 		}
 	}
 

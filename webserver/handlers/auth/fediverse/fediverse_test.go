@@ -4,11 +4,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	fediverseauth "github.com/Anthonysu798/djl-stream/auth/fediverse"
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	"github.com/Anthonysu798/djl-stream/services/datastore"
 )
 
 // When a code is already pending for the same account, RegisterFediverseOTP
@@ -31,7 +34,7 @@ func TestRegisterFallsThroughWhenCodeAlreadyPending(t *testing.T) {
 
 	// Only FediverseAuth is needed; the duplicate path returns before touching
 	// activitypub, chat, or the config repository.
-	h := New(Deps{FediverseAuth: svc})
+	h := New(Deps{FediverseAuth: svc, UserRepository: newUsers(t)})
 
 	body := strings.NewReader(`{"account":"` + account + `"}`)
 	req := httptest.NewRequest(http.MethodPost, "/api/auth/fediverse?accessToken="+accessToken, body)
@@ -50,4 +53,15 @@ func TestRegisterFallsThroughWhenCodeAlreadyPending(t *testing.T) {
 	if !resp.Success {
 		t.Fatalf("expected success when a code is already pending, got success=false (message=%q)", resp.Message)
 	}
+}
+
+// newUsers returns a repository without anybody in it.
+func newUsers(t *testing.T) userrepository.UserRepository {
+	t.Helper()
+	ds, err := datastore.SetupPersistence(filepath.Join(t.TempDir(), "users.db"), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ds.DB.Close() })
+	return userrepository.New(ds)
 }

@@ -34,6 +34,17 @@ func (moderationTestChatRepository) SetMessageVisibilityForMessageIDs([]string, 
 	return nil
 }
 func (moderationTestChatRepository) GetMessagesCount() int64 { return 0 }
+func (moderationTestChatRepository) GetChannelHistory(string) ([]events.UserMessageEvent, error) {
+	return nil, nil
+}
+
+func (moderationTestChatRepository) SetChannelMessageVisibility(string, []string, bool) ([]string, error) {
+	return nil, nil
+}
+
+func (moderationTestChatRepository) GetChannelsOfMessages([]string) (map[string]string, error) {
+	return nil, nil
+}
 
 var _ chatmessagerepository.ChatMessageRepository = moderationTestChatRepository{}
 

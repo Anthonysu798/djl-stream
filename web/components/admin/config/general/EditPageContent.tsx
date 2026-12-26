@@ -1,6 +1,6 @@
 // EDIT CUSTOM DETAILS ON YOUR PAGE
 import { useContext } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../../utils/i18n';
 import { ServerStatusContext } from '../../../../utils/server-status-context';
 import { API_CUSTOM_CONTENT } from '../../../../utils/config-constants';
 import { Localization } from '../../../../types/localization';

@@ -1,6 +1,6 @@
 import { FC, useContext, useState } from 'react';
 import { Alert, Button, Form, Input, Modal, Popconfirm, Tooltip } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../../utils/i18n';
 import {
   Delete02Icon,
   Key01Icon,

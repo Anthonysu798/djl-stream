@@ -2,6 +2,7 @@ package admin
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -46,7 +47,10 @@ func UploadCustomEmoji(w http.ResponseWriter, r *http.Request) {
 
 	// Prevent path traversal attacks
 	emojiFileName := filepath.Base(*emoji.Name)
-	targetPath := filepath.Join(config.CustomEmojiPath, emojiFileName)
+	if emojiFileName == "." || !filepath.IsLocal(emojiFileName) {
+		webutils.WriteSimpleResponse(w, false, "Emoji name is not valid")
+		return
+	}
 
 	err = os.MkdirAll(config.CustomEmojiPath, 0o700)
 	if err != nil {
@@ -54,17 +58,36 @@ func UploadCustomEmoji(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if utils.DoesFileExists(targetPath) {
+	if err := writeNewEmoji(emojiFileName, bytes); errors.Is(err, os.ErrExist) {
 		webutils.WriteSimpleResponse(w, false, fmt.Sprintf("An emoji with the name %q already exists", emojiFileName))
 		return
-	}
-
-	if err = os.WriteFile(targetPath, bytes, 0o600); err != nil {
+	} else if err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
 
 	webutils.WriteSimpleResponse(w, true, fmt.Sprintf("Emoji %q has been uploaded", emojiFileName))
+}
+
+// writeNewEmoji writes a picture into the emoji directory, and nowhere else. It
+// fails with os.ErrExist rather than replace one.
+func writeNewEmoji(name string, picture []byte) error {
+	root, err := os.OpenRoot(config.CustomEmojiPath)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+
+	file, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = file.Write(picture)
+	if err = errors.Join(err, file.Close()); err != nil {
+		// Half a picture would keep the name taken.
+		_ = root.Remove(name)
+	}
+	return err
 }
 
 // DeleteCustomEmoji deletes a custom emoji.

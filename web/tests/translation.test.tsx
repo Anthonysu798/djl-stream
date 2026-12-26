@@ -2,8 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { Translation } from '../components/ui/Translation/Translation';
 import { Localization } from '../types/localization';
 
-// Mock the next-export-i18n hook
-jest.mock('next-export-i18n', () => ({
+jest.mock('../utils/i18n', () => ({
   useTranslation: () => ({
     t: (key: string, vars?: Record<string, any>) => {
       // Simulate the actual translation structure from the JSON files

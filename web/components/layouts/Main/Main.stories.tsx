@@ -92,13 +92,14 @@ const DefaultServerStatusServiceMock = serverStatusServiceMockOf(defaultServerSt
 const OnlineServerStatusServiceMock = serverStatusServiceMockOf(onlineServerStatus);
 const VideoSettingsServiceMock = videoSettingsServiceMockOf([]);
 
-const Template: StoryFn<typeof Main> = ({
-  initializeState,
-  ServerStatusServiceMock = DefaultServerStatusServiceMock,
-  ...args
-}: {
+type TemplateProps = {
   initializeState: (store: Store) => void;
   ServerStatusServiceMock: ServerStatusStaticService;
+};
+
+const Template: StoryFn<TemplateProps> = ({
+  initializeState,
+  ServerStatusServiceMock = DefaultServerStatusServiceMock,
 }) => {
   // A fresh store per story render replaces RecoilRoot's initializeState:
   // state is seeded before anything renders, so the mocked values never
@@ -111,7 +112,7 @@ const Template: StoryFn<typeof Main> = ({
         <ChatServiceContext.Provider value={ChatServiceMock}>
           <ServerStatusServiceContext.Provider value={ServerStatusServiceMock}>
             <VideoSettingsServiceContext.Provider value={VideoSettingsServiceMock}>
-              <Main {...args} />
+              <Main />
             </VideoSettingsServiceContext.Provider>
           </ServerStatusServiceContext.Provider>
         </ChatServiceContext.Provider>

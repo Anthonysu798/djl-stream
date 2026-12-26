@@ -1,0 +1,105 @@
+.fields {
+  container: connection / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.box {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem 0.375rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-wash);
+}
+
+.value {
+  flex: 1;
+  min-width: 0;
+  padding-block: 0.5rem;
+  line-height: 1.5;
+
+  // Whoever types it into another device needs all of it.
+  code {
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+    user-select: all;
+  }
+}
+
+// An icon alone where there is little room.
+.box .copy.copy {
+  gap: 0;
+  width: 2rem;
+  padding: 0;
+
+  &:not(:hover) {
+    background: transparent;
+  }
+
+  > :last-child {
+    display: none;
+  }
+}
+
+@container connection (width >= 32rem) {
+  .box .copy.copy {
+    gap: 0.4375rem;
+    width: auto;
+    padding-inline: 0.75rem;
+
+    &:not(:disabled, :hover) {
+      background: var(--ui-wash-strong);
+    }
+
+    > :last-child {
+      display: grid;
+      justify-items: start;
+    }
+
+    span > span {
+      grid-area: 1 / 1;
+    }
+
+    [data-hidden] {
+      visibility: hidden;
+    }
+  }
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+
+  p {
+    flex: 1 1 16rem;
+    margin: 0;
+    color: var(--ui-text-2);
+    font-size: 0.8125rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .box button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}

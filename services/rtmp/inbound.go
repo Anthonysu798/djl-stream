@@ -54,6 +54,15 @@ type inbound struct {
 	ahead    []av.Packet
 	hasVideo bool
 
+	// needsFrame makes readAhead go on until there is a picture, and not only the
+	// announcement of video. hasFrame is set then. Only channels need it, which
+	// must not take one of the places on the server with nothing to show.
+	needsFrame, hasFrame bool
+
+	// onVideoKnown is called once it is known whether there is video, or when
+	// that doesn't matter anymore. It can be nil.
+	onVideoKnown func()
+
 	// metadata keeps the description of the video until the broadcast is live.
 	// onMetadata is told about later ones.
 	metadata   []flvio.Tag
@@ -81,6 +90,10 @@ func newInbound(c *rtmp.Conn, conn net.Conn, streamKey string) *inbound {
 		if in.onMetadata != nil {
 			in.onMetadata(t)
 			return
+		}
+		// Only the latest matter, and they can come without an end.
+		if len(in.metadata) >= maxMetadata {
+			in.metadata = in.metadata[1:]
 		}
 		in.metadata = append(in.metadata, t)
 	}
@@ -114,13 +127,21 @@ func (in *inbound) announce(onMetadata func(flvio.Tag)) {
 	in.onMetadata = onMetadata
 }
 
+// stopWaiting reports that nobody waits for the first video anymore.
+func (in *inbound) stopWaiting() {
+	if in.onVideoKnown != nil {
+		in.onVideoKnown()
+		in.onVideoKnown = nil
+	}
+}
+
 // readAhead reads until it is known whether there is video and audio. What it
 // read is handed out by ReadPacket again.
 func (in *inbound) readAhead() error {
-	started := time.Now()
+	started, size := time.Now(), 0
 	firstFrame := time.Duration(-1)
 
-	for !in.hasVideo || !in.broadcast.HasAudio {
+	for !in.hasVideo || !in.broadcast.HasAudio || (in.needsFrame && !in.hasFrame) {
 		if err := in.conn.SetReadDeadline(time.Now().Add(readTimeout)); err != nil {
 			log.Debugln(err)
 		}
@@ -136,6 +157,7 @@ func (in *inbound) readAhead() error {
 		case av.AACDecoderConfig:
 			in.broadcast.HasAudio = true
 		case av.H264, av.AAC:
+			in.hasFrame = in.hasFrame || pkt.Type == av.H264
 			if firstFrame < 0 {
 				firstFrame = pkt.Time
 			}
@@ -143,7 +165,8 @@ func (in *inbound) readAhead() error {
 				return nil
 			}
 		}
-		if time.Since(started) >= readAheadLimit {
+		size += len(pkt.Data)
+		if time.Since(started) >= readAheadLimit || size >= maxAheadBytes {
 			return nil
 		}
 	}

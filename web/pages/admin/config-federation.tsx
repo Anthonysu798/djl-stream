@@ -1,6 +1,6 @@
 import { Modal, Button, Alert } from 'antd';
 import { ReactElement, useContext, useState, FC } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import {
   TEXTFIELD_TYPE_TEXT,
   TEXTFIELD_TYPE_TEXTAREA,

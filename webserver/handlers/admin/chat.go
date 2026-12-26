@@ -16,6 +16,7 @@ import (
 
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/chat"
 	"github.com/Anthonysu798/djl-stream/services/chat/events"
 	"github.com/Anthonysu798/djl-stream/utils"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
@@ -50,7 +51,17 @@ func (a *Admin) UpdateMessageVisibility(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if err := a.chat.SetMessagesVisibility(*request.IdArray, *request.Visible, middleware.UserFromRequest(r)); err != nil {
+	// The admin is in charge of every chat. Moderators are those of the server's
+	// own, and channels have others.
+	change := a.chat.SetMessagesVisibility
+	moderator := middleware.UserFromRequest(r)
+	if moderator != nil {
+		change = a.chat.SetOwnMessagesVisibility
+	}
+	if err := change(*request.IdArray, *request.Visible, moderator); errors.Is(err, chat.ErrNotOwnMessages) {
+		webutils.WriteSimpleResponse(w, false, "only the admin can do this")
+		return
+	} else if err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
@@ -148,10 +159,10 @@ func (a *Admin) UpdateUserEnabled(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Moderators can block visitors. Lifting a ban, which may be the admin's,
-	// and blocking other moderators is up to the admin.
+	// Moderators can block visitors. Lifting a ban, which may be the admin's, is
+	// up to the admin.
 	moderator := middleware.UserFromRequest(r)
-	if moderator != nil && (*request.Enabled || user.IsModerator()) {
+	if moderator != nil && (*request.Enabled || !a.mayModeratorsBlock(user)) {
 		webutils.WriteSimpleResponse(w, false, "only the admin can do this")
 		return
 	}
@@ -162,13 +173,24 @@ func (a *Admin) UpdateUserEnabled(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !*request.Enabled {
-		if err := a.handleUserDisabling(user); err != nil {
-			webutils.WriteSimpleResponse(w, false, err.Error())
-			return
-		}
+		a.handleUserDisabling(user, moderator)
 	}
 
 	webutils.WriteSimpleResponse(w, true, fmt.Sprintf("%s enabled: %t", *request.UserId, *request.Enabled))
+}
+
+// mayModeratorsBlock reports whether blocking somebody is not only up to the
+// admin, as it is with other moderators and with people who have an account.
+// Blocking those would silence them in every channel, also in their own.
+func (a *Admin) mayModeratorsBlock(user *models.User) bool {
+	if user.IsModerator() {
+		return false
+	}
+	_, err := a.accounts.AccountByUserID(user.ID)
+	if err != nil && !errors.Is(err, models.ErrAccountNotFound) {
+		log.Errorln("unable to look up the account of a chat user:", err)
+	}
+	return errors.Is(err, models.ErrAccountNotFound)
 }
 
 // UpdateUserTimeout keeps a user from writing in chat for some minutes, or lets
@@ -231,13 +253,17 @@ func (a *Admin) updateUserStatus(request generated.UpdateUserEnabledJSONBody, mo
 		return err
 	}
 
+	if moderator != nil {
+		return a.hideOwnMessages(*request.UserId, moderator)
+	}
+
 	messageIDs, err := a.chatMessageRepository.GetMessageIdsForUserID(*request.UserId)
 	if err != nil {
 		return errors.Wrap(err, "error fetching user messages")
 	}
 
 	if !*request.Enabled && len(messageIDs) > 0 {
-		if err := a.chat.SetMessagesVisibility(messageIDs, *request.Enabled, moderator); err != nil {
+		if err := a.chat.SetMessagesVisibility(messageIDs, *request.Enabled, nil); err != nil {
 			log.Errorln("error changing user messages visibility", err)
 			return err
 		}
@@ -245,20 +271,47 @@ func (a *Admin) updateUserStatus(request generated.UpdateUserEnabledJSONBody, mo
 	return nil
 }
 
-func (a *Admin) handleUserDisabling(disabledUser *models.User) error {
-	clients, err := a.chat.GetClientsForUser(disabledUser.ID)
-	if len(clients) == 0 {
+// hideOwnMessages hides what a user wrote in the server's own chat, which is as
+// far as its moderators can go.
+func (a *Admin) hideOwnMessages(userID string, moderator *models.User) error {
+	messages, err := a.chatMessageRepository.GetMessagesFromUser(userID)
+	if err != nil {
+		return errors.Wrap(err, "error fetching user messages")
+	}
+	if len(messages) == 0 {
 		return nil
 	}
 
-	if err != nil {
-		log.Errorln("error fetching clients for user: ", err)
+	messageIDs := make([]string, len(messages))
+	for i, message := range messages {
+		messageIDs[i] = message.ID
+	}
+	if err := a.chat.SetOwnMessagesVisibility(messageIDs, false, moderator); err != nil {
+		log.Errorln("error changing user messages visibility", err)
 		return err
+	}
+	return nil
+}
+
+// handleUserDisabling disconnects a user who was blocked and bans the addresses
+// they came from. When a moderator did it, that is about the server's own chat
+// only.
+func (a *Admin) handleUserDisabling(disabledUser, moderator *models.User) {
+	clients := a.chat.OwnClientsForUser(disabledUser.ID)
+	if moderator == nil {
+		clients, _ = a.chat.GetClientsForUser(disabledUser.ID)
+	}
+	if len(clients) == 0 {
+		return
 	}
 
 	a.chat.DisconnectClients(clients)
-	displayName := utils.MakeSafeStringOfLength(disabledUser.DisplayName, config.MaxChatDisplayNameLength)
-	_ = a.chat.SendSystemAction(fmt.Sprintf("**%s** has been removed from chat.", events.EscapeMarkdown(displayName)), true)
+	// Only where they were: the people in the server's own chat may never have
+	// seen somebody from a channel.
+	if slices.ContainsFunc(clients, func(client *chat.Client) bool { return client.ChannelID() == models.MainChannelID }) {
+		displayName := utils.MakeSafeStringOfLength(disabledUser.DisplayName, config.MaxChatDisplayNameLength)
+		_ = a.chat.SendSystemAction(fmt.Sprintf("**%s** has been removed from chat.", events.EscapeMarkdown(displayName)), true)
+	}
 
 	localIP4Address := "127.0.0.1"
 	localIP6Address := "::1"
@@ -267,12 +320,16 @@ func (a *Admin) handleUserDisabling(disabledUser *models.User) error {
 		ipAddress := client.IPAddress
 		if ipAddress != localIP4Address && ipAddress != localIP6Address {
 			reason := fmt.Sprintf("Banning of %s", disabledUser.DisplayName)
-			if err := a.authRepository.BanIPAddress(ipAddress, reason); err != nil {
+			ban := a.authRepository.BanIPAddress
+			if moderator != nil {
+				reason += " from the server's own chat, by a moderator"
+				ban = a.authRepository.BanIPAddressFromOwnChat
+			}
+			if err := ban(ipAddress, reason); err != nil {
 				log.Errorln("error banning IP address: ", err)
 			}
 		}
 	}
-	return nil
 }
 
 // GetDisabledUsers will return all the disabled users.
@@ -498,7 +555,11 @@ func (a *Admin) SetEnableEstablishedChatUserMode(w http.ResponseWriter, r *http.
 		return
 	}
 
-	if err := a.configRepository.SetChatEstablishedUsersOnlyMode(configValue.Value.(bool)); err != nil {
+	value, ok := valueOf[bool](w, configValue)
+	if !ok {
+		return
+	}
+	if err := a.configRepository.SetChatEstablishedUsersOnlyMode(value); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}

@@ -1,0 +1,222 @@
+-- Channels, categories, follows, moderators, bans and reports. Used by
+-- persistence/channelrepository.
+
+-- name: GetChannelByID :one
+SELECT * FROM channel_details WHERE id = ?;
+
+-- name: GetChannelByHandle :one
+SELECT * FROM channel_details WHERE username_key = ?;
+
+-- name: GetChannelByAccountID :one
+SELECT * FROM channel_details WHERE account_id = ?;
+
+-- name: GetChannelByStreamKeyHash :one
+SELECT * FROM channel_details WHERE stream_key_hash = ?;
+
+-- name: GetChannelsByID :many
+SELECT * FROM channel_details WHERE id IN (sqlc.slice('ids'));
+
+-- The ids of all channels that are not suspended, the ones that were live last
+-- first. There is a query for each filter, because each has an index that is in
+-- order already. They read no more than they return.
+-- name: GetListedChannels :many
+SELECT id FROM channels WHERE suspended = 0
+ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
+
+-- name: GetListedChannelsOfCategory :many
+SELECT id FROM channels WHERE suspended = 0 AND category_id = ?
+ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
+
+-- name: GetListedChannelsInLanguage :many
+SELECT id FROM channels WHERE suspended = 0 AND language = ?
+ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
+
+-- name: GetListedChannelsInAnyVariant :many
+SELECT id FROM channels WHERE suspended = 0 AND language_base = ?
+ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
+
+-- name: GetListedChannelsOfCategoryInLanguage :many
+SELECT id FROM channels WHERE suspended = 0 AND category_id = ? AND language = ?
+ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
+
+-- name: GetListedChannelsOfCategoryInAnyVariant :many
+SELECT id FROM channels WHERE suspended = 0 AND category_id = ? AND language_base = ?
+ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
+
+-- What the search looks through, for the channels that were live last.
+-- name: GetSearchableChannels :many
+SELECT channels.id, accounts.username_key, channels.tags_key FROM channels
+JOIN accounts ON accounts.id = channels.account_id
+WHERE channels.suspended = 0
+ORDER BY channels.last_live_at DESC, channels.created_at DESC, channels.id DESC LIMIT ?;
+
+-- The handles from one text up to another, in their order. The limit inside is
+-- for a crowd of suspended accounts with similar names.
+-- name: GetChannelsByHandleRange :many
+SELECT channels.id, named.username_key FROM (
+	SELECT accounts.id, accounts.username_key FROM accounts
+	WHERE accounts.username_key >= sqlc.arg('first') AND accounts.username_key < sqlc.arg('after')
+	ORDER BY accounts.username_key LIMIT 200
+) AS named
+JOIN channels ON channels.account_id = named.id
+WHERE channels.suspended = 0
+ORDER BY named.username_key LIMIT sqlc.arg('max_results');
+
+-- name: GetChannelProfile :one
+SELECT bio, links, banner FROM accounts WHERE id = ?;
+
+-- name: UpdateChannelDetails :execrows
+UPDATE channels SET title = ?, category_id = ?, language = ?, language_base = ?, tags = ?, tags_key = ?, mature = ? WHERE id = ?;
+
+-- name: UpdateChannelChatSettings :execrows
+UPDATE channels SET chat_settings = ? WHERE id = ?;
+
+-- name: GetChannelStreamKey :one
+SELECT stream_key FROM channels WHERE id = ?;
+
+-- name: UpdateChannelStreamKey :execrows
+UPDATE channels SET stream_key = ?, stream_key_hash = ? WHERE id = ?;
+
+-- name: GetMemberIDByUserID :one
+SELECT id FROM accounts WHERE user_id = ?;
+
+-- name: GetMemberIDByUsername :one
+SELECT id FROM accounts WHERE username_key = ?;
+
+-- What an account is to a channel. owner_id is empty for a channel that does
+-- not exist.
+-- name: GetChannelMember :one
+SELECT accounts.id, accounts.user_id, accounts.username, accounts.created_at, accounts.email_verified_at, accounts.suspended_at,
+	COALESCE(account_levels.xp, 0) AS xp, COALESCE(channels.account_id, '') AS owner_id,
+	channel_follows.created_at AS followed_at, channel_moderators.created_at AS moderator_since,
+	channel_bans.created_at AS banned_at, channel_bans.expires_at AS banned_until
+FROM accounts
+LEFT JOIN account_levels ON account_levels.account_id = accounts.id
+LEFT JOIN channels ON channels.id = sqlc.arg('channel_id')
+LEFT JOIN channel_follows ON channel_follows.account_id = accounts.id AND channel_follows.channel_id = channels.id
+LEFT JOIN channel_moderators ON channel_moderators.account_id = accounts.id AND channel_moderators.channel_id = channels.id
+LEFT JOIN channel_bans ON channel_bans.account_id = accounts.id AND channel_bans.channel_id = channels.id
+WHERE accounts.id = sqlc.arg('account_id');
+
+-- Nothing is added when the account or the channel was deleted meanwhile.
+-- name: AddChannelFollow :execrows
+INSERT OR IGNORE INTO channel_follows (account_id, channel_id, created_at)
+SELECT accounts.id, channels.id, sqlc.arg('created_at') FROM accounts, channels
+WHERE accounts.id = sqlc.arg('account_id') AND channels.id = sqlc.arg('channel_id');
+
+-- name: RemoveChannelFollow :execrows
+DELETE FROM channel_follows WHERE account_id = ? AND channel_id = ?;
+
+-- name: GetFollowedChannels :many
+SELECT sqlc.embed(channel_details) FROM channel_follows
+JOIN channel_details ON channel_details.id = channel_follows.channel_id
+WHERE channel_follows.account_id = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_details.last_live_at DESC, channel_follows.created_at DESC LIMIT ?;
+
+-- name: CountFollowedChannels :one
+SELECT COUNT(*) FROM channel_follows
+JOIN channel_details ON channel_details.id = channel_follows.channel_id
+WHERE channel_follows.account_id = ? AND channel_details.suspended_at IS NULL;
+
+-- name: CountChannelFollowers :one
+SELECT followers FROM channels WHERE id = ?;
+
+-- name: GetChannelFollowers :many
+SELECT accounts.username, accounts.avatar, COALESCE(account_levels.xp, 0) AS xp, channel_follows.created_at
+FROM channel_follows
+JOIN accounts ON accounts.id = channel_follows.account_id
+LEFT JOIN account_levels ON account_levels.account_id = accounts.id
+WHERE channel_follows.channel_id = ? AND accounts.suspended_at IS NULL
+ORDER BY channel_follows.created_at DESC LIMIT ? OFFSET ?;
+
+-- Times are saved in UTC, so the first ten characters are the UTC day.
+-- name: CountNewChannelFollowersPerDay :many
+SELECT CAST(substr(created_at, 1, 10) AS TEXT) AS day, COUNT(*) AS followers FROM channel_follows
+WHERE channel_id = ? AND created_at >= ? GROUP BY day;
+
+-- name: AddChannelModerator :execrows
+INSERT OR IGNORE INTO channel_moderators (channel_id, account_id, created_at)
+SELECT channels.id, accounts.id, sqlc.arg('created_at') FROM accounts, channels
+WHERE accounts.id = sqlc.arg('account_id') AND channels.id = sqlc.arg('channel_id');
+
+-- name: RemoveChannelModerator :execrows
+DELETE FROM channel_moderators WHERE channel_id = ? AND account_id = ?;
+
+-- name: CountChannelModerators :one
+SELECT COUNT(*) FROM channel_moderators WHERE channel_id = ?;
+
+-- name: IsChannelModerator :one
+SELECT COUNT(*) FROM channel_moderators WHERE channel_id = ? AND account_id = ?;
+
+-- name: GetChannelModerators :many
+SELECT accounts.username, accounts.avatar, COALESCE(account_levels.xp, 0) AS xp, channel_moderators.created_at
+FROM channel_moderators
+JOIN accounts ON accounts.id = channel_moderators.account_id
+LEFT JOIN account_levels ON account_levels.account_id = accounts.id
+WHERE channel_moderators.channel_id = ? AND accounts.suspended_at IS NULL
+ORDER BY channel_moderators.created_at;
+
+-- name: SaveChannelBan :execrows
+INSERT OR REPLACE INTO channel_bans (channel_id, account_id, reason, created_by, created_at, expires_at)
+SELECT channels.id, accounts.id, sqlc.arg('reason'), sqlc.arg('created_by'), sqlc.arg('created_at'), sqlc.narg('expires_at') FROM accounts, channels
+WHERE accounts.id = sqlc.arg('account_id') AND channels.id = sqlc.arg('channel_id');
+
+-- name: RemoveChannelBan :execrows
+DELETE FROM channel_bans WHERE channel_id = ? AND account_id = ?;
+
+-- name: RemoveExpiredChannelBans :exec
+DELETE FROM channel_bans WHERE channel_id = ? AND expires_at <= ?;
+
+-- name: CountChannelBans :one
+SELECT COUNT(*) FROM channel_bans
+JOIN accounts ON accounts.id = channel_bans.account_id
+WHERE channel_bans.channel_id = ? AND (channel_bans.expires_at IS NULL OR channel_bans.expires_at > ?);
+
+-- name: GetChannelBans :many
+SELECT accounts.username, accounts.avatar, COALESCE(account_levels.xp, 0) AS xp,
+	channel_bans.created_at, channel_bans.expires_at, channel_bans.reason
+FROM channel_bans
+JOIN accounts ON accounts.id = channel_bans.account_id
+LEFT JOIN account_levels ON account_levels.account_id = accounts.id
+WHERE channel_bans.channel_id = ? AND (channel_bans.expires_at IS NULL OR channel_bans.expires_at > ?)
+ORDER BY channel_bans.created_at DESC LIMIT ? OFFSET ?;
+
+-- name: GetCategories :many
+SELECT * FROM categories ORDER BY position, name;
+
+-- name: GetCategoryBySlug :one
+SELECT * FROM categories WHERE slug = ?;
+
+-- name: RenameCategory :execrows
+UPDATE categories SET name = ? WHERE slug = ?;
+
+-- name: AddCategory :exec
+INSERT INTO categories (id, slug, name, position)
+SELECT sqlc.arg('id'), sqlc.arg('slug'), sqlc.arg('name'), COALESCE(MAX(position), 0) + 10 FROM categories;
+
+-- name: RemoveCategoryFromChannels :exec
+UPDATE channels SET category_id = '' WHERE category_id = ?;
+
+-- name: DeleteCategory :exec
+DELETE FROM categories WHERE id = ?;
+
+-- name: AddChannelReport :execrows
+INSERT INTO channel_reports (id, channel_id, reporter_id, reason, details, created_at)
+SELECT sqlc.arg('id'), channels.id, accounts.id, sqlc.arg('reason'), sqlc.arg('details'), sqlc.arg('created_at') FROM accounts, channels
+WHERE accounts.id = sqlc.arg('reporter_id') AND channels.id = sqlc.arg('channel_id') AND NOT EXISTS (
+	SELECT 1 FROM channel_reports
+	WHERE channel_reports.channel_id = channels.id AND channel_reports.reporter_id = accounts.id AND channel_reports.resolved_at IS NULL
+);
+
+-- name: GetOpenChannelReports :many
+SELECT channel_reports.id, owners.username AS channel, owners.id AS account_id, reporters.username AS reporter,
+	channel_reports.reason, channel_reports.details, channel_reports.created_at
+FROM channel_reports
+JOIN channels ON channels.id = channel_reports.channel_id
+JOIN accounts AS owners ON owners.id = channels.account_id
+JOIN accounts AS reporters ON reporters.id = channel_reports.reporter_id
+WHERE channel_reports.resolved_at IS NULL
+ORDER BY channel_reports.created_at LIMIT ?;
+
+-- name: ResolveChannelReport :execrows
+UPDATE channel_reports SET resolved_at = COALESCE(resolved_at, sqlc.arg('resolved_at')) WHERE id = sqlc.arg('id');

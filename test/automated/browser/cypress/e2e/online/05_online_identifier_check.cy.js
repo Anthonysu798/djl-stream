@@ -15,7 +15,7 @@ const identifiers = [
 filterTests(['desktop'], () => {
 	describe(`Has correct identifiers for overrides`, () => {
 		it('Can visit the page', () => {
-			cy.visit('http://localhost:8080/');
+			cy.visit('http://localhost:8080/main/');
 		});
 
 		// Loop over each identifier and verify it exists.

@@ -1,0 +1,36 @@
+{
+	"ago": {
+		"minute": [
+			"nkeji {n} gara aga"
+		],
+		"hour": [
+			"awa {n} gara aga"
+		],
+		"day": [
+			"ụbọchị {n} gara aga"
+		],
+		"week": [
+			"izu {n} gara aga"
+		],
+		"month": [
+			"ọnwa {n} gara aga"
+		],
+		"year": [
+			"afọ {n} gara aga"
+		]
+	},
+	"span": {
+		"second": [
+			"sekọnd {n}"
+		],
+		"minute": [
+			"nkeji {n}"
+		],
+		"hour": [
+			"awa {n}"
+		],
+		"day": [
+			"ụbọchị {n}"
+		]
+	}
+}

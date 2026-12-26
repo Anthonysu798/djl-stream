@@ -3,25 +3,21 @@ package middleware
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
-	"time"
 
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/models"
-	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 const (
 	adminHomePath   = "/admin/"
 	adminSignInPath = "/admin/login/"
-
-	// wrongPasswordDelay slows down guessing. It is not a limit on attempts:
-	// behind a proxy, anyone could use one up and lock the admin out.
-	wrongPasswordDelay = time.Second
 
 	signInMaxBodyBytes = 4 << 10
 )
@@ -44,9 +40,12 @@ func (m *Middleware) SignInAdmin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		password, ok := m.checkAdminPassword(request.Password)
-		if !ok {
-			slowDownGuessing(r)
+		password, err := m.tryAdminPassword(r, request.Password)
+		if errors.Is(err, errTooManyGuesses) {
+			writeTooManyGuesses(w)
+			return
+		}
+		if err != nil {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -59,13 +58,9 @@ func (m *Middleware) SignInAdmin(w http.ResponseWriter, r *http.Request) {
 	})(w, r)
 }
 
-// slowDownGuessing holds back the answer to a wrong password.
-func slowDownGuessing(r *http.Request) {
-	log.Warnf("Wrong admin password from %s", utils.GetIPAddressFromRequest(r))
-	select {
-	case <-time.After(wrongPasswordDelay):
-	case <-r.Context().Done():
-	}
+func writeTooManyGuesses(w http.ResponseWriter) {
+	w.Header().Set("Retry-After", strconv.Itoa(int(guessPeriod.Seconds())))
+	http.Error(w, "Too many wrong passwords", http.StatusTooManyRequests)
 }
 
 func writeSignInResponse(w http.ResponseWriter, message string) {
@@ -83,7 +78,7 @@ func (m *Middleware) SignOutAdmin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		DisableCache(w)
-		m.adminSessions.end(adminSessionToken(r))
+		m.adminSessions.end(m.adminSessionToken(r))
 		setAdminSessionCookie(w, r, "", 0)
 		writeSignInResponse(w, "signed out")
 	})(w, r)
@@ -109,13 +104,15 @@ func (m *Middleware) KeepSessionOnPasswordChange(handler http.HandlerFunc) http.
 		m.passwordChange.Lock()
 		defer m.passwordChange.Unlock()
 
-		before, ok := m.authenticateAdmin(r)
-		if !ok {
-			rejectAdminRequest(w, r)
+		before, err := m.authenticateAdmin(r)
+		if err != nil {
+			rejectAdminRequest(w, r, err)
 			return
 		}
+		// Once the password has changed, the session looks like one that is over.
+		token := m.adminSessionToken(r)
 		handler(w, r)
-		m.adminSessions.keep(adminSessionToken(r), before, m.configRepository.GetAdminPassword())
+		m.adminSessions.keep(token, before, m.configRepository.GetAdminPassword())
 	}
 }
 
@@ -151,13 +148,18 @@ func adminDestination(next string) string {
 	return adminHomePath + page
 }
 
-// rejectAdminRequest answers a request without valid admin credentials.
+// rejectAdminRequest answers a request without valid admin credentials. reason
+// is what authenticateAdmin returned.
 //
 // Opening an admin page leads to the sign-in page. Other requests get a 401,
 // and only clients that are not browsers are asked for Basic Auth: a browser
 // would cover the page with a password dialog of its own.
-func rejectAdminRequest(w http.ResponseWriter, r *http.Request) {
+func rejectAdminRequest(w http.ResponseWriter, r *http.Request, reason error) {
 	DisableCache(w)
+	if errors.Is(reason, errTooManyGuesses) {
+		writeTooManyGuesses(w)
+		return
+	}
 
 	if isAdminPageVisit(r) {
 		target := adminSignInPath

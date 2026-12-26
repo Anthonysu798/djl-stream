@@ -1,0 +1,82 @@
+@use '../../../../styles/mixins' as *;
+
+.frame {
+  display: grid;
+  margin: 0;
+}
+
+@media (width >= 1024px) {
+  .frame {
+    grid-template-columns: minmax(30rem, 5fr) minmax(0, 6fr);
+    column-gap: 1.5rem;
+  }
+}
+
+.column {
+  // Not in the middle, or it would move with every message that comes and goes.
+  place-self: start center;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0;
+  padding: clamp(1rem, 14vh, 8rem) 0 3rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+    margin: 1.5rem 0 0;
+  }
+}
+
+.intro {
+  margin: 0.625rem 0 0;
+  color: var(--ui-text-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 1.5rem 0 0;
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    color: var(--ui-text);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--ui-line-strong);
+    text-underline-offset: 0.2em;
+
+    &:hover {
+      color: var(--ui-text);
+      text-decoration-color: currentcolor;
+    }
+  }
+}
+
+@include screen(tablet) {
+  .column {
+    padding-block-start: 0.5rem;
+  }
+
+  .footer a {
+    min-height: 2.75rem;
+  }
+}

@@ -1,0 +1,61 @@
+{
+	"ago": {
+		"minute": [
+			"{n} amaminithi edlule"
+		],
+		"hour": [
+			"emahoreni angu-{n} edlule"
+		],
+		"day": [
+			"ezinsukwini ezingu-{n} ezedlule."
+		],
+		"week": [
+			"amaviki angu-{n} edlule"
+		],
+		"month": [
+			"{n} izinyanga ezedlule",
+			{
+				"{n} inyanga edlule": [
+					1
+				]
+			}
+		],
+		"year": [
+			"{n} iminyaka edlule"
+		]
+	},
+	"span": {
+		"second": [
+			"{n} amasekhondi",
+			{
+				"{n} isekhondi": [
+					1
+				]
+			}
+		],
+		"minute": [
+			"{n} amaminithi",
+			{
+				"{n} iminithi": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"{n} amahora",
+			{
+				"{n} ihora": [
+					1
+				]
+			}
+		],
+		"day": [
+			"{n} izinsuku",
+			{
+				"{n} usuku": [
+					1
+				]
+			}
+		]
+	}
+}

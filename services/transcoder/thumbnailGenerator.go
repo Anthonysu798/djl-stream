@@ -1,7 +1,7 @@
 package transcoder
 
 import (
-	"os"
+	"context"
 	"os/exec"
 	"path"
 	"strconv"
@@ -51,66 +51,22 @@ func (g *ThumbnailGenerator) Start(chunkPath string, variantIndex int, isVideoPa
 }
 
 func (g *ThumbnailGenerator) fireThumbnailGenerator(segmentPath string, variantIndex int) error {
-	// JPG takes less time to encode than PNG
-	outputFile := path.Join(g.cfg.TempDir, "thumbnail.jpg")
 	previewGifFile := path.Join(g.cfg.TempDir, "preview.gif")
 
 	framePath := path.Join(segmentPath, strconv.Itoa(variantIndex))
-	files, err := os.ReadDir(framePath)
+	mostRecentFile, err := newestSegment(framePath)
 	if err != nil {
 		return err
 	}
-
-	var modTime time.Time
-	var names []string
-	for _, f := range files {
-		if path.Ext(f.Name()) != ".ts" {
-			continue
-		}
-
-		fi, err := f.Info()
-		if err != nil {
-			continue
-		}
-
-		if fi.Mode().IsRegular() {
-			if !fi.ModTime().Before(modTime) {
-				if fi.ModTime().After(modTime) {
-					modTime = fi.ModTime()
-					names = names[:0]
-				}
-				names = append(names, fi.Name())
-			}
-		}
-	}
-
-	if len(names) == 0 {
+	if mostRecentFile == "" {
 		return nil
 	}
-	mostRecentFile := path.Join(framePath, names[0])
 	ffmpegPath, err := utils.ValidatedFfmpegPath(g.configRepository.GetFfMpegPath())
 	if err != nil {
 		return err
 	}
-	outputFileTemp := path.Join(g.cfg.TempDir, "tempthumbnail.jpg")
-
-	thumbnailCmdFlags := []string{
-		"-y",            // Overwrite file
-		"-threads", "1", // Low priority processing
-		"-t", "1", // Pull from frame 1
-		"-i", mostRecentFile, // Input
-		"-f", "image2", // format
-		"-vframes", "1", // Single frame
-		outputFileTemp,
-	}
-
-	if _, err := exec.Command(ffmpegPath, thumbnailCmdFlags...).Output(); err != nil {
+	if err := makeThumbnail(context.Background(), ffmpegPath, mostRecentFile, g.cfg.TempDir); err != nil {
 		return err
-	}
-
-	// rename temp file
-	if err := utils.Move(outputFileTemp, outputFile); err != nil {
-		log.Errorln(err)
 	}
 
 	g.makeAnimatedGifPreview(ffmpegPath, mostRecentFile, previewGifFile)

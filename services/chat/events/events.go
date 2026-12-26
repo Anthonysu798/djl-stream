@@ -3,6 +3,7 @@ package events
 import (
 	"bytes"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -24,6 +25,7 @@ import (
 
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
+	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
 )
 
 // EventPayload is a generic key/value map for sending out to chat clients.
@@ -48,6 +50,9 @@ type Event struct {
 	Timestamp time.Time        `json:"timestamp"`
 	Type      models.EventType `json:"type,omitempty"`
 	ID        string           `json:"id"`
+	// ChannelID is whose chat this happened in, models.MainChannelID for the
+	// server's own. Clients can't set it.
+	ChannelID string `json:"-"`
 }
 
 // UserEvent is an event with an associated user.
@@ -144,42 +149,39 @@ func (e *emojis) Clone() emojiDef.Emojis {
 
 var (
 	emojiMu           sync.Mutex
+	emojiList         []generated.Emoji
 	emojiDefs         = newEmojis()
 	emojiHTML         = make(map[string]string)
-	emojiModTime      time.Time
 	emojiHTMLFormat   = `<img src="{{ .Url }}" class="emoji" alt=":{{ .Name }}:" title=":{{ .Name }}:">`
 	emojiHTMLTemplate = template.Must(template.New("emojiHTML").Parse(emojiHTMLFormat))
 )
 
-func loadEmoji() {
-	modTime, err := datastore.UpdateEmojiList(false)
-	if err != nil {
-		return
+// customEmoji returns the custom emoji and their HTML. Neither changes later, so
+// that messages can be rendered at the same time without a lock.
+func customEmoji() (emojiDef.Emojis, map[string]string) {
+	emojiMu.Lock()
+	defer emojiMu.Unlock()
+
+	list := datastore.GetEmojiList()
+	if list == nil || slices.EqualFunc(list, emojiList, func(a, b generated.Emoji) bool {
+		return *a.Name == *b.Name && *a.Url == *b.Url
+	}) {
+		return emojiDefs, emojiHTML
 	}
 
-	if modTime.After(emojiModTime) {
-		emojiMu.Lock()
-		defer emojiMu.Unlock()
-
-		emojiHTML = make(map[string]string)
-
-		emojiList := datastore.GetEmojiList()
-		emojiArr := make([]emojiDef.Emoji, 0)
-
-		for i := 0; i < len(emojiList); i++ {
-			var buf bytes.Buffer
-			err := emojiHTMLTemplate.Execute(&buf, emojiList[i])
-			if err != nil {
-				return
-			}
-			emojiHTML[strings.ToLower(*emojiList[i].Name)] = buf.String()
-
-			emoji := emojiDef.NewEmoji(*emojiList[i].Name, nil, strings.ToLower(*emojiList[i].Name))
-			emojiArr = append(emojiArr, emoji)
+	images := make(map[string]string, len(list))
+	definitions := make([]emojiDef.Emoji, 0, len(list))
+	for _, emoji := range list {
+		var buf bytes.Buffer
+		if err := emojiHTMLTemplate.Execute(&buf, emoji); err != nil {
+			return emojiDefs, emojiHTML
 		}
-
-		emojiDefs = newEmojis(emojiArr...)
+		name := strings.ToLower(*emoji.Name)
+		images[name] = buf.String()
+		definitions = append(definitions, emojiDef.NewEmoji(*emoji.Name, nil, name))
 	}
+	emojiList, emojiDefs, emojiHTML = list, newEmojis(definitions...), images
+	return emojiDefs, emojiHTML
 }
 
 // RenderAndSanitizeMessageBody will turn markdown into HTML, sanitize raw user-supplied HTML and standardize
@@ -224,10 +226,7 @@ func RenderAndSanitize(raw string) string {
 
 // RenderMarkdown will return HTML rendered from the string body of a chat message.
 func RenderMarkdown(raw string) string {
-	loadEmoji()
-
-	emojiMu.Lock()
-	defer emojiMu.Unlock()
+	definitions, images := customEmoji()
 
 	markdown := goldmark.New(
 		goldmark.WithRendererOptions(
@@ -245,12 +244,12 @@ func RenderMarkdown(raw string) string {
 			),
 			emoji.New(
 				emoji.WithEmojis(
-					emojiDefs,
+					definitions,
 				),
 				emoji.WithRenderingMethod(emoji.Func),
 				emoji.WithRendererFunc(func(w util.BufWriter, source []byte, n *emojiAst.Emoji, config *emoji.RendererConfig) {
 					baseName := n.Value.ShortNames[0]
-					_, _ = w.WriteString(emojiHTML[baseName])
+					_, _ = w.WriteString(images[baseName])
 				}),
 			),
 		),

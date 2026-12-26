@@ -264,6 +264,32 @@ func TestTeardownFinishesWithoutOfflineClip(t *testing.T) {
 	}
 }
 
+// It never got as far as having settings, so there is nothing to save or to
+// tell programs about.
+func TestEndWithoutABroadcastLeavesNoTrace(t *testing.T) {
+	ts := newTestStream(t)
+	installFfmpeg(t, quickFfmpeg)
+	if err := ts.config.SetPeakSessionViewerCount(7); err != nil {
+		t.Fatal(err)
+	}
+	ts.stats.StreamConnected = true
+	ts.stats.SessionMaxViewerCount = 1
+
+	ts.StreamDisconnected(nil)
+	if ts.stats.StreamConnected {
+		t.Error("the stream is still up")
+	}
+	if got := ts.count(models.StreamStopped); got != 0 {
+		t.Errorf("announced %d ends of a stream that never began", got)
+	}
+	if got := ts.config.GetPeakSessionViewerCount(); got != 7 {
+		t.Errorf("the viewers of the last stream were replaced by %d", got)
+	}
+	if ts.offlineCleanupTimer != nil {
+		t.Error("the offline video was scheduled instead of shown")
+	}
+}
+
 func TestTransitionToOfflineSurvivesMissingFfmpegAndDirectory(t *testing.T) {
 	ts := newTestStream(t)
 	ts.transitionToOfflineVideoStreamContent()

@@ -1,0 +1,24 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ui-brand);
+
+  svg {
+    display: block;
+    flex: none;
+  }
+}
+
+.name {
+  color: var(--ui-text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+// The yellow has no contrast on a light page.
+:global(:root[data-theme='light']) .root {
+  color: var(--ui-text);
+}

@@ -1,0 +1,279 @@
+.trigger {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: transform var(--ui-fast) var(--ui-ease-out);
+
+  &:active {
+    transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+}
+
+// Something can be claimed. One square of the logo.
+.dot {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border: 2px solid var(--ui-bg);
+  background: var(--ui-brand);
+  box-sizing: content-box;
+}
+
+.menu,
+.languages {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+}
+
+.menu {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+
+  &[data-returning] {
+    animation: menu-from-start var(--ui-base) var(--ui-ease-out);
+  }
+}
+
+.languages {
+  animation: menu-from-end var(--ui-base) var(--ui-ease-out);
+
+  &[data-sheet] {
+    flex: 1;
+  }
+}
+
+@keyframes menu-from-end {
+  from {
+    opacity: 0;
+    transform: translateX(var(--menu-shift, 16px));
+  }
+}
+
+@keyframes menu-from-start {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--menu-shift, 16px) * -1));
+  }
+}
+
+:global([dir='rtl']) .menu,
+:global([dir='rtl']) .languages {
+  --menu-shift: -16px;
+}
+
+:global([dir='rtl']) .arrow,
+:global([dir='rtl']) .back svg {
+  transform: scaleX(-1);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.625rem 0.5rem 0;
+
+  h2 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem 1rem 0.75rem;
+}
+
+.names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  margin: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  font-size: 0.9375rem;
+  font-weight: 600;
+
+  bdi {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.email {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ui-text-3);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.level {
+  margin: 0;
+  padding: 0 1rem 0.875rem;
+}
+
+.streak {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2rem;
+  margin: 0.375rem 0 0;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+}
+
+.claim.claim {
+  background: var(--ui-brand);
+  color: var(--ui-on-brand);
+
+  &:hover {
+    background: var(--ui-brand-hover);
+    color: var(--ui-on-brand);
+  }
+}
+
+.items {
+  margin: 0;
+  padding: 0.375rem;
+  border-block-start: 1px solid var(--ui-line);
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.375rem;
+  margin: 0;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: var(--ui-radius-chip);
+  outline: 0;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+
+  > svg {
+    color: var(--ui-text-2);
+  }
+
+  &:hover {
+    background: var(--ui-wash-strong);
+    color: var(--ui-text);
+  }
+
+  &:focus-visible {
+    background: var(--ui-wash-strong);
+    box-shadow: inset 0 0 0 2px var(--ui-focus);
+  }
+}
+
+.label {
+  flex: 1;
+}
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--ui-text-3);
+  font-weight: 400;
+}
+
+.themes {
+  display: flex;
+  margin: 0;
+  padding: 2px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-wash-strong);
+
+  > span {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.375rem;
+    border-radius: var(--ui-radius-pill);
+    transition:
+      background-color var(--ui-base) var(--ui-ease-out),
+      color var(--ui-base) var(--ui-ease-out);
+  }
+
+  > [data-on] {
+    background: var(--ui-action);
+    color: var(--ui-on-action);
+  }
+}
+
+@media (width <= 600px), (pointer: coarse) {
+  .trigger {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .dot {
+    inset-block-start: 0.1875rem;
+    inset-inline-end: 0.1875rem;
+  }
+
+  .item {
+    min-height: 2.875rem;
+    font-size: 0.9375rem;
+  }
+}
+
+// On a small laptop the way to sign out would be past the edge.
+@media (height <= 700px) and (pointer: fine) {
+  .items {
+    padding-block: 0.25rem;
+  }
+
+  .item {
+    min-height: 2.125rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu,
+  .languages {
+    animation: none;
+  }
+}

@@ -1,6 +1,4 @@
 var request = require('supertest');
-var bcrypt = require('bcrypt');
-var shajs = require('sha.js');
 
 const sendAdminRequest = require('./lib/admin').sendAdminRequest;
 const failAdminRequest = require('./lib/admin').failAdminRequest;
@@ -167,13 +165,8 @@ test('verify default admin configuration', async () => {
 	expect(res.body.yp.enabled).toBe(defaultYPConfig.enabled);
 	// expect(res.body.yp.instanceUrl).toBe(defaultYPConfig.instanceUrl);
 
-	bcrypt.compare(
-		defaultAdminPassword,
-		res.body.adminPassword,
-		function (err, result) {
-			expect(result).toBe(true);
-		},
-	);
+	// Not even its hash is told.
+	expect(res.body.adminPassword).toBe('');
 
 	expect(res.body.s3.enabled).toBe(defaultS3Config.enabled);
 	expect(res.body.s3.forcePathStyle).toBe(defaultS3Config.forcePathStyle);
@@ -374,13 +367,8 @@ test('verify admin password change', async () => {
 		(adminPassword = newAdminPassword),
 	);
 
-	bcrypt.compare(
-		newAdminPassword,
-		res.body.adminPassword,
-		function (err, result) {
-			expect(result).toBe(true);
-		},
-	);
+	// Not even its hash is told.
+	expect(res.body.adminPassword).toBe('');
 });
 
 test('reset admin password', async () => {
@@ -403,13 +391,8 @@ test('verify admin password change (>72 bytes)', async () => {
 		(adminPassword = newAdminPasswordLong),
 	);
 
-	bcrypt.compare(
-		shajs('SHA512').update(newAdminPasswordLong).digest(),
-		res.body.adminPassword,
-		function (err, result) {
-			expect(result).toBe(true);
-		},
-	);
+	// Not even its hash is told.
+	expect(res.body.adminPassword).toBe('');
 });
 
 test('reset admin password (>72)', async () => {
@@ -479,13 +462,8 @@ test('verify updated admin configuration', async () => {
 	expect(res.body.yp.enabled).toBe(newYPConfig.enabled);
 	// expect(res.body.yp.instanceUrl).toBe(newYPConfig.instanceUrl);
 
-	bcrypt.compare(
-		defaultAdminPassword,
-		res.body.adminPassword,
-		function (err, result) {
-			expect(result).toBe(true);
-		},
-	);
+	// Not even its hash is told.
+	expect(res.body.adminPassword).toBe('');
 
 	expect(res.body.s3.enabled).toBe(newS3Config.enabled);
 	expect(res.body.s3.endpoint).toBe(newS3Config.endpoint);
@@ -537,16 +515,14 @@ test('verify frontend status', async () => {
 });
 
 test('verify robots.txt is correct after disabling search indexing', (done) => {
-	const expected = `User-agent: *
-Disallow: /admin
-Disallow: /api
-Disallow: /`;
-
 	request
 		.get('/robots.txt')
 		.expect(200)
 		.then((res) => {
-			expect(res.text).toBe(expected);
+			const rules = res.text.split('\n');
+			expect(rules[0]).toBe('User-agent: *');
+			expect(rules).toContain('Disallow: /');
+			expect(res.text).not.toContain('Sitemap');
 			done();
 		});
 });

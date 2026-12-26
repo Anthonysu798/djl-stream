@@ -9,6 +9,7 @@ import { ChatContainer } from '../../chat/ChatContainer/ChatContainer';
 import { ChatMessage } from '../../../interfaces/chat-message.model';
 import { CurrentUser } from '../../../interfaces/current-user';
 import { UserDropdown } from '../../common/UserDropdown/UserDropdown';
+import { useKeyboardInset } from '../../../utils/useKeyboardInset';
 
 export type ChatModalProps = {
   messages: ChatMessage[];
@@ -17,30 +18,6 @@ export type ChatModalProps = {
   inputEnabled?: boolean;
   inputDisabledPlaceholder?: string;
 };
-
-// Phones slide the keyboard over a fixed panel instead of resizing the page,
-// so the sheet has to be told how much of it is covered.
-function useKeyboardInset() {
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return undefined;
-    const root = document.documentElement;
-    const update = () => {
-      // Pinch zoom shrinks the visual viewport too.
-      const covered =
-        viewport.scale > 1.05 ? 0 : window.innerHeight - viewport.height - viewport.offsetTop;
-      root.style.setProperty('--djl-keyboard', `${Math.max(0, Math.round(covered))}px`);
-    };
-    update();
-    viewport.addEventListener('resize', update);
-    viewport.addEventListener('scroll', update);
-    return () => {
-      viewport.removeEventListener('resize', update);
-      viewport.removeEventListener('scroll', update);
-      root.style.removeProperty('--djl-keyboard');
-    };
-  }, []);
-}
 
 // The dialog only returns focus by itself when it has a mask.
 function useFocusReturn() {

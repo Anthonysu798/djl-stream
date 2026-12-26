@@ -1,81 +1,95 @@
+{{- define "tags" -}}
+<title>{{.FullTitle}}</title>
+		<meta name="description" content="{{.Description}}">
+		{{- if .NotFound}}
+		<meta name="robots" content="noindex">
+		{{- else}}
+		<link rel="canonical" href="{{.URL}}">
+		{{- end}}
+
+		<meta property="og:title" content="{{.Title}}">
+		<meta property="og:site_name" content="{{.Site}}">
+		<meta property="og:url" content="{{.URL}}">
+		<meta property="og:description" content="{{.Description}}">
+		<meta property="og:type" content="{{if .Video}}video.other{{else}}website{{end}}">
+		<meta property="og:image" content="{{.Image}}">
+		<meta property="og:image:alt" content="{{.Title}}">
+		{{- with .Video}}
+
+		<meta property="og:video" content="{{.Player}}">
+		<meta property="og:video:secure_url" content="{{.Player}}">
+		<meta property="og:video:type" content="text/html">
+		<meta property="og:video:width" content="560">
+		<meta property="og:video:height" content="315">
+
+		<meta property="og:video" content="{{.Playlist}}">
+		<meta property="og:video:secure_url" content="{{.Playlist}}">
+		<meta property="og:video:type" content="application/x-mpegURL">
+		{{- end}}
+		{{- range .Tags}}
+		<meta property="video:tag" content="{{.}}">
+		{{- end}}
+
+		<meta property="twitter:title" content="{{.Title}}">
+		<meta property="twitter:url" content="{{.URL}}">
+		<meta property="twitter:description" content="{{.Description}}">
+		<meta property="twitter:image" content="{{.Image}}">
+		{{- if .Video}}
+		<meta property="twitter:card" content="player">
+		<meta property="twitter:player" content="{{.Video.Player}}">
+		<meta property="twitter:player:width" content="560">
+		<meta property="twitter:player:height" content="315">
+		{{- else}}
+		<meta property="twitter:card" content="summary">
+		{{- end}}
+{{- end -}}
 <!doctype html>
 
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
 
-		<title>{{.Name}}</title>
-		<meta name="description" content="{{.Summary}}">
-
-		<meta property="og:title" content="{{.Name}}">
-		<meta property="og:site_name" content="{{.Name}}">
-		<meta property="og:url" content="{{.RequestedURL}}">
-		<meta property="og:description" content="{{.Summary}}">
-		<meta property="og:type" content="video.other">
-		<meta property="video:tag" content="{{.TagsString}}">
-
-		<meta property="og:image" content="{{.Thumbnail}}">
-		<meta property="og:image:url" content="{{.Thumbnail}}">
-		<meta property="og:image:alt" content="{{.Image}}">
-
-		<meta property="og:video" content="{{.RequestedURL}}hls/stream.m3u8" />
-		<meta property="og:video:secure_url" content="{{.RequestedURL}}hls/stream.m3u8" />
-		<meta property="og:video:type" content="application/x-mpegURL" />
-
-		<meta property="og:video" content='{{.RequestedURL}}embed/video' />
-		<meta property="og:video:secure_url" content='{{.RequestedURL}}embed/video' />
-		<meta property="og:video:height" content="315" />
-		<meta property="og:video:width" content="560" />
-		<meta property="og:video:type" content="text/html" />
-		<meta property="og:video:actor" content="{{.Name}}" />
-
-		<meta property="twitter:title" content="{{.Name}}">
-		<meta property="twitter:url" content="{{.RequestedURL}}">
-		<meta property="twitter:description" content="{{.Summary}}">
-		<meta property="twitter:image" content="{{.Image}}">
-		<meta property="twitter:card" content="player" />
-		<meta property="twitter:player" content='{{.RequestedURL}}embed/video' />
-		<meta property="twitter:player:width" content="560" />
-		<meta property="twitter:player:height" content="315" />
+		{{template "tags" .}}
 
 		<link rel="icon" href="/favicon.ico">
+		{{- if .OwnIcons}}
 		<link rel="icon" type="image/png" sizes="16x16" href="/img/favicon/favicon-16x16.png">
 		<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon/favicon-32x32.png">
+		<link rel="icon" type="image/png" sizes="48x48" href="/img/favicon/favicon-48x48.png">
 		<link rel="icon" type="image/png" sizes="192x192" href="/img/favicon/android-icon-192x192.png">
 		<link rel="apple-touch-icon" sizes="180x180" href="/img/favicon/apple-icon-180x180.png">
+		{{- end}}
 		<link rel="manifest" href="/manifest.json">
 
 		<link rel="authorization_endpoint" href="/api/auth/provider/indieauth">
 
-		<meta name="msapplication-TileColor" content="#1a1916">
-		<meta name="msapplication-TileImage" content="/img/favicon/android-icon-192x192.png">
 		<meta name="theme-color" content="#100f0d">
 	</head>
 
 	<body>
-		<h1>{{.Name}}</h1>
+		<h1>{{.Title}}</h1>
 
-		<center>
-			<img src="{{.Thumbnail}}" width=10% alt="Live stream logo or thumbnail"/>
-		</center>
+		<p><img src="{{.Image}}" width="320" alt=""></p>
 
-		<h3>{{.Summary}}</h3>
+		<h3>{{.Description}}</h3>
+		{{- if .Tags}}
 
 		<ul>
-		{{range .Tags}}
+		{{- range .Tags}}
 			<li>{{.}}</li>
-		{{end}}
+		{{- end}}
 		</ul>
+		{{- end}}
+		{{- if .Links}}
 
-		<br/>
-
-		<h3>Links for {{.Name}}:</h3>
+		<h3>Links</h3>
 
 		<ul>
-		{{range .SocialHandles}}
-			<li><a href="{{.URL}}" rel="me">{{.Platform}}</a></li>
-		{{end}}
+		{{- range .Links}}
+			<li><a href="{{.URL}}" rel="me nofollow">{{.Platform}}</a></li>
+		{{- end}}
 		</ul>
-
+		{{- end}}
 	</body>
 </html>

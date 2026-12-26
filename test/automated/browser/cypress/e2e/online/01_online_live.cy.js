@@ -5,7 +5,7 @@ setup();
 
 describe(`Live tests`, () => {
 	it('Can visit the page', () => {
-		cy.visit('http://localhost:8080');
+		cy.visit('http://localhost:8080/main/');
 	});
 
 	it('Should have a play button', () => {
@@ -61,7 +61,7 @@ filterTests(['desktop'], () => {
 		});
 
 		it('Refresh page with new socket host', () => {
-			cy.visit('http://localhost:8080');
+			cy.visit('http://localhost:8080/main/');
 		});
 
 		it('Can send a chat message over the overridden websocket host', () => {

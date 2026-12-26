@@ -1,6 +1,6 @@
 import { FC, useState } from 'react';
 import { Button, message, Popconfirm } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { GlobeIcon } from '@hugeicons/core-free-icons';
 import { DirectoryFollower } from '../../../hooks/useDirectoryFollowers';
 import { Localization } from '../../../types/localization';

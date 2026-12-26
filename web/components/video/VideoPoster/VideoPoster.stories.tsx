@@ -22,8 +22,8 @@ export default meta;
 
 export const Example1 = {
   args: {
-    initialSrc: '/img/djl-mark-on-dark.png',
-    src: '/img/djl-mark-on-light.png',
+    initialSrc: '/img/favicon/android-icon-512x512.png',
+    src: '/img/favicon/maskable-512x512.png',
     online: true,
   },
 };
@@ -38,8 +38,8 @@ export const Example2 = {
 
 export const Offline = {
   args: {
-    initialSrc: '/img/djl-mark-on-dark.png',
-    src: '/img/djl-mark-on-light.png',
+    initialSrc: '/img/favicon/android-icon-512x512.png',
+    src: '/img/favicon/maskable-512x512.png',
     online: false,
   },
 };

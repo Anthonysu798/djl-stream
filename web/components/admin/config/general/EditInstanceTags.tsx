@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../../utils/i18n';
 import { ServerStatusContext } from '../../../../utils/server-status-context';
 import { FIELD_PROPS_TAGS } from '../../../../utils/config-constants';
 import { useListSetting } from '../../../../utils/useListSetting';

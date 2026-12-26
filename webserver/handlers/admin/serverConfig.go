@@ -62,7 +62,6 @@ func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 			AppearanceVariables: configRepository.GetCustomColorVariableValues(),
 		},
 		FFmpegPath:                ffmpeg,
-		AdminPassword:             configRepository.GetAdminPassword(),
 		StreamKeys:                configRepository.GetStreamKeys(),
 		StreamKeyOverridden:       a.cfg.TemporaryStreamKey != "",
 		WebServerPort:             a.cfg.WebServerPort,
@@ -145,41 +144,43 @@ func (a *Admin) styleContributorsOrEmpty() []models.PluginStyleInfo {
 }
 
 type serverConfigAdminResponse struct {
-	InstanceDetails           webConfigResponse           `json:"instanceDetails"`
-	Notifications             notificationsConfigResponse `json:"notifications"`
-	YP                        yp                          `json:"yp"`
-	FFmpegPath                string                      `json:"ffmpegPath"`
-	AdminPassword             string                      `json:"adminPassword"`
-	SocketHostOverride        string                      `json:"socketHostOverride,omitempty"`
-	WebServerIP               string                      `json:"webServerIP"`
-	VideoCodec                string                      `json:"videoCodec"`
-	VideoServingEndpoint      string                      `json:"videoServingEndpoint"`
-	S3                        models.S3                   `json:"s3"`
-	Federation                federationConfigResponse    `json:"federation"`
-	SupportedCodecs           []string                    `json:"supportedCodecs"`
-	ExternalActions           []models.ExternalAction     `json:"externalActions"`
-	StyleContributors         []models.PluginStyleInfo    `json:"styleContributors"`
-	ForbiddenUsernames        []string                    `json:"forbiddenUsernames"`
-	BlockedWords              []string                    `json:"blockedWords"`
-	SuggestedUsernames        []string                    `json:"suggestedUsernames"`
-	StreamKeys                []models.StreamKey          `json:"streamKeys"`
-	PrivateStream             privatestream.Settings      `json:"privateStream"`
-	VideoSettings             videoSettings               `json:"videoSettings"`
-	Recordings                recordingSettings           `json:"recordings"`
-	RTMPServerPort            int                         `json:"rtmpServerPort"`
-	RTMPServerAddress         string                      `json:"rtmpServerAddress"`
-	WebServerPort             int                         `json:"webServerPort"`
-	ChatDisabled              bool                        `json:"chatDisabled"`
-	ChatJoinMessagesEnabled   bool                        `json:"chatJoinMessagesEnabled"`
-	ChatEstablishedUserMode   bool                        `json:"chatEstablishedUserMode"`
-	ChatSpamProtectionEnabled bool                        `json:"chatSpamProtectionEnabled"`
-	ChatSlurFilterEnabled     bool                        `json:"chatSlurFilterEnabled"`
-	ChatRequireAuthentication bool                        `json:"chatRequireAuthentication"`
-	DisableSearchIndexing     bool                        `json:"disableSearchIndexing"`
-	StreamKeyOverridden       bool                        `json:"streamKeyOverridden"`
-	HideViewerCount           bool                        `json:"hideViewerCount"`
-	AdminPasswordIsDefault    bool                        `json:"adminPasswordIsDefault"`
-	LogoIsDefault             bool                        `json:"logoIsDefault"`
+	InstanceDetails webConfigResponse           `json:"instanceDetails"`
+	Notifications   notificationsConfigResponse `json:"notifications"`
+	YP              yp                          `json:"yp"`
+	FFmpegPath      string                      `json:"ffmpegPath"`
+	// AdminPassword is always empty. Not even its hash is for anybody to see, but
+	// clients expect the field.
+	AdminPassword             string                   `json:"adminPassword"`
+	SocketHostOverride        string                   `json:"socketHostOverride,omitempty"`
+	WebServerIP               string                   `json:"webServerIP"`
+	VideoCodec                string                   `json:"videoCodec"`
+	VideoServingEndpoint      string                   `json:"videoServingEndpoint"`
+	S3                        models.S3                `json:"s3"`
+	Federation                federationConfigResponse `json:"federation"`
+	SupportedCodecs           []string                 `json:"supportedCodecs"`
+	ExternalActions           []models.ExternalAction  `json:"externalActions"`
+	StyleContributors         []models.PluginStyleInfo `json:"styleContributors"`
+	ForbiddenUsernames        []string                 `json:"forbiddenUsernames"`
+	BlockedWords              []string                 `json:"blockedWords"`
+	SuggestedUsernames        []string                 `json:"suggestedUsernames"`
+	StreamKeys                []models.StreamKey       `json:"streamKeys"`
+	PrivateStream             privatestream.Settings   `json:"privateStream"`
+	VideoSettings             videoSettings            `json:"videoSettings"`
+	Recordings                recordingSettings        `json:"recordings"`
+	RTMPServerPort            int                      `json:"rtmpServerPort"`
+	RTMPServerAddress         string                   `json:"rtmpServerAddress"`
+	WebServerPort             int                      `json:"webServerPort"`
+	ChatDisabled              bool                     `json:"chatDisabled"`
+	ChatJoinMessagesEnabled   bool                     `json:"chatJoinMessagesEnabled"`
+	ChatEstablishedUserMode   bool                     `json:"chatEstablishedUserMode"`
+	ChatSpamProtectionEnabled bool                     `json:"chatSpamProtectionEnabled"`
+	ChatSlurFilterEnabled     bool                     `json:"chatSlurFilterEnabled"`
+	ChatRequireAuthentication bool                     `json:"chatRequireAuthentication"`
+	DisableSearchIndexing     bool                     `json:"disableSearchIndexing"`
+	StreamKeyOverridden       bool                     `json:"streamKeyOverridden"`
+	HideViewerCount           bool                     `json:"hideViewerCount"`
+	AdminPasswordIsDefault    bool                     `json:"adminPasswordIsDefault"`
+	LogoIsDefault             bool                     `json:"logoIsDefault"`
 }
 
 type videoSettings struct {

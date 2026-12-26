@@ -1,15 +1,14 @@
-import React, { FC, useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { FC, memo, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import sanitizeHtml from 'sanitize-html';
 import Graphemer from 'graphemer';
-import { Button } from 'antd';
 import { ArrowUp02Icon, Sent02Icon, SmileIcon, SquareLock02Icon } from '@hugeicons/core-free-icons';
-import { useTranslation } from 'next-export-i18n';
-
+import { useTranslation } from '../../../utils/i18n';
 import dynamic from 'next/dynamic';
 import classNames from 'classnames';
 import ContentEditable from './ContentEditable';
 import { CharacterMeter } from './CharacterMeter';
+import { PickerLoading } from './PickerLoading';
 import { CustomEmoji, EmojiSuggestions } from './EmojiSuggestions';
 import {
   websocketServiceAtom,
@@ -20,20 +19,15 @@ import {
 import { MessageType } from '../../../interfaces/socket-events';
 import { Icon } from '../../ui/Icon/Icon';
 import { Localization } from '../../../types/localization';
+import { SignInLink } from '../SignInLink';
 import styles from './ChatTextField.module.scss';
 
 // Lazy loaded components
 
 const EmojiPicker = dynamic(() => import('./EmojiPicker').then(mod => mod.EmojiPicker), {
   ssr: false,
+  loading: PickerLoading,
 });
-
-const AuthModal = dynamic(
-  () => import('../../modals/AuthModal/AuthModal').then(mod => mod.AuthModal),
-  {
-    ssr: false,
-  },
-);
 
 const copy = Localization.Frontend.Chat;
 
@@ -42,9 +36,22 @@ export type ChatTextFieldProps = {
   enabled: boolean;
   focusInput: boolean;
   disabledPlaceholder?: string;
+  characterLimit?: number;
+  // Off while the connection is gone. The text can wait in the field.
+  isConnected?: boolean;
+  // Somebody has to wait before the next message, but can write it already.
+  onHold?: boolean;
+  // Somebody tried to send meanwhile.
+  onHeld?: () => void;
+  // A message that the server did not accept. It goes back into the field.
+  returned?: { html: string };
+  // Gets what was in the field when a message was sent.
+  onSend?: (html: string) => void;
+  // Somebody changed the text. Not called for what happens by itself.
+  onEdit?: () => void;
 };
 
-const characterLimit = 300;
+const DEFAULT_CHARACTER_LIMIT = 300;
 const maxNodeDepth = 10;
 const maxSuggestions = 6;
 const graphemer = new Graphemer();
@@ -157,11 +164,18 @@ const createEmojiImage = (name: string, src: string) => {
   return image;
 };
 
-export const ChatTextField: FC<ChatTextFieldProps> = ({
+const TextField: FC<ChatTextFieldProps> = ({
   defaultText,
   enabled,
   focusInput,
   disabledPlaceholder,
+  characterLimit = DEFAULT_CHARACTER_LIMIT,
+  isConnected = true,
+  onHold = false,
+  onHeld,
+  returned,
+  onSend,
+  onEdit,
 }) => {
   const { t } = useTranslation();
   const [inputDraft, setInputDraft] = useAtom(chatInputDraftAtom);
@@ -176,7 +190,6 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
   const [showPicker, setShowPicker] = useState(false);
   // The picker is heavy, so it mounts on first use and then stays.
   const [pickerMounted, setPickerMounted] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   // Where the caret was when focus moved to the picker.
   const caret = useRef<Range>(null);
@@ -184,7 +197,7 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
   const preloaded = useRef(false);
   const suggestionsId = useId();
 
-  const ready = characterCount > 0 && characterCount <= characterLimit;
+  const ready = isConnected && !onHold && characterCount > 0 && characterCount <= characterLimit;
   const suggesting = suggestions.length > 0;
 
   const onRootRef = el => {
@@ -211,12 +224,17 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
     if (!websocketService?.isConnected()) {
       return;
     }
+    if (onHold) {
+      onHeld?.();
+      return;
+    }
 
     const message = getTextContent(contentEditable);
     const count = graphemer.countGraphemes(message);
     if (count === 0 || count > characterLimit) return;
 
     websocketService.send({ type: MessageType.CHAT, body: message });
+    onSend?.(contentEditable.innerHTML);
     contentEditable.innerHTML = '';
     setInputDraft('');
     setSuggestions([]);
@@ -246,8 +264,9 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
           ? document.createTextNode(emoji.native)
           : createEmojiImage(emoji.name, emoji.src),
       );
+      onEdit?.();
     },
-    [contentEditable],
+    [contentEditable, onEdit],
   );
 
   const updateSuggestions = () => {
@@ -371,6 +390,16 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
     setInputDraft(contentEditable.innerHTML);
   };
 
+  const putIntoField = (html: string) => {
+    contentEditable.innerHTML = html;
+    setInputDraft(html);
+    setCharacterCount(getCharacterCount());
+    if (document.activeElement === contentEditable) {
+      window.getSelection().selectAllChildren(contentEditable);
+      window.getSelection().collapseToEnd();
+    }
+  };
+
   // Focus the input when someone opens the chat. On a page load nobody has asked
   // for it yet, and it would take the page's shortcuts and skip links.
   useEffect(() => {
@@ -382,15 +411,15 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
 
   // Restore draft from the shared draft atom when component mounts (e.g., after mobile/desktop switch)
   useEffect(() => {
-    if (contentEditable && inputDraft) {
-      contentEditable.innerHTML = inputDraft;
-      setCharacterCount(graphemer.countGraphemes(getTextContent(contentEditable)));
-      if (document.activeElement === contentEditable) {
-        window.getSelection().selectAllChildren(contentEditable);
-        window.getSelection().collapseToEnd();
-      }
-    }
+    if (contentEditable && inputDraft) putIntoField(inputDraft);
   }, [contentEditable]);
+
+  // The next message may have been started already.
+  useEffect(() => {
+    if (!contentEditable || !returned) return;
+    const next = contentEditable.innerHTML;
+    putIntoField(next ? `${returned.html}&nbsp;${next}` : returned.html);
+  }, [returned]);
 
   useEffect(() => {
     if (!contentEditable) return undefined;
@@ -509,6 +538,7 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
           }
           onBlur={() => setSuggestions([])}
           onContentChange={handleChange}
+          onInput={onEdit}
           onPaste={onPaste}
           onRootRef={onRootRef}
           className={styles.editor}
@@ -534,6 +564,7 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
               title={t(copy.emojiButton)}
               onPointerEnter={preloadCustomEmoji}
               onClick={togglePicker}
+              onKeyDown={showPicker ? onPickerKeyDown : undefined}
             >
               <Icon icon={SmileIcon} size={20} />
             </button>
@@ -559,12 +590,12 @@ export const ChatTextField: FC<ChatTextFieldProps> = ({
           </div>
         )}
         {offersAuthentication && (
-          <Button size="small" type="primary" onClick={() => setShowAuthModal(true)}>
-            {t(copy.authenticateAction)}
-          </Button>
+          <SignInLink className={styles.signIn}>{t(copy.authenticateAction)}</SignInLink>
         )}
       </div>
-      {showAuthModal && <AuthModal open handleClose={() => setShowAuthModal(false)} />}
     </div>
   );
 };
+
+// Not drawn again for each message that others write.
+export const ChatTextField = memo(TextField);

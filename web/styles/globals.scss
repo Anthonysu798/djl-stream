@@ -47,6 +47,17 @@ without a component knowing about them. See DESIGN.md at the repo root.
   --ui-live-tint: color-mix(in oklab, var(--ui-live) 14%, transparent);
   --ui-on-live: #1a0c03;
 
+  // The brand: lamp yellow. For the logo, levels, progress and what is chosen.
+  // Never for "live", and never as text on a light surface: use brand-text.
+  --ui-brand: #ffc83d;
+  --ui-brand-hover: #ffd569;
+  --ui-on-brand: #1d1503;
+  --ui-brand-text: var(--ui-brand);
+  --ui-brand-tint: color-mix(in oklab, var(--ui-brand) 14%, transparent);
+
+  // The frame around what has the keyboard focus or was chosen.
+  --ui-focus: var(--ui-brand);
+
   // Status.
   --ui-ok: var(--theme-color-palette-13);
   --ui-warning: var(--theme-color-warning);
@@ -154,7 +165,7 @@ without a component knowing about them. See DESIGN.md at the repo root.
   }
 }
 
-// Admin light theme. Overrides theme inputs only; the --ui-* layer follows.
+// Light theme. Overrides theme inputs only; the --ui-* layer follows.
 :root[data-theme='light'] {
   color-scheme: light;
 
@@ -190,6 +201,9 @@ without a component knowing about them. See DESIGN.md at the repo root.
   --theme-color-palette-error: #b91c3b;
   --theme-color-palette-warning: #8f5f00;
   --ui-on-live: #fff;
+  --ui-brand-text: #7a5600;
+  --ui-brand-tint: #fff1cc;
+  --ui-focus: #7a5600;
   --ui-info: #1f5fa8;
   --ui-series-2: #0b7d70;
   --ui-series-3: #946a00;
@@ -198,6 +212,23 @@ without a component knowing about them. See DESIGN.md at the repo root.
   --ui-edge-light: inset 0 1px 0 rgb(255 255 255 / 80%);
   --ui-shadow-raised: 0 1px 2px rgb(38 37 30 / 5%), 0 10px 28px -14px rgb(38 37 30 / 18%);
   --ui-shadow-overlay: 0 1px 2px rgb(38 37 30 / 6%), 0 16px 40px -12px rgb(38 37 30 / 22%);
+}
+
+// See public/ui-boot.js.
+:root[data-language-pending] body {
+  visibility: hidden;
+}
+
+// For screen readers only.
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 ::selection {
@@ -321,13 +352,13 @@ body {
 
   // Keyboard focus is one ring everywhere, offset so it reads on any surface.
   :focus-visible {
-    outline: 2px solid var(--ui-action);
+    outline: 2px solid var(--ui-focus);
     outline-offset: 2px;
   }
 
   // Ant's own link rules remove it.
   a:focus-visible:focus-visible:focus-visible {
-    outline: 2px solid var(--ui-action);
+    outline: 2px solid var(--ui-focus);
   }
 }
 
