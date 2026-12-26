@@ -178,16 +178,20 @@ const (
 	// post-unmarshal.
 	MaxHTTPHandlerOutputBytes = 16 << 20 // 16 MiB
 
-	// NotifyTimeout caps a single on_event call. Notification handlers
-	// can do real work (kv writes, djl-stream.* host calls), but they
-	// shouldn't stall — events fire on the chat hot path.
-	NotifyTimeout = 500 * time.Millisecond
-
 	// HTTPHandlerTimeout caps a single on_http_request call. HTTP
 	// handlers may legitimately do work (fetch upstream, compute), so
 	// this is looser than NotifyTimeout but still bounded.
 	HTTPHandlerTimeout = 5 * time.Second
 )
+
+// NotifyTimeout caps a single on_event call. Notification handlers
+// can do real work (kv writes, djl-stream.* host calls), but they
+// shouldn't stall — events fire on the chat hot path.
+//
+// Declared as a var (not const) for the same reason as FilterTimeout: tests
+// that are not about time can stretch it. Production callers should treat it
+// as read-only.
+var NotifyTimeout = 500 * time.Millisecond
 
 // IsDisabled reports whether the plugin has been auto-disabled by the
 // strike system. Disabled plugins are omitted from Manager.Snapshot, so they
