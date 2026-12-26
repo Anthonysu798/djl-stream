@@ -13,6 +13,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat"
 	"github.com/Anthonysu798/djl-stream/services/chat/events"
+	"github.com/Anthonysu798/djl-stream/webserver/router/middleware"
 	"github.com/Anthonysu798/djl-stream/webserver/utils"
 )
 
@@ -65,7 +66,12 @@ func (h *Handler) GetUserDetails(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c, _ := h.chat.GetClientsForUser(uid)
+	// Moderators are those of the server's own chat. Where else somebody is only
+	// concerns the admin.
+	c := h.chat.OwnClientsForUser(uid)
+	if middleware.UserFromRequest(r) == nil {
+		c, _ = h.chat.GetClientsForUser(uid)
+	}
 	clients := make([]connectedClient, len(c))
 	for i, c := range c {
 		client := connectedClient{

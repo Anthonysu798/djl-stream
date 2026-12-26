@@ -3,7 +3,7 @@ import { Message01Icon } from '@hugeicons/core-free-icons';
 import { FC, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import classnames from 'classnames';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import ActionButtons from './ActionButtons';
 import { LOCAL_STORAGE_KEYS, getLocalStorage, setLocalStorage } from '../../../utils/localStorage';
 import { canPushNotificationsBeSupported } from '../../../utils/browserPushNotifications';
@@ -38,6 +38,7 @@ import { Modal } from '../Modal/Modal';
 import { DesktopContent } from './DesktopContent';
 import { MobileContent } from './MobileContent';
 import { Footer } from '../Footer/Footer';
+import { ChatMenu } from '../ChatMenu/ChatMenu';
 import { useFederatedServers } from '../../../hooks/useFederatedServers';
 import { MessageType } from '../../../interfaces/socket-events';
 
@@ -250,6 +251,10 @@ export const Content: FC = () => {
   }, []);
 
   const showChat = isChatAvailable && !chatDisabled && chatState === ChatState.VISIBLE;
+  // Somebody who brings the chat back wants to write. On arrival nobody has asked
+  // for it, and it would take the keys that control the video.
+  const [wasHidden, setWasHidden] = useState(false);
+  if (chatState !== ChatState.VISIBLE && !wasHidden) setWasHidden(true);
 
   // Determine if chat input should be enabled based on authentication requirements.
   // Moderators bypass the authentication requirement.
@@ -335,20 +340,35 @@ export const Content: FC = () => {
           )}
         </div>
 
-        {isStreamLive && (
-          <div className={styles.streamHeading}>
+        <div className={styles.streamHeading}>
+          <div className={styles.identity}>
+            <div id="header-logo" className={styles.logo} data-live={isStreamLive || undefined}>
+              <img src="/logo" alt="" width={44} height={44} />
+            </div>
+            <h1 id="global-header-text">{name}</h1>
+          </div>
+          <div className={styles.headingEnd}>
+            {isStreamLive && !showOffline && actionButtons}
+            <ChatMenu
+              id="user-menu"
+              chatAvailable={isChatAvailable}
+              chatDisabled={chatDisabled}
+              showToggleChatOption={!isMobile}
+            />
+          </div>
+          {isStreamLive && (
             <div className={styles.streamHeadingText}>
               {streamTitle && <h2 className={styles.streamTitle}>{streamTitle}</h2>}
               <Statusbar
+                className={styles.statusbar}
                 online={online}
                 lastConnectTime={lastConnectTime}
                 lastDisconnectTime={lastDisconnectTime}
                 viewerCount={viewerCount}
               />
             </div>
-            {!showOffline && actionButtons}
-          </div>
-        )}
+          )}
+        </div>
 
         {showNotifyModal && (
           <BrowserNotifyModal
@@ -395,6 +415,7 @@ export const Content: FC = () => {
           showInput={!!currentUser}
           inputEnabled={chatInputEnabled}
           inputDisabledPlaceholder={chatInputDisabledMessage}
+          focusInput={wasHidden}
           desktop
         />
       )}

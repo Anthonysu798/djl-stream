@@ -181,6 +181,11 @@ func (s *Service) waitForReconnect(b *localBroadcast) bool {
 			return false
 		}
 	case rtmp.ConnectionLost:
+		// A channel that nobody has seen anything of doesn't keep its place among
+		// the live ones.
+		if s.isChannel && !b.hasVideo.Load() && !s.isPlayable() {
+			return false
+		}
 	}
 
 	s.localMu.Lock()
@@ -193,7 +198,12 @@ func (s *Service) waitForReconnect(b *localBroadcast) bool {
 	if left <= 0 {
 		return false
 	}
-	log.Warnf("The connection to the broadcaster was lost. Waiting %s for it to return.", left.Round(time.Second))
+	level := log.WarnLevel
+	if s.isChannel {
+		// The operator can't do anything about it.
+		level = log.InfoLevel
+	}
+	log.StandardLogger().Logf(level, "The connection to the broadcaster was lost. Waiting %s for it to return.", left.Round(time.Second))
 	s.endAfter(b, left)
 	return true
 }
@@ -287,20 +297,37 @@ func (s *Service) stopWaiting(b *localBroadcast) bool {
 // videoArrived is called when the first video of a connection can be played.
 func (s *Service) videoArrived(b *localBroadcast) {
 	b.hasVideo.Store(true)
+	if s.markPlayable(b) {
+		s.announcements.Playable()
+	}
+}
 
+func (s *Service) isPlayable() bool {
+	s.statsMu.RLock()
+	defer s.statsMu.RUnlock()
+	return s.playable
+}
+
+// markPlayable records that there is video of b. It returns true when it is the
+// first of the stream.
+func (s *Service) markPlayable(b *localBroadcast) bool {
 	s.localMu.Lock()
 	defer s.localMu.Unlock()
 	s.statsMu.Lock()
 	defer s.statsMu.Unlock()
+	isFirst := s.stats.StreamConnected && !s.playable
+	s.playable = s.playable || isFirst
+
 	if b.waiting != nil {
 		// The last video of a connection that is already lost.
 		s.reconnecting.hasVideo = true
-		return
+		return isFirst
 	}
 	if s.reconnecting.active {
 		s.lastInterruption = time.Now()
 	}
 	s.reconnecting = reconnecting{countsFrom: s.reconnecting.countsFrom}
+	return isFirst
 }
 
 // End takes the stream offline and keeps it there: the broadcasting software

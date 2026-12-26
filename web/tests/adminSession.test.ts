@@ -32,6 +32,8 @@ describe('signIn', () => {
     expect(await signIn('right')).toEqual({ type: 'ok' });
     answerWith(401);
     expect(await signIn('wrong')).toEqual({ type: 'wrongPassword' });
+    answerWith(429);
+    expect(await signIn('right')).toEqual({ type: 'tooMany' });
     answerWith(500);
     expect(await signIn('right')).toEqual({ type: 'unreachable' });
     global.fetch = jest.fn().mockRejectedValue(new Error('offline')) as never;

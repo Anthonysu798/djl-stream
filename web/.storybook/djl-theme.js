@@ -6,7 +6,7 @@ export const djlTheme = create({
   base: 'dark',
   brandTitle: 'DJL Stream',
   brandUrl: 'https://github.com/Anthonysu798/djl-stream',
-  brandImage: './img/djl-mark-on-dark.png',
+  brandImage: './img/djl-logo.svg',
   brandTarget: '_blank',
 
   fontBase: "'Geist Variable', system-ui, sans-serif",

@@ -1,0 +1,86 @@
+{
+	"ago": {
+		"minute": [
+			"antaŭ {n} minutoj",
+			{
+				"antaŭ {n} minuto": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"antaŭ {n} horoj",
+			{
+				"antaŭ {n} horo": [
+					1
+				]
+			}
+		],
+		"day": [
+			"antaŭ {n} tagoj",
+			{
+				"antaŭ {n} tago": [
+					1
+				]
+			}
+		],
+		"week": [
+			"antaŭ {n} semajnoj",
+			{
+				"antaŭ {n} semajno": [
+					1
+				]
+			}
+		],
+		"month": [
+			"antaŭ {n} monatoj",
+			{
+				"antaŭ {n} monato": [
+					1
+				]
+			}
+		],
+		"year": [
+			"antaŭ {n} jaroj",
+			{
+				"antaŭ {n} jaro": [
+					1
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"{n} sekundoj",
+			{
+				"{n} sekundo": [
+					1
+				]
+			}
+		],
+		"minute": [
+			"{n} minutoj",
+			{
+				"{n} minuto": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"{n} horoj",
+			{
+				"{n} horo": [
+					1
+				]
+			}
+		],
+		"day": [
+			"{n} tagoj",
+			{
+				"{n} tago": [
+					1
+				]
+			}
+		]
+	}
+}

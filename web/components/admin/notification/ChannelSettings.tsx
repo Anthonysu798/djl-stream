@@ -1,6 +1,6 @@
 import { FC, ReactNode, useContext } from 'react';
 import { Button } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { ServerStatusContext } from '../../../utils/server-status-context';
 import { postConfigUpdateToAPI } from '../../../utils/config-constants';
 import { STATUS_ERROR, STATUS_PROCESSING, STATUS_SUCCESS } from '../../../utils/input-statuses';

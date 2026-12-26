@@ -177,3 +177,63 @@ func TestDeleteCustomEmojiRefusesSymlinkedPathOutsideEmojiDirectory(t *testing.T
 		t.Errorf("file outside of the emoji directory was removed: %v", err)
 	}
 }
+
+func uploadEmoji(t *testing.T, name string) (bool, string) {
+	t.Helper()
+
+	body, err := json.Marshal(map[string]string{"name": name, "data": "data:image/png;base64,cGljdHVyZQ=="})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	UploadCustomEmoji(rec, httptest.NewRequest("POST", "/api/admin/emoji/upload", strings.NewReader(string(body))))
+
+	var response struct {
+		Success bool   `json:"success"`
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+		t.Fatalf("unable to read response %q: %v", rec.Body.String(), err)
+	}
+	return response.Success, response.Message
+}
+
+func TestUploadCustomEmojiStaysInItsDirectory(t *testing.T) {
+	dir := setupEmojiDir(t)
+	emoji := filepath.Join(dir, config.CustomEmojiPath)
+
+	if ok, message := uploadEmoji(t, "../../wave.png"); !ok {
+		t.Fatalf("the upload failed: %s", message)
+	}
+	if picture, err := os.ReadFile(filepath.Join(emoji, "wave.png")); err != nil || string(picture) != "picture" {
+		t.Errorf("the emoji is %q, %v", picture, err)
+	}
+
+	if ok, message := uploadEmoji(t, "smiley.png"); ok || !strings.Contains(message, "already exists") {
+		t.Errorf("a second emoji of that name: %v, %q", ok, message)
+	}
+	if picture, _ := os.ReadFile(filepath.Join(emoji, "smiley.png")); string(picture) != "emoji" {
+		t.Errorf("the first emoji was replaced with %q", picture)
+	}
+
+	for _, name := range []string{"", ".", "..", "/", "a/.."} {
+		if ok, _ := uploadEmoji(t, name); ok {
+			t.Errorf("an emoji could be called %q", name)
+		}
+	}
+}
+
+func TestUploadCustomEmojiDoesNotFollowALinkOut(t *testing.T) {
+	dir := setupEmojiDir(t)
+	outside := filepath.Join(dir, "outside.png")
+	if err := os.Symlink(outside, filepath.Join(dir, config.CustomEmojiPath, "link.png")); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+
+	if ok, _ := uploadEmoji(t, "link.png"); ok {
+		t.Error("wrote through a link")
+	}
+	if _, err := os.Stat(outside); !os.IsNotExist(err) {
+		t.Error("there is a file outside of the emoji directory")
+	}
+}

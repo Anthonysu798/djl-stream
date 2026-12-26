@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+
+	"github.com/Anthonysu798/djl-stream/services/broadcasts"
 	"github.com/Anthonysu798/djl-stream/utils"
 )
 
@@ -71,4 +74,19 @@ func (h *Handlers) GetPreview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeBytesAsImage(imageBytes, contentTypeGIF, w, httpCacheTime)
+}
+
+// GetChannelPicture answers for the pictures of the channels that are live, at
+// /media/channels/{channelID}/{file}. There is only the thumbnail.
+func (h *Handlers) GetChannelPicture(w http.ResponseWriter, r *http.Request) {
+	// Like for the video, the folder doesn't come from the request.
+	directory, isLive := h.platform.Broadcasts.PicturesDirectory(chi.URLParam(r, "channelID"))
+	if chi.URLParam(r, "file") != broadcasts.ThumbnailFile || !isLive {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	// It is replaced all the time.
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Content-Type", contentTypeJPEG)
+	serveFileInRoot(w, r, directory, broadcasts.ThumbnailFile)
 }

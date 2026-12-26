@@ -1,6 +1,7 @@
 package rtmp
 
 import (
+	"maps"
 	"slices"
 	"time"
 
@@ -24,7 +25,7 @@ const holdQuietPeriod = 2 * time.Minute
 // connection is left open and what arrives on it is thrown away. As long as it
 // is open the software has no reason to connect again, and when the streamer
 // stops and starts there, the software says so and the next broadcast goes live.
-func (s *Service) Hold(streamKey string) {
+func (s *Slot) Hold(streamKey string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -47,7 +48,7 @@ func (s *Service) Hold(streamKey string) {
 
 // Release ends every hold. Software that is still sending is disconnected, so
 // that it connects again and goes live.
-func (s *Service) Release() {
+func (s *Slot) Release() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.held = nil
@@ -56,22 +57,44 @@ func (s *Service) Release() {
 	}
 }
 
+// ReleaseKey is Release for one stream key.
+func (s *Slot) ReleaseKey(streamKey string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.held, streamKey)
+	for _, in := range s.ignoredWith(streamKey) {
+		s.dropIgnored(in)
+	}
+}
+
+// HeldKeys returns the stream keys that are on hold.
+func (s *Slot) HeldKeys() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Collect(maps.Keys(s.held))
+}
+
+// IsHeld reports whether a stream key is on hold.
+func (s *Slot) IsHeld(streamKey string) bool {
+	return s.isHeld(streamKey)
+}
+
 // IsIgnoring reports whether software is still sending video for a stream that
 // was put on hold.
-func (s *Service) IsIgnoring() bool {
+func (s *Slot) IsIgnoring() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return len(s.ignored) > 0
 }
 
-func (s *Service) isHeld(streamKey string) bool {
+func (s *Slot) isHeld(streamKey string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.holds(streamKey)
 }
 
 // holds is isHeld for callers that have mu.
-func (s *Service) holds(streamKey string) bool {
+func (s *Slot) holds(streamKey string) bool {
 	lastUse, ok := s.held[streamKey]
 	if !ok {
 		return false
@@ -85,7 +108,7 @@ func (s *Service) holds(streamKey string) bool {
 
 // ignoredWith returns the ignored connections that use a stream key. It needs
 // mu, like the two after it.
-func (s *Service) ignoredWith(streamKey string) []*inbound {
+func (s *Slot) ignoredWith(streamKey string) []*inbound {
 	var connections []*inbound
 	for in := range s.ignored {
 		if in.broadcast.StreamKey == streamKey {
@@ -95,20 +118,20 @@ func (s *Service) ignoredWith(streamKey string) []*inbound {
 	return connections
 }
 
-func (s *Service) addIgnored(in *inbound) {
+func (s *Slot) addIgnored(in *inbound) {
 	if s.ignored == nil {
 		s.ignored = make(map[*inbound]struct{})
 	}
 	s.ignored[in] = struct{}{}
 }
 
-func (s *Service) dropIgnored(in *inbound) {
+func (s *Slot) dropIgnored(in *inbound) {
 	delete(s.ignored, in)
 	_ = in.conn.Close()
 }
 
 // ignore reads a connection to its end and throws away what it sends.
-func (s *Service) ignore(in *inbound) {
+func (s *Slot) ignore(in *inbound) {
 	defer in.conn.Close()
 	if !s.startIgnoring(in) {
 		return
@@ -127,7 +150,7 @@ func (s *Service) ignore(in *inbound) {
 	s.stopIgnoring(in)
 }
 
-func (s *Service) startIgnoring(in *inbound) bool {
+func (s *Slot) startIgnoring(in *inbound) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	// The hold may have been released in the meantime.
@@ -145,7 +168,7 @@ func (s *Service) startIgnoring(in *inbound) bool {
 // stopIgnoring is called when an ignored connection has ended. The hold ends
 // with it if the software said that it is done, unless other software is still
 // sending with the same key.
-func (s *Service) stopIgnoring(in *inbound) {
+func (s *Slot) stopIgnoring(in *inbound) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.ignored, in)
@@ -169,7 +192,7 @@ func (s *Service) stopIgnoring(in *inbound) {
 }
 
 // forget is called when nothing reads from a connection anymore.
-func (s *Service) forget(in *inbound) {
+func (s *Slot) forget(in *inbound) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.ignored, in)

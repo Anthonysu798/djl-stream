@@ -4,15 +4,26 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
+
+	"github.com/Anthonysu798/djl-stream/services/plugins"
 )
 
 // adminSessionCookieName is the cookie carrying an opaque admin session
 // token. The sign-in page sets it, and every browser request to the DJL
 // Stream origin carries it. API clients can use Basic Auth instead.
 const adminSessionCookieName = "djl_stream_admin_session"
+
+// adminSessionCookie is the name of that cookie for a request. Over https,
+// browsers take one that begins with __Host- from this host alone, so that no
+// sibling domain can set it.
+func adminSessionCookie(r *http.Request) string {
+	if plugins.RequestIsSecure(r) {
+		return "__Host-" + adminSessionCookieName
+	}
+	return adminSessionCookieName
+}
 
 // adminSessionTTL is how long a session lasts without a request. Using the
 // admin extends it, up to adminSessionMaxAge.
@@ -137,8 +148,7 @@ func (s *adminSessionStore) gcLocked(now time.Time) {
 // cookie that is currently active. Used as an alternative auth path in
 // IsAdminRequest for clients that cannot inject the Authorization header.
 func (m *Middleware) HasAdminSession(r *http.Request) bool {
-	token := adminSessionToken(r)
-	return token != "" && m.adminSessions.valid(token, m.configRepository.GetAdminPassword())
+	return m.adminSessions.valid(m.adminSessionToken(r), m.configRepository.GetAdminPassword())
 }
 
 // ensureAdminSessionCookie keeps a signed-in browser signed in. A valid
@@ -151,7 +161,7 @@ func (m *Middleware) HasAdminSession(r *http.Request) bool {
 // succeeds, and the next one tries again.
 func (m *Middleware) ensureAdminSessionCookie(w http.ResponseWriter, r *http.Request, password string) {
 	if m.HasAdminSession(r) {
-		token := adminSessionToken(r)
+		token := m.adminSessionToken(r)
 		if left, extended := m.adminSessions.extend(token); extended {
 			setAdminSessionCookie(w, r, token, left)
 		}
@@ -173,12 +183,17 @@ func (m *Middleware) startAdminSession(w http.ResponseWriter, r *http.Request, p
 	return nil
 }
 
-func adminSessionToken(r *http.Request) string {
-	c, err := r.Cookie(adminSessionCookieName)
-	if err != nil {
-		return ""
+// adminSessionToken returns the token of the session that a request belongs to,
+// or nothing. Over http, a sibling domain can set a cookie of the same name that
+// comes first.
+func (m *Middleware) adminSessionToken(r *http.Request) string {
+	password := m.configRepository.GetAdminPassword()
+	for _, cookie := range r.CookiesNamed(adminSessionCookie(r)) {
+		if m.adminSessions.valid(cookie.Value, password) {
+			return cookie.Value
+		}
 	}
-	return c.Value
+	return ""
 }
 
 // setAdminSessionCookie writes the session cookie. A zero or negative
@@ -194,13 +209,13 @@ func setAdminSessionCookie(w http.ResponseWriter, r *http.Request, token string,
 	// security on every HTTPS deployment. Reading r.TLS catches direct
 	// HTTPS; checking X-Forwarded-Proto catches the common reverse-proxy
 	// case where TLS terminates upstream.
-	secure := r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+	secure := plugins.RequestIsSecure(r)
 	// gosec G124: Secure is a constant `true`/`false` rather than a
 	// literal, but it's request-scheme-aware (set when TLS is in play,
 	// cleared when the admin is on a LAN HTTP deployment). The linter
 	// can't model that and would force a single hard-coded value.
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: see comment above
-		Name:     adminSessionCookieName,
+		Name:     adminSessionCookie(r),
 		Value:    token,
 		Path:     "/",
 		MaxAge:   maxAge,

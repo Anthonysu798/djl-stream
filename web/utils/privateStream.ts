@@ -51,21 +51,24 @@ export function takeGuestKey(): string {
   return key;
 }
 
+// The page of the server's own stream, which is the one with the password.
+const PRIVATE_CHANNEL = '/main/';
+
 // Where to go with the password. Anything but another page of this server leads
-// home, so a prepared link cannot send someone to another site from here.
+// to the stream, so a prepared link cannot send someone to another site from here.
 //
 // The answer is a whole address. A path alone may start with two slashes, as
 // that of "/.//example.org" does, and a browser takes what follows for a site.
 export function privateDestination(next: string | null): string {
-  if (!next) return '/';
+  if (!next) return PRIVATE_CHANNEL;
   let url: URL;
   try {
     url = new URL(next, window.location.origin);
   } catch {
-    return '/';
+    return PRIVATE_CHANNEL;
   }
   const stays = url.origin === window.location.origin && !url.pathname.startsWith('/private');
-  return stays ? url.origin + url.pathname + url.search : '/';
+  return stays ? url.origin + url.pathname + url.search : PRIVATE_CHANNEL;
 }
 
 let isLeaving = false;

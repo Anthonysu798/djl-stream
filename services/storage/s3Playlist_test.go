@@ -22,7 +22,7 @@ func newTestS3Storage(t *testing.T) *S3Storage {
 	storage := NewS3Storage(fakeEngineConfig{s3: models.S3{
 		Enabled: true, Endpoint: server.URL, AccessKey: "key", Secret: "secret",
 		Region: "region", Bucket: "bucket", ForcePathStyle: true,
-	}})
+	}}, ServerLocation("hls"))
 	if err := storage.Setup(); err != nil {
 		t.Fatal(err)
 	}
@@ -94,12 +94,12 @@ func TestSetupRejectsUnusableS3Settings(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			settings := complete
 			change(&settings)
-			if err := NewS3Storage(fakeEngineConfig{s3: settings}).Setup(); err == nil {
+			if err := NewS3Storage(fakeEngineConfig{s3: settings}, ServerLocation("hls")).Setup(); err == nil {
 				t.Error("Setup accepted settings that can't work")
 			}
 		})
 	}
-	if err := NewS3Storage(fakeEngineConfig{s3: complete}).Setup(); err != nil {
+	if err := NewS3Storage(fakeEngineConfig{s3: complete}, ServerLocation("hls")).Setup(); err != nil {
 		t.Error(err)
 	}
 }

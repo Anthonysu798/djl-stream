@@ -1,10 +1,10 @@
 import { Button, Tooltip } from 'antd';
 import { FC, useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import cn from 'classnames';
 import { Share08Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { Localization } from '../../../types/localization';
-import { writeClipboard } from '../../arc/lib/use-copy-feedback';
+import { shareLink } from '../../../utils/shareLink';
 import { Icon } from '../../ui/Icon/Icon';
 import styles from './ShareButton.module.scss';
 
@@ -17,20 +17,7 @@ export const ShareButton: FC = () => {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const share = async () => {
-    const url = window.location.href;
-    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-      try {
-        await navigator.share({ title: document.title, url });
-      } catch {
-        // The viewer closed the sheet.
-      }
-      return;
-    }
-    try {
-      await writeClipboard(url);
-    } catch {
-      return;
-    }
+    if (!(await shareLink())) return;
     setCopied(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 1800);

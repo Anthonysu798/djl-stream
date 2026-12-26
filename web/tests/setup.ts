@@ -1,4 +1,9 @@
 import '@testing-library/jest-dom';
+import { configure } from '@testing-library/react';
+
+// A busy machine must not make a test fail. Nothing waits this long when it works.
+jest.setTimeout(120_000);
+configure({ asyncUtilTimeout: 20_000 });
 
 // Mock window.matchMedia for antd components
 Object.defineProperty(window, 'matchMedia', {

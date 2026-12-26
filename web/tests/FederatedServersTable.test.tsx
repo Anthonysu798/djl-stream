@@ -6,7 +6,6 @@ import {
   FederatedServerData,
 } from '../components/admin/FederatedServers/FederatedServersTable';
 
-// Mock next/router for next-export-i18n
 jest.mock('next/router', () => ({
   useRouter: () => ({
     query: {},

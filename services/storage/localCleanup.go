@@ -6,13 +6,9 @@ import (
 
 	"github.com/pkg/errors"
 	log "github.com/sirupsen/logrus"
-
-	"github.com/Anthonysu798/djl-stream/config"
 )
 
-func localCleanup(maxNumber int) error {
-	baseDirectory := config.HLSStoragePath
-
+func localCleanup(baseDirectory string, maxNumber int) error {
 	files, err := getAllFilesRecursive(baseDirectory)
 	if err != nil {
 		return errors.Wrap(err, "unable find old video files for cleanup")

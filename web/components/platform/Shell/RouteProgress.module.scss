@@ -1,0 +1,27 @@
+.progress {
+  position: fixed;
+  inset-block-start: calc(var(--site-bar) - 2px);
+  inset-inline: 0;
+  z-index: 31;
+  height: 2px;
+  background: var(--ui-brand);
+  transform-origin: left;
+
+  // Nobody knows how far it is. The line slows down and never says "done". Most
+  // pages are there before it would show.
+  animation: advance 12s cubic-bezier(0.05, 0.7, 0.2, 1) 180ms both;
+}
+
+:global([dir='rtl']) .progress {
+  transform-origin: right;
+}
+
+@keyframes advance {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(0.92);
+  }
+}

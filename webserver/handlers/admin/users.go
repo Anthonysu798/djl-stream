@@ -17,6 +17,9 @@ import (
 // defaultUserPageSize is used when a caller doesn't provide a page limit.
 const defaultUserPageSize = 50
 
+// maxUserPageSize is the most users of one answer.
+const maxUserPageSize = 500
+
 // GetUsers returns a paginated, optionally name-filtered list of every user
 // (chat viewers, authenticated/plugin users, and API integrations) for the
 // admin user-management page.
@@ -27,6 +30,7 @@ func (a *Admin) GetUsers(w http.ResponseWriter, r *http.Request) {
 	if limit <= 0 {
 		limit = defaultUserPageSize
 	}
+	limit = min(limit, maxUserPageSize)
 	search := query.Get("search")
 	status := query.Get("status")
 

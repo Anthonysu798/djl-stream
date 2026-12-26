@@ -6,7 +6,7 @@ setup();
 filterTests(['mobile'], () => {
 	describe(`Live mobile tests`, () => {
 		it('Can visit the page', () => {
-			cy.visit('http://localhost:8080');
+			cy.visit('http://localhost:8080/main/');
 		});
 
 		it('Mobile chat button should be visible', () => {

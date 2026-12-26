@@ -1,6 +1,6 @@
 import { FC, useEffect, useRef, useState } from 'react';
 import { Button, Input, Modal } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { Localization } from '../../types/localization';
 import { fetchData, FEDERATION_MESSAGE_SEND } from '../../utils/apis';
 import { useToastStack } from '../arc/toast-stack/toast-stack';

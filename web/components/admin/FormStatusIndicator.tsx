@@ -1,6 +1,6 @@
 import { FC } from 'react';
 import cn from 'classnames';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { StatusState, STATUS_SUCCESS } from '../../utils/input-statuses';
 import styles from './FormStatusIndicator.module.scss';
 

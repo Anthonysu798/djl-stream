@@ -7,6 +7,7 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 // setupStats restores stats from the previous session and starts the
@@ -17,19 +18,12 @@ func (s *Service) setupStats() error {
 	s.stats = &saved
 	s.statsMu.Unlock()
 
-	statsSaveTicker := time.NewTicker(1 * time.Minute)
-	go func() {
-		for range statsSaveTicker.C {
-			s.saveStats()
-		}
-	}()
-
-	viewerCountPruneTicker := time.NewTicker(5 * time.Second)
-	go func() {
-		for range viewerCountPruneTicker.C {
-			s.pruneViewerCount()
-		}
-	}()
+	stopSaving := utils.RunEvery(1*time.Minute, s.saveStats)
+	stopPruning := utils.RunEvery(5*time.Second, s.pruneViewerCount)
+	s.stopStatsTimers = func() {
+		stopSaving()
+		stopPruning()
+	}
 
 	return nil
 }
@@ -145,6 +139,9 @@ func (s *Service) pruneViewerCount() {
 }
 
 func (s *Service) saveStats() {
+	if s.isChannel {
+		return
+	}
 	s.statsMu.RLock()
 	if s.stats == nil {
 		s.statsMu.RUnlock()

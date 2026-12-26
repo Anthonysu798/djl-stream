@@ -1,4 +1,5 @@
-import { User } from './user.model';
+import { ChatRules } from './platform';
+import { ChatRole, User } from './user.model';
 
 export enum MessageType {
   CHAT = 'CHAT',
@@ -18,7 +19,27 @@ export enum MessageType {
   ERROR_NEEDS_REGISTRATION = 'ERROR_NEEDS_REGISTRATION',
   ERROR_MAX_CONNECTIONS_EXCEEDED = 'ERROR_MAX_CONNECTIONS_EXCEEDED',
   VISIBILITY_UPDATE = 'VISIBILITY-UPDATE',
+  // Only the chats of channels send these two.
+  CHAT_ROOM = 'CHAT_ROOM',
+  CHAT_REFUSED = 'CHAT_REFUSED',
 }
+
+// Why somebody can't write in the chat of a channel, or can't write this.
+export type ChatRefusalCode =
+  | 'slow_mode'
+  | 'followers_only'
+  | 'account_age'
+  | 'level'
+  | 'banned'
+  | 'email_unverified'
+  | 'links'
+  | 'blocked_word'
+  | 'too_fast'
+  | 'repeated'
+  | 'too_long'
+  | 'spam'
+  | 'signed_out'
+  | 'suspended';
 
 export interface SocketEvent {
   id: string;
@@ -68,4 +89,24 @@ export interface FediverseEvent extends SocketEvent {
   image: string;
   link: string;
   body: string;
+}
+
+// The rules of a channel's chat, and whether one may write there. Comes first
+// and after every change.
+export interface ChatRoomEvent extends SocketEvent {
+  canChat: boolean;
+  code?: ChatRefusalCode;
+  role?: ChatRole;
+  // When a ban ends. A ban for good has none.
+  until?: string;
+  rules: ChatRules;
+}
+
+// The answer to a message that was not accepted.
+export interface ChatRefusedEvent extends SocketEvent {
+  code: ChatRefusalCode;
+  // In how many seconds the same message could be accepted.
+  retryAfter?: number;
+  // The number that was not reached: minutes, a level, or the most characters.
+  needed?: number;
 }

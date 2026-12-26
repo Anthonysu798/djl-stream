@@ -1,0 +1,66 @@
+.advice {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    padding: 0 0 0.375rem;
+    color: var(--ui-text-3);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-align: start;
+  }
+
+  thead th:last-child,
+  td {
+    text-align: end;
+  }
+
+  tbody th,
+  td {
+    padding: 0.4375rem 0;
+    border-block-start: 1px solid var(--ui-line);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+
+  tbody th {
+    text-align: start;
+
+    > span + span {
+      margin-inline-start: 0.5rem;
+      color: var(--ui-text-3);
+    }
+  }
+
+  dl {
+    margin: 0;
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      margin: 0;
+      padding: 0.4375rem 0;
+      border-block-start: 1px solid var(--ui-line);
+    }
+  }
+
+  dt {
+    color: var(--ui-text-2);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  p {
+    margin: 0.5rem 0 0;
+    color: var(--ui-text-2);
+    font-size: 0.8125rem;
+  }
+}

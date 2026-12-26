@@ -123,6 +123,7 @@ class PlaybackMetrics {
     // segment downloads for ttlb reporting. Keep a reference of the
     // standard vjs xhr function and wrap it.
     const oldVjsXhrCallback = videojs.xhr;
+    const earlierXhr = videojs.Vhs.xhr;
     // eslint-disable-next-line no-param-reassign
     videojs.Vhs.xhr = (...args) => {
       try {
@@ -158,6 +159,12 @@ class PlaybackMetrics {
 
       return oldVjsXhrCallback(...args);
     };
+    // Every player on the page shares this, also those of other streams.
+    const ownXhr = videojs.Vhs.xhr;
+    this.restoreXhr = () => {
+      // eslint-disable-next-line no-param-reassign
+      if (videojs.Vhs.xhr === ownXhr) videojs.Vhs.xhr = earlierXhr;
+    };
 
     this.eventReportTimer = setInterval(() => {
       if (!this.player || !this.hasStartedPlaying) {
@@ -181,6 +188,7 @@ class PlaybackMetrics {
     }
     this.stopped = true;
     clearInterval(this.eventReportTimer);
+    this.restoreXhr();
     // Component teardown does not reliably emit Video.js's ended event.
     // Preserve the terminal state while its viewer is still active.
     if (this.hasStartedPlaying && !this.player.ended()) {

@@ -157,10 +157,7 @@ func RateLimitKeys(r *http.Request) []string {
 func rateLimitKeys(r *http.Request, proxies trustedProxies) []string {
 	key := RateLimitKey(r)
 	peer := parseAddress(r.RemoteAddr)
-	if key == "" || peer == nil || proxies.none || proxies.ranges.contain(peer) {
-		return []string{key}
-	}
-	if peer.IsLoopback() || peer.IsPrivate() {
+	if key != "" && peer != nil && proxies.canBeMadeUp(peer) {
 		return []string{key, ""}
 	}
 	return []string{key}

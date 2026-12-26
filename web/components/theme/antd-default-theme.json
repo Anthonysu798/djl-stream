@@ -81,6 +81,11 @@
       "activeBarWidth": 0,
       "activeBarBorderWidth": 0
     },
+    "Select": {
+      "optionSelectedBg": "rgba(242, 240, 233, 0.09)",
+      "optionActiveBg": "rgba(242, 240, 233, 0.05)",
+      "controlItemBgActiveHover": "rgba(242, 240, 233, 0.13)"
+    },
     "Table": {
       "headerBg": "transparent",
       "headerColor": "#a19e94",

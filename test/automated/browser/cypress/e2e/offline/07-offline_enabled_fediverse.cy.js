@@ -8,7 +8,7 @@ describe('Fediverse tests', () => {
 		cy.setConfig('serverurl', 'https://testing.biz');
 		cy.setConfig('federation/enable', true);
 
-		cy.visit('http://localhost:8080/');
+		cy.visit('http://localhost:8080/main/');
 	});
 
 	// Offline banner

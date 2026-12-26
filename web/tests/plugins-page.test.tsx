@@ -20,7 +20,7 @@ jest.mock('next/router', () => ({
   }),
 }));
 
-jest.mock('next-export-i18n', () => ({
+jest.mock('../utils/i18n', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
   }),

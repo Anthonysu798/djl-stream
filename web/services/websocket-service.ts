@@ -8,12 +8,19 @@ export interface SocketMessage {
 // How long a connection has to last to count as a good one.
 const STABLE_AFTER = 10_000;
 
+// Between two attempts to get into the chat of a channel.
+const LONGEST_WAIT = 60_000;
+
 export default class WebsocketService {
   websocket: WebSocket;
 
+  // Empty for a visitor of a channel who only reads.
   accessToken: string;
 
   host: string;
+
+  // Which channel's chat this is. Empty for the server's own.
+  channel: string;
 
   path: string;
 
@@ -25,14 +32,18 @@ export default class WebsocketService {
 
   openedAt: number | null = null;
 
+  // When something of the user was sent last. An answer of the server follows it.
+  lastSentAt = 0;
+
   handleMessage?: (message: SocketEvent) => void;
 
   socketConnected?: () => void;
 
   socketDisconnected?: () => void;
 
-  constructor(accessToken, path, host) {
+  constructor(accessToken: string, path: string, host: string, channel = '') {
     this.accessToken = accessToken;
+    this.channel = channel;
     this.path = path;
     this.websocketReconnectTimer = null;
     this.isShutdown = false;
@@ -56,8 +67,9 @@ export default class WebsocketService {
     const url = new URL(this.host);
     url.protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     url.pathname = '/ws';
-    url.port = window.location.port === '3000' ? '8080' : window.location.port;
-    url.searchParams.append('accessToken', this.accessToken);
+    url.port = process.env.DEV_SOCKET_PORT || window.location.port;
+    if (this.accessToken) url.searchParams.append('accessToken', this.accessToken);
+    if (this.channel) url.searchParams.append('channel', this.channel);
 
     const ws = new WebSocket(url.toString());
     ws.onopen = this.onOpen.bind(this);
@@ -101,9 +113,13 @@ export default class WebsocketService {
     this.websocketReconnectTimer = setTimeout(
       this.createAndConnect,
       // Spread out, because a restart disconnects every viewer at once.
-      Math.min(this.backOff, 10_000) + Math.random() * 1000,
+      Math.min(this.backOff, this.channel ? LONGEST_WAIT : 10_000) + Math.random() * 1000,
     );
-    this.backOff += 1000;
+    // A channel turns connections away when there are too many, or when somebody
+    // is not wanted, and that looks the same as a lost one from here.
+    this.backOff = this.channel
+      ? Math.min(Math.max(1000, this.backOff * 2), LONGEST_WAIT)
+      : this.backOff + 1000;
   }
 
   shutdown() {
@@ -162,6 +178,7 @@ export default class WebsocketService {
       console.warn(`Outbound message: Unknown socket message type: "${socketEvent.type}" sent.`);
     }
 
+    if (socketEvent.type !== MessageType.PONG) this.lastSentAt = Date.now();
     const messageJSON = JSON.stringify(socketEvent);
     this.websocket.send(messageJSON);
   }

@@ -1,0 +1,36 @@
+{
+	"ago": {
+		"minute": [
+			"{n} menit katukang"
+		],
+		"hour": [
+			"{n} jam katukang"
+		],
+		"day": [
+			"{n} poé katukang"
+		],
+		"week": [
+			"{n} minggu katukang"
+		],
+		"month": [
+			"{n} bulan katukang"
+		],
+		"year": [
+			"{n} taun katukang"
+		]
+	},
+	"span": {
+		"second": [
+			"{n} detik"
+		],
+		"minute": [
+			"{n} menit"
+		],
+		"hour": [
+			"{n} jam"
+		],
+		"day": [
+			"{n} poé"
+		]
+	}
+}

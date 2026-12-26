@@ -39,7 +39,7 @@ func inEmptyDirectory(t *testing.T, script string) (*config.Config, fakeEngineCo
 	if err := os.WriteFile(ffmpegPath, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	return &config.Config{LogDirectory: directory, TempDir: directory}, fakeEngineConfig{ffmpegPath: ffmpegPath}
+	return &config.Config{LogDirectory: directory, TempDir: directory, HLSDirectory: filepath.Join(config.DataDirectory, "hls")}, fakeEngineConfig{ffmpegPath: ffmpegPath}
 }
 
 func startAndGetError(t *testing.T, transcoder *Transcoder) error {

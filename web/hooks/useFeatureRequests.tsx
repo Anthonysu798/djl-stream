@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { message } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../utils/i18n';
 import { Localization } from '../types/localization';
 
 // FeatureRequest is a pending request from another DJL Stream server asking to
@@ -81,11 +81,8 @@ export function useFeatureRequests(): UseFeatureRequestsResult {
   const approve = (actorIRI: string) => respond(actorIRI, true);
   const reject = (actorIRI: string) => respond(actorIRI, false);
 
-  // Fetch once on mount. fetchRequests must NOT be a dependency here: it is a
-  // useCallback keyed on `t`, and next-export-i18n returns a fresh `t` on every
-  // render, so fetchRequests changes identity every render. Depending on it
-  // would re-run this effect on each render -> setState -> re-render -> refetch,
-  // an infinite fetch loop. Consumers refetch explicitly via approve/reject.
+  // Fetch once on mount. fetchRequests is keyed on `t`, which changes with the
+  // language. Consumers refetch explicitly via approve/reject.
   useEffect(() => {
     fetchRequests();
   }, []);

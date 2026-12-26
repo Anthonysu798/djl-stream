@@ -36,6 +36,10 @@ type Client struct {
 	MessageCount int    `json:"messageCount"`
 	Id           uint   `json:"-"`
 	mu           sync.RWMutex
+
+	// channelClient is what a client in the chat of a channel has. User is nil
+	// there for somebody who only reads.
+	channelClient
 }
 
 type chatClientEvent struct {
@@ -228,6 +232,9 @@ func (c *Client) close() {
 		c.timeoutTimer.Stop()
 		c.timeoutTimer = nil
 	}
+	if c.recheck != nil {
+		c.recheck.Stop()
+	}
 	if c.send == nil {
 		c.mu.Unlock()
 		return
@@ -238,6 +245,11 @@ func (c *Client) close() {
 	close(c.send)
 	c.send = nil
 	c.mu.Unlock()
+
+	if c.room != nil {
+		c.server.leaveRoom(c)
+		return
+	}
 
 	// Do not hold c.mu while waiting for the server loop. The loop can be
 	// delivering to this client and needs the same mutex before it can receive

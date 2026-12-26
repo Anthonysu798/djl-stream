@@ -59,6 +59,9 @@ type Transcoder struct {
 	// lastLogMessage is the most recent stderr line surfaced to the
 	// logger; used to suppress immediate repeats.
 	lastLogMessage string
+	// logCount is how many messages were logged since logPeriod.
+	logPeriod time.Time
+	logCount  int
 
 	TranscoderCompleted  func(error)
 	playlistOutputPath   string
@@ -66,6 +69,7 @@ type Transcoder struct {
 	segmentIdentifier    string
 	internalListenerPort string
 	internalListenerHost string
+	internalListenerKey  string
 	input                string
 	segmentOutputPath    string
 	variants             []HLSVariant
@@ -82,6 +86,10 @@ type Transcoder struct {
 	// silentAudio gives the outputs a silent audio track, for an input that has
 	// none.
 	silentAudio bool
+
+	// finishLimit is how long ffmpeg may go on after its input has ended. Zero
+	// is for as long as it wants.
+	finishLimit time.Duration
 }
 
 // HLSVariant is a combination of settings that results in a single HLS stream.
@@ -216,6 +224,11 @@ func (t *Transcoder) run(flags *execInfo) error {
 
 	if t.stdin != nil {
 		commandExec.Stdin = t.stdin
+		if t.finishLimit > 0 {
+			ran := make(chan struct{})
+			defer close(ran)
+			commandExec.Stdin = &endingReader{Reader: t.stdin, onEnd: func() { t.killAfterLimit(ran) }}
+		}
 	}
 
 	stdout, err := commandExec.StderrPipe()
@@ -267,6 +280,42 @@ func (t *Transcoder) SetSilentAudio(silent bool) {
 	t.silentAudio = silent
 }
 
+// SetFinishLimit kills ffmpeg when it is still busy this long after its input
+// has ended.
+func (t *Transcoder) SetFinishLimit(limit time.Duration) {
+	t.finishLimit = limit
+}
+
+// killAfterLimit makes sure that ffmpeg ends. ran is closed once it has.
+func (t *Transcoder) killAfterLimit(ran <-chan struct{}) {
+	go func() {
+		limit := time.NewTimer(t.finishLimit)
+		defer limit.Stop()
+		select {
+		case <-ran:
+		case <-limit.C:
+			log.Warnln("The transcoder did not finish in time.")
+			t.Stop()
+		}
+	}()
+}
+
+// endingReader reports the end of what it reads.
+type endingReader struct {
+	io.Reader
+	onEnd func()
+	ended bool
+}
+
+func (r *endingReader) Read(p []byte) (int, error) {
+	n, err := r.Reader.Read(p)
+	if err != nil && !r.ended {
+		r.ended = true
+		r.onEnd()
+	}
+	return n, err
+}
+
 // SetLatencyLevel will set the latency level for the instance of the transcoder.
 func (t *Transcoder) SetLatencyLevel(level models.LatencyLevel) {
 	t.currentLatencyLevel = level
@@ -288,6 +337,9 @@ func (t *Transcoder) getFlags() *execInfo {
 		host = "127.0.0.1"
 	}
 	localListenerAddress := "http://" + net.JoinHostPort(host, t.internalListenerPort)
+	if t.internalListenerKey != "" {
+		localListenerAddress += "/" + t.internalListenerKey
+	}
 
 	hlsOptionFlags := []string{
 		"program_date_time",
@@ -358,7 +410,7 @@ func (t *Transcoder) getFlags() *execInfo {
 		"-sc_threshold", "0", // Disable scene change detection for creating segments
 
 		// Filenames
-		"-master_pl_name", "stream.m3u8",
+		"-master_pl_name", masterPlaylist,
 
 		"-hls_segment_filename", localListenerAddress + "/%v/stream-" + t.segmentIdentifier + "-%d.ts", // Send HLS segments back to us over HTTP
 		"-max_muxing_queue_size", "400", // Workaround for Too many packets error: https://trac.ffmpeg.org/ticket/6375?cversion=0
@@ -422,10 +474,11 @@ func NewTranscoder(cfg *config.Config, configRepository models.EngineConfig) (*T
 	transcoder.ffmpegPath = ffmpegPath
 	transcoder.internalListenerPort = cfg.InternalHLSListenerPort
 	transcoder.internalListenerHost = cfg.InternalHLSListenerHost
+	transcoder.internalListenerKey = cfg.InternalHLSListenerKey
 
 	transcoder.codec = getCodec(configRepository.GetVideoCodec())
-	transcoder.segmentOutputPath = config.HLSStoragePath
-	transcoder.playlistOutputPath = config.HLSStoragePath
+	transcoder.segmentOutputPath = cfg.HLSDirectory
+	transcoder.playlistOutputPath = cfg.HLSDirectory
 
 	transcoder.input = "pipe:0" // stdin
 

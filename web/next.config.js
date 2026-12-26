@@ -70,6 +70,22 @@ async function rewrites() {
         source: '/favicon.ico',
         destination: `${BACKEND}/favicon.ico`,
       },
+      // Pictures of accounts and channels.
+      {
+        source: '/media/:path*',
+        destination: `${BACKEND}/media/:path*`,
+      },
+    ],
+    // The Go server does the same, see webserver/handlers/platformPages.go.
+    fallback: [
+      {
+        source: '/category/:slug',
+        destination: '/category',
+      },
+      {
+        source: '/:handle',
+        destination: '/channel',
+      },
     ],
   };
 }
@@ -115,6 +131,8 @@ module.exports = async phase => {
     nextConfig = {
       ...nextConfig,
       rewrites,
+      // The chat socket goes to the backend directly: a rewrite can't pass it on.
+      env: { DEV_SOCKET_PORT: new URL(BACKEND).port || '80' },
       // Isolate the dev build cache so a second dev server (pointed at
       // another backend via DJL_STREAM_DEV_BACKEND) doesn't fight the first
       // over .next. Dev-phase only: production builds always emit to

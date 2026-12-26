@@ -16,6 +16,9 @@ import (
 // its content.
 const hashedWebFiles = "_next/static/"
 
+// missingPage says that there is nothing at an address.
+const missingPage = "404.html"
+
 var (
 	webFiles     = static.GetWeb()
 	staticServer = http.FileServer(http.FS(webFiles))
@@ -25,8 +28,41 @@ var (
 
 // serveWeb will serve web assets.
 func serveWeb(w http.ResponseWriter, r *http.Request) {
+	if !webFileExists(r.URL.Path) {
+		if wantsPage(r) {
+			serveWebPage(w, r, missingPage, http.StatusNotFound)
+		} else {
+			notFound(w, r)
+		}
+		return
+	}
 	setWebCaching(w, r.URL.Path)
 	staticServer.ServeHTTP(w, r)
+}
+
+// notFound answers without a page. Nobody keeps that answer, because an upgrade
+// may bring the file.
+func notFound(w http.ResponseWriter, r *http.Request) {
+	w.Header().Del("Cache-Control")
+	http.NotFound(w, r)
+}
+
+// wantsPage reports whether somebody opens an address in a browser, and not a
+// program or a page that asks for a file.
+func wantsPage(r *http.Request) bool {
+	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+		strings.Contains(r.Header.Get("Accept"), "text/html")
+}
+
+// webFileExists reports whether there is a file or a page at an address. A
+// directory without a page counts as nothing, or the file server would list it.
+func webFileExists(urlPath string) bool {
+	name := path.Join(".", path.Clean("/"+urlPath))
+	file, err := fs.Stat(webFiles, name)
+	if err == nil && file.IsDir() {
+		_, err = fs.Stat(webFiles, path.Join(name, "index.html"))
+	}
+	return err == nil
 }
 
 // setWebCaching lets browsers keep a hashed file for good and has them ask

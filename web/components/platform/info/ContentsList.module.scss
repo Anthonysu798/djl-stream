@@ -1,0 +1,54 @@
+.contents {
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    position: relative;
+    display: block;
+    padding-block: 0.3125rem;
+    padding-inline-start: 1rem;
+    color: var(--ui-text-3);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    text-decoration: none;
+    transition: color var(--ui-fast) var(--ui-ease-out);
+
+    // A single square, as in the logo.
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 0.6875rem;
+      inset-inline-start: 0;
+      width: 0.3125rem;
+      height: 0.3125rem;
+      background: var(--ui-brand-text);
+      opacity: 0;
+    }
+
+    &:hover {
+      color: var(--ui-text);
+    }
+
+    &[aria-current] {
+      color: var(--ui-text);
+      font-weight: 500;
+
+      &::before {
+        opacity: 1;
+      }
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  .contents a {
+    padding-block: 0.6875rem;
+
+    &::before {
+      inset-block-start: 1.0625rem;
+    }
+  }
+}

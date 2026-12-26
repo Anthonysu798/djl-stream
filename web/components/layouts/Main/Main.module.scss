@@ -1,8 +1,8 @@
+// As high as the window without the bars of the site. The page scrolls inside, so
+// that the chat stays beside it.
 .layout {
-  // Clears the fixed header.
-  padding-top: var(--header-height);
-  background-color: var(--theme-color-main-background, var(--ui-bg));
-  height: 100dvh;
-  display: flex;
   position: relative;
+  height: calc(100dvh - var(--site-bar) - var(--site-bottom));
+  margin: 0;
+  background-color: var(--theme-color-main-background, var(--ui-bg));
 }

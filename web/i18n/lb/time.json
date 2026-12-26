@@ -1,0 +1,86 @@
+{
+	"ago": {
+		"minute": [
+			"viru(n) {n} Minutten",
+			{
+				"virun {n} Minutt": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"viru(n) {n} Stonnen",
+			{
+				"virun {n} Stonn": [
+					1
+				]
+			}
+		],
+		"day": [
+			"viru(n) {n} Deeg",
+			{
+				"virun {n} Dag": [
+					1
+				]
+			}
+		],
+		"week": [
+			"viru(n) {n} Wochen",
+			{
+				"virun {n} Woch": [
+					1
+				]
+			}
+		],
+		"month": [
+			"viru(n) {n} Méint",
+			{
+				"virun {n} Mount": [
+					1
+				]
+			}
+		],
+		"year": [
+			"viru(n) {n} Joer",
+			{
+				"virun {n} Joer": [
+					1
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"{n} Sekonnen",
+			{
+				"{n} Sekonn": [
+					1
+				]
+			}
+		],
+		"minute": [
+			"{n} Minutten",
+			{
+				"{n} Minutt": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"{n} Stonnen",
+			{
+				"{n} Stonn": [
+					1
+				]
+			}
+		],
+		"day": [
+			"{n} Deeg",
+			{
+				"{n} Dag": [
+					1
+				]
+			}
+		]
+	}
+}

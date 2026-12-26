@@ -1,6 +1,6 @@
 /* eslint-disable max-classes-per-file */
 import React, { FC, useContext, useEffect, useState } from 'react';
-import { useAtom, useAtomValue } from 'jotai';
+import { Provider, useAtom, useAtomValue } from 'jotai';
 import { useHotkeys } from 'react-hotkeys-hook';
 import classNames from 'classnames';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
@@ -34,10 +34,16 @@ const SHORTCUT_OPTIONS = {
   eventListenerOptions: { capture: true },
 };
 
-const ping = new ViewerPing();
-let playbackMetrics = null;
-let latencyCompensator = null;
-let latencyCompensatorEnabled = false;
+// The server's own stream has fixed addresses for its video, its picture, its
+// viewers, its qualities and its playback health. Every other source is the
+// channel of somebody with an account.
+export const OWN_STREAM = '/hls/stream.m3u8';
+const OWN_THUMBNAIL = '/thumbnail.jpg';
+
+// How long the picture of a channel can stand still before viewers are told.
+const PATIENCE = 5000;
+
+export type Playback = { playing: boolean; audible: boolean };
 
 export type StreamPlayerProps = {
   source: string;
@@ -46,33 +52,79 @@ export type StreamPlayerProps = {
   autoplay?: AutoplaySetting;
   title: string;
   className?: string;
+  // A silent look at a channel from another page: no controls, no shortcuts, no
+  // poster, and it neither counts as watching nor changes the saved volume.
+  preview?: boolean;
+  // The picture of a channel until its video plays.
+  thumbnailUrl?: string;
+  // Tells about every start, stop and mute.
+  onPlayback?: (playback: Playback) => void;
+  // Whether the creator of a channel has lost the connection. The server's own
+  // stream has it in its status.
+  reconnecting?: boolean;
+  // Tells when a channel that was playing runs out of video, and when it goes on.
+  onStalled?: (stalled: boolean) => void;
 };
 
-export const StreamPlayer: FC<StreamPlayerProps> = ({
+// What the player can choose from, named by height, and by bitrate as well where
+// two have the same.
+const qualitiesOf = (player): { index: number; name: string }[] => {
+  const tech = player.tech({ IWillNotUseThisInPlugins: true });
+  const variants: { height?: number; bandwidth: number }[] = tech?.vhs?.representations?.() ?? [];
+  const names = variants.map(({ height }) => (height ? `${height}p` : ''));
+  return (
+    variants
+      .map(({ height = 0, bandwidth }, index) => {
+        const isUnique = names[index] && names.filter(name => name === names[index]).length === 1;
+        const bitrate = `${(bandwidth / 1_000_000).toFixed(1)} Mbps`;
+        const name = isUnique ? names[index] : `${names[index]} ${bitrate}`.trim();
+        return { index, name, height, bandwidth };
+      })
+      // The best first, whatever order the playlist has them in.
+      .sort((a, b) => b.height - a.height || b.bandwidth - a.bandwidth)
+      .map(({ index, name }) => ({ index, name }))
+  );
+};
+
+const Player: FC<StreamPlayerProps> = ({
   source,
   online,
   initiallyMuted = false,
   autoplay = AutoplaySetting.Off,
   title,
   className,
+  preview = false,
+  thumbnailUrl,
+  onPlayback,
+  reconnecting: channelReconnecting = false,
+  onStalled,
 }) => {
+  const isChannel = source !== OWN_STREAM;
   const VideoSettingsService = useContext(VideoSettingsServiceContext);
   const playerRef = React.useRef(null);
+  const ping = React.useRef<ViewerPing>(null);
+  const playbackMetrics = React.useRef<PlaybackMetrics>(null);
+  const latencyCompensator = React.useRef<LatencyCompensator>(null);
+  const onPlaybackRef = React.useRef(onPlayback);
+  onPlaybackRef.current = onPlayback;
   const [videoPlaying, setVideoPlaying] = useAtom(isVideoPlayingAtom);
   const clockSkew = useAtomValue(clockSkewAtom);
-  const { reconnecting = false } = useAtomValue(serverStatusState);
+  const { reconnecting: ownReconnecting = false } = useAtomValue(serverStatusState);
+  const reconnecting = isChannel ? channelReconnecting : ownReconnecting;
   const reconnectingRef = React.useRef(reconnecting);
   reconnectingRef.current = reconnecting;
   // The player has run out of video.
   const [stalled, setStalled] = useState(false);
   const [interrupted, setInterrupted] = useState(false);
+  const hasPlayed = React.useRef(false);
 
   // A persisted volume of 0 is a mute the viewer chose on a previous visit
   // (handleVolume stores muted as 0). Restoring it is a manual mute, not an
   // autoplay one, so the big unmute overlay stays away. Read once at render;
   // guarded because this runs during render (no window during SSR).
   const savedVolume = typeof window !== 'undefined' ? getLocalStorage(PLAYER_VOLUME) : null;
-  const startedMutedByViewer = savedVolume !== null && Number(savedVolume) === 0;
+  const startedMutedByViewer = !preview && savedVolume !== null && Number(savedVolume) === 0;
+  const shortcuts = { ...SHORTCUT_OPTIONS, enabled: !preview };
 
   const setSavedVolume = () => {
     try {
@@ -83,6 +135,9 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
   };
 
   const handleVolume = () => {
+    // The player mutes itself where a browser only lets a silent video start.
+    // That is not a choice of the viewer to remember.
+    if (navigator.userActivation?.hasBeenActive === false) return;
     setLocalStorage(PLAYER_VOLUME, playerRef.current.muted() ? 0 : playerRef.current.volume());
   };
 
@@ -132,36 +187,29 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
   };
 
   const startLatencyCompensator = () => {
-    if (latencyCompensator) {
-      // Fully tear down the old instance so its check timer doesn't leak.
-      latencyCompensator.disable();
-    }
+    // Fully tear down the old instance so its check timer doesn't leak.
+    latencyCompensator.current?.disable();
 
-    latencyCompensatorEnabled = true;
-
-    latencyCompensator = new LatencyCompensator(playerRef.current);
-    latencyCompensator.setClockSkew(clockSkew);
-    latencyCompensator.enable();
+    latencyCompensator.current = new LatencyCompensator(playerRef.current);
+    latencyCompensator.current.setClockSkew(clockSkew);
+    latencyCompensator.current.enable();
     setLocalStorage(LATENCY_COMPENSATION_ENABLED, true);
   };
 
   const stopLatencyCompensator = () => {
-    if (latencyCompensator) {
-      latencyCompensator.disable();
-    }
-    latencyCompensator = null;
-    latencyCompensatorEnabled = false;
+    latencyCompensator.current?.disable();
+    latencyCompensator.current = null;
     setLocalStorage(LATENCY_COMPENSATION_ENABLED, false);
   };
 
   // Toggle minimized latency mode. Return the new state.
   const toggleLatencyCompensator = () => {
-    if (latencyCompensatorEnabled) {
+    if (latencyCompensator.current) {
       stopLatencyCompensator();
     } else {
       startLatencyCompensator();
     }
-    return latencyCompensatorEnabled;
+    return !!latencyCompensator.current;
   };
 
   const setupLatencyCompensator = player => {
@@ -182,9 +230,17 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
   };
 
   const createSettings = async (player, videojs) => {
-    const videoQualities = await VideoSettingsService.getVideoQualities();
+    if (isChannel) {
+      // The playlist says what there is.
+      await new Promise(resolve => {
+        player.one('loadedmetadata', resolve);
+      });
+    }
+    const videoQualities = isChannel
+      ? qualitiesOf(player)
+      : await VideoSettingsService.getVideoQualities();
     // The stream may have ended, and the player with it, during the request.
-    if (player.isDisposed()) {
+    if (player.isDisposed() || (isChannel && !videoQualities.length)) {
       return;
     }
     const menuButton = createVideoSettingsMenuButton(
@@ -306,13 +362,13 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
       e.preventDefault();
       togglePlayback();
     },
-    { ...SHORTCUT_OPTIONS, ignoreEventWhen: e => hotkeysPaused() || activatesControl(e) },
+    { ...shortcuts, ignoreEventWhen: e => hotkeysPaused() || activatesControl(e) },
   );
-  useHotkeys('f', toggleFullScreen, SHORTCUT_OPTIONS);
-  useHotkeys('m', toggleMute, SHORTCUT_OPTIONS);
-  useHotkeys('i', togglePictureInPicture, SHORTCUT_OPTIONS);
-  useHotkeys('0', () => changeVolume(0.1), SHORTCUT_OPTIONS);
-  useHotkeys('9', () => changeVolume(-0.1), SHORTCUT_OPTIONS);
+  useHotkeys('f', toggleFullScreen, shortcuts);
+  useHotkeys('m', toggleMute, shortcuts);
+  useHotkeys('i', togglePictureInPicture, shortcuts);
+  useHotkeys('0', () => changeVolume(0.1), shortcuts);
+  useHotkeys('9', () => changeVolume(-0.1), shortcuts);
 
   // Resolve the video.js autoplay value from the instance setting, honoring the
   // viewer's data-saver and reduced-motion preferences. Guarded because this
@@ -336,9 +392,11 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
     startsInaudible,
   });
 
+  const thumbnail = isChannel ? thumbnailUrl : OWN_THUMBNAIL;
+
   const videoJsOptions = {
     autoplay: autoplayMode,
-    controls: true,
+    controls: !preview,
     responsive: true,
     fluid: false,
     fill: true,
@@ -372,6 +430,13 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
     ],
   };
 
+  const handlePreviewReady = player => {
+    playerRef.current = player;
+    const report = (playing: boolean) => onPlaybackRef.current?.({ playing, audible: false });
+    player.on('playing', () => report(true));
+    player.on(['pause', 'ended', 'error', 'dispose'], () => report(false));
+  };
+
   const handlePlayerReady = (player, videojs) => {
     playerRef.current = player;
     setSavedVolume();
@@ -390,27 +455,41 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
       setStalled(false);
     });
 
+    // The viewers of a channel are counted by its page.
+    if (!isChannel) ping.current = new ViewerPing();
+    let playing = false;
+    const report = () =>
+      onPlaybackRef.current?.({
+        playing,
+        audible: playing && !player.muted() && player.volume() > 0,
+      });
+    const setPlaying = (next: boolean) => {
+      playing = next;
+      setVideoPlaying(next);
+      if (next) ping.current?.start();
+      else ping.current?.stop();
+      report();
+    };
+
     player.on('dispose', () => {
       console.debug('player will dispose');
-      ping.stop();
+      ping.current?.stop();
     });
 
     player.on('playing', () => {
       console.debug('player is playing');
-      ping.start();
-      setVideoPlaying(true);
+      hasPlayed.current = true;
+      setPlaying(true);
     });
 
     player.on('pause', () => {
       console.debug('player is paused');
-      ping.stop();
-      setVideoPlaying(false);
+      setPlaying(false);
     });
 
     player.on('ended', () => {
       console.debug('player is ended');
-      ping.stop();
-      setVideoPlaying(false);
+      setPlaying(false);
     });
 
     const watchdog = new StallWatchdog(
@@ -430,33 +509,45 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
     videojs.hookOnce();
 
     player.on('volumechange', handleVolume);
+    player.on('volumechange', report);
 
-    playbackMetrics = new PlaybackMetrics(player, videojs);
-    playbackMetrics.setClockSkew(clockSkew);
+    // They are about the health of the server's own stream.
+    if (!isChannel) {
+      playbackMetrics.current = new PlaybackMetrics(player, videojs);
+      playbackMetrics.current.setClockSkew(clockSkew);
+    }
 
     createSettings(player, videojs);
   };
 
   // Viewers still have a few seconds of video when the broadcaster drops out, so
   // they are only told once the picture stops, and until it moves again.
+  // Without such a reason it is the connection of the viewer. A channel says so
+  // when it takes long.
   useEffect(() => {
     if (!stalled) setInterrupted(false);
     else if (reconnecting) setInterrupted(true);
+    else if (isChannel && hasPlayed.current) {
+      const timer = setTimeout(() => setInterrupted(true), PATIENCE);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
   }, [stalled, reconnecting]);
 
   useEffect(() => {
-    if (playbackMetrics) {
-      playbackMetrics.setClockSkew(clockSkew);
-    }
+    if (hasPlayed.current) onStalled?.(stalled);
+  }, [stalled]);
+
+  useEffect(() => {
+    playbackMetrics.current?.setClockSkew(clockSkew);
   }, [clockSkew]);
 
   useEffect(
     () => () => {
       // Not stopLatencyCompensator, which saves the viewer's setting as off.
-      latencyCompensator?.disable();
-      latencyCompensator = null;
-      latencyCompensatorEnabled = false;
-      playbackMetrics?.stop();
+      latencyCompensator.current?.disable();
+      latencyCompensator.current = null;
+      playbackMetrics.current?.stop();
     },
     [],
   );
@@ -479,16 +570,34 @@ export const StreamPlayer: FC<StreamPlayerProps> = ({
       >
         {online && (
           <div className={styles.player}>
-            <VideoJS options={videoJsOptions} onReady={handlePlayerReady} aria-label={title} />
+            <VideoJS
+              options={videoJsOptions}
+              onReady={preview ? handlePreviewReady : handlePlayerReady}
+              aria-label={title}
+            />
           </div>
         )}
-        {online && interrupted && <ReconnectingNotice className={styles.notice} />}
+        {online && interrupted && (
+          <ReconnectingNotice className={styles.notice} isSlowConnection={!reconnecting} />
+        )}
         <div className={styles.poster}>
-          {!videoPlaying && (
-            <VideoPoster online={online} initialSrc="/thumbnail.jpg" src="/thumbnail.jpg" />
+          {!videoPlaying && !preview && thumbnail && (
+            <VideoPoster online={online} initialSrc={thumbnail} src={thumbnail} />
           )}
         </div>
       </div>
     </ErrorBoundary>
+  );
+};
+
+// What the server's own stream does is known to the whole page. A channel keeps
+// it to itself, or two streams would take each other's state for their own.
+export const StreamPlayer: FC<StreamPlayerProps> = props => {
+  const { source } = props;
+  if (source === OWN_STREAM) return <Player {...props} />;
+  return (
+    <Provider>
+      <Player {...props} />
+    </Provider>
   );
 };

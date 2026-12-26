@@ -2,7 +2,7 @@
 import Head from 'next/head';
 import { FC, useEffect, useState } from 'react';
 import { useAtomValue } from 'jotai';
-import { clientConfigStateAtom } from '../stores/ClientConfigStore';
+import { clientConfigStateAtom } from '../stores/clientConfigAtom';
 import { derivedColors } from '../../utils/derivedColors';
 
 export const Theme: FC = () => {

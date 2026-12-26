@@ -65,7 +65,7 @@ var configuredProxies = sync.OnceValue(func() trustedProxies {
 	return parseTrustedProxies(os.Getenv(trustedProxiesEnv))
 })
 
-var untrustedProxyWarning, hiddenVisitorsWarning sync.Once
+var untrustedProxyWarning, unnamedProxyWarning, hiddenVisitorsWarning sync.Once
 
 // warnAboutSetup tells the owner, once for each case, that a proxy may need to
 // be named. client is the address that was found for the request.
@@ -83,7 +83,20 @@ func (p trustedProxies) warnAboutSetup(req *http.Request, peer, client net.IP) {
 		hiddenVisitorsWarning.Do(func() {
 			log.Warnf("Took %s for the address of a visitor, but it looks like a content delivery network in front of your own proxy. If you use one, add its addresses to %s, or the word \"cloudflare\" for Cloudflare. Until then many visitors appear to have one address, and a ban on it bans them all.", client, trustedProxiesEnv)
 		})
+		return
 	}
+	if p.canBeMadeUp(peer) {
+		unnamedProxyWarning.Do(func() {
+			log.Warnf("Got X-Forwarded-For from %s, which %s does not name. If that is your proxy, add it there. If visitors reach this server without a proxy, set it to \"none\". Until then visitors could make up their address, so all of them together have limits on signing up and on wrong passwords.", peer, trustedProxiesEnv)
+		})
+	}
+}
+
+// canBeMadeUp reports whether an address that peer forwards may be the invention
+// of a visitor. That is so for a loopback or private address that the owner has
+// not named as a proxy, see RateLimitKeys.
+func (p trustedProxies) canBeMadeUp(peer net.IP) bool {
+	return !p.none && !p.ranges.contain(peer) && (peer.IsLoopback() || peer.IsPrivate())
 }
 
 // hidesVisitors reports whether client seems to belong to a network such as

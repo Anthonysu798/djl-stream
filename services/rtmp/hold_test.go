@@ -95,8 +95,8 @@ func (s *Service) ignoreInBackground(t *testing.T) (func(error), <-chan struct{}
 		close(done)
 	}()
 	eventually(t, "ignoring", func() bool {
-		s.mu.Lock()
-		defer s.mu.Unlock()
+		s.Slot.mu.Lock()
+		defer s.Slot.mu.Unlock()
 		_, ok := s.ignored[in]
 		return ok
 	})

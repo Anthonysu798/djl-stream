@@ -1,5 +1,5 @@
 import { ReactElement, useEffect, useState } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import { FavouriteIcon, RepeatIcon, UserAdd01Icon } from '@hugeicons/core-free-icons';
 import { FEDERATION_ACTIONS, fetchData } from '../../../utils/apis';
 import { isEmptyObject } from '../../../utils/format';

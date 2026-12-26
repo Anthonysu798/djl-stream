@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
+	"net/netip"
 	"regexp"
 	"strings"
 
@@ -12,9 +14,13 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 const unknownString = "Unknown"
+
+// maxDescriptionLength is for the names of codecs and of the software.
+const maxDescriptionLength = 60
 
 var _getInboundDetailsFromMetadataRE = regexp.MustCompile(`\{(.*?)\}`)
 
@@ -41,11 +47,9 @@ func getAudioCodec(codec interface{}) string {
 		return "No audio"
 	}
 
-	var codecID float64
-	if assertedCodecID, ok := codec.(float64); ok {
-		codecID = assertedCodecID
-	} else {
-		return codec.(string)
+	codecID, ok := codec.(float64)
+	if !ok {
+		return codecName(codec)
 	}
 
 	switch codecID {
@@ -65,11 +69,9 @@ func getVideoCodec(codec interface{}) string {
 		return unknownString
 	}
 
-	var codecID float64
-	if assertedCodecID, ok := codec.(float64); ok {
-		codecID = assertedCodecID
-	} else {
-		return codec.(string)
+	codecID, ok := codec.(float64)
+	if !ok {
+		return codecName(codec)
 	}
 
 	switch codecID {
@@ -82,15 +84,56 @@ func getVideoCodec(codec interface{}) string {
 	return unknownString
 }
 
-func secretMatch(configStreamKey string, path string) bool {
-	prefix := "/live/"
+// codecName returns the name that software gives a codec. It can send anything
+// there.
+func codecName(codec any) string {
+	name, ok := codec.(string)
+	if !ok || name == "" {
+		return unknownString
+	}
+	return shortened(name)
+}
 
-	if !strings.HasPrefix(path, prefix) {
-		log.Debug("RTMP path does not start with " + prefix)
+// shortened keeps what software says about itself to a sensible length.
+func shortened(text string) string {
+	return utils.MakeSafeStringOfLength(text, maxDescriptionLength)
+}
+
+// networkOf returns what stands for the address of a connection in a limit. It
+// is the /48 for IPv6, which one customer can have all of.
+func networkOf(conn net.Conn) string {
+	host := hostOf(conn)
+	address, err := netip.ParseAddr(host)
+	if err != nil {
+		return host
+	}
+	address = address.Unmap().WithZone("")
+	if address.Is4() {
+		return address.String()
+	}
+	return netip.PrefixFrom(address, 48).Masked().String()
+}
+
+// streamPath is what the path of every stream begins with. The stream key
+// follows.
+const streamPath = "/live/"
+
+// streamKeyOf returns the stream key in a path, or nothing.
+func streamKeyOf(path string) string {
+	streamKey, _ := strings.CutPrefix(path, streamPath)
+	if streamKey == path {
+		return ""
+	}
+	return streamKey
+}
+
+func secretMatch(configStreamKey string, path string) bool {
+	if !strings.HasPrefix(path, streamPath) {
+		log.Debug("RTMP path does not start with " + streamPath)
 		return false
 	}
 
-	streamingKey := path[len(prefix):]
+	streamingKey := path[len(streamPath):]
 
 	matches := subtle.ConstantTimeCompare([]byte(streamingKey), []byte(configStreamKey)) == 1
 	return matches

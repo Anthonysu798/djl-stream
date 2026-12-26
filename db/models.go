@@ -9,6 +9,63 @@ import (
 	"time"
 )
 
+type Account struct {
+	ID              string
+	UserID          string
+	Username        string
+	UsernameKey     string
+	Email           string
+	EmailKey        string
+	EmailVerifiedAt sql.NullTime
+	PasswordHash    string
+	Bio             string
+	Links           string
+	Avatar          string
+	Banner          string
+	Language        string
+	Theme           string
+	CreatedAt       time.Time
+	SuspendedAt     sql.NullTime
+	SuspendedReason string
+}
+
+type AccountCode struct {
+	AccountID string
+	Purpose   string
+	CodeHash  string
+	Email     string
+	Attempts  int64
+	CreatedAt time.Time
+	ExpiresAt time.Time
+}
+
+type AccountLevel struct {
+	AccountID     string
+	Xp            int64
+	StreakDays    int64
+	LongestStreak int64
+	LastClaimDay  string
+}
+
+type AccountSession struct {
+	ID         string
+	TokenHash  string
+	AccountID  string
+	ChatToken  string
+	CreatedAt  time.Time
+	LastSeenAt time.Time
+	ExpiresAt  time.Time
+	UserAgent  string
+	IpAddress  string
+}
+
+type AccountXpDay struct {
+	AccountID string
+	Day       string
+	Source    string
+	Xp        int64
+}
+
 type ApAcceptedActivity struct {
 	ID        int64
 	Iri       string
@@ -70,6 +127,100 @@ type Auth struct {
 	IsPublic   bool
 }
 
+type Broadcast struct {
+	ID            string
+	ChannelID     string
+	Title         string
+	CategoryID    string
+	StartedAt     time.Time
+	EndedAt       sql.NullTime
+	PeakViewers   int64
+	ViewerTotal   int64
+	ViewerSamples int64
+	LastSampleAt  sql.NullTime
+}
+
+type Category struct {
+	ID       string
+	Slug     string
+	Name     string
+	Position int64
+}
+
+type Channel struct {
+	ID            string
+	AccountID     string
+	StreamKey     string
+	StreamKeyHash string
+	Title         string
+	CategoryID    string
+	Language      string
+	LanguageBase  string
+	Tags          string
+	TagsKey       string
+	Mature        bool
+	LastLiveAt    sql.NullTime
+	ChatSettings  string
+	Suspended     bool
+	Followers     int64
+	CreatedAt     time.Time
+}
+
+type ChannelBan struct {
+	ChannelID string
+	AccountID string
+	Reason    string
+	CreatedBy string
+	CreatedAt time.Time
+	ExpiresAt sql.NullTime
+}
+
+type ChannelDetail struct {
+	ID              string
+	AccountID       string
+	StreamKeyHash   string
+	Title           string
+	Language        string
+	Tags            string
+	TagsKey         string
+	Mature          bool
+	LastLiveAt      sql.NullTime
+	ChatSettings    string
+	Followers       int64
+	CreatedAt       time.Time
+	UserID          string
+	Username        string
+	UsernameKey     string
+	Avatar          string
+	EmailVerifiedAt sql.NullTime
+	SuspendedAt     sql.NullTime
+	CategoryID      string
+	CategorySlug    string
+	CategoryName    string
+}
+
+type ChannelFollow struct {
+	AccountID string
+	ChannelID string
+	CreatedAt time.Time
+}
+
+type ChannelModerator struct {
+	ChannelID string
+	AccountID string
+	CreatedAt time.Time
+}
+
+type ChannelReport struct {
+	ID         string
+	ChannelID  string
+	ReporterID string
+	Reason     string
+	Details    string
+	CreatedAt  time.Time
+	ResolvedAt sql.NullTime
+}
+
 type Datastore struct {
 	Key       string
 	Value     []byte
@@ -101,9 +252,10 @@ type FederatedServer struct {
 }
 
 type IpBan struct {
-	IpAddress string
-	Notes     sql.NullString
-	CreatedAt sql.NullTime
+	IpAddress   string
+	Notes       sql.NullString
+	CreatedAt   sql.NullTime
+	OwnChatOnly bool
 }
 
 type Message struct {
@@ -117,6 +269,7 @@ type Message struct {
 	Subtitle  sql.NullString
 	Image     sql.NullString
 	Link      sql.NullString
+	ChannelID string
 }
 
 type Notification struct {

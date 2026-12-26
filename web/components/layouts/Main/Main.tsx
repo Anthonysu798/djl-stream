@@ -1,28 +1,20 @@
-/* eslint-disable react/no-invalid-html-attribute */
-/* eslint-disable react/no-danger */
-/* eslint-disable react/no-unescaped-entities */
 import { useAtomValue } from 'jotai';
-import Head from 'next/head';
 import { FC, useEffect, useRef } from 'react';
-import { Layout } from 'antd';
 import dynamic from 'next/dynamic';
 import Script from 'next/script';
 import { ErrorBoundary } from 'react-error-boundary';
 import {
   ClientConfigStore,
-  isChatAvailableSelector,
+  ClientConfigStoreProps,
   clientConfigStateAtom,
   fatalErrorStateAtom,
-  appStateAtom,
 } from '../../stores/ClientConfigStore';
 import { Content } from '../../ui/Content/Content';
-import { Header } from '../../ui/Header/Header';
 import setupNoLinkReferrer from '../../../utils/no-link-referrer';
+import { openOtherSitesInNewTab } from '../../../utils/openLinksInNewTab';
 import { TitleNotifier } from '../../TitleNotifier/TitleNotifier';
-import { ServerRenderedHydration } from '../../ServerRendered/ServerRenderedHydration';
 import { Theme } from '../../theme/Theme';
 import styles from './Main.module.scss';
-import { Noscript } from '../../ui/Noscript/Noscript';
 
 // Lazy loaded components
 
@@ -36,43 +28,22 @@ const FatalErrorStateModal = dynamic(
   },
 );
 
-export const Main: FC = () => {
+export type MainProps = Pick<ClientConfigStoreProps, 'session'>;
+
+// The channel of the server itself, with everything its owner set up in the
+// admin. It is one page of the site among others, see pages/channel.tsx.
+export const Main: FC<MainProps> = ({ session }) => {
   const clientConfig = useAtomValue(clientConfigStateAtom);
   const { name } = clientConfig;
-  const isChatAvailable = useAtomValue(isChatAvailableSelector);
   const fatalError = useAtomValue(fatalErrorStateAtom);
-  const appState = useAtomValue(appStateAtom);
   const layoutRef = useRef<HTMLDivElement>(null);
-  const { chatDisabled } = clientConfig;
-  const { videoAvailable } = appState;
 
   useEffect(() => {
     setupNoLinkReferrer(layoutRef.current);
   }, []);
 
-  const isProduction = process.env.NODE_ENV === 'production';
-
   return (
     <>
-      <Head>
-        {isProduction && <ServerRenderedHydration />}
-
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="manifest" href="/manifest.json" />
-        <link rel="authorization_endpoint" href="/api/auth/provider/indieauth" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-
-        <base target="_blank" />
-      </Head>
-
-      {isProduction ? (
-        <Head>{name ? <title>{name}</title> : <title>{'{{.Name}}'}</title>}</Head>
-      ) : (
-        <Head>
-          <title>{name}</title>
-        </Head>
-      )}
       <ErrorBoundary
         // eslint-disable-next-line react/no-unstable-nested-components
         fallbackRender={({ error }) => (
@@ -82,7 +53,7 @@ export const Main: FC = () => {
           />
         )}
       >
-        <ClientConfigStore />
+        <ClientConfigStore session={session} />
       </ErrorBoundary>
       <TitleNotifier name={name} />
       <Theme />
@@ -92,19 +63,13 @@ export const Main: FC = () => {
         server-side). One <script> tag covers both.
       */}
       <Script strategy="afterInteractive" src="/customjavascript" />
-      <Layout ref={layoutRef} className={styles.layout}>
-        <Header
-          name={name}
-          chatAvailable={isChatAvailable}
-          chatDisabled={chatDisabled}
-          online={videoAvailable}
-        />
+      {/* What the owner and the people in the chat link to leaves the site. */}
+      <div ref={layoutRef} className={styles.layout} onClickCapture={openOtherSitesInNewTab}>
         <Content />
         {fatalError && (
           <FatalErrorStateModal title={fatalError.title} message={fatalError.message} />
         )}
-      </Layout>
-      <Noscript />
+      </div>
     </>
   );
 };

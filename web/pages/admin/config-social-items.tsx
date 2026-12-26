@@ -1,5 +1,5 @@
 import { ReactElement } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import EditSocialLinks from '../../components/admin/config/general/EditSocialLinks';
 import { PageHeader } from '../../components/admin/ui/AdminPage';
 import { AdminLayout } from '../../components/layouts/AdminLayout';

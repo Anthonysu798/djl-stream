@@ -56,6 +56,14 @@ func New(deps Deps) *Handler {
 
 // StartAuthFlow will begin the IndieAuth flow for the current user.
 func (h *Handler) StartAuthFlow(u models.User, w http.ResponseWriter, r *http.Request) {
+	if hasAccount, err := h.userRepository.HasAccount(u.ID); err != nil || hasAccount {
+		if err == nil {
+			err = userrepository.ErrHasAccount
+		}
+		webutils.WriteSimpleResponse(w, false, err.Error())
+		return
+	}
+
 	type request struct {
 		AuthHost string `json:"authHost"`
 	}

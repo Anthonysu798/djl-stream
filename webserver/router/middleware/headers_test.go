@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -10,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/go-chi/chi/v5"
+
+	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 )
 
 // The routes that decide who sees the admin, as the router has them.
@@ -73,6 +76,42 @@ func TestOtherPagesKeepTheirAddress(t *testing.T) {
 	}
 }
 
+type addressRepository struct {
+	configrepository.ConfigRepository
+	address string
+}
+
+func (r addressRepository) GetServerURL() string { return r.address }
+
+// Behind a proxy that doesn't say how it was reached, cookies still have to be
+// for https only.
+func TestOwnSchemeIsKnown(t *testing.T) {
+	for _, test := range []struct{ serverURL, host, header, want string }{
+		{"https://live.example.org", "live.example.org", "", "https"},
+		{"https://live.example.org/", "LIVE.example.org:443", "", "https"},
+		{"https://live.example.org:8443", "live.example.org:8443", "", "https"},
+		{"https://live.example.org", "live.example.org", "http", "http"},
+		{"https://live.example.org", "live.example.org:8080", "", ""},
+		{"https://live.example.org", "192.168.1.5", "", ""},
+		{"http://live.example.org", "live.example.org", "", ""},
+		{"", "live.example.org", "", ""},
+	} {
+		m := New(Deps{ConfigRepository: addressRepository{address: test.serverURL}})
+		request := httptest.NewRequest(http.MethodGet, "/", nil)
+		request.Host = test.host
+		if test.header != "" {
+			request.Header.Set("X-Forwarded-Proto", test.header)
+		}
+		got := ""
+		m.KnowOwnScheme(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			got = r.Header.Get("X-Forwarded-Proto")
+		})).ServeHTTP(httptest.NewRecorder(), request)
+		if got != test.want {
+			t.Errorf("%+v: %q", test, got)
+		}
+	}
+}
+
 func TestPublicFilesAreIsolated(t *testing.T) {
 	dir := t.TempDir()
 	for _, name := range []string{"page.html", "image.svg", "picture.png", "no-extension", "paper.pdf"} {
@@ -104,9 +143,40 @@ func TestPublicFilesAreIsolated(t *testing.T) {
 	}
 }
 
+func TestEverythingIsProtected(t *testing.T) {
+	answer := func(path, scheme string) http.Header {
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		request.Header.Set("X-Forwarded-Proto", scheme)
+		rec := httptest.NewRecorder()
+		Protect(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			SetHeaders(w, r, "nonce-abc")
+		})).ServeHTTP(rec, request)
+		return rec.Header()
+	}
+	for path, isEmbed := range map[string]bool{
+		"/": false, "/dashboard/setup/": false, "/embedded": false, "/embed/video": true, "/embed/video/": true,
+		"/embed/chat": true, "/embed/chat/readonly/": true, "/embed/chat/readwrite": true,
+		// Nothing is there, so it answers with a page of the site.
+		"/embed/": false, "/embed/nothing/": false, "/embed/video/nothing": false, "/embed/video/../../": false,
+	} {
+		header := answer(path, "http")
+		canBeFramed := header.Get("X-Frame-Options") == "" && !strings.Contains(header.Get("Content-Security-Policy"), "frame-ancestors")
+		isKept := header.Get("X-Frame-Options") == "SAMEORIGIN" && strings.Contains(header.Get("Content-Security-Policy"), "frame-ancestors 'self'")
+		if canBeFramed != isEmbed || isKept == isEmbed {
+			t.Errorf("%s: %v", path, header)
+		}
+		if header.Get("X-Content-Type-Options") != "nosniff" || header.Get("Strict-Transport-Security") != "" {
+			t.Errorf("%s: %v", path, header)
+		}
+	}
+	if header := answer("/", "https"); header.Get("Strict-Transport-Security") == "" {
+		t.Error("over https, the next visit can be over http")
+	}
+}
+
 func TestPagePolicy(t *testing.T) {
 	rec := httptest.NewRecorder()
-	SetHeaders(rec, "nonce-abc")
+	SetHeaders(rec, httptest.NewRequest(http.MethodGet, "/", nil), "nonce-abc")
 	policy := rec.Header().Get("Content-Security-Policy")
 	for _, directive := range []string{"script-src 'nonce-abc' 'self'", "object-src 'none'", "base-uri 'self'"} {
 		if !strings.Contains(policy, directive) {
@@ -150,5 +220,25 @@ func TestAPIBodiesAreLimited(t *testing.T) {
 		if rec.Code != http.StatusOK && read > maxAPIBodyBytes {
 			t.Errorf("%s: %d bytes were read", test.name, read)
 		}
+	}
+}
+
+// A new page for other websites has to be in isEmbed, or they can't show it.
+func TestEmbedPagesCanBeFramed(t *testing.T) {
+	const pages = "../../../web/pages"
+	found := 0
+	err := filepath.WalkDir(pages+"/embed", func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.Name() != "index.tsx" {
+			return err
+		}
+		found++
+		address := strings.TrimPrefix(filepath.ToSlash(filepath.Dir(file)), pages)
+		if !isEmbed(address) || !isEmbed(address+"/") {
+			t.Errorf("other websites can't show %s", address)
+		}
+		return nil
+	})
+	if err != nil || found == 0 {
+		t.Errorf("found %d pages, %v", found, err)
 	}
 }

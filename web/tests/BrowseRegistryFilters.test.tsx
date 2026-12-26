@@ -17,7 +17,7 @@ class TestMessageChannel {
 }
 globalThis.MessageChannel = TestMessageChannel as unknown as typeof MessageChannel;
 
-jest.mock('next-export-i18n', () => ({
+jest.mock('../utils/i18n', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
   }),

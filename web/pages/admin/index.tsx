@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext, ReactElement } from 'react';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { ServerStatusContext } from '../../utils/server-status-context';
 import { Offline } from '../../components/admin/Offline';
 import { LiveOverview } from '../../components/admin/overview/LiveOverview';

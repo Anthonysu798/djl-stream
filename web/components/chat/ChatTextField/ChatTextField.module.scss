@@ -12,7 +12,8 @@
   gap: 0.25rem;
   min-height: 2.75rem;
   margin: 0;
-  padding: 0.25rem 0.25rem 0.25rem 0.875rem;
+  padding: 0.25rem;
+  padding-inline-start: 0.875rem;
   color: var(--ui-text);
   background: var(--ui-raised);
   border: 1px solid var(--ui-line);
@@ -52,7 +53,7 @@
 
 .disabled {
   align-items: center;
-  padding-right: 0.5rem;
+  padding-inline-end: 0.5rem;
   color: var(--ui-text-3);
   background: var(--ui-wash);
   box-shadow: none;
@@ -72,6 +73,22 @@
 
 .lock {
   flex: none;
+}
+
+.signIn {
+  flex: none;
+  padding: 0.3125rem 0.75rem;
+  color: var(--ui-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--ui-raised);
+  border-radius: var(--ui-radius-pill);
+
+  &:hover {
+    color: var(--ui-text);
+    background: var(--ui-raised-hover);
+  }
 }
 
 .editor {
@@ -217,7 +234,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  margin-right: 0.25rem;
+  margin-inline-end: 0.25rem;
   color: var(--ui-text-3);
 
   svg {
@@ -266,7 +283,7 @@
 }
 
 .picker {
-  right: 0.625rem;
+  inset-inline-end: 0.625rem;
   width: min(23rem, calc(100% - 1.25rem));
   height: min(23.5rem, 58vh);
   border-radius: calc(var(--ui-radius) + 4px);
@@ -295,9 +312,13 @@
   }
 }
 
+.pickerLoading {
+  display: grid;
+  place-items: center;
+}
+
 .suggestions {
-  left: 0.625rem;
-  right: 0.625rem;
+  inset-inline: 0.625rem;
   padding: 0.25rem;
   border-radius: var(--ui-radius);
 }
@@ -323,5 +344,16 @@
 
   img {
     object-fit: contain;
+  }
+}
+
+// The paper plane and the arrow of the picker follow the direction of the text.
+:global([dir='rtl']) {
+  .sendIdle svg {
+    transform: scaleX(-1);
+  }
+
+  .picker {
+    transform-origin: 3.25rem 100%;
   }
 }

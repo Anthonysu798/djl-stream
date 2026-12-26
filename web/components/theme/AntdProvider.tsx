@@ -2,9 +2,9 @@ import { FC, ReactNode, useEffect, useMemo } from 'react';
 import { ConfigProvider, theme as antdTheme } from 'antd';
 import type { ThemeConfig } from 'antd';
 import { useAtomValue } from 'jotai';
-import { clientConfigStateAtom } from '../stores/ClientConfigStore';
+import { clientConfigStateAtom } from '../stores/clientConfigAtom';
 import { derivedColors } from '../../utils/derivedColors';
-import { UiTheme, uiThemeAtom } from './uiTheme';
+import { textDirectionAtom, UiTheme, uiThemeAtom } from './uiTheme';
 import antdDefaultTheme from './antd-default-theme.json';
 import antdLightTheme from './antd-light-theme.json';
 
@@ -210,6 +210,7 @@ export type AntdProviderProps = {
 
 export const AntdProvider: FC<AntdProviderProps> = ({ children }) => {
   const clientConfig = useAtomValue(clientConfigStateAtom);
+  const direction = useAtomValue(textDirectionAtom);
   const uiTheme = useAtomValue(uiThemeAtom);
   const { appearanceVariables } = clientConfig;
 
@@ -221,5 +222,9 @@ export const AntdProvider: FC<AntdProviderProps> = ({ children }) => {
     staticsTheme = theme;
   }, [theme]);
 
-  return <ConfigProvider theme={theme}>{children}</ConfigProvider>;
+  return (
+    <ConfigProvider theme={theme} direction={direction}>
+      {children}
+    </ConfigProvider>
+  );
 };

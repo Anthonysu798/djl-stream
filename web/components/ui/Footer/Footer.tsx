@@ -1,6 +1,6 @@
 import { FC } from 'react';
 import { useAtomValue } from 'jotai';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../../utils/i18n';
 import styles from './Footer.module.scss';
 import { serverStatusState } from '../../stores/ClientConfigStore';
 import { Localization } from '../../../types';

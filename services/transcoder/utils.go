@@ -5,10 +5,11 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"time"
 
 	log "github.com/sirupsen/logrus"
 
-	"github.com/Anthonysu798/djl-stream/config"
+	"github.com/Anthonysu798/djl-stream/logging"
 	"github.com/Anthonysu798/djl-stream/utils"
 )
 
@@ -110,20 +111,36 @@ func (t *Transcoder) handleTranscoderMessage(message string) {
 		return
 	}
 
-	log.Error(message)
-
 	t.lastLogMessage = message
+
+	// Broken video makes ffmpeg complain about every picture, each time in other
+	// words. Whoever sends it must not fill the disk with that.
+	if now := time.Now(); now.Sub(t.logPeriod) >= logPeriod {
+		t.logPeriod, t.logCount = now, 0
+	}
+	t.logCount++
+	switch {
+	case t.logCount <= maxLoggedPerPeriod:
+		log.Error(message)
+	case t.logCount == maxLoggedPerPeriod+1:
+		log.Errorln("The transcoder has more to say than fits here. All of it is in", logging.GetTranscoderLogFilePath(t.cfg.LogDirectory))
+	}
 }
+
+const (
+	logPeriod          = time.Minute
+	maxLoggedPerPeriod = 10
+)
 
 func (t *Transcoder) createVariantDirectories() error {
 	// Create private hls data dirs
 	if !t.continues {
-		if err := utils.CleanupDirectory(config.HLSStoragePath); err != nil {
+		if err := utils.CleanupDirectory(t.cfg.HLSDirectory); err != nil {
 			return err
 		}
 	}
 	for index := range max(len(t.currentStreamOutputSettings), 1) {
-		dir := path.Join(config.HLSStoragePath, strconv.Itoa(index))
+		dir := path.Join(t.cfg.HLSDirectory, strconv.Itoa(index))
 		log.Traceln("Creating", dir)
 		if err := os.MkdirAll(dir, 0o750); err != nil {
 			return err

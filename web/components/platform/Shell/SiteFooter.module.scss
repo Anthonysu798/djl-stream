@@ -1,0 +1,47 @@
+@use '../../../styles/mixins' as *;
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-block-start: 4rem;
+  padding: 1.25rem 0;
+  border-block-start: 1px solid var(--ui-line);
+
+  nav {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+  }
+
+  a {
+    padding: 0.375rem 0;
+    color: var(--ui-text-3);
+    font-size: 0.8125rem;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--ui-text);
+      text-decoration: underline;
+    }
+  }
+}
+
+@include screen(mobile) {
+  .footer {
+    flex-direction: column;
+    align-items: flex-start;
+
+    // The room around its icon must not push it out of line.
+    > :last-child {
+      margin-inline-start: -0.75rem;
+    }
+
+    a {
+      padding: 0.625rem 0;
+      font-size: 0.875rem;
+    }
+  }
+}

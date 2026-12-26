@@ -1,0 +1,86 @@
+{
+	"ago": {
+		"minute": [
+			"hai {n} minutos",
+			{
+				"hai {n} minuto": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"hai {n} horas",
+			{
+				"hai {n} hora": [
+					1
+				]
+			}
+		],
+		"day": [
+			"hai {n} días",
+			{
+				"hai {n} día": [
+					1
+				]
+			}
+		],
+		"week": [
+			"hai {n} semanas",
+			{
+				"hai {n} semana": [
+					1
+				]
+			}
+		],
+		"month": [
+			"hai {n} meses",
+			{
+				"hai {n} mes": [
+					1
+				]
+			}
+		],
+		"year": [
+			"hai {n} anos",
+			{
+				"hai {n} ano": [
+					1
+				]
+			}
+		]
+	},
+	"span": {
+		"second": [
+			"{n} segundos",
+			{
+				"{n} segundo": [
+					1
+				]
+			}
+		],
+		"minute": [
+			"{n} minutos",
+			{
+				"{n} minuto": [
+					1
+				]
+			}
+		],
+		"hour": [
+			"{n} horas",
+			{
+				"{n} hora": [
+					1
+				]
+			}
+		],
+		"day": [
+			"{n} días",
+			{
+				"{n} día": [
+					1
+				]
+			}
+		]
+	}
+}

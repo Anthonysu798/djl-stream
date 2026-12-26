@@ -1,5 +1,5 @@
 /* eslint-disable react/no-unknown-property */
-import { useEffect } from 'react';
+import { FC, useEffect } from 'react';
 import { useAtomValue } from 'jotai';
 import { useRouter } from 'next/router';
 import {
@@ -10,15 +10,21 @@ import {
   serverStatusState,
   appStateAtom,
 } from '../../../components/stores/ClientConfigStore';
+import { ChannelVideoEmbed } from '../../../components/platform/channel/ChannelVideoEmbed';
+import { useEmbedChannel } from '../../../components/platform/channel/useEmbedChannel';
 import { Loader } from '../../../components/ui/Loader/Loader';
 import { Statusbar } from '../../../components/ui/Statusbar/Statusbar';
-import { StreamPlayer } from '../../../components/video/StreamPlayer/StreamPlayer';
+import { OWN_STREAM, StreamPlayer } from '../../../components/video/StreamPlayer/StreamPlayer';
 import { Theme } from '../../../components/theme/Theme';
 import styles from './VideoEmbed.module.scss';
 import { OfflineEmbed } from '../../../components/ui/OfflineEmbed/OfflineEmbed';
 import { resolveAutoplaySetting } from '../../../utils/autoplay';
 
-export default function VideoEmbed() {
+const readQuery = (path: string) =>
+  Object.fromEntries(new URLSearchParams(path.split('?')[1] ?? '')) as Record<string, string>;
+
+// The server's own stream.
+const OwnVideoEmbed: FC<{ query: Record<string, string> }> = ({ query }) => {
   const status = useAtomValue(serverStatusState);
   const clientConfig = useAtomValue(clientConfigStateAtom);
   const appState = useAtomValue(appStateAtom);
@@ -29,23 +35,6 @@ export default function VideoEmbed() {
   const { viewerCount, lastConnectTime, lastDisconnectTime, streamTitle } = status;
   const online = useAtomValue(isOnlineSelector);
   const { enabled: socialEnabled } = federation;
-
-  const router = useRouter();
-
-  /**
-   * router.query isn't initialized until hydration
-   * (see https://github.com/vercel/next.js/discussions/11484)
-   * but router.asPath is initialized earlier, so we parse the
-   * query parameters ourselves
-   */
-  const path = router.asPath.split('?')[1] ?? '';
-  const query = path.split('&').reduce(
-    (currQuery, part) => {
-      const [key, value] = part.split('=');
-      return { ...currQuery, [key]: value };
-    },
-    {} as Record<string, string>,
-  );
 
   const initiallyMuted = query.initiallyMuted === 'true';
   // An embed may override the instance autoplay setting via ?autoplay=,
@@ -83,7 +72,7 @@ export default function VideoEmbed() {
         `}
       </style>
       <StreamPlayer
-        source="/hls/stream.m3u8"
+        source={OWN_STREAM}
         online={online}
         initiallyMuted={initiallyMuted}
         title={streamTitle || name}
@@ -118,5 +107,29 @@ export default function VideoEmbed() {
       <Theme />
       <div className="video-embed">{getView()}</div>
     </>
+  );
+};
+
+// The video for other websites: the server's own stream, or with ?channel= that
+// of somebody with an account.
+export default function VideoEmbed() {
+  const { asPath } = useRouter();
+  const handle = useEmbedChannel();
+  const query = readQuery(asPath);
+
+  if (handle === null) {
+    return (
+      <div className={styles.loading}>
+        <Loader />
+      </div>
+    );
+  }
+  if (!handle) return <OwnVideoEmbed query={query} />;
+  return (
+    <ChannelVideoEmbed
+      handle={handle}
+      initiallyMuted={query.initiallyMuted === 'true'}
+      autoplay={query.autoplay}
+    />
   );
 }

@@ -70,6 +70,33 @@ describe('WebsocketService', () => {
     expect(url.searchParams.get('accessToken')).toBe('test-token');
   });
 
+  it('names the channel, and leaves out a token that nobody has', () => {
+    const service = new WebsocketService('', '/ws', 'http://localhost', 'c1');
+
+    const { searchParams } = new URL(lastSocket().url);
+    expect(searchParams.get('channel')).toBe('c1');
+    expect(searchParams.has('accessToken')).toBe(false);
+    service.shutdown();
+  });
+
+  it('asks less and less often to get into a channel that turns it away', () => {
+    jest.useFakeTimers();
+    const service = new WebsocketService('', '/ws', 'http://localhost', 'c1');
+    const waits: number[] = [];
+    for (let i = 0; i < 9; i += 1) {
+      const before = FakeWebSocket.instances.length;
+      lastSocket().onclose();
+      let waited = 0;
+      while (FakeWebSocket.instances.length === before) {
+        jest.advanceTimersByTime(1000);
+        waited += 1;
+      }
+      waits.push(waited);
+    }
+    expect(waits.slice(1)).toEqual([1, 2, 4, 8, 16, 32, 60, 60]);
+    service.shutdown();
+  });
+
   it('notifies socketConnected on open', () => {
     const service = connect();
     lastSocket().onopen();

@@ -16,10 +16,16 @@ import (
 	"github.com/teris-io/shortid"
 
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/services/chat/wordfilter"
 	"github.com/Anthonysu798/djl-stream/utils"
 
 	log "github.com/sirupsen/logrus"
 )
+
+// ErrHasAccount is the answer when somebody links another identity to the user of
+// an account, or takes one over with it. An account is entered with its password
+// alone. Anything else would outlast a new password, and sessions that were ended.
+var ErrHasAccount = errors.New("this belongs to an account, which is only entered with its password")
 
 type UserRepository interface {
 	ChangeUserColor(userID string, color int) error
@@ -38,6 +44,7 @@ type UserRepository interface {
 	InsertExternalAPIUser(token string, name string, color int, scopes []string) error
 	IsDisplayNameAvailable(displayName string) (bool, error)
 	SetAccessTokenToOwner(token, userID string) error
+	HasAccount(userID string) (bool, error)
 	SetEnabled(userID string, enabled bool, reason string) error
 	SetModerator(userID string, isModerator bool) error
 	SetTimeout(userID string, until *time.Time) error
@@ -108,9 +115,13 @@ func (r *SqlUserRepository) CreateAnonymousUser(displayName string) (*models.Use
 	return user, accessToken, nil
 }
 
-// IsDisplayNameAvailable will check if the proposed name is available for use.
+// IsDisplayNameAvailable will check if the proposed name is available for use. A
+// visitor can't have the name of an account, nor one that looks like it.
 func (r *SqlUserRepository) IsDisplayNameAvailable(displayName string) (bool, error) {
-	if available, err := r.datastore.GetQueries().IsDisplayNameAvailable(context.Background(), displayName); err != nil {
+	if available, err := r.datastore.GetQueries().IsDisplayNameAvailable(context.Background(), db.IsDisplayNameAvailableParams{
+		DisplayName: displayName,
+		UsernameKey: wordfilter.NameKey(displayName),
+	}); err != nil {
 		return false, errors.Wrap(err, "unable to check if display name is available")
 	} else if available != 0 {
 		return false, nil
@@ -312,7 +323,7 @@ func userFromColumns(
 
 // GetUserByToken will return a user by an access token.
 func (r *SqlUserRepository) GetUserByToken(token string) *models.User {
-	u, err := r.datastore.GetQueries().GetUserByAccessToken(context.Background(), token)
+	u, err := r.datastore.GetQueries().GetUserByAccessToken(context.Background(), db.GetUserByAccessTokenParams{Token: token, Now: time.Now().UTC()})
 	if err != nil {
 		return nil
 	}
@@ -322,10 +333,39 @@ func (r *SqlUserRepository) GetUserByToken(token string) *models.User {
 // SetAccessTokenToOwner will reassign an access token to be owned by a
 // different user. Used for logging in with external auth.
 func (r *SqlUserRepository) SetAccessTokenToOwner(token, userID string) error {
+	userIDs := []string{userID}
+	if owner := r.GetUserByToken(token); owner != nil {
+		userIDs = append(userIDs, owner.ID)
+	}
+	if err := r.refuseAccounts(userIDs...); err != nil {
+		return err
+	}
 	return r.datastore.GetQueries().SetAccessTokenToOwner(context.Background(), db.SetAccessTokenToOwnerParams{
 		UserID: userID,
 		Token:  token,
 	})
+}
+
+// HasAccount reports whether a user belongs to an account of the platform.
+func (r *SqlUserRepository) HasAccount(userID string) (bool, error) {
+	_, err := r.datastore.GetQueries().GetAccountByUserID(context.Background(), userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func (r *SqlUserRepository) refuseAccounts(userIDs ...string) error {
+	for _, userID := range userIDs {
+		hasAccount, err := r.HasAccount(userID)
+		if err != nil {
+			return err
+		}
+		if hasAccount {
+			return ErrHasAccount
+		}
+	}
+	return nil
 }
 
 // SetUserAsAuthenticated will mark that a user has been authenticated
@@ -340,6 +380,9 @@ func (r *SqlUserRepository) SetUserAsAuthenticated(userID string) error {
 // profile URL, handle, public consent) and may be nil for a bare identity, in
 // which case provider defaults to the auth type.
 func (r *SqlUserRepository) AddAuth(userID, authKey string, authType models.AuthType, fields *models.LinkedIdentityFields) error {
+	if err := r.refuseAccounts(userID); err != nil {
+		return err
+	}
 	provider := string(authType)
 	var profileURL, handle sql.NullString
 	var isPublic bool
@@ -569,7 +612,7 @@ func (r *SqlUserRepository) GetUsersPaginated(offset int, limit int, search stri
 		return nil, 0, errors.Wrap(err, "unable to count users")
 	}
 
-	users := make([]*models.User, 0, limit)
+	users := []*models.User{}
 	if sort == "asc" {
 		rows, err := r.datastore.GetQueries().GetUsersPaginatedAsc(ctx, db.GetUsersPaginatedAscParams{
 			Search:     searchArg,

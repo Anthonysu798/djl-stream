@@ -5,7 +5,7 @@ import { UserPills } from '../components/admin/data/UserPills';
 import { ToastStackProvider } from '../components/arc/toast-stack/toast-stack';
 import { User } from '../types/chat';
 
-jest.mock('next-export-i18n', () => ({
+jest.mock('../utils/i18n', () => ({
   useTranslation: () => ({
     t: (key: string, vars?: Record<string, string>) =>
       [key.split('.').pop(), ...Object.values(vars ?? {})].join(' '),

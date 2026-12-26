@@ -1,19 +1,20 @@
 # DJL Stream guide
 
-How to set up a DJL Stream server, go live and make it your own. Settings mentioned here are in the admin, at `/admin` on your server.
+How to set up a DJL Stream server, open it to other people, go live and make it your own. Settings mentioned here are in the admin, at `/admin` on your server.
 
 - [Quick start](#quick-start)
+- [Running a platform](#running-a-platform)
 - [Going live](#going-live)
 - [Video](#video)
 - [Recordings](#recordings)
-- [Your page](#your-page)
+- [Your channel](#your-channel)
 - [Private stream](#private-stream)
 - [Chat](#chat)
 - [Custom emoji](#custom-emoji)
 - [Notifications](#notifications)
 - [Fediverse](#fediverse)
 - [Viewers](#viewers)
-- [Embedding your stream](#embedding-your-stream)
+- [Embedding a stream](#embedding-a-stream)
 - [HTTPS](#https)
 - [Storage](#storage)
 - [Plugins](#plugins)
@@ -27,13 +28,14 @@ How to set up a DJL Stream server, go live and make it your own. Settings mentio
 2. The first start makes up an admin password and a stream key and prints them once, so save them. In a container they are in the output of `docker logs djl-stream`.
 3. Open `http://localhost:8080/admin` and sign in with that password. You can change it under **Configure, Server**, on the **General** tab, and the stream key on the **Stream keys** tab.
 4. Under **Configure, General**, set the server's name, logo and page content.
-5. [Go live](#going-live).
+5. [Go live](#going-live) on the site's own channel, which is at `/main`.
+6. If other people are to have channels, read [Running a platform](#running-a-platform).
 
 The server listens on two ports:
 
 | Port | Used for                                     | Change it with   |
 | ---- | -------------------------------------------- | ---------------- |
-| 8080 | The public page, the admin and the video     | `-webserverport` |
+| 8080 | The site, the admin and the video            | `-webserverport` |
 | 1935 | Video coming in from your broadcast software | `-rtmpport`      |
 
 The server remembers a port you set this way, so you only need the option once.
@@ -47,14 +49,94 @@ Two more options set the password and the key:
 
 Older versions started every server with the password and the stream key `abc123`. An upgrade does not change them, but the server logs a warning at every start for as long as one of them is in use. Replace them before the server can be reached from the internet.
 
+## Running a platform
+
+Everybody who signs up on your site gets a channel at `/<username>`, with a stream key, a chat, followers and a dashboard of their own. The start page shows what is live. The rest of this guide is mostly about the channel of the site itself, `/main`, which is the one you set up in the admin.
+
+The settings are under **Platform** in the admin:
+
+| Page                  | What it is for                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Accounts**          | Find people, suspend an account and restore it, or delete it                                                 |
+| **Reports**           | What people reported about channels                                                                          |
+| **Categories**        | What a stream can be about                                                                                   |
+| **Platform settings** | Who can sign up, how many channels can be live, the address creators stream to, email, and who runs the site |
+
+If nobody else is to have a channel, turn off **Let people sign up**.
+
+### Before you open the site
+
+1. Set up [HTTPS](#https) and the server URL. Without it, passwords can be read on the way.
+2. Say how visitors reach the server with [`DJL_STREAM_TRUSTED_PROXIES`](#visitors-addresses). Sign-ups, wrong passwords and viewers are limited and counted for each address. If all visitors seem to have the same one, they share limits that are meant for one person, such as five sign-ups an hour. As long as visitors could make up an address, all of them together have a limit too: 100 sign-ups an hour, 5000 guests in the chats, and after 200 wrong passwords in 15 minutes every sign-in from a new browser takes a moment longer. A script that makes up addresses also gets around the limits for one address, for example on how many viewers it counts as. Naming your proxy ends both.
+3. Set up [email](#email).
+4. Fill in who you are under **Platform settings** and have the [legal pages](#legal-pages) reviewed.
+5. Decide [how many channels](#how-much-the-server-carries) can be live at once, and test it.
+6. Sign up on the site yourself, to have an account beside the admin.
+
+### Email
+
+Enter an SMTP server under **Platform settings**, with the address your emails come from, and send yourself a test. Any provider for transactional email works, and so does the mailbox of your domain if the few emails are allowed there. Encryption is STARTTLS on port 587 for most, or TLS on port 465.
+
+The server sends codes: to confirm an email address, to change it, and to choose a new password. It sends nothing else.
+
+With email, people have to confirm their address before they can chat, stream or follow somebody. Without it nobody has to, which makes it easier for bots, and nobody can get back into an account with a forgotten password. If you add email later, accounts that did not confirm yet are asked to.
+
+### How much the server carries
+
+Every live channel is converted into every quality that you set under **Configure, Video**, and takes about as much processing power, disk and bandwidth as your own stream. **Channels live at once** is the limit, 10 at first. Your own channel is not counted. Whoever starts after that sees in the dashboard that the site is full.
+
+Start lower than you think: put a few test streams on it, watch **Hardware** in the admin, and raise the limit while the processor stays under 70 %. One quality is enough for a small server. With [video passthrough](#video) nothing is converted at all, but viewers then depend on what each creator sends.
+
+For many viewers, bandwidth counts most: a stream of 3000 kbit/s for 100 viewers takes 300 Mbit/s. [Storage](#storage) takes that off the server.
+
+**Stream server address** is what creators see in their dashboard. Leave it empty unless video reaches the server under another name than the site, for example because the site is behind Cloudflare, which does not pass on port 1935.
+
+Channels are not recorded. The recordings in the admin are those of your own channel.
+
+### Bots and spam
+
+There is nothing to set up. The browser of somebody who signs up solves a small puzzle, addresses from throwaway email services are refused, and the number of attempts is limited for each address and account. Only accounts can write in the chat of a channel, and every channel chooses its rules: protection against spam, slow mode, followers only, a minimum age or level of the account, and blocked words.
+
+If you are flooded with sign-ups, turn sign-up off for a while. Everybody who has an account keeps it.
+
+### Moderation
+
+Channels look after their own chats: the owner and the moderators they choose can hide messages and ban people there. You are asked for what concerns the whole site.
+
+- **Reports** come with a reason and the name of who sent it. Open the channel, decide, and mark the report as handled. Nobody is told automatically, so answer where it matters.
+- **Suspending** an account signs the person out, ends the stream at once and hides the channel. Write down the reason. **Restore** takes it back, and nothing is lost.
+- **Deleting** an account is something people do themselves, in the settings of the account. Under **Accounts** you can do it for somebody who can't sign in, for example because the account is suspended. Check first that the request comes from the owner, best with an email from the address of the account. It can't be undone: channel, followers, level and past streams are gone.
+
+A stream that is not recorded is gone when it ends. When a report is serious, write down the time, the title and what you saw before you suspend the account. Laws in many places say what to do with illegal content, and whom to tell. Find out before you need it.
+
+### Legal pages
+
+The site comes with terms, a privacy policy, community guidelines, and pages about cookies and copyright, at `/legal`. They describe exactly what this software does: what it stores, for how long, and who sees it. They can't know who you are, where you are and which laws apply to you.
+
+**Have a lawyer review them before you open the site.** Things to ask about: the age limit, which is 13 or higher where the law says so; the legal basis and the contact for data protection; an imprint; a registered agent for copyright notices, which US law asks for; and duties of online platforms, such as those of the Digital Services Act in the EU.
+
+Then fill in your legal name, address, contact and the law that applies under **Platform settings**. The legal pages and the help show it at once. The contact is an email address or the address of a contact page that begins with `https://`. As long as a field is empty, the pages speak of "the operator of this site" and send people to the links on the channel `/main`. So always fill in a contact if `/main` is a [private stream](#private-stream), because its links are then closed too.
+
+The texts themselves are in `web/components/platform/info/legal/`, in English only, and changing them takes a [build from source](../README.md#build-from-source). In other languages the pages say that the English text counts. When you change one, change its date as well. What to change if you:
+
+- add plugins, custom scripts or an outside service: what they store and who gets data;
+- use [external storage](#storage): name the provider, which sees the addresses of viewers;
+- keep logs or backups for longer, for example in a proxy or a backup service: the time.
+
+### Search engines and links
+
+Search engines get the start page, the help, the legal pages and every channel, and a list of them at `/sitemap.xml`, with the channels that were live in the last 30 days. Settings, dashboards and the admin are left out. A link to a channel shows its name, title and picture elsewhere, and a live channel its current picture. For this to work, set the server URL under **Configure, General**. To keep the whole site out of search engines, turn off search indexing there.
+
 ## Going live
+
+This is about your own channel. Creators find their server address and stream key in their dashboard, and the [help](#running-a-platform) on the site explains the rest to them.
 
 Any software that can stream to a custom RTMP server works. In OBS:
 
 1. Open **Settings, Stream** and choose **Custom** as the service.
 2. Set the server to `rtmp://your-server:1935/live`.
 3. Set the stream key to one of the keys in the admin.
-4. Start streaming. The public page switches to the live video after a few seconds.
+4. Start streaming. Your channel switches to the live video after a few seconds.
 
 Use H.264 video and AAC audio, constant bitrate, and a keyframe interval of 2 seconds. A broadcast without audio works too: viewers get a silent track. Give each person or device that broadcasts its own stream key, so you can remove one without changing the others.
 
@@ -95,7 +177,7 @@ The server can keep your streams as video files. Turn on **Record streams** unde
 
 A recording is the video as your software sends it, in full quality and whatever outputs you offer to viewers. Nothing is encoded again, so it takes almost no processing, but it takes space: a stream with 6000 kbps needs about 2.7 GB an hour. The files are ordinary MP4s that players and editors open.
 
-Only the admin can list, download and delete recordings. Viewers don't see them, and there are no replays on your page.
+Only the admin can list, download and delete recordings. Viewers don't see them, and there are no replays. The channels of other people are never recorded.
 
 ### When something goes wrong
 
@@ -121,18 +203,22 @@ With 0, which is the default, the server never deletes anything.
 
 The files are in `data/recordings`, named after the date and time on the server's clock. You can copy or delete them there as well, but leave the one that is being written alone. To keep them on another disk, stop the server, move the directory there and put a symbolic link with its name in its place. In Docker, mount a volume at `/app/data/recordings`.
 
-## Your page
+## Your channel
+
+The site's own channel is at `/main`. These settings are about it, apart from the name and the logo, which the whole site has.
 
 **Configure, General** holds the name, logo, summary, tags, social links and the content below the video. The content is written in Markdown and may contain HTML.
 
 The **Appearance** tab on the same page changes colors and the roundness of corners. For anything beyond that there are two fields:
 
-- **Custom CSS**, on the **Appearance** tab, is loaded after the page's own styles. Prefer overriding the `--theme-*` variables, which stay stable, over the names of individual classes.
-- **Custom JavaScript**, on the **Custom scripting** tab, runs on the public page for every visitor. Only paste code you trust.
+- **Custom CSS**, on the **Appearance** tab, is loaded on your channel after the page's own styles. Prefer overriding the `--theme-*` variables, which stay stable, over the names of individual classes.
+- **Custom JavaScript**, on the **Custom scripting** tab, runs on your channel for every visitor. Only paste code you trust.
 
 ## Private stream
 
-A family, a class or a rehearsal can watch with one shared password. Turn on **Private stream** under **Configure, General** and choose a password of at least 8 characters. Visitors then get a page with your name and logo that asks for it. The right password opens everything, and the browser is remembered for 30 days.
+A family, a class or a rehearsal can watch your channel with one shared password. Turn on **Private stream** under **Configure, General** and choose a password of at least 8 characters. Whoever opens `/main` then gets a page with your name and logo that asks for it. The right password opens your channel, and the browser is remembered for 30 days.
+
+The rest of the site stays open: the start page, accounts, and the channels of other people, who did not ask for a password. Your stream is not listed there, and nothing on those pages tells that it exists or is live. If the whole site is to be closed, turn off sign-up as well, or put a sign-in in front of the server.
 
 Whoever is watching when you turn it on is asked for the password within seconds. A new password, or turning the setting off and on again, signs everybody out, ends their chat and voids the guest link. The server keeps only a hash of the password and cannot show it to you again. You get in with your admin sign-in.
 
@@ -146,23 +232,24 @@ Open `https://your-server/hls/stream.m3u8`. The player asks for a name and a pas
 
 ### On another website
 
-An [embedded](#embedding-your-stream) player or chat asks for the password in its frame. It is remembered if your server uses [HTTPS](#https) and the visitor's browser allows it. Otherwise the frame offers to open the stream in a tab of its own.
+An [embedded](#embedding-a-stream) player or chat asks for the password in its frame. It is remembered if your server uses [HTTPS](#https) and the visitor's browser allows it. Otherwise the frame offers to open the stream in a tab of its own.
 
 ### What is open without the password
 
 Only this answers:
 
-| What                                                 | Why                                                                                                      |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| The password page and `/api/access`                  | They tell your server's name, and whether you are live only if you turn on **Show whether you are live** |
-| Your logo and icon                                   | The password page and previews of a link show them                                                       |
-| The scripts, styles, fonts and images of the web app | They are the same on every server                                                                        |
-| `robots.txt`                                         | Search engines need it to find out that they may not list anything                                       |
-| The key of your Fediverse account                    | Other servers check with it that the message about you leaving their lists comes from you                |
-| The admin and its API                                | They ask for the admin password                                                                          |
-| `/api/integrations`                                  | It asks for an access token that you made                                                                |
+| What                                                                                                                      | Why                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| The start page, the pages about accounts and channels, and the channels of other people with their video, chat and embeds | They are not about your stream                                                                           |
+| The password page and `/api/access`                                                                                       | They tell your server's name, and whether you are live only if you turn on **Show whether you are live** |
+| Your logo and icon                                                                                                        | The password page and previews of a link show them                                                       |
+| The scripts, styles, fonts and images of the web app                                                                      | They are the same on every server                                                                        |
+| `robots.txt`                                                                                                              | Search engines need it to find out what they may list                                                    |
+| The key of your Fediverse account                                                                                         | Other servers check with it that the message about you leaving their lists comes from you                |
+| The admin and its API                                                                                                     | They ask for the admin password                                                                          |
+| `/api/integrations`                                                                                                       | It asks for an access token that you made                                                                |
 
-Everything else is closed: the page and its embeds, video, thumbnails and previews, chat and its history, the stream's status and details, custom emoji, the pages of plugins and files in `data/public`. A server with a login plugin asks for the password first and then for the plugin's sign-in.
+Everything about your own stream is closed: `/main` and its embeds, video, thumbnails and previews, chat and its history, the stream's status and details, the pages of plugins and files in `data/public`. A server with a login plugin asks for the password first and then for the plugin's sign-in.
 
 ### Messages your server sends
 
@@ -178,13 +265,16 @@ This is what happens to the messages that your server sends by itself:
 - **HTTPS.** Without it, others on the way can read the password and the video. Use plain HTTP only on a network you trust.
 - **Caches.** Private answers are marked so that a content delivery network does not keep them. If you use one, clear its cache when you make a public stream private.
 - **Wrong passwords.** After 50 of them within ten minutes, an address has to wait. Right ones don't count. If your server can't tell visitors apart, 300 wrong passwords from all of them together have the same effect, and somebody's guesses can keep new visitors out for a while. Browsers that are signed in are not affected, and neither are players that keep cookies, as most do. That limit applies on your own network, behind a proxy that hides the visitors, and when the server is reached from a loopback or private address that you have not named. If you have a proxy there, [name its address](#visitors-addresses), such as `127.0.0.1` for one on the same machine. Then only the limit for each address counts.
+- **The start page and players.** `/` normally sends a player such as VLC to your stream. While it is private it doesn't, so use the address of the playlist.
 - **Recording.** Anyone who may watch can record the stream or pass on the password.
 
 ## Chat
 
+This is the chat of your own channel. Every other channel has its own, with rules that its owner sets in the dashboard.
+
 Visitors get a name when they first open chat and can change it. Under **Configure, Chat settings** you can turn chat off, require people to sign in, limit it to established visitors, filter spam and slurs, block words and names, and suggest names.
 
-Moderators are regular chat users you have given that role under **Users**. On the public page they can hide messages, time people out, and block them.
+Moderators are regular chat users you have given that role under **Users**. On your channel they can hide messages, time people out, and block them.
 
 ### Timeouts
 
@@ -213,7 +303,7 @@ Upload single PNG, JPEG or GIF images in **Emojis**. To add a whole set, copy th
 
 People can be told when you go live in three ways, all set up under **Configure, Notifications**:
 
-- **Browser notifications.** Visitors turn them on from your page. This needs [HTTPS](#https) and a server URL in **Configure, General**. On an iPhone or iPad the visitor has to add your page to the home screen first.
+- **Browser notifications.** Visitors turn them on from your channel. This needs [HTTPS](#https) and a server URL in **Configure, General**. On an iPhone or iPad the visitor has to add your page to the home screen first.
 - **Discord.** Create a webhook in the settings of a Discord channel and paste its address.
 - **Fediverse.** Followers get a post. See [Fediverse](#fediverse).
 
@@ -235,7 +325,7 @@ Visitors can then sign in to chat with a code that your server sends to their Fe
 
 Players such as VLC can open `https://your-server/hls/stream.m3u8` directly. For a [private stream](#private-stream) they need the password.
 
-## Embedding your stream
+## Embedding a stream
 
 Put the player or the chat on another website with an iframe:
 
@@ -245,6 +335,8 @@ Put the player or the chat on another website with an iframe:
 ```
 
 `/embed/chat/readonly` shows the messages without a way to write, which suits an overlay in your broadcast.
+
+These are for your own channel. For another one, add its name to the player or the read-only chat, as in `/embed/video?channel=somebody`. Players such as VLC can also open the address of a channel while it is live.
 
 ## HTTPS
 
@@ -270,11 +362,11 @@ Then set the server URL in **Configure, General** to the `https://` address.
 
 ### Visitors' addresses
 
-Bans, the viewer list and the limits on sign-ins go by a visitor's address. Behind a proxy, the server takes it from `X-Forwarded-For`, but only from a proxy it trusts, because a visitor can send that header too. What to set in `DJL_STREAM_TRUSTED_PROXIES` when you start the server depends on how visitors reach it:
+Bans, viewer counts and the limits on sign-ups, sign-ins and searches go by a visitor's address. Behind a proxy, the server takes it from `X-Forwarded-For`, but only from a proxy it trusts, because a visitor can send that header too. What to set in `DJL_STREAM_TRUSTED_PROXIES` when you start the server depends on how visitors reach it:
 
 | Visitors reach the server through                          | Value                                                             |
 | ---------------------------------------------------------- | ----------------------------------------------------------------- |
-| Caddy or nginx on the same machine or in another container | Nothing, or its address, see below                                |
+| Caddy or nginx on the same machine or in another container | Its address, such as `127.0.0.1` or `172.18.0.5`                  |
 | Cloudflare, with or without your own proxy behind it       | `cloudflare`                                                      |
 | Another proxy with a public address                        | Its addresses or ranges, such as `203.0.113.10, 2001:db8:10::/48` |
 | No proxy at all                                            | `none`                                                            |
@@ -285,7 +377,7 @@ For example:
 DJL_STREAM_TRUSTED_PROXIES="cloudflare" ./djl-stream
 ```
 
-Loopback and private addresses are trusted without being named. For a [private stream](#private-stream), name the proxy there as well, such as `127.0.0.1` or `172.18.0.5`. The server then knows that the forwarded addresses are real and limits wrong passwords for each visitor alone.
+Loopback and private addresses are trusted without being named, but name your proxy anyway. The server then knows that the forwarded addresses are real, and limits sign-ups and wrong passwords for each visitor alone. Until then it logs a warning.
 
 Set `none` in particular when the server runs in Docker, another container system or Kubernetes with its port open to visitors. Their connections can then seem to come from a private address, and a visitor could make up any other. If you do have a proxy in another container, you can name its address, such as `172.18.0.5`. As soon as you name a private address, other private addresses are no longer trusted.
 
@@ -323,7 +415,7 @@ The catalog and the plugin format come from the wider ecosystem of compatible se
 
 ## Backups and upgrades
 
-Everything about your server is in the `data` directory. Stop the server and copy the directory to back it up. That includes your [recordings](#recordings), which can be large. Leave out `data/recordings` if you keep them elsewhere. The server also writes a copy of the database, without recordings, to `data/backup` every hour and keeps the most recent older copies beside it. To restore one, stop the server and run:
+Everything about your server is in the `data` directory, including the accounts, their pictures and their channels. Stop the server and copy the directory to back it up. That includes your [recordings](#recordings), which can be large. Leave out `data/recordings` if you keep them elsewhere. The server also writes a copy of the database, without recordings, to `data/backup` every hour and keeps the most recent older copies beside it. To restore one, stop the server and run:
 
 ```bash
 ./djl-stream -restoreDatabase data/backup/djl-stream-db.bak
@@ -352,6 +444,12 @@ A wrong stream key is only mentioned on **Stream health** and, while you are off
 **The page says offline while you are streaming.** If the admin says that your software is still sending, the stream was [ended on the server](#ending-the-stream). Otherwise look at **Logs** in the admin. An error from ffmpeg often means that the chosen codec isn't supported by the hardware.
 
 **Viewers can't see the video over HTTPS.** The page and the video have to use the same protocol. Check the server URL and the address of your storage.
+
+**A creator can't go live.** The dashboard tells them why: the site is full, the email address is not confirmed, the account is suspended, or the key is in use already. If it shows nothing, the key or the address in their software is wrong, or port 1935 can't be reached from the internet.
+
+**Emails don't arrive.** Send a test under **Platform settings**. If that works, look in the spam folder, and set up SPF and DKIM for the domain you send from. Your email provider explains how.
+
+**Everybody is told to wait when signing up or in.** The server probably sees all visitors with one address, see [Visitors' addresses](#visitors-addresses).
 
 **You forgot the admin password, or missed the first one.** Start the server once with `-adminpassword "a new password"`. The stream key is in the admin under **Configure, Server**.
 

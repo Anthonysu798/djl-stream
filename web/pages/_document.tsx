@@ -53,14 +53,15 @@ class InlineStylesHead extends Head {
 }
 
 export default function Document({ __NEXT_DATA__: { page } }: DocumentProps) {
-  const isAdmin = page === '/admin' || page.startsWith('/admin/');
+  // Embeds and the password page of a private stream are always dark.
+  const hasChoices = !page.startsWith('/embed') && page !== '/private';
   return (
     <Html lang="en" suppressHydrationWarning>
       <InlineStylesHead />
       <body>
         {/* Blocking on purpose: it sets the theme before first paint. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
-        {isAdmin && <script src="/ui-boot.js" />}
+        {hasChoices && <script src="/ui-boot.js" />}
         <Main />
         <NextScript />
       </body>

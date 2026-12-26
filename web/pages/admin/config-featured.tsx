@@ -1,5 +1,5 @@
 import { Button } from 'antd';
-import { useTranslation } from 'next-export-i18n';
+import { useTranslation } from '../../utils/i18n';
 import { ReactElement, useContext, useState } from 'react';
 import { Add01Icon, StarIcon } from '@hugeicons/core-free-icons';
 import { Localization } from '../../types/localization';
