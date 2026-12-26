@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,883053,(a,b,c)=>{b.exports={ago:{minute:["{n} წუთის წინ"],hour:["{n} საათის წინ"],day:["{n} დღის წინ"],week:["{n} კვირის წინ"],month:["{n} თვის წინ"],year:["{n} წლის წინ"]},span:{second:["{n} წამი"],minute:["{n} წუთი"],hour:["{n} საათი"],day:["{n} დღე"]}}}]);

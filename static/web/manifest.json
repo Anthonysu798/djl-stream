@@ -1,6 +1,10 @@
 {
+  "id": "/",
   "name": "DJL Stream",
   "short_name": "DJL Stream",
+  "description": "Live channels with chat. Watch, follow and stream.",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "/img/favicon/android-icon-192x192.png",
@@ -25,5 +29,5 @@
   ],
   "background_color": "#100f0d",
   "theme_color": "#100f0d",
-  "display": "fullscreen"
+  "display": "standalone"
 }

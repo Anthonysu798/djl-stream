@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,476109,(a,b,c)=>{b.exports={ago:{minute:["{n} ນາທີກ່ອນ"],hour:["{n} ຊົ່ວໂມງກ່ອນ"],day:["{n} ມື້ກ່ອນ"],week:["{n} ອາທິດກ່ອນ"],month:["{n} ເດືອນກ່ອນ"],year:["{n} ປີກ່ອນ"]},span:{second:["{n} ວິນາທີ"],minute:["{n} ນາທີ"],hour:["{n} ຊົ່ວໂມງ"],day:["{n} ມື້"]}}}]);

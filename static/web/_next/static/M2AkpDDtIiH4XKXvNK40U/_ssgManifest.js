@@ -1,0 +1,1 @@
+self.__SSG_MANIFEST=new Set(["\u002Fhelp\u002F[article]","\u002Flegal\u002F[document]"]);self.__SSG_MANIFEST_CB&&self.__SSG_MANIFEST_CB()
