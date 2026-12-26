@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -19,6 +20,10 @@ import (
 // maxProfilePageBytes is how much of someone's page is searched for their
 // authorization endpoint, which belongs in its head.
 const maxProfilePageBytes = 2 << 20 // 2 MiB
+
+// profileAddress is the form that IndieAuth gives the address of a profile: a
+// host, a path and a query, but no user information and no fragment.
+var profileAddress = regexp.MustCompile(`^https://[^\s/?#@\\]+(?:[/?][^\s#]*)?$`)
 
 func createAuthRequest(authDestination, userID, displayName, accessToken, baseServer string) (*Request, error) {
 	authURL, err := url.Parse(authDestination)
@@ -87,8 +92,14 @@ func getAuthEndpointFromURL(urlstring string) (*url.URL, error) {
 		return nil, errors.New("unable to use provided host")
 	}
 
+	profileURL := htmlDocScrapeURL.String()
+	if !profileAddress.MatchString(profileURL) {
+		return nil, errors.New("url must not have a user name, a password or a fragment")
+	}
+
+	// This client refuses to connect to addresses that are not public.
 	client := utils.GetFederationHTTPClient()
-	r, err := client.Get(htmlDocScrapeURL.String())
+	r, err := client.Get(profileURL)
 	if err != nil {
 		return nil, err
 	}

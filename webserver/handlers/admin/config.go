@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	log "github.com/sirupsen/logrus"
@@ -455,6 +456,10 @@ func (a *Admin) SetAutoplay(w http.ResponseWriter, r *http.Request) {
 	webutils.WriteSimpleResponse(w, true, "changed")
 }
 
+// ffmpegProgram is a path whose last part has ffmpeg in it, such as
+// /opt/bin/ffmpeg-7.1 or C:\tools\ffmpeg.exe.
+var ffmpegProgram = regexp.MustCompile(`(?i)^[^\x00-\x1f]*ffmpeg[^/\\\x00-\x1f]*$`)
+
 // SetFfmpegPath will handle the web config request to validate and set an updated copy of ffmpg.
 func (a *Admin) SetFfmpegPath(w http.ResponseWriter, r *http.Request) {
 	if !requirePOST(w, r) {
@@ -470,17 +475,17 @@ func (a *Admin) SetFfmpegPath(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// The server runs this file, so it can't be just any program.
+	if !ffmpegProgram.MatchString(path) {
+		webutils.WriteSimpleResponse(w, false, "the file name of the ffmpeg path has to contain ffmpeg")
+		return
+	}
 	if err := utils.VerifyFFMpegPath(path); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
 
-	configRepository := a.configRepository
-	value, ok := valueOf[string](w, configValue)
-	if !ok {
-		return
-	}
-	if err := configRepository.SetFfmpegPath(value); err != nil {
+	if err := a.configRepository.SetFfmpegPath(path); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}

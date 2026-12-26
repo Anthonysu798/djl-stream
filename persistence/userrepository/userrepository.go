@@ -612,7 +612,7 @@ func (r *SqlUserRepository) GetUsersPaginated(offset int, limit int, search stri
 		return nil, 0, errors.Wrap(err, "unable to count users")
 	}
 
-	users := make([]*models.User, 0, limit)
+	users := []*models.User{}
 	if sort == "asc" {
 		rows, err := r.datastore.GetQueries().GetUsersPaginatedAsc(ctx, db.GetUsersPaginatedAscParams{
 			Search:     searchArg,

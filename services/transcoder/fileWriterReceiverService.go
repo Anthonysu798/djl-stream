@@ -174,7 +174,13 @@ func safeHLSUploadTarget(baseDir string, escapedRequestPath string) (string, str
 		return "", "", err
 	}
 
-	return relativePath, filepath.Join(baseDir, filepath.FromSlash(relativePath)), nil
+	// The path that is checked is the one that is used, in the form of this system.
+	localPath := filepath.FromSlash(relativePath)
+	if !filepath.IsLocal(localPath) {
+		return "", "", errors.New("invalid HLS upload path")
+	}
+
+	return relativePath, filepath.Join(baseDir, localPath), nil
 }
 
 func safeHLSUploadRelativePath(escapedRequestPath string) (string, error) {
@@ -194,12 +200,7 @@ func safeHLSUploadRelativePath(escapedRequestPath string) (string, error) {
 		}
 	}
 
-	cleanPath := path.Clean(relativePath)
-	if !filepath.IsLocal(filepath.FromSlash(cleanPath)) {
-		return "", errors.New("invalid HLS upload path")
-	}
-
-	return cleanPath, nil
+	return path.Clean(relativePath), nil
 }
 
 func returnError(err error, w http.ResponseWriter) {

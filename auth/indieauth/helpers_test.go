@@ -45,3 +45,26 @@ func TestAuthEndpointIsReadFromTheStartOfThePage(t *testing.T) {
 		})
 	}
 }
+
+func TestProfileAddress(t *testing.T) {
+	for address, valid := range map[string]bool{
+		"https://example.org":                true,
+		"https://example.org/":               true,
+		"https://example.org:8443/me?x=y":    true,
+		"https://example.org?x=y":            true,
+		"https://b\u00fccher.example/me":     true,
+		"https://[2001:db8::1]/me":           true,
+		"http://example.org/":                false,
+		"https://user@example.org/":          false,
+		"https://user:password@example.org/": false,
+		"https://example.org/#me":            false,
+		"https:///me":                        false,
+	} {
+		if profileAddress.MatchString(address) != valid {
+			t.Errorf("%s: want valid = %v", address, valid)
+		}
+	}
+	if _, err := getAuthEndpointFromURL("https://user:password@127.0.0.1/"); err == nil || !strings.Contains(err.Error(), "user name") {
+		t.Errorf("a password in the address: %v", err)
+	}
+}

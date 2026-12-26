@@ -33,3 +33,30 @@ func TestSettingsOfTheWrongKind(t *testing.T) {
 		}
 	}
 }
+
+// The server runs the file that is set here.
+func TestFfmpegPathIsNotJustAnyProgram(t *testing.T) {
+	for path, allowed := range map[string]bool{
+		"/usr/bin/ffmpeg":            true,
+		"./ffmpeg":                   true,
+		"/opt/ffmpeg-7.1/ffmpeg-7.1": true,
+		`C:\tools\ffmpeg.exe`:        true,
+		"/usr/lib/my-FFmpeg":         true,
+		"/bin/sh":                    false,
+		"/opt/ffmpeg/sh":             false,
+		`C:\ffmpeg\cmd.exe`:          false,
+		"/bin/sh\nffmpeg":            false,
+		"":                           false,
+	} {
+		if ffmpegProgram.MatchString(path) != allowed {
+			t.Errorf("%q: want allowed = %v", path, allowed)
+		}
+	}
+
+	a := &Admin{}
+	rec := httptest.NewRecorder()
+	a.SetFfmpegPath(rec, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"value": "/bin/sh"}`)))
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "ffmpeg") {
+		t.Errorf("status %d, %s", rec.Code, rec.Body)
+	}
+}
