@@ -51,7 +51,7 @@ func categorySlug(urlPath string) string {
 func serveWebPage(w http.ResponseWriter, r *http.Request, name string, status int) {
 	page, err := fs.ReadFile(webFiles, name)
 	if err != nil {
-		http.NotFound(w, r)
+		notFound(w, r)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

@@ -101,8 +101,16 @@ func LimitAPIBody(next http.Handler) http.Handler {
 // strictTransport has browsers use https for half a year after a visit over https.
 const strictTransport = "max-age=15552000"
 
-// embedPath is where the pages are that other websites show inside their own.
-const embedPath = "/embed/"
+// isEmbed reports whether an address is one of the pages that other websites show
+// inside their own. Any other address below /embed/ answers with a page of the site,
+// which they must not show.
+func isEmbed(urlPath string) bool {
+	switch strings.TrimSuffix(urlPath, "/") {
+	case "/embed/video", "/embed/chat", "/embed/chat/readonly", "/embed/chat/readwrite":
+		return true
+	}
+	return false
+}
 
 // Protect wraps everything the web server answers with the headers that all of it
 // should have.
@@ -117,7 +125,7 @@ func Protect(next http.Handler) http.Handler {
 		}
 		// A page of a sibling domain that shows this site inside it comes with the
 		// cookies, and could lead somebody into clicking what they don't see.
-		if !strings.HasPrefix(r.URL.Path, embedPath) {
+		if !isEmbed(r.URL.Path) {
 			header.Set("X-Frame-Options", "SAMEORIGIN")
 		}
 		next.ServeHTTP(w, r)
@@ -134,7 +142,7 @@ func SetHeaders(w http.ResponseWriter, r *http.Request, nonce string) {
 		// Plugin tabs inherit this policy and set a base of this server.
 		"base-uri 'self'",
 	}
-	if !strings.HasPrefix(r.URL.Path, embedPath) {
+	if !isEmbed(r.URL.Path) {
 		csp = append(csp, "frame-ancestors 'self'")
 	}
 	w.Header().Set("Content-Security-Policy", strings.Join(csp, "; "))

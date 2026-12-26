@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -152,7 +153,12 @@ func TestEverythingIsProtected(t *testing.T) {
 		})).ServeHTTP(rec, request)
 		return rec.Header()
 	}
-	for path, isEmbed := range map[string]bool{"/": false, "/dashboard/setup/": false, "/embedded": false, "/embed/video": true, "/embed/chat/readonly/": true} {
+	for path, isEmbed := range map[string]bool{
+		"/": false, "/dashboard/setup/": false, "/embedded": false, "/embed/video": true, "/embed/video/": true,
+		"/embed/chat": true, "/embed/chat/readonly/": true, "/embed/chat/readwrite": true,
+		// Nothing is there, so it answers with a page of the site.
+		"/embed/": false, "/embed/nothing/": false, "/embed/video/nothing": false, "/embed/video/../../": false,
+	} {
 		header := answer(path, "http")
 		canBeFramed := header.Get("X-Frame-Options") == "" && !strings.Contains(header.Get("Content-Security-Policy"), "frame-ancestors")
 		isKept := header.Get("X-Frame-Options") == "SAMEORIGIN" && strings.Contains(header.Get("Content-Security-Policy"), "frame-ancestors 'self'")
@@ -214,5 +220,25 @@ func TestAPIBodiesAreLimited(t *testing.T) {
 		if rec.Code != http.StatusOK && read > maxAPIBodyBytes {
 			t.Errorf("%s: %d bytes were read", test.name, read)
 		}
+	}
+}
+
+// A new page for other websites has to be in isEmbed, or they can't show it.
+func TestEmbedPagesCanBeFramed(t *testing.T) {
+	const pages = "../../../web/pages"
+	found := 0
+	err := filepath.WalkDir(pages+"/embed", func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.Name() != "index.tsx" {
+			return err
+		}
+		found++
+		address := strings.TrimPrefix(filepath.ToSlash(filepath.Dir(file)), pages)
+		if !isEmbed(address) || !isEmbed(address+"/") {
+			t.Errorf("other websites can't show %s", address)
+		}
+		return nil
+	})
+	if err != nil || found == 0 {
+		t.Errorf("found %d pages, %v", found, err)
 	}
 }

@@ -28,12 +28,23 @@ var (
 
 // serveWeb will serve web assets.
 func serveWeb(w http.ResponseWriter, r *http.Request) {
-	if wantsPage(r) && !webFileExists(r.URL.Path) {
-		serveWebPage(w, r, missingPage, http.StatusNotFound)
+	if !webFileExists(r.URL.Path) {
+		if wantsPage(r) {
+			serveWebPage(w, r, missingPage, http.StatusNotFound)
+		} else {
+			notFound(w, r)
+		}
 		return
 	}
 	setWebCaching(w, r.URL.Path)
 	staticServer.ServeHTTP(w, r)
+}
+
+// notFound answers without a page. Nobody keeps that answer, because an upgrade
+// may bring the file.
+func notFound(w http.ResponseWriter, r *http.Request) {
+	w.Header().Del("Cache-Control")
+	http.NotFound(w, r)
 }
 
 // wantsPage reports whether somebody opens an address in a browser, and not a
@@ -43,12 +54,14 @@ func wantsPage(r *http.Request) bool {
 		strings.Contains(r.Header.Get("Accept"), "text/html")
 }
 
+// webFileExists reports whether there is a file or a page at an address. A
+// directory without a page counts as nothing, or the file server would list it.
 func webFileExists(urlPath string) bool {
-	name := strings.TrimPrefix(path.Clean("/"+urlPath), "/")
-	if name == "" {
-		return true
+	name := path.Join(".", path.Clean("/"+urlPath))
+	file, err := fs.Stat(webFiles, name)
+	if err == nil && file.IsDir() {
+		_, err = fs.Stat(webFiles, path.Join(name, "index.html"))
 	}
-	_, err := fs.Stat(webFiles, name)
 	return err == nil
 }
 

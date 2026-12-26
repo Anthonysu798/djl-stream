@@ -70,7 +70,7 @@ func TestMissingWebFileIsNotCached(t *testing.T) {
 }
 
 func TestAddressWithoutAPage(t *testing.T) {
-	useWebFiles(t, map[string]string{missingPage: "nothing here", "help/index.html": "the help", "logo.svg": "a logo"})
+	useWebFiles(t, map[string]string{missingPage: "nothing here", "help/index.html": "the help", "embed/video/index.html": "the player", "logo.svg": "a logo"})
 	for name, test := range map[string]struct {
 		address, accept string
 		status          int
@@ -79,6 +79,8 @@ func TestAddressWithoutAPage(t *testing.T) {
 		"a missing page":           {"/help/nothing/", "text/html,*/*;q=0.8", http.StatusNotFound, "nothing here"},
 		"one out of the directory": {"/../secret", "text/html", http.StatusNotFound, "nothing here"},
 		"a missing file":           {"/nothing.js", "*/*", http.StatusNotFound, "404 page not found\n"},
+		"a directory":              {"/embed/", "text/html", http.StatusNotFound, "nothing here"},
+		"a directory for programs": {"/embed/", "*/*", http.StatusNotFound, "404 page not found\n"},
 		"a page":                   {"/help/", "text/html", http.StatusOK, "the help"},
 		"a file":                   {"/logo.svg", "text/html", http.StatusOK, "a logo"},
 	} {
