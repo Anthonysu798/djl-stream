@@ -12,12 +12,12 @@ export const Hero = () => (
         id="hero-title"
         className="max-w-[12.5em] text-[clamp(2.75rem,1.2rem+5.6vw,5.75rem)] leading-[0.96] tracking-[-0.05em]"
       >
-        The live streaming server you own
+        The live streaming platform you own
       </h1>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-x-16 gap-y-6 md:mt-8">
         <p className="max-w-[36rem] text-lg text-text-2 md:text-xl md:leading-relaxed">
-          Run one program on your computer or server and stream to it from OBS. Viewers get your own
-          page with a player and chat.
+          Run one program on your server. People sign up, get a channel with a chat of its own and
+          stream to it from OBS. Visitors see who is live.
         </p>
         <div className="flex flex-wrap gap-3">
           <ButtonLink href="/#install" size="lg">

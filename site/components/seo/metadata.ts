@@ -33,7 +33,7 @@ export const pageMetadata = ({ path, title, description, markdown, bare }: Page)
         url: absolute('/og.png'),
         width: 1200,
         height: 630,
-        alt: 'DJL Stream, the live streaming server you own, with the address and stream key to enter in OBS',
+        alt: 'DJL Stream, the live streaming platform you own, with the address and stream key to enter in OBS',
       },
     ],
   },

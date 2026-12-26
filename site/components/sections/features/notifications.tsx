@@ -35,7 +35,7 @@ const channels: Record<Channel, { label: string; from: string; note: string; bod
   browser: {
     label: 'Browser',
     from: 'Browser notification',
-    note: 'Visitors turn it on from your page. Needs HTTPS.',
+    note: 'Visitors turn it on from your channel. Needs HTTPS.',
     body: <p>On air, come and listen</p>,
   },
   discord: {
@@ -78,11 +78,11 @@ export const Notifications = () => {
               <div className="rounded-control bg-raised p-4 text-[0.9375rem]">
                 <div className="mb-3 flex items-center gap-3 leading-snug">
                   <Image
-                    src={asset('/img/mark.png')}
+                    src={asset('/img/logo.png')}
                     width={40}
                     height={40}
                     alt=""
-                    className="size-10 shrink-0 object-contain"
+                    className="size-10 shrink-0 rounded-chip object-contain"
                   />
                   <div className="min-w-0">
                     <p className="font-medium">Lamplight Radio</p>

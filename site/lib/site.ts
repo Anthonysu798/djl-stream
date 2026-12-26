@@ -5,10 +5,10 @@ const origin = process.env.SITE_ORIGIN || 'https://anthonysu798.github.io';
 
 export const site = {
   name: 'DJL Stream',
-  title: 'DJL Stream: the live streaming server you own',
+  title: 'DJL Stream: the live streaming platform you own',
   description:
-    'Open source live streaming server. Run one program, connect OBS over RTMP, and get your own page with a player, chat and an admin. MIT licensed.',
-  version: '0.5.0',
+    'Open source live streaming platform for your own server. People sign up, get a channel with a chat and stream from OBS. One program, MIT licensed.',
+  version: '0.6.0',
   repo: 'https://github.com/Anthonysu798/djl-stream',
   image: 'ghcr.io/anthonysu798/djl-stream',
 } as const;

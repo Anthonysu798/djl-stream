@@ -58,7 +58,7 @@ const Brand = ({ ref }: { ref: Ref<HTMLAnchorElement> }) => (
     className="flex h-11 items-center gap-2.5 rounded-full pr-2 font-semibold"
     aria-label="DJL Stream, home"
   >
-    <img src={asset('/img/mark.png')} alt="" width={36} height={28} className="w-9" />
+    <img src={asset('/img/mark.svg')} alt="" width={51} height={21} />
     <span className="max-[22rem]:hidden">Stream</span>
   </Link>
 );

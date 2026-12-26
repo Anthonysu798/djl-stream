@@ -128,18 +128,18 @@ export const Page = () => (
       src={asset('/shots/viewer.webp')}
       width={1920}
       height={1200}
-      alt="A public page while live: the picture, a Live badge and the title below it, and a chat beside it."
+      alt="A channel while live: the picture, with the name and the title below it, and a chat beside it."
       className="h-auto w-full max-sm:hidden"
     />
     <Image
       src={asset('/shots/phone.webp')}
       width={780}
       height={1688}
-      alt="A public page on a phone while live: the picture at the top, with the title and a Live badge below it."
+      alt="A channel on a phone while live: the picture at the top, with the name and the title below it."
       className="aspect-square w-full object-cover object-top sm:hidden"
     />
     <figcaption className="pt-2.5 pb-1 text-[0.8125rem] text-text-3">
-      Your page, seconds after you start streaming
+      A channel, seconds after the stream starts
     </figcaption>
   </figure>
 );

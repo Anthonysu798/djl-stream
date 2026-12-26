@@ -10,8 +10,14 @@ export const faq: Question[] = [
   {
     question: 'What is DJL Stream?',
     answer:
-      'It is a live streaming server you run yourself. One program takes the video from your broadcasting software, converts it, and serves a public page with a player and chat. You manage it from an admin on the same server. The source is open under the MIT license, and there is nothing to sign up for.',
+      'It is a live streaming platform you run yourself. People sign up on your site, get a channel under their username and stream on it with their broadcasting software. One program takes the video, converts it and serves the pages, the players and the chats. You manage it from an admin on the same server. The source is open under the MIT license.',
     more: { label: 'Read the documentation', href: '/docs/' },
+  },
+  {
+    question: 'Can other people stream on my server?',
+    answer:
+      'Yes. Whoever signs up gets a channel with a stream key, a chat, followers and a dashboard. You set how many channels can be live at once, 10 at first, and can suspend an account when something is wrong. If the server is only for you, turn off sign-up in the admin. Before you let strangers in, fill in who runs the site and have a lawyer look at the legal pages.',
+    more: { label: 'Run a platform', href: '/docs/platform/' },
   },
   {
     question: 'How do I install it?',
@@ -22,7 +28,7 @@ export const faq: Question[] = [
   {
     question: 'Does it work with OBS?',
     answer:
-      'Yes, and with any other software that can stream to a custom RTMP server. In OBS, choose Custom as the service, enter the address of your server and paste a stream key from the admin. Your page switches to the live video after a few seconds. Use H.264 video, AAC audio and a keyframe interval of 2 seconds.',
+      'Yes, and with any other software that can stream to a custom RTMP server. In OBS, choose Custom as the service, enter the address of your server and paste a stream key from the admin. Your channel switches to the live video after a few seconds. People who sign up find the address and their key in their dashboard. Use H.264 video, AAC audio and a keyframe interval of 2 seconds.',
     more: { label: 'Set up OBS', href: '/docs/obs/' },
   },
   {
@@ -34,7 +40,7 @@ export const faq: Question[] = [
   {
     question: 'How powerful does the server have to be?',
     answer:
-      'That depends on how many video qualities you offer, because each one is encoded separately while you are live. Start with a single quality in the middle, such as 720p at 2500 kbps, and add more once you know the server keeps up. 60 frames per second takes roughly twice the work of 30.',
+      'That depends on how many video qualities you offer and how many channels are live, because each quality of each channel is encoded separately. Start with a single quality in the middle, such as 720p at 2500 kbps, and a low limit for channels. Raise them once you know that the server keeps up. 60 frames per second takes roughly twice the work of 30.',
     more: { label: 'Choose video settings', href: '/docs/video/' },
   },
   {
@@ -46,13 +52,13 @@ export const faq: Question[] = [
   {
     question: 'Can I stream to a private audience?',
     answer:
-      'Yes. Set one password, and visitors have to enter it before they get your page, the video or the chat. Or send a guest link, which opens the stream without the password until you replace it. Use HTTPS, so that nobody on the way can read along, and keep the video on your own server: files on S3-compatible storage are not protected.',
+      'Yes, on your own channel. Set one password, and visitors have to enter it before they get the channel, its video or its chat. Or send a guest link, which opens it without the password until you replace it. The rest of the site stays open. Use HTTPS, so that nobody on the way can read along, and keep the video on your own server: files on S3-compatible storage are not protected.',
     more: { label: 'Set up a private stream', href: '/docs/private-stream/' },
   },
   {
     question: 'Does it record my streams?',
     answer:
-      'Yes, if you turn it on. The server then keeps every stream as an MP4 on its own disk, in the quality your software sends. At 6000 kbps that takes about 2.7 GB an hour. Only you can list and download the files, in the admin. Viewers do not see them, and there are no replays on your page.',
+      'Yes, if you turn it on. The server then keeps every stream of your own channel as an MP4 on its disk, in the quality your software sends. At 6000 kbps that takes about 2.7 GB an hour. Only you can list and download the files, in the admin. There are no replays, and the channels of other people are never recorded.',
     more: { label: 'Read about recordings', href: '/docs/recordings/' },
   },
   {
@@ -70,7 +76,7 @@ export const faq: Question[] = [
   {
     question: 'Can people follow me from Mastodon?',
     answer:
-      'Yes. Turn on the social features, and people on Mastodon and other Fediverse servers can follow your stream from the account they already have. They get a post when you go live. You need HTTPS and a server address that you will not change later, because followers are lost if it does.',
+      'Yes. Turn on the social features, and people on Mastodon and other Fediverse servers can follow your own channel from the account they already have. They get a post when you go live. You need HTTPS and a server address that you will not change later, because followers are lost if it does.',
     more: { label: 'Set up the Fediverse', href: '/docs/notifications/' },
   },
 ];

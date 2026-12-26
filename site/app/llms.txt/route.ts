@@ -12,7 +12,7 @@ export const GET = () => {
   const text = [
     `# ${site.name}`,
     `> ${site.description}`,
-    `Version ${site.version}. Runs on Linux and macOS, and in Docker. It needs ffmpeg, which the container image includes. Port 8080 serves the page, the admin at \`/admin\` and the video. Port 1935 takes the broadcast over RTMP at \`rtmp://your-server:1935/live\`.`,
+    `Version ${site.version}. Runs on Linux and macOS, and in Docker. It needs ffmpeg, which the container image includes. Port 8080 serves the site, the channel of the site itself at \`/main\`, the channels of people who sign up at \`/<username>\`, the admin at \`/admin\` and the video. Port 1935 takes the broadcast over RTMP at \`rtmp://your-server:1935/live\`.`,
     `Run it with Docker:\n\n\`\`\`bash\n${dockerCommand}\n\`\`\``,
     `The links below lead to Markdown copies of the documentation. The page for people is at the same address without \`index.md\`. ${introduction()}`,
     ...groups.map(

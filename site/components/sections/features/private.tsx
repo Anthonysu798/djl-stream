@@ -82,7 +82,7 @@ export const Private = () => {
               />
               <form data-idle noValidate onSubmit={submit} className="relative">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 sm:gap-x-3">
-                  <img src={asset('/img/mark.png')} alt="" width={36} height={28} loading="lazy" />
+                  <img src={asset('/img/mark.svg')} alt="" width={51} height={21} loading="lazy" />
                   <p className="text-lg leading-tight font-semibold tracking-[-0.01em] sm:text-xl">
                     Lamplight Radio
                   </p>
