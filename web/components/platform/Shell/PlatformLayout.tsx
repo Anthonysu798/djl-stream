@@ -105,13 +105,13 @@ export const PlatformLayout: FC<PlatformLayoutProps> = ({ children, frame = 'def
         <BottomBar />
       </div>
       <ToastStack
-        label={t(Toast.region)}
-        dismissLabel={t(Toast.dismiss)}
+        label={t(Localization.Frontend.BrowserNotifyModal.title)}
+        dismissLabel={t(Localization.Platform.Account.close)}
         typeLabels={{
-          success: t(Toast.success),
+          success: t(Localization.Platform.Creator.done),
           info: t(Toast.info),
           warning: t(Toast.warning),
-          error: t(Toast.error),
+          error: t(Localization.Platform.Creator.error),
           loading: t(Toast.loading),
         }}
       />

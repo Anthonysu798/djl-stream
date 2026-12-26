@@ -16,6 +16,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/router';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useBackToClose } from '../../../../utils/useBackToClose';
 import styles from './DropPanel.module.scss';
 
 export type DropPanelTrigger = {
@@ -140,6 +141,8 @@ export const DropPanel: FC<DropPanelProps> = ({ label, trigger, children }) => {
       document.body.style.overflow = '';
     };
   }, [isOpen, isSheet]);
+
+  useBackToClose(isOpen && isSheet, closeAndReturn);
 
   const onKeyDown = (event: KeyboardEvent) => {
     // Escape ends the composing of a character first.

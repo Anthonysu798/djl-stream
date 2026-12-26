@@ -1,6 +1,6 @@
 import { Localization } from '../../../types/localization';
 
-const { Account, Info, Shell } = Localization.Platform;
+const { Account, Creator, Info, Shell } = Localization.Platform;
 
 export type HelpTopic = 'start' | 'streaming' | 'chat' | 'account';
 
@@ -81,7 +81,16 @@ export const HELP_ARTICLES: HelpArticle[] = [
     title: Info.refusedTitle,
     body: [
       Info.refusedWhere,
-      { list: [Info.refusedFull, Info.refusedEmail, Info.refusedTwice, Info.refusedSuspended] },
+      {
+        list: [
+          Info.refusedFull,
+          Info.refusedEmail,
+          Info.refusedTwice,
+          Info.refusedSuspended,
+          Creator.noVideoTitle,
+        ],
+      },
+      Creator.noVideoHint,
       Info.refusedKey,
     ],
     action: { href: '/dashboard', label: Shell.dashboard },

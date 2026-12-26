@@ -1,4 +1,13 @@
-import { FC, KeyboardEvent, useCallback, useEffect, useId, useState } from 'react';
+import {
+  FC,
+  KeyboardEvent,
+  RefObject,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import dynamic from 'next/dynamic';
 import { useHotkeys } from 'react-hotkeys-hook';
 import { ArrowLeftDoubleIcon } from '@hugeicons/core-free-icons';
@@ -43,6 +52,23 @@ const ChannelChat = dynamic(() => import('./ChannelChat').then(mod => mod.Channe
   ssr: false,
   loading: ChatSpace,
 });
+
+// Says how wide the chat is, which people can change, so that the messages about
+// what was done appear beside it.
+const useChatRoom = (chat: RefObject<HTMLElement>, isShown: boolean) => {
+  useEffect(() => {
+    if (!isShown) return undefined;
+    const { style } = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      style.setProperty('--chat-room', `${chat.current?.offsetWidth ?? 0}px`);
+    });
+    observer.observe(chat.current);
+    return () => {
+      observer.disconnect();
+      style.removeProperty('--chat-room');
+    };
+  }, [chat, isShown]);
+};
 
 // The same as in _stacked.scss.
 const STACKED = '(width <= 600px), (width <= 900px) and (orientation: portrait)';
@@ -143,7 +169,10 @@ export const ChannelView: FC<{ handle: string }> = ({ handle }) => {
   const [isChatHidden, setIsChatHidden] = useState(false);
   const isTyping = useKeyboardInset();
   const id = useId();
+  const side = useRef<HTMLDivElement>(null);
+  const hasChat = isStacked || !isChatHidden;
 
+  useChatRoom(side, !!page && hasChat);
   useWatching(
     handle,
     !!page && (page.channel.isLive || playback.playing),
@@ -202,7 +231,6 @@ export const ChannelView: FC<{ handle: string }> = ({ handle }) => {
   const { channel } = page;
   const tabs: Tab[] = isStacked ? ['chat', 'about', 'past'] : ['about', 'past'];
   const tab = tabs.includes(chosenTab) ? chosenTab : tabs[0];
-  const hasChat = isStacked || !isChatHidden;
 
   return (
     <div className={styles.page} data-typing={(isStacked && isTyping) || undefined}>
@@ -254,6 +282,7 @@ export const ChannelView: FC<{ handle: string }> = ({ handle }) => {
       </div>
       {hasChat && (
         <div
+          ref={side}
           className={styles.side}
           data-away={(isStacked && tab !== 'chat') || undefined}
           role={isStacked ? 'tabpanel' : 'complementary'}

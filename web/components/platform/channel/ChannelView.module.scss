@@ -1,11 +1,19 @@
 @use './stacked' as *;
 
-// Messages about what was done must not lie on the field of the chat.
+// Messages about what was done lie beside the chat, not on it. Where it is below the
+// picture, they stay off its field.
 :global(:root):has(.side) {
-  --toast-bottom: 5.25rem;
-
   @include stacked {
     --toast-bottom: calc(8.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+:global(:root[dir='ltr']):has(.side),
+:global(:root:not([dir])):has(.side) {
+  --toast-end: calc(var(--chat-room, 0px) + 1.5rem);
+
+  @include stacked {
+    --toast-end: initial;
   }
 }
 

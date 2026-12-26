@@ -20,8 +20,6 @@ import { useFormats } from './useFormats';
 import styles from './CommunityPage.module.scss';
 
 const { Creator, Shell } = Localization.Platform;
-// These are only in English so far. Everything else here is translated.
-const { Users } = Localization.Admin;
 
 const PAGE = 25;
 
@@ -101,7 +99,7 @@ const AddModerator: FC<{ handle: string; onAdded: () => void }> = ({ handle, onA
     setBusy(true);
     try {
       await platformApi.addChannelModerator(handle, username);
-      toast({ type: 'success', title: t(Users.promoteDone, { name: username }) });
+      toast({ type: 'success', title: t(Creator.promoted, { name: username }) });
       setName('');
       onAdded();
     } catch (problem) {
@@ -261,12 +259,12 @@ export const CommunityPage: FC = () => {
       person,
       moderators,
       () => platformApi.removeChannelModerator(handle, name),
-      t(Users.demoteDone, { name }),
+      t(Creator.demoted, { name }),
       () =>
         putBack(
           moderators,
           () => platformApi.addChannelModerator(handle, name),
-          t(Users.promoteDone, { name }),
+          t(Creator.promoted, { name }),
         ),
     );
   };
@@ -278,7 +276,7 @@ export const CommunityPage: FC = () => {
       person,
       bans,
       () => platformApi.unbanFromChannel(handle, name),
-      t(Users.unbanDone, { name }),
+      t(Creator.unbanned, { name }),
       () =>
         putBack(
           bans,
@@ -309,8 +307,8 @@ export const CommunityPage: FC = () => {
               label: t(Localization.Frontend.Page.followers),
               accessory: count(followers),
             },
-            { value: 'moderators', label: t(Users.viewModerators), accessory: count(moderators) },
-            { value: 'bans', label: t(Users.banned), accessory: count(bans) },
+            { value: 'moderators', label: t(Creator.moderators), accessory: count(moderators) },
+            { value: 'bans', label: t(Creator.banned), accessory: count(bans) },
           ]}
         />
       </div>
@@ -333,7 +331,7 @@ export const CommunityPage: FC = () => {
               people={moderators}
               empty={{
                 icon: Shield01Icon,
-                title: t(Users.noModerators),
+                title: t(Creator.noModerators),
                 hint: t(Creator.noModeratorsHint),
               }}
               row={person => (
@@ -361,7 +359,7 @@ export const CommunityPage: FC = () => {
             people={bans}
             empty={{
               icon: UserBlock01Icon,
-              title: t(Users.noBanned),
+              title: t(Creator.noBanned),
               hint: t(Creator.noBannedHint),
             }}
             row={person => (
@@ -378,10 +376,10 @@ export const CommunityPage: FC = () => {
                   <Button
                     size="small"
                     busy={busyWith === person.username}
-                    aria-label={`${t(Users.unban)}: ${person.username}`}
+                    aria-label={`${t(Creator.unban)}: ${person.username}`}
                     onClick={event => lift(event, person)}
                   >
-                    {t(Users.unban)}
+                    {t(Creator.unban)}
                   </Button>
                 }
               />

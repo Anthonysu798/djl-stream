@@ -27,7 +27,10 @@ const mockRouter = {
 };
 jest.mock('next/router', () => ({ useRouter: () => mockRouter }));
 
-const english = (key: string) => translation.Platform.Info[key.split('.').pop()] ?? key;
+const english = (key: string) => {
+  const [, area, name] = key.split('.');
+  return translation.Platform[area as 'Info']?.[name as 'refusedTitle'] ?? key;
+};
 
 const NOBODY: PlatformOperator = { name: '', address: '', contact: '', law: '' };
 

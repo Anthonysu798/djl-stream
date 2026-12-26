@@ -4,7 +4,7 @@ import { platformApi } from '../../../../services/platform-api';
 import { Localization } from '../../../../types/localization';
 import { useTranslation } from '../../../../utils/useTranslation';
 import { Button } from '../../Button/Button';
-import { usePlatformInfo, useSession } from '../../session';
+import { useSession } from '../../session';
 import { ChannelRows } from '../ChannelRows/ChannelRows';
 import { CategoryTiles, CategoryTilesSkeleton } from '../CategoryTiles/CategoryTiles';
 import { Featured, FeaturedSkeleton } from '../Featured/Featured';
@@ -12,6 +12,7 @@ import { useFeatured } from '../Featured/useFeatured';
 import { LoadFailed, Notice } from '../Notice/Notice';
 import { Section } from '../Section/Section';
 import { StreamGrid, StreamGridSkeleton } from '../StreamCard/StreamGrid';
+import { useFirstStep } from '../useFirstStep';
 import { useLoaded } from '../useLoaded';
 import { GuestLine } from './GuestLine';
 import styles from './HomePage.module.scss';
@@ -34,19 +35,12 @@ const useRecentlyLive = (live: ChannelList | undefined): ChannelCard[] | undefin
   return data?.channels.filter(({ isLive, lastLiveAt }) => !isLive && lastLiveAt);
 };
 
-const GO_LIVE = { href: '/dashboard', label: Shell.goLive };
-const SIGN_UP = { href: '/signup', label: Shell.signUp };
-const SIGN_IN = { href: '/signin', label: Shell.signIn };
-
 const NobodyLive: FC<{ hasRecent: boolean }> = ({ hasRecent }) => {
   const { t } = useTranslation();
   const { account } = useSession();
-  const info = usePlatformInfo();
-  const guestStep = info?.signupsOpen === false ? SIGN_IN : SIGN_UP;
-  const step = account ? GO_LIVE : guestStep;
-  const guestText = step === SIGN_UP ? Discover.nobodyLiveGuestText : undefined;
+  const step = useFirstStep();
   // Points at the list below, so only where there is one.
-  const text = hasRecent && step !== SIGN_IN ? Discover.nobodyLiveText : guestText;
+  const text = account && hasRecent ? Discover.nobodyLiveText : step.guestText;
   return (
     <div className={styles.nobody}>
       <Notice

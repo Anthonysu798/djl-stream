@@ -5,6 +5,7 @@ import { languageOf } from '../../../../i18n/languages';
 import { platformApi } from '../../../../services/platform-api';
 import { Localization } from '../../../../types/localization';
 import { useSelectedLanguage } from '../../../../utils/i18n';
+import { useAddressReady } from '../../../../utils/useAddressReady';
 import { useTranslation } from '../../../../utils/useTranslation';
 import SegmentedControl from '../../../arc/segmented-control/segmented-control';
 import { Button } from '../../Button/Button';
@@ -13,6 +14,7 @@ import { CategoryTiles, CategoryTilesSkeleton } from '../CategoryTiles/CategoryT
 import { ChannelPages } from '../ChannelPages/ChannelPages';
 import { LoadFailed } from '../Notice/Notice';
 import { ChannelFilter, useChannelPages } from '../useChannelPages';
+import { useFirstStep } from '../useFirstStep';
 import { useLoaded } from '../useLoaded';
 import { languageOptions, searchable } from './languageOptions';
 import styles from './BrowsePage.module.scss';
@@ -25,7 +27,8 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 
 // What is chosen stands in the address, so that "back" and a shared link work.
 const useBrowseAddress = () => {
-  const { query, isReady, push } = useRouter();
+  const { query, push } = useRouter();
+  const isReady = useAddressReady();
   const tab: Tab = one(query.tab) === 'live' ? 'live' : 'categories';
   const language = languageOf(one(query.language))?.code;
   const sort: ChannelFilter['sort'] = one(query.sort) === 'recent' ? 'recent' : 'viewers';
@@ -58,6 +61,7 @@ type LiveListProps = Pick<ReturnType<typeof useBrowseAddress>, 'language' | 'sor
 
 const LiveList: FC<LiveListProps> = ({ language, sort, change }) => {
   const { t } = useTranslation();
+  const step = useFirstStep();
   const numbers = useNumbers();
   const pages = useChannelPages({ language, sort });
   const { lang } = useSelectedLanguage();
@@ -121,8 +125,8 @@ const LiveList: FC<LiveListProps> = ({ language, sort, change }) => {
               }
             : {
                 title: t(Discover.nobodyLive),
-                text: t(Discover.nobodyLiveText),
-                action: <Button href="/dashboard">{t(Shell.goLive)}</Button>,
+                text: step.guestText && t(step.guestText),
+                action: <Button href={step.href}>{t(step.label)}</Button>,
               }
         }
       />

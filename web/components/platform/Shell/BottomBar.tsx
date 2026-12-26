@@ -17,7 +17,7 @@ import { useHere } from '../links';
 import { useSession } from '../session';
 import styles from './BottomBar.module.scss';
 
-const { Shell } = Localization.Platform;
+const { Creator, Shell } = Localization.Platform;
 
 type Tab = {
   href: string;
@@ -35,7 +35,6 @@ const TABS: Tab[] = [
     matches: /^\/(browse|category)/,
   },
   { href: '/following', label: Shell.following, icon: FavouriteIcon, matches: /^\/following/ },
-  { href: '/dashboard', label: Shell.goLive, icon: Video01Icon, matches: /^\/dashboard/ },
 ];
 
 // The navigation on phones.
@@ -43,9 +42,16 @@ export const BottomBar: FC = () => {
   const { t } = useTranslation();
   const { pathname } = useRouter();
   const here = useHere();
-  const { account } = useSession();
+  const { account, isLive } = useSession();
   const tabs: Tab[] = [
     ...TABS,
+    {
+      href: '/dashboard',
+      // Short, because five of them share the width of a phone.
+      label: isLive ? Creator.stream : Shell.goLive,
+      icon: Video01Icon,
+      matches: /^\/dashboard/,
+    },
     {
       href: account ? '/settings' : withNext('/signin', here),
       label: Shell.account,

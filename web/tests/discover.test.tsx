@@ -16,6 +16,7 @@ import { SearchPage } from '../components/platform/discover/SearchPage/SearchPag
 import { StreamCard } from '../components/platform/discover/StreamCard/StreamCard';
 import { addPage } from '../components/platform/discover/useChannelPages';
 import { platformInfoAtom, sessionAtom } from '../components/platform/session';
+import { BottomBar } from '../components/platform/Shell/BottomBar';
 import { TopBar } from '../components/platform/Shell/TopBar';
 import { ChannelCard, PlatformSession } from '../interfaces/platform';
 
@@ -175,6 +176,9 @@ describe('the home page', () => {
     expect(screen.getByRole('heading', { name: 'Nobody is live right now' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/signup');
     expect(await screen.findByText('Recently live')).toBeInTheDocument();
+    // They need an account first.
+    expect(screen.getByText(/Create a free account/)).toBeInTheDocument();
+    expect(screen.queryByText(/Go live/)).not.toBeInTheDocument();
   });
 
   describe('while nobody is live', () => {
@@ -366,6 +370,17 @@ describe('a category', () => {
     expect(screen.getByText('1,200 viewers')).toBeInTheDocument();
   });
 
+  test('tells guests that they need an account to go live', async () => {
+    Object.assign(mockRouter, { pathname: '/category', asPath: '/category/chess/' });
+    answers = { '/api/categories': categories, '/api/channels': list([]) };
+    const { unmount } = await show(<CategoryPage />);
+    expect(await screen.findByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/signup');
+    expect(screen.queryByText(/Go live/)).not.toBeInTheDocument();
+    unmount();
+    await show(<CategoryPage />, anna);
+    expect(await screen.findByRole('link', { name: 'Go live' })).toBeInTheDocument();
+  });
+
   test('keeps the name an operator gave it', async () => {
     Object.assign(mockRouter, { pathname: '/category', asPath: '/category/chess/' });
     answers = { '/api/categories': categories, '/api/channels': list([]) };
@@ -408,6 +423,20 @@ describe('searching', () => {
     ]);
   });
 
+  test('finds a category by the name that the visitor sees', async () => {
+    answers = {
+      '/api/search': { channels: [], categories: [] },
+      '/api/categories': [
+        { slug: 'music', name: 'Music', channels: 1, viewers: 2 },
+        { slug: 'chess', name: 'Schach', channels: 0, viewers: 0 },
+      ],
+    };
+    mockRouter.query = { q: 'SCHÁ' };
+    await show(<SearchPage />);
+    expect(screen.getByRole('link', { name: /Schach/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Music/ })).not.toBeInTheDocument();
+  });
+
   test('says when nothing was found', async () => {
     mockRouter.query = { q: '<b>zz' };
     answers = { '/api/search': { channels: [], categories: [] } };
@@ -427,6 +456,15 @@ describe('searching', () => {
       query: { q: 'late piano' },
     });
   });
+});
+
+test('the bar of phones leads somebody who is live to the dashboard', async () => {
+  const { unmount } = await show(<BottomBar />, anna);
+  expect(screen.getByRole('link', { name: 'Go live' })).toHaveAttribute('href', '/dashboard');
+  unmount();
+  await show(<BottomBar />, { ...anna, isLive: true });
+  expect(screen.getByRole('link', { name: 'Stream' })).toHaveAttribute('href', '/dashboard');
+  expect(screen.queryByRole('link', { name: 'Go live' })).not.toBeInTheDocument();
 });
 
 describe('following', () => {

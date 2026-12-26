@@ -13,6 +13,7 @@ import { ChannelPages } from '../ChannelPages/ChannelPages';
 import { LoadFailed, Notice } from '../Notice/Notice';
 import { StreamGridSkeleton } from '../StreamCard/StreamGrid';
 import { useChannelPages } from '../useChannelPages';
+import { useFirstStep } from '../useFirstStep';
 import { useLoaded } from '../useLoaded';
 import styles from './CategoryPage.module.scss';
 
@@ -23,6 +24,7 @@ export const CategoryPage: FC = () => {
   const numbers = useNumbers();
   const categoryName = useCategoryName();
   const slug = useAddressName();
+  const step = useFirstStep();
   const { data, error, retry } = useLoaded('categories', platformApi.getCategories, 60_000);
   const category = data?.find(entry => entry.slug === slug);
   const pages = useChannelPages(category ? { category: slug, sort: 'viewers' } : null);
@@ -104,10 +106,10 @@ export const CategoryPage: FC = () => {
         expected={category.channels}
         empty={{
           title: t(Discover.categoryEmpty, { category: name }),
-          text: t(Discover.categoryEmptyText),
+          text: t(step.guestText ?? Discover.categoryEmptyText),
           action: (
             <>
-              <Button href="/dashboard">{t(Shell.goLive)}</Button>
+              <Button href={step.href}>{t(step.label)}</Button>
               <Button href="/browse" variant="quiet">
                 {t(Discover.allCategories)}
               </Button>
