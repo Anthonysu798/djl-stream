@@ -1,6 +1,7 @@
 import { AnchorHTMLAttributes, FC, ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useAddressReady } from '../../utils/useAddressReady';
 
 type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { children: ReactNode };
 
@@ -32,7 +33,8 @@ export const CategoryLink: FC<LinkProps & { slug: string }> = ({ slug, children,
 // The last part of the address: the username on the page of a channel, the slug
 // on the page of a category. Empty until the router knows the address.
 export const useAddressName = (): string => {
-  const { asPath, isReady } = useRouter();
+  const { asPath } = useRouter();
+  const isReady = useAddressReady();
   if (!isReady) return '';
   const last = asPath.split(/[?#]/)[0].split('/').filter(Boolean).pop();
   try {

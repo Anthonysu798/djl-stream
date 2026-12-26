@@ -16,6 +16,9 @@ import (
 // its content.
 const hashedWebFiles = "_next/static/"
 
+// missingPage says that there is nothing at an address.
+const missingPage = "404.html"
+
 var (
 	webFiles     = static.GetWeb()
 	staticServer = http.FileServer(http.FS(webFiles))
@@ -25,8 +28,28 @@ var (
 
 // serveWeb will serve web assets.
 func serveWeb(w http.ResponseWriter, r *http.Request) {
+	if wantsPage(r) && !webFileExists(r.URL.Path) {
+		serveWebPage(w, r, missingPage, http.StatusNotFound)
+		return
+	}
 	setWebCaching(w, r.URL.Path)
 	staticServer.ServeHTTP(w, r)
+}
+
+// wantsPage reports whether somebody opens an address in a browser, and not a
+// program or a page that asks for a file.
+func wantsPage(r *http.Request) bool {
+	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+		strings.Contains(r.Header.Get("Accept"), "text/html")
+}
+
+func webFileExists(urlPath string) bool {
+	name := strings.TrimPrefix(path.Clean("/"+urlPath), "/")
+	if name == "" {
+		return true
+	}
+	_, err := fs.Stat(webFiles, name)
+	return err == nil
 }
 
 // setWebCaching lets browsers keep a hashed file for good and has them ask
