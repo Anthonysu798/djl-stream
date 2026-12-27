@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { asset, releases, site } from '@/lib/site';
 
@@ -56,18 +55,16 @@ export const Footer = () => (
     <div className="shell pt-14 pb-10 md:pt-20">
       <div className="grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
         <div>
-          <Link href="/" className="inline-flex items-center gap-3 rounded-control">
-            <Image
-              src={asset('/img/mark.png')}
-              width={40}
-              height={40}
-              alt=""
-              className="size-10 object-contain"
-            />
-            <span className="text-lg font-semibold tracking-[-0.01em]">{site.name}</span>
+          <Link
+            href="/"
+            aria-label={site.name}
+            className="inline-flex items-center gap-2.5 rounded-control"
+          >
+            <img src={asset('/img/mark.svg')} alt="" width={68} height={28} loading="lazy" />
+            <span className="text-lg font-semibold tracking-[-0.01em]">Stream</span>
           </Link>
           <p className="mt-4 max-w-xs text-text-2">
-            A live streaming server you run yourself. Your page, your chat, your rules.
+            A live streaming platform you run yourself. Your site, your rules.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">

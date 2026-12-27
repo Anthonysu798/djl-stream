@@ -427,6 +427,13 @@ A backup also brings back the passwords of its time, and whether your stream was
 
 To upgrade, stop the server, replace the `djl-stream` program and start it again. The database is updated on its own.
 
+**From 0.5.0 or earlier to 0.6.0.** The server becomes a platform. Before you open it again, know that:
+
+- Your stream moves from `/` to `/main`. The start page now lists the channels that are live. Embeds, the public API and the address of the video stay as they are.
+- Anybody can sign up, get a channel and stream. If you don't want that, turn off **Let people sign up** under **Platform settings** right after the start.
+- A [private stream](#private-stream) closes only your own channel. The rest of the site is public.
+- The database changes, and going back to an older version is not supported. Make a backup first.
+
 The database is `data/djl-stream.db`. A server that was set up before the project had this name keeps using the database file it already has.
 
 ## Troubleshooting

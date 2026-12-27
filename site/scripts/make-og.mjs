@@ -6,7 +6,7 @@ import { ImageResponse } from 'next/og.js';
 
 const root = new URL('../', import.meta.url);
 const file = path => readFileSync(new URL(path, root));
-const image = path => `data:image/png;base64,${file(path).toString('base64')}`;
+const mark = `data:image/svg+xml;base64,${file('public/img/mark.svg').toString('base64')}`;
 const font = path => file(`node_modules/geist/dist/fonts/${path}.ttf`);
 
 const color = {
@@ -85,10 +85,11 @@ const picture = box(
     { flexDirection: 'column' },
     box(
       { alignItems: 'center', gap: 16 },
-      { type: 'img', props: { src: image('public/img/mark.png'), width: 64, height: 50 } },
-      text('DJL Stream', 32, { fontWeight: 600, letterSpacing: -0.6 }),
+      { type: 'img', props: { src: mark, width: 102, height: 42 } },
+      text('Stream', 34, { fontWeight: 600, letterSpacing: -0.6 }),
     ),
-    text('The live streaming server you own', 66, {
+    // One unbroken line, or the last gap comes out wider than the others.
+    text('The live streaming platform you own'.replaceAll(' ', '\u00a0'), 64, {
       marginTop: 26,
       fontWeight: 600,
       letterSpacing: -2.6,

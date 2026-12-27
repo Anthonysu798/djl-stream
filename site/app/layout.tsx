@@ -31,7 +31,7 @@ export const metadata: Metadata = {
         url: absolute('/og.png'),
         width: 1200,
         height: 630,
-        alt: 'DJL Stream, the live streaming server you own',
+        alt: 'DJL Stream, the live streaming platform you own',
       },
     ],
   },

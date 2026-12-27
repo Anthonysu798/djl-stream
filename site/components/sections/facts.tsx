@@ -16,9 +16,9 @@ const facts = [
     href: file('docs/guide.md#video'),
   },
   {
-    name: 'S3 storage',
-    note: 'For live video, if you want it',
-    href: file('docs/guide.md#storage'),
+    name: 'Many channels',
+    note: 'Live at once, up to your limit',
+    href: file('docs/guide.md#running-a-platform'),
   },
   { name: 'The Fediverse', note: 'Followable from Mastodon', href: file('FEDERATION.md') },
 ];

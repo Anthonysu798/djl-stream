@@ -437,6 +437,12 @@ func TestSharedEngineConcurrency(t *testing.T) {
 		// on the routing/race contract it defends.
 		t.Skip("wazero interpreter mode on openbsd is too slow for the on_event time budget")
 	}
+	// The calls to one plugin wait for each other, and on 32-bit systems wazero
+	// has no compiler either. The last in line can need more than the usual time.
+	orig := NotifyTimeout
+	NotifyTimeout = 30 * time.Second
+	defer func() { NotifyTimeout = orig }()
+
 	ctx := context.Background()
 	compiledEngines.resetForTest(ctx)
 	t.Cleanup(func() { compiledEngines.resetForTest(ctx) })

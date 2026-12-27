@@ -36,20 +36,20 @@ const grid = 'grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-12';
 export const Features = () => (
   <Section
     id="features"
-    title="What you get with the server"
-    lead="All of this is in the one program. Try the controls: they use the names, ranges and messages of the real settings, with made-up people and numbers."
+    title="What your own channel can do"
+    lead="The channel of the site itself is yours, and you set it up in the admin. Try the controls: they use the names, ranges and messages of the real settings, with made-up people and numbers."
   >
     <div className={grid}>
       <Tile
         title="Private, with one password"
-        text="For a family, a class or a rehearsal. Without the password nobody gets the page, the chat or the video, as long as your own server sends it."
+        text="For a family, a class or a rehearsal. Without the password nobody gets your own channel, its chat or its video, as long as your own server sends it. The channels of other people stay open."
         className="md:col-span-12 lg:col-span-7"
       >
         <Private />
       </Tile>
       <Tile
         title="Keep your shows"
-        text="Turn on recording, and every stream is kept as an MP4 on the disk of your server, in the quality your software sends. The files are for you: there are no replays on your page."
+        text="Turn on recording, and every stream is kept as an MP4 on the disk of your server, in the quality your software sends. This is for your own channel, and only you get the files."
         className="md:col-span-6 lg:col-span-5"
       >
         <TryIt about="work out the space for a recording">
@@ -67,7 +67,7 @@ export const Features = () => (
       </Tile>
       <Tile
         title="Chat, on your terms"
-        text="Block words, and let newcomers read before they write. Moderators you choose can hide messages, time people out and block them right from your page."
+        text="Block words, and let newcomers read before they write. Moderators you choose can hide messages, time people out and block them right from your channel."
         className="md:col-span-12 lg:col-span-7"
       >
         <TryIt about="set rules for a chat">

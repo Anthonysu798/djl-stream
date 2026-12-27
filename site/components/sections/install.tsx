@@ -53,7 +53,8 @@ const tabs = [
         <List
           head={['Once it runs', 'Address']}
           rows={[
-            ['Your page', 'http://localhost:8080'],
+            ['The site', 'http://localhost:8080'],
+            ['Your channel', 'http://localhost:8080/main'],
             ['The admin', 'http://localhost:8080/admin'],
             ['The server for OBS', 'rtmp://localhost:1935/live'],
           ]}

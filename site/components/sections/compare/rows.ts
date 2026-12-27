@@ -17,7 +17,7 @@ export const groups: { title: string; rows: Row[] }[] = [
         name: 'Rules',
         own: {
           short: 'Yours',
-          more: 'You decide what is on the page, who may watch and who may chat.',
+          more: 'You decide who may sign up, what may be streamed and who has to go.',
         },
         hosted: { short: 'Theirs', more: 'Their terms decide what stays up.' },
         parts: { short: 'Yours', more: 'The same freedom.' },
@@ -30,7 +30,10 @@ export const groups: { title: string; rows: Row[] }[] = [
       },
       {
         name: 'Recordings',
-        own: { short: 'On your disk', more: 'Off until you want them. Only you get the files.' },
+        own: {
+          short: 'On your disk',
+          more: 'For your own channel, once you turn them on. Others are not recorded.',
+        },
         hosted: { short: 'Often included', more: 'How long they are kept is up to the platform.' },
         parts: { short: 'If you add them', more: 'Many media servers can write files.' },
       },
@@ -49,7 +52,7 @@ export const groups: { title: string; rows: Row[] }[] = [
         name: 'Finding an audience',
         own: {
           short: 'Up to you',
-          more: 'People come by your link, the Fediverse or a public directory you can join.',
+          more: 'People come by your links, search engines and the Fediverse, and find the other channels there.',
         },
         hosted: { short: 'Built in', more: 'People already there may find you.' },
         parts: { short: 'Up to you', more: 'The same as running your own.' },
