@@ -33,6 +33,7 @@
 			"terms": "Kondisyon",
 			"privacy": "Vi prive",
 			"guidelines": "Règ kominote a",
+			"learnMore": "Aprann plis",
 			"footer": "Sou sit sa a"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Aparèy enkoni",
 			"signOutOthers": "Dekonekte tout lòt kote",
 			"signedOutThere": "Dekonekte la a.",
+			"exportData": "Telechaje done ou yo",
+			"exportHelp": "Yon fichye ak tout sa ki anrejistre sou kont ou.",
 			"deleteAccount": "Efase kont lan",
 			"deleteHelp": "Kont ou ak chanèl ou ap disparèt nèt.",
 			"deleteTitle": "Efase kont ou?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Si w bliye modpas ou, chwazi « Ou bliye modpas ou? » nan paj koneksyon an. N ap voye yon kòd nan adrès imèl ou.",
 			"deleteTitle": "Kijan pou m efase kont mwen?",
 			"deleteHow": "Ouvri Sekirite nan paramèt ou yo, chwazi Efase kont lan epi konfime l ak modpas ou. Si w pa ka konekte, moun k ap jere sit la ka efase l pou ou.",
+			"deleteCopy": "Anvan sa, ou ka telechaje yon kopi done ou yo nan paramèt ou yo.",
 			"deleteWhat": "Pwofil ou, chanèl ou, abòne w yo, nivo w ak istwa live ou yo efase touswit. Pèsonn pa ka fè yo tounen.",
 			"deleteLater": "Mesaj ou te ekri sou lòt chanèl pèdi non w touswit epi yo efase apre anviwon 2 èdtan. Kopi sovgad sit la ranplase nan anviwon yon jou.",
 			"legal": "Enfòmasyon legal",

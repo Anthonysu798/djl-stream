@@ -33,6 +33,7 @@
 			"terms": "Termeni",
 			"privacy": "Confidențialitate",
 			"guidelines": "Regulile comunității",
+			"learnMore": "Află mai multe",
 			"footer": "Despre acest site"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Dispozitiv necunoscut",
 			"signOutOthers": "Deconectează toate celelalte dispozitive",
 			"signedOutThere": "Dispozitivul a fost deconectat.",
+			"exportData": "Descarcă datele tale",
+			"exportHelp": "Un fișier cu tot ce este salvat despre contul tău.",
 			"deleteAccount": "Șterge contul",
 			"deleteHelp": "Contul și canalul tău dispar definitiv.",
 			"deleteTitle": "Îți ștergi contul?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Dacă ai uitat parola, alege „Ai uitat parola?” pe pagina de conectare. Îți trimitem un cod la adresa de e-mail.",
 			"deleteTitle": "Cum îmi șterg contul?",
 			"deleteHow": "Deschide Securitate în setări, alege Șterge contul și confirmă cu parola. Dacă nu te poți conecta, cei care administrează site-ul îl pot șterge pentru tine.",
+			"deleteCopy": "Înainte de asta, poți descărca o copie a datelor tale din setări.",
 			"deleteWhat": "Profilul, canalul, urmăritorii, nivelul și istoricul streamurilor tale sunt șterse imediat. Nimeni nu le poate recupera.",
 			"deleteLater": "Numele tău dispare imediat din mesajele pe care le-ai scris pe alte canale, iar mesajele sunt șterse după aproximativ 2 ore. Copiile de rezervă ale site-ului sunt înlocuite în aproximativ o zi.",
 			"legal": "Informații legale",

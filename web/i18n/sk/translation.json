@@ -33,6 +33,7 @@
 			"terms": "Podmienky",
 			"privacy": "Súkromie",
 			"guidelines": "Pravidlá komunity",
+			"learnMore": "Ďalšie informácie",
 			"footer": "O tejto stránke"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Neznáme zariadenie",
 			"signOutOthers": "Odhlásiť všade inde",
 			"signedOutThere": "Zariadenie odhlásené.",
+			"exportData": "Stiahnuť vaše údaje",
+			"exportHelp": "Súbor so všetkým, čo je o vašom účte uložené.",
 			"deleteAccount": "Odstrániť účet",
 			"deleteHelp": "Váš účet aj kanál nenávratne zmiznú.",
 			"deleteTitle": "Odstrániť účet?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Ak ste zabudli heslo, vyberte na prihlasovacej stránke „Zabudli ste heslo?“. Pošleme vám kód na e-mailovú adresu.",
 			"deleteTitle": "Ako odstránim svoj účet?",
 			"deleteHow": "Otvorte v nastaveniach Zabezpečenie, vyberte Odstrániť účet a potvrďte to heslom. Ak sa nemôžete prihlásiť, účet môže odstrániť prevádzkovateľ stránky.",
+			"deleteCopy": "Predtým si v nastaveniach môžete stiahnuť kópiu svojich údajov.",
 			"deleteWhat": "Váš profil, kanál, sledovatelia, úroveň a história streamov sa odstránia okamžite. Nikto ich nemôže obnoviť.",
 			"deleteLater": "Pri správach, ktoré ste napísali na iných kanáloch, hneď zmizne vaše meno a približne po 2 hodinách sa odstránia. Záložné kópie stránky sa nahradia približne do jedného dňa.",
 			"legal": "Právne informácie",

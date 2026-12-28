@@ -101,6 +101,30 @@ describe('the security settings', () => {
   });
 });
 
+describe('the copy of the data', () => {
+  it('is saved as a file', async () => {
+    const saved: Blob[] = [];
+    URL.createObjectURL = jest.fn((blob: Blob) => {
+      saved.push(blob);
+      return 'blob:copy';
+    });
+    URL.revokeObjectURL = jest.fn();
+    let name = '';
+    const click = jest
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function onClick(this: HTMLAnchorElement) {
+        name = this.download;
+      });
+    show(<SecuritySettings />);
+    await press('Download your data');
+    expect(global.fetch).toHaveBeenCalledWith('/api/account/export', expect.anything());
+    expect(name).toMatch(/^djl-stream-anna-\d{4}-\d\d-\d\d\.json$/);
+    expect(saved).toHaveLength(1);
+    expect(saved[0].type).toBe('application/json');
+    click.mockRestore();
+  });
+});
+
 describe('the links on a profile', () => {
   it('leave the focus on the way to add one when the last is gone', async () => {
     show(<ProfileSettings />);

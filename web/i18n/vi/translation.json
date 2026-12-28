@@ -961,6 +961,8 @@
 			"unknownDevice": "Thiết bị không xác định",
 			"signOutOthers": "Đăng xuất khỏi mọi nơi khác",
 			"signedOutThere": "Đã đăng xuất khỏi thiết bị đó.",
+			"exportData": "Tải dữ liệu của bạn xuống",
+			"exportHelp": "Một tệp có mọi thứ được lưu về tài khoản của bạn.",
 			"deleteAccount": "Xóa tài khoản",
 			"deleteHelp": "Tài khoản và kênh của bạn sẽ mất vĩnh viễn.",
 			"deleteTitle": "Xóa tài khoản của bạn?",
@@ -1400,6 +1402,7 @@
 			"passwordForgot": "Nếu quên mật khẩu, hãy chọn “Quên mật khẩu?” trên trang đăng nhập. Chúng tôi sẽ gửi mã đến địa chỉ email của bạn.",
 			"deleteTitle": "Làm thế nào để xóa tài khoản?",
 			"deleteHow": "Mở Bảo mật trong phần cài đặt, chọn Xóa tài khoản và xác nhận bằng mật khẩu. Nếu bạn không đăng nhập được, người vận hành trang có thể xóa giúp bạn.",
+			"deleteCopy": "Trước đó, bạn có thể tải bản sao dữ liệu của mình xuống trong phần cài đặt.",
 			"deleteWhat": "Hồ sơ, kênh, người theo dõi, cấp và lịch sử phát của bạn bị xóa ngay lập tức. Không ai có thể khôi phục.",
 			"deleteLater": "Tên bạn được gỡ ngay lập tức khỏi các tin nhắn bạn đã viết ở kênh khác, và các tin nhắn đó bị xóa sau khoảng 2 giờ. Các bản sao lưu của trang được thay thế trong khoảng một ngày.",
 			"legal": "Pháp lý",
@@ -1445,6 +1448,7 @@
 			"terms": "Điều khoản",
 			"privacy": "Quyền riêng tư",
 			"guidelines": "Nguyên tắc cộng đồng",
+			"learnMore": "Tìm hiểu thêm",
 			"footer": "Về trang này"
 		},
 		"Operator": {

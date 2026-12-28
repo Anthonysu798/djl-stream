@@ -1037,6 +1037,8 @@
 			"unknownDevice": "Dispositivo sconosciuto",
 			"signOutOthers": "Esci da tutti gli altri dispositivi",
 			"signedOutThere": "Dispositivo disconnesso.",
+			"exportData": "Scarica i tuoi dati",
+			"exportHelp": "Un file con tutto ciò che è salvato sul tuo account.",
 			"deleteAccount": "Elimina account",
 			"deleteHelp": "Il tuo account e il tuo canale spariscono per sempre.",
 			"deleteTitle": "Eliminare il tuo account?",
@@ -1476,6 +1478,7 @@
 			"passwordForgot": "Se hai dimenticato la password, scegli «Hai dimenticato la password?» nella pagina di accesso. Ti invieremo un codice al tuo indirizzo email.",
 			"deleteTitle": "Come elimino il mio account?",
 			"deleteHow": "Apri Sicurezza nelle impostazioni, scegli Elimina account e conferma con la password. Se non riesci ad accedere, chi gestisce il sito può eliminarlo per te.",
+			"deleteCopy": "Prima puoi scaricare una copia dei tuoi dati nelle impostazioni.",
 			"deleteWhat": "Il tuo profilo, il canale, i follower, il livello e la cronologia degli stream vengono eliminati subito. Nessuno può recuperarli.",
 			"deleteLater": "I messaggi che hai scritto su altri canali perdono subito il tuo nome e vengono eliminati dopo circa 2 ore. Le copie di backup del sito vengono sostituite entro circa un giorno.",
 			"legal": "Note legali",
@@ -1521,6 +1524,7 @@
 			"terms": "Termini",
 			"privacy": "Privacy",
 			"guidelines": "Linee guida della community",
+			"learnMore": "Scopri di più",
 			"footer": "Informazioni su questo sito"
 		},
 		"Operator": {

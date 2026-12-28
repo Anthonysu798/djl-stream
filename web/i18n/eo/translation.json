@@ -33,6 +33,7 @@
 			"terms": "Kondiĉoj",
 			"privacy": "Privateco",
 			"guidelines": "Komunumaj reguloj",
+			"learnMore": "Ekscii pli",
 			"footer": "Pri ĉi tiu retejo"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Nekonata aparato",
 			"signOutOthers": "Elsaluti ĉie aliloke",
 			"signedOutThere": "Tie elsalutita.",
+			"exportData": "Elŝuti viajn datumojn",
+			"exportHelp": "Dosiero kun ĉio, kio estas konservita pri via konto.",
 			"deleteAccount": "Forigi konton",
 			"deleteHelp": "Viaj konto kaj kanalo malaperos por ĉiam.",
 			"deleteTitle": "Ĉu forigi vian konton?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Se vi forgesis vian pasvorton, elektu „Ĉu vi forgesis vian pasvorton?” en la ensaluta paĝo. Ni sendos kodon al via retpoŝta adreso.",
 			"deleteTitle": "Kiel mi forigas mian konton?",
 			"deleteHow": "Malfermu Sekureco en viaj agordoj, elektu Forigi konton kaj konfirmu tion per via pasvorto. Se vi ne povas ensaluti, la respondeculoj de la retejo povas forigi ĝin por vi.",
+			"deleteCopy": "Antaŭ tio vi povas elŝuti kopion de viaj datumoj en viaj agordoj.",
 			"deleteWhat": "Viaj profilo, kanalo, sekvantoj, nivelo kaj elsenda historio estos tuj forigitaj. Neniu povas rehavigi ilin.",
 			"deleteLater": "Mesaĝoj, kiujn vi skribis en aliaj kanaloj, tuj perdas vian nomon kaj estas forigataj post ĉirkaŭ 2 horoj. Sekurkopioj de la retejo estas anstataŭigataj ene de ĉirkaŭ unu tago.",
 			"legal": "Juraj informoj",

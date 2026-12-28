@@ -33,6 +33,7 @@
 			"terms": "Masharti",
 			"privacy": "Faragha",
 			"guidelines": "Miongozo ya jumuiya",
+			"learnMore": "Pata maelezo zaidi",
 			"footer": "Kuhusu tovuti hii"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Kifaa kisichojulikana",
 			"signOutOthers": "Ondoka kwingine kote",
 			"signedOutThere": "Umeondoka kwenye kifaa hicho.",
+			"exportData": "Pakua data yako",
+			"exportHelp": "Faili yenye kila kitu kilichohifadhiwa kuhusu akaunti yako.",
 			"deleteAccount": "Futa akaunti",
 			"deleteHelp": "Akaunti na chaneli yako zitatoweka kabisa.",
 			"deleteTitle": "Ungependa kufuta akaunti yako?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Ikiwa umesahau nenosiri lako, chagua \"Umesahau nenosiri lako?\" kwenye ukurasa wa kuingia. Tutatuma msimbo kwenye anwani yako ya barua pepe.",
 			"deleteTitle": "Je, nitafutaje akaunti yangu?",
 			"deleteHow": "Fungua Usalama katika mipangilio yako, chagua Futa akaunti na uthibitishe kwa nenosiri lako. Ikiwa huwezi kuingia, wanaoendesha tovuti wanaweza kukufutia.",
+			"deleteCopy": "Kabla ya hapo, unaweza kupakua nakala ya data yako katika mipangilio yako.",
 			"deleteWhat": "Wasifu, chaneli, wafuasi, kiwango na historia yako ya mitiririko hufutwa mara moja. Hakuna anayeweza kuvirejesha.",
 			"deleteLater": "Ujumbe ulioandika kwenye chaneli nyingine hupoteza jina lako mara moja na hufutwa baada ya takriban saa 2. Nakala rudufu za tovuti hubadilishwa ndani ya takriban siku moja.",
 			"legal": "Kisheria",

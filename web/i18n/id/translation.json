@@ -33,6 +33,7 @@
 			"terms": "Ketentuan",
 			"privacy": "Privasi",
 			"guidelines": "Pedoman komunitas",
+			"learnMore": "Pelajari lebih lanjut",
 			"footer": "Tentang situs ini"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Perangkat tidak dikenal",
 			"signOutOthers": "Keluar dari semua perangkat lain",
 			"signedOutThere": "Perangkat itu sudah dikeluarkan.",
+			"exportData": "Unduh data kamu",
+			"exportHelp": "File berisi semua yang tersimpan tentang akun kamu.",
 			"deleteAccount": "Hapus akun",
 			"deleteHelp": "Akun dan channel kamu akan hilang selamanya.",
 			"deleteTitle": "Hapus akun kamu?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Kalau kamu lupa kata sandi, pilih “Lupa kata sandi?” di halaman masuk. Kami akan mengirim kode ke alamat email kamu.",
 			"deleteTitle": "Bagaimana cara menghapus akun saya?",
 			"deleteHow": "Buka Keamanan di pengaturan, pilih Hapus akun, dan konfirmasi dengan kata sandi kamu. Kalau kamu tidak bisa masuk, pengelola situs bisa menghapusnya untuk kamu.",
+			"deleteCopy": "Sebelum itu, kamu bisa mengunduh salinan data kamu di pengaturan.",
 			"deleteWhat": "Profil, channel, pengikut, level, dan riwayat stream kamu langsung dihapus. Tidak ada yang bisa mengembalikannya.",
 			"deleteLater": "Pesan yang kamu tulis di channel lain langsung kehilangan namamu dan dihapus setelah sekitar 2 jam. Salinan cadangan situs diganti dalam waktu sekitar sehari.",
 			"legal": "Legal",

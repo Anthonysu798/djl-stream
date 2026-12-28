@@ -33,6 +33,7 @@
 			"terms": "Uslovi",
 			"privacy": "Privatnost",
 			"guidelines": "Smjernice zajednice",
+			"learnMore": "Saznajte više",
 			"footer": "O ovoj stranici"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Nepoznat uređaj",
 			"signOutOthers": "Odjavi svugdje drugdje",
 			"signedOutThere": "Uređaj je odjavljen.",
+			"exportData": "Preuzmi svoje podatke",
+			"exportHelp": "Datoteka sa svim što je pohranjeno o vašem nalogu.",
 			"deleteAccount": "Izbriši nalog",
 			"deleteHelp": "Vaš nalog i kanal nestaju zauvijek.",
 			"deleteTitle": "Izbrisati nalog?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Ako ste zaboravili lozinku, na stranici za prijavu odaberite „Zaboravili ste lozinku?”. Poslat ćemo kod na vašu e-mail adresu.",
 			"deleteTitle": "Kako da izbrišem nalog?",
 			"deleteHow": "U postavkama otvorite Sigurnost, odaberite Izbriši nalog i potvrdite lozinkom. Ako se ne možete prijaviti, nalog vam mogu izbrisati oni koji vode stranicu.",
+			"deleteCopy": "Prije toga u postavkama možete preuzeti kopiju svojih podataka.",
 			"deleteWhat": "Vaš profil, kanal, pratioci, nivo i historija streamova se brišu odmah. Niko ih ne može vratiti.",
 			"deleteLater": "S poruka koje ste napisali na drugim kanalima vaše ime nestaje odmah, a same poruke se brišu nakon otprilike 2 sata. Rezervne kopije stranice se zamjenjuju u roku od otprilike jednog dana.",
 			"legal": "Pravne informacije",

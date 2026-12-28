@@ -33,6 +33,7 @@
 			"terms": "Noteikumi",
 			"privacy": "Konfidencialitāte",
 			"guidelines": "Kopienas vadlīnijas",
+			"learnMore": "Uzzināt vairāk",
 			"footer": "Par šo vietni"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Nezināma ierīce",
 			"signOutOthers": "Izrakstīties visur citur",
 			"signedOutThere": "Ierīce ir izrakstīta.",
+			"exportData": "Lejupielādēt savus datus",
+			"exportHelp": "Fails ar visu, kas glabājas par jūsu kontu.",
 			"deleteAccount": "Dzēst kontu",
 			"deleteHelp": "Jūsu konts un kanāls pazudīs uz visiem laikiem.",
 			"deleteTitle": "Vai dzēst jūsu kontu?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Ja aizmirsāt paroli, pierakstīšanās lapā izvēlieties „Aizmirsāt paroli?”. Mēs nosūtīsim kodu uz jūsu e-pasta adresi.",
 			"deleteTitle": "Kā izdzēst kontu?",
 			"deleteHow": "Iestatījumos atveriet sadaļu „Drošība”, izvēlieties „Dzēst kontu” un apstipriniet ar paroli. Ja nevarat pierakstīties, kontu jūsu vietā var izdzēst vietnes uzturētāji.",
+			"deleteCopy": "Pirms tam iestatījumos varat lejupielādēt savu datu kopiju.",
 			"deleteWhat": "Jūsu profils, kanāls, sekotāji, līmenis un straumju vēsture tiek uzreiz izdzēsti. Neviens tos nevar atjaunot.",
 			"deleteLater": "No ziņām, ko rakstījāt citos kanālos, jūsu vārds pazūd uzreiz, un pēc apmēram 2 stundām tās tiek izdzēstas. Vietnes rezerves kopijas tiek aizstātas apmēram diennakts laikā.",
 			"legal": "Juridiskā informācija",

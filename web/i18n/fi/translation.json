@@ -33,6 +33,7 @@
 			"terms": "Ehdot",
 			"privacy": "Tietosuoja",
 			"guidelines": "Yhteisön säännöt",
+			"learnMore": "Lue lisää",
 			"footer": "Tietoja tästä sivustosta"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Tuntematon laite",
 			"signOutOthers": "Kirjaudu ulos kaikkialta muualta",
 			"signedOutThere": "Kirjattu ulos sieltä.",
+			"exportData": "Lataa tietosi",
+			"exportHelp": "Tiedosto, jossa on kaikki tilistäsi tallennetut tiedot.",
 			"deleteAccount": "Poista tili",
 			"deleteHelp": "Tilisi ja kanavasi katoavat lopullisesti.",
 			"deleteTitle": "Poistetaanko tilisi?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Jos unohdit salasanasi, valitse kirjautumissivulla ”Unohditko salasanan?”. Lähetämme koodin sähköpostiosoitteeseesi.",
 			"deleteTitle": "Miten poistan tilini?",
 			"deleteHow": "Avaa asetuksistasi Turvallisuus, valitse Poista tili ja vahvista salasanallasi. Jos et pysty kirjautumaan sisään, sivuston ylläpito voi poistaa tilin puolestasi.",
+			"deleteCopy": "Sitä ennen voit ladata asetuksistasi kopion tiedoistasi.",
 			"deleteWhat": "Profiilisi, kanavasi, seuraajasi, tasosi ja striimihistoriasi poistetaan heti. Kukaan ei voi palauttaa niitä.",
 			"deleteLater": "Nimesi katoaa heti viesteistä, joita olet kirjoittanut muilla kanavilla, ja viestit poistetaan noin 2 tunnin kuluttua. Sivuston varmuuskopiot korvataan uusilla noin vuorokauden kuluessa.",
 			"legal": "Juridiset tiedot",

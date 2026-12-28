@@ -33,6 +33,7 @@
 			"terms": "Tikanga",
 			"privacy": "Tūmataitinga",
 			"guidelines": "Aratohu hapori",
+			"learnMore": "Ako atu",
 			"footer": "Mō tēnei pae"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Pūrere kāore i te mōhiotia",
 			"signOutOthers": "Takiputa i ngā wāhi katoa atu",
 			"signedOutThere": "Kua takiputa i reira.",
+			"exportData": "Tikiake i ō raraunga",
+			"exportHelp": "He kōnae kei roto ngā mea katoa e penapena ana mō tō pūkete.",
 			"deleteAccount": "Muku pūkete",
 			"deleteHelp": "Ka ngaro rawa tō pūkete me tō hongere.",
 			"deleteTitle": "Me muku tō pūkete?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Mēnā kua wareware i a koe tō kupuhipa, kōwhiria te “Kua wareware i a koe tō kupuhipa?” i te whārangi takiuru. Ka tukuna he waehere ki tō wāhitau īmēra.",
 			"deleteTitle": "Me pēhea taku muku i taku pūkete?",
 			"deleteHow": "Huakina te Haumarutanga i ō tautuhinga, kōwhiria te Muku pūkete, ka whakaū ki tō kupuhipa. Ki te kore e taea e koe te takiuru, ka taea e te hunga whakahaere i te pae te muku māu.",
+			"deleteCopy": "I mua i tērā, ka taea e koe te tikiake he tārua o ō raraunga i ō tautuhinga.",
 			"deleteWhat": "Ka mukua tonutia tō kōtaha, tō hongere, ō kaiwhai, tō taumata me tō hītori pāho. Kāore e taea e tētahi te whakahoki mai.",
 			"deleteLater": "Ko ngā karere i tuhia e koe i ētahi atu hongere, ka tangohia tonutia tō ingoa, ka mukua i muri i te āhua 2 hāora. Ka whakakapia ngā tārua pūrua o te pae i roto i te āhua kotahi rā.",
 			"legal": "Ture",

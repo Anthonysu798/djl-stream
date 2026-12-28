@@ -33,6 +33,7 @@
 			"terms": "Fepetra",
 			"privacy": "Tsiambaratelo",
 			"guidelines": "Toromariky ny vondrom-piarahamonina",
+			"learnMore": "Hamantatra bebe kokoa",
 			"footer": "Momba ity tranonkala ity"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Fitaovana tsy fantatra",
 			"signOutOthers": "Hivoaka any amin'ny toerana hafa rehetra",
 			"signedOutThere": "Tafavoaka tany.",
+			"exportData": "Ampidino ny angonao",
+			"exportHelp": "Rakitra misy izay rehetra voatahiry momba ny kaontinao.",
 			"deleteAccount": "Fafao ny kaonty",
 			"deleteHelp": "Ho very tanteraka ny kaontinao sy ny fantsonao.",
 			"deleteTitle": "Hofafana ve ny kaontinao?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Raha hadinonao ny teny miafinao, fidio ny “Hadinonao ny teny miafinao?” eo amin'ny pejy fidirana. Handefa kaody any amin'ny adiresy mailakao izahay.",
 			"deleteTitle": "Ahoana no famafana ny kaontiko?",
 			"deleteHow": "Sokafy ny Fiarovana ao amin'ny fikiranao, fidio ny Fafao ny kaonty dia hamafiso amin'ny teny miafinao. Raha tsy afaka miditra ianao, dia afaka mamafa azy ho anao ireo mitantana ny tranonkala.",
+			"deleteCopy": "Alohan'izany, azonao ampidinina ao amin'ny fikiranao ny dika mitovy amin'ny angonao.",
 			"deleteWhat": "Voafafa avy hatrany ny mombamomba anao, ny fantsonao, ny mpanaraka anao, ny ambaratonganao ary ny tantaran'ny fandefasanao. Tsy misy afaka mamerina azy ireo.",
 			"deleteLater": "Esorina avy hatrany ny anaranao amin'ny hafatra nosoratanao tany amin'ny fantsona hafa, ary voafafa ireo rehefa afaka adiny 2 eo ho eo. Soloina ao anatin'ny iray andro eo ho eo ny dika tahirin'ny tranonkala.",
 			"legal": "Ara-dalàna",

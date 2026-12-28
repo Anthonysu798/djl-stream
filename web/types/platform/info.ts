@@ -79,6 +79,7 @@ export const Info = {
   passwordForgot: 'Platform.Info.passwordForgot',
   deleteTitle: 'Platform.Info.deleteTitle',
   deleteHow: 'Platform.Info.deleteHow',
+  deleteCopy: 'Platform.Info.deleteCopy',
   deleteWhat: 'Platform.Info.deleteWhat',
   deleteLater: 'Platform.Info.deleteLater',
   // Legal pages.

@@ -33,6 +33,7 @@
 			"terms": "Sharuɗɗa",
 			"privacy": "Sirri",
 			"guidelines": "Ƙa'idojin al'umma",
+			"learnMore": "Ƙarin bayani",
 			"footer": "Game da wannan dandali"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Na'urar da ba a sani ba",
 			"signOutOthers": "Fita daga duk sauran wurare",
 			"signedOutThere": "An fita daga can.",
+			"exportData": "Sauke bayananku",
+			"exportHelp": "Fayil mai ɗauke da duk abin da aka adana game da asusunku.",
 			"deleteAccount": "Goge asusu",
 			"deleteHelp": "Asusunku da tasharku za su tafi har abada.",
 			"deleteTitle": "A goge asusunku?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Idan kun manta kalmar sirrinku, ku zaɓi “Kun manta kalmar sirri?” a shafin shiga. Za mu tura lamba zuwa adireshin imel ɗinku.",
 			"deleteTitle": "Ta yaya zan goge asusuna?",
 			"deleteHow": "Ku buɗe Tsaro a saitunanku, ku zaɓi Goge asusu, ku tabbatar da kalmar sirrinku. Idan ba za ku iya shiga ba, masu gudanar da dandalin na iya goge muku shi.",
+			"deleteCopy": "Kafin haka, kuna iya sauke kwafin bayananku a saitunanku.",
 			"deleteWhat": "Ana goge bayanan martabarku, tasharku, mabiyanku, matakinku da tarihin shirye-shiryenku nan take. Babu wanda zai iya dawo da su.",
 			"deleteLater": "Saƙonnin da kuka rubuta a wasu tashoshi na rasa sunanku nan take, kuma ana goge su bayan kusan awa 2. Ana maye gurbin kwafin ajiya na dandalin cikin kusan kwana ɗaya.",
 			"legal": "Bayanan doka",

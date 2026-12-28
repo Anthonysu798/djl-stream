@@ -33,6 +33,7 @@
 			"terms": "Mga termino",
 			"privacy": "Privacy",
 			"guidelines": "Mga giya sa komunidad",
+			"learnMore": "Pagkat-on og dugang",
 			"footer": "Mahitungod niini nga site"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Wala mailhi nga device",
 			"signOutOthers": "Mag-sign out sa tanang ubang device",
 			"signedOutThere": "Na-sign out na didto.",
+			"exportData": "I-download ang imong data",
+			"exportHelp": "Usa ka file nga naay tanang gitipigan bahin sa imong account.",
 			"deleteAccount": "I-delete ang account",
 			"deleteHelp": "Mawala na sa hangtod ang imong account ug channel.",
 			"deleteTitle": "I-delete ang imong account?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Kung nakalimot ka sa imong password, pilia ang \"Nakalimot sa password?\" sa page sa pag-sign in. Magpadala mi og code sa imong email address.",
 			"deleteTitle": "Unsaon nako pag-delete sa akong account?",
 			"deleteHow": "Ablihi ang Seguridad sa imong mga setting, pilia ang I-delete ang account ug kumpirmaha kini gamit ang imong password. Kung dili ka maka-sign in, ma-delete kini sa mga nagpadagan sa site para nimo.",
+			"deleteCopy": "Sa dili pa kana, mahimo nimong i-download ang kopya sa imong data sa imong mga setting.",
 			"deleteWhat": "Ma-delete dayon ang imong profile, channel, mga follower, level ug history sa stream. Walay makabalik niini.",
 			"deleteLater": "Mawala dayon ang imong ngalan sa mga mensahe nga imong gisulat sa ubang mga channel ug ma-delete kini human sa mga 2 ka oras. Mailisan ang mga backup nga kopya sa site sulod sa mga usa ka adlaw.",
 			"legal": "Legal",

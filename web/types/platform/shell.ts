@@ -32,6 +32,7 @@ export const Shell = {
   terms: 'Platform.Shell.terms',
   privacy: 'Platform.Shell.privacy',
   guidelines: 'Platform.Shell.guidelines',
+  learnMore: 'Platform.Shell.learnMore',
   footer: 'Platform.Shell.footer',
 } as const;
 

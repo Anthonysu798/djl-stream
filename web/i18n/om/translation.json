@@ -33,6 +33,7 @@
 			"terms": "Haalota",
 			"privacy": "Dhuunfaa",
 			"guidelines": "Qajeelfama hawaasaa",
+			"learnMore": "Dabalata baradhu",
 			"footer": "Waa'ee marsariitii kanaa"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Meeshaa hin beekamne",
 			"signOutOthers": "Bakka biraa hunda keessaa ba'i",
 			"signedOutThere": "Achi keessaa ba'ameera.",
+			"exportData": "Deetaa kee buufadhu",
+			"exportHelp": "Faayila waan waa'ee akkaawuntii keetii kuufame hunda of keessaa qabu.",
 			"deleteAccount": "Akkaawuntii haqi",
 			"deleteHelp": "Akkaawuntii fi chaanaaliin kee bara baraan ni haqamu.",
 			"deleteTitle": "Akkaawuntii kee haquu barbaadduu?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Yoo jecha darbii kee irraanfatte, fuula seensaa irratti \"Jecha darbii kee irraanfattee?\" filadhu. Koodii gara teessoo imeelii keetiitti ergina.",
 			"deleteTitle": "Akkaawuntii koo akkamittan haqa?",
 			"deleteHow": "Qindaa'ina kee keessatti Nageenya bani, Akkaawuntii haqi filadhuutii jecha darbii keetiin mirkaneessi. Yoo seenuu dadhabde, namoonni marsariitii bulchan siif haquu danda'u.",
+			"deleteCopy": "Sana dura, qindaa'ina kee keessaa garagalcha deetaa keetii buufachuu dandeessa.",
 			"deleteWhat": "Piroofaayiliin, chaanaaliin, hordoftoonni, sadarkaan fi seenaan tamsaasa keetii yeruma sana haqamu. Namni deebisuu danda'u hin jiru.",
 			"deleteLater": "Ergaawwan chaanaalota biroo irratti barreessite yeruma sana maqaa kee dhabu, gara sa'aatii 2 booda immoo ni haqamu. Garagalchoonni eeggataa marsariitichaa gara guyyaa tokkoo keessatti bakka bu'amu.",
 			"legal": "Seera",

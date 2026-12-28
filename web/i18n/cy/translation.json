@@ -33,6 +33,7 @@
 			"terms": "Telerau",
 			"privacy": "Preifatrwydd",
 			"guidelines": "Canllawiau'r gymuned",
+			"learnMore": "Dysgu mwy",
 			"footer": "Ynghylch y wefan hon"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Dyfais anhysbys",
 			"signOutOthers": "Allgofnodi ym mhobman arall",
 			"signedOutThere": "Wedi allgofnodi yno.",
+			"exportData": "Lawrlwytho eich data",
+			"exportHelp": "Ffeil gyda phopeth sy'n cael ei gadw am eich cyfrif.",
 			"deleteAccount": "Dileu cyfrif",
 			"deleteHelp": "Bydd eich cyfrif a'ch sianel yn diflannu am byth.",
 			"deleteTitle": "Dileu eich cyfrif?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Os ydych wedi anghofio eich cyfrinair, dewiswch “Wedi anghofio eich cyfrinair?” ar y dudalen fewngofnodi. Byddwn yn anfon cod i'ch cyfeiriad e-bost.",
 			"deleteTitle": "Sut mae dileu fy nghyfrif?",
 			"deleteHow": "Agorwch Diogelwch yn eich gosodiadau, dewiswch Dileu cyfrif a chadarnhewch gyda'ch cyfrinair. Os na allwch fewngofnodi, gall y bobl sy'n rhedeg y wefan ei ddileu ar eich rhan.",
+			"deleteCopy": "Cyn hynny, gallwch lawrlwytho copi o'ch data yn eich gosodiadau.",
 			"deleteWhat": "Caiff eich proffil, sianel, dilynwyr, lefel a hanes ffrydio eu dileu ar unwaith. Ni all neb ddod â nhw'n ôl.",
 			"deleteLater": "Bydd negeseuon a ysgrifennoch mewn sianeli eraill yn colli eich enw ar unwaith ac yn cael eu dileu ar ôl tua 2 awr. Caiff copïau wrth gefn o'r wefan eu disodli o fewn tua diwrnod.",
 			"legal": "Cyfreithiol",

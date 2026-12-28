@@ -33,6 +33,7 @@
 			"terms": "Tingimused",
 			"privacy": "Privaatsus",
 			"guidelines": "Kogukonna reeglid",
+			"learnMore": "Lisateave",
 			"footer": "Teave selle saidi kohta"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Tundmatu seade",
 			"signOutOthers": "Logi kõikjalt mujalt välja",
 			"signedOutThere": "Sealt välja logitud.",
+			"exportData": "Laadi oma andmed alla",
+			"exportHelp": "Fail kõigega, mis sinu konto kohta on salvestatud.",
 			"deleteAccount": "Kustuta konto",
 			"deleteHelp": "Sinu konto ja kanal kaovad jäädavalt.",
 			"deleteTitle": "Kas kustutada sinu konto?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Kui unustasid parooli, vali sisselogimise lehel „Unustasid parooli?“. Saadame koodi sinu e-posti aadressile.",
 			"deleteTitle": "Kuidas oma kontot kustutada?",
 			"deleteHow": "Ava seadetes „Turvalisus“, vali „Kustuta konto“ ja kinnita see parooliga. Kui sa ei saa sisse logida, saavad saidi haldajad selle sinu eest kustutada.",
+			"deleteCopy": "Enne seda saad seadetes oma andmete koopia alla laadida.",
 			"deleteWhat": "Sinu profiil, kanal, jälgijad, tase ja striimide ajalugu kustutatakse kohe. Keegi ei saa neid tagasi tuua.",
 			"deleteLater": "Teistel kanalitel kirjutatud sõnumitelt kaob sinu nimi kohe ja need kustutatakse umbes 2 tunni pärast. Saidi varukoopiad asendatakse umbes ööpäeva jooksul.",
 			"legal": "Õigusteave",

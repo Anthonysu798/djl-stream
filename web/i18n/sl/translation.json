@@ -33,6 +33,7 @@
 			"terms": "Pogoji",
 			"privacy": "Zasebnost",
 			"guidelines": "Smernice skupnosti",
+			"learnMore": "Več o tem",
 			"footer": "O tem spletnem mestu"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Neznana naprava",
 			"signOutOthers": "Odjavi povsod drugod",
 			"signedOutThere": "Naprava je odjavljena.",
+			"exportData": "Prenesi svoje podatke",
+			"exportHelp": "Datoteka z vsem, kar je shranjeno o vašem računu.",
 			"deleteAccount": "Izbriši račun",
 			"deleteHelp": "Vaš račun in kanal bosta za vedno izginila.",
 			"deleteTitle": "Želite izbrisati račun?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Če ste pozabili geslo, na strani za prijavo izberite »Ste pozabili geslo?«. Kodo pošljemo na vaš e-poštni naslov.",
 			"deleteTitle": "Kako izbrišem svoj račun?",
 			"deleteHow": "V nastavitvah odprite Varnost, izberite Izbriši račun in to potrdite z geslom. Če se ne morete prijaviti, ga lahko namesto vas izbrišejo upravljavci spletnega mesta.",
+			"deleteCopy": "Pred tem lahko v nastavitvah prenesete kopijo svojih podatkov.",
 			"deleteWhat": "Vaš profil, kanal, sledilci, raven in zgodovina prenosov se izbrišejo takoj. Nihče jih ne more povrniti.",
 			"deleteLater": "S sporočil, ki ste jih napisali na drugih kanalih, takoj izgine vaše ime, po približno 2 urah pa se izbrišejo. Varnostne kopije spletnega mesta se zamenjajo v približno enem dnevu.",
 			"legal": "Pravne informacije",

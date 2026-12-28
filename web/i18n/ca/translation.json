@@ -33,6 +33,7 @@
 			"terms": "Condicions",
 			"privacy": "Privadesa",
 			"guidelines": "Normes de la comunitat",
+			"learnMore": "Més informació",
 			"footer": "Sobre aquest lloc"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Dispositiu desconegut",
 			"signOutOthers": "Tanca la sessió a la resta de dispositius",
 			"signedOutThere": "S'hi ha tancat la sessió.",
+			"exportData": "Baixa les teves dades",
+			"exportHelp": "Un fitxer amb tot el que es desa sobre el teu compte.",
 			"deleteAccount": "Suprimeix el compte",
 			"deleteHelp": "El teu compte i el teu canal desapareixen per sempre.",
 			"deleteTitle": "Vols suprimir el teu compte?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Si has oblidat la contrasenya, tria «Has oblidat la contrasenya?» a la pàgina d'inici de sessió. T'enviarem un codi a la teva adreça electrònica.",
 			"deleteTitle": "Com puc suprimir el meu compte?",
 			"deleteHow": "Obre Seguretat a la configuració, tria Suprimeix el compte i confirma-ho amb la contrasenya. Si no pots iniciar la sessió, els responsables del lloc el poden suprimir per tu.",
+			"deleteCopy": "Abans, pots baixar una còpia de les teves dades a la configuració.",
 			"deleteWhat": "El teu perfil, el canal, els seguidors, el nivell i l'historial de directes se suprimeixen immediatament. Ningú no els pot recuperar.",
 			"deleteLater": "Els missatges que has escrit en altres canals perden el teu nom immediatament i se suprimeixen al cap d'unes 2 hores. Les còpies de seguretat del lloc se substitueixen en un dia, aproximadament.",
 			"legal": "Avís legal",

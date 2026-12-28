@@ -1037,6 +1037,8 @@
 			"unknownDevice": "Onbekend apparaat",
 			"signOutOthers": "Overal elders afmelden",
 			"signedOutThere": "Daar afgemeld.",
+			"exportData": "Je gegevens downloaden",
+			"exportHelp": "Een bestand met alles wat over je account is opgeslagen.",
 			"deleteAccount": "Account verwijderen",
 			"deleteHelp": "Je account en kanaal zijn dan voorgoed weg.",
 			"deleteTitle": "Je account verwijderen?",
@@ -1476,6 +1478,7 @@
 			"passwordForgot": "Ben je je wachtwoord vergeten, kies dan ‘Wachtwoord vergeten?’ op de aanmeldpagina. We sturen een code naar je e-mailadres.",
 			"deleteTitle": "Hoe verwijder ik mijn account?",
 			"deleteHow": "Open ‘Beveiliging’ in je instellingen, kies ‘Account verwijderen’ en bevestig dat met je wachtwoord. Als je je niet kunt aanmelden, kunnen de beheerders van de site het voor je verwijderen.",
+			"deleteCopy": "Daarvoor kun je in je instellingen een kopie van je gegevens downloaden.",
 			"deleteWhat": "Je profiel, kanaal, volgers, level en streamgeschiedenis worden meteen verwijderd. Niemand kan ze terughalen.",
 			"deleteLater": "Berichten die je op andere kanalen hebt geschreven, verliezen meteen je naam en worden na ongeveer 2 uur verwijderd. Back-ups van de site worden binnen ongeveer een dag vervangen.",
 			"legal": "Juridisch",
@@ -1521,6 +1524,7 @@
 			"terms": "Voorwaarden",
 			"privacy": "Privacy",
 			"guidelines": "Communityrichtlijnen",
+			"learnMore": "Meer informatie",
 			"footer": "Over deze site"
 		},
 		"Operator": {

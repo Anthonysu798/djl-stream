@@ -961,6 +961,8 @@
 			"unknownDevice": "Okänd enhet",
 			"signOutOthers": "Logga ut överallt annars",
 			"signedOutThere": "Utloggad där.",
+			"exportData": "Ladda ner dina data",
+			"exportHelp": "En fil med allt som är sparat om ditt konto.",
 			"deleteAccount": "Radera konto",
 			"deleteHelp": "Ditt konto och din kanal försvinner för gott.",
 			"deleteTitle": "Radera ditt konto?",
@@ -1400,6 +1402,7 @@
 			"passwordForgot": "Om du har glömt lösenordet väljer du ”Glömt lösenordet?” på inloggningssidan. Vi skickar en kod till din e-postadress.",
 			"deleteTitle": "Hur raderar jag mitt konto?",
 			"deleteHow": "Öppna ”Säkerhet” i dina inställningar, välj ”Radera konto” och bekräfta med ditt lösenord. Om du inte kan logga in kan de som driver sajten radera det åt dig.",
+			"deleteCopy": "Innan dess kan du ladda ner en kopia av dina data i inställningarna.",
 			"deleteWhat": "Din profil, din kanal, dina följare, din nivå och din sändningshistorik raderas direkt. Ingen kan få tillbaka dem.",
 			"deleteLater": "Meddelanden som du har skrivit på andra kanaler förlorar ditt namn direkt och raderas efter ungefär 2 timmar. Sajtens säkerhetskopior byts ut inom ungefär ett dygn.",
 			"legal": "Juridiskt",
@@ -1445,6 +1448,7 @@
 			"terms": "Villkor",
 			"privacy": "Integritet",
 			"guidelines": "Riktlinjer för communityn",
+			"learnMore": "Läs mer",
 			"footer": "Om den här sajten"
 		},
 		"Operator": {

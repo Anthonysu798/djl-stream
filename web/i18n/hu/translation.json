@@ -33,6 +33,7 @@
 			"terms": "Feltételek",
 			"privacy": "Adatvédelem",
 			"guidelines": "Közösségi irányelvek",
+			"learnMore": "További információ",
 			"footer": "A webhelyről"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Ismeretlen eszköz",
 			"signOutOthers": "Kijelentkezés minden más eszközről",
 			"signedOutThere": "Ott kijelentkeztél.",
+			"exportData": "Az adataid letöltése",
+			"exportHelp": "Egy fájl mindennel, amit a fiókodról tárolunk.",
 			"deleteAccount": "Fiók törlése",
 			"deleteHelp": "A fiókod és a csatornád végleg elvész.",
 			"deleteTitle": "Törlöd a fiókodat?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Ha elfelejtetted a jelszavadat, válaszd az „Elfelejtetted a jelszavad?” lehetőséget a bejelentkezési oldalon. Küldünk egy kódot az e-mail-címedre.",
 			"deleteTitle": "Hogyan törölhetem a fiókomat?",
 			"deleteHow": "Nyisd meg a beállításaidban a Biztonság részt, válaszd a Fiók törlése lehetőséget, és erősítsd meg a jelszavaddal. Ha nem tudsz bejelentkezni, a webhely üzemeltetői törölhetik helyetted.",
+			"deleteCopy": "Előtte a beállításaidban letöltheted az adataid másolatát.",
 			"deleteWhat": "A profilod, a csatornád, a követőid, a szinted és a streamelőzményeid azonnal törlődnek. Senki sem tudja visszahozni őket.",
 			"deleteLater": "A más csatornákon írt üzeneteidről azonnal lekerül a neved, és nagyjából 2 óra múlva törlődnek. A webhely biztonsági másolatai körülbelül egy napon belül lecserélődnek.",
 			"legal": "Jogi információk",

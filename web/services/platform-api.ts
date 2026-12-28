@@ -2,6 +2,9 @@ import { ChatMessage } from '../interfaces/chat-message.model';
 import {
   AccountSession,
   AdminAccountList,
+  Announcement,
+  AnnouncementDraft,
+  AnnouncementList,
   Category,
   ChannelList,
   ChannelPage,
@@ -20,6 +23,7 @@ import {
   PlatformSettings,
   ProofChallenge,
   ProofSolution,
+  SiteNoticeSettings,
   SocialLink,
   StreamKeyDetails,
 } from '../interfaces/platform';
@@ -172,6 +176,8 @@ export const platformApi = {
     request<void>('DELETE', `/account/sessions/${encodeURIComponent(sessionId)}`),
   // Delete the account and its channel for good.
   deleteAccount: (body: { password: string }) => request<void>('POST', '/account/delete', body),
+  // Get a copy of what is stored about the account.
+  exportAccount: () => request<Record<string, unknown>>('GET', '/account/export'),
   // List followed channels, live ones first.
   getFollowedChannels: () => request<ChannelList>('GET', '/account/following'),
   // Get level, streak and what was earned today.
@@ -329,6 +335,29 @@ export const platformApi = {
   // Mark a report as handled.
   resolvePlatformReport: (reportId: string) =>
     request<void>('POST', `/admin/platform/reports/${encodeURIComponent(reportId)}/resolve`),
+  // Get the notice on top of every page.
+  getSiteNotice: () => request<SiteNoticeSettings>('GET', '/admin/platform/notice'),
+  // Change the notice on top of every page.
+  updateSiteNotice: (body: SiteNoticeSettings) =>
+    request<SiteNoticeSettings>('PUT', '/admin/platform/notice', body),
+  // List the latest emails to everybody with an account.
+  getAnnouncements: () => request<AnnouncementList>('GET', '/admin/platform/announcements'),
+  // Write to everybody with an account.
+  startAnnouncement: (body: AnnouncementDraft) =>
+    request<Announcement>('POST', '/admin/platform/announcements', body),
+  // Send such an email to one address.
+  testAnnouncement: (body: { to: string; subject: string; body: string }) =>
+    request<void>('POST', '/admin/platform/announcements/test', body),
+  // Stop writing to people.
+  stopAnnouncement: (id: string) =>
+    request<Announcement>('POST', `/admin/platform/announcements/${encodeURIComponent(id)}/stop`),
+  // Go on writing to people, and try again where it failed.
+  resumeAnnouncement: (id: string, body: { perHour: number }) =>
+    request<Announcement>(
+      'POST',
+      `/admin/platform/announcements/${encodeURIComponent(id)}/resume`,
+      body,
+    ),
   // Add or rename a category.
   savePlatformCategory: (slug: string, body: { name: string }) =>
     request<Category>('PUT', `/admin/platform/categories/${encodeURIComponent(slug)}`, body),

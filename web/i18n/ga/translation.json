@@ -961,6 +961,8 @@
 			"unknownDevice": "Gléas anaithnid",
 			"signOutOthers": "Logáil amach i ngach áit eile",
 			"signedOutThere": "Logáilte amach ansin.",
+			"exportData": "Íoslódáil do chuid sonraí",
+			"exportHelp": "Comhad le gach rud atá stóráilte faoi do chuntas.",
 			"deleteAccount": "Scrios an cuntas",
 			"deleteHelp": "Imeoidh do chuntas agus do chainéal go deo.",
 			"deleteTitle": "Do chuntas a scriosadh?",
@@ -1400,6 +1402,7 @@
 			"passwordForgot": "Má rinne tú dearmad ar do phasfhocal, roghnaigh “An ndearna tú dearmad ar do phasfhocal?” ar an leathanach logála isteach. Seolaimid cód chuig do sheoladh ríomhphoist.",
 			"deleteTitle": "Conas a scriosaim mo chuntas?",
 			"deleteHow": "Oscail Slándáil i do shocruithe, roghnaigh Scrios an cuntas agus deimhnigh é le do phasfhocal. Mura féidir leat logáil isteach, is féidir leis na daoine a reáchtálann an suíomh é a scriosadh ar do shon.",
+			"deleteCopy": "Roimhe sin, is féidir leat cóip de do chuid sonraí a íoslódáil i do shocruithe.",
 			"deleteWhat": "Scriostar do phróifíl, do chainéal, do leantóirí, do leibhéal agus do stair shruthaithe láithreach. Ní féidir le haon duine iad a thabhairt ar ais.",
 			"deleteLater": "Cailleann teachtaireachtaí a scríobh tú i gcainéil eile d'ainm láithreach agus scriostar iad tar éis thart ar 2 uair an chloig. Cuirtear cóipeanna cúltaca nua den suíomh in áit na seancheann laistigh de lá nó mar sin.",
 			"legal": "Dlí",
@@ -1445,6 +1448,7 @@
 			"terms": "Téarmaí",
 			"privacy": "Príobháideachas",
 			"guidelines": "Treoirlínte an phobail",
+			"learnMore": "Tuilleadh eolais",
 			"footer": "Maidir leis an suíomh seo"
 		},
 		"Operator": {

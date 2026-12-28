@@ -33,6 +33,7 @@
 			"terms": "Şertler",
 			"privacy": "Gizlinlik",
 			"guidelines": "Jemgyýet düzgünleri",
+			"learnMore": "Giňişleýin",
 			"footer": "Bu saýt barada"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Näbelli enjam",
 			"signOutOthers": "Beýleki ähli ýerlerden çyk",
 			"signedOutThere": "Ol ýerde hasapdan çykyldy.",
+			"exportData": "Maglumatlaryňyzy ýükläp alyň",
+			"exportHelp": "Hasabyňyz barada saklanýan ähli zat bolan faýl.",
 			"deleteAccount": "Hasaby poz",
 			"deleteHelp": "Hasabyňyz we kanalyňyz hemişelik pozulýar.",
 			"deleteTitle": "Hasabyňyz pozulsynmy?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Parolyňyzy unudan bolsaňyz, giriş sahypasynda “Paroly unutdyňyzmy?” ýazgysyna basyň. E-poçta salgyňyza kod ibereris.",
 			"deleteTitle": "Hasabymy nädip pozmaly?",
 			"deleteHow": "Sazlamalarda “Howpsuzlyk” bölümini açyň, “Hasaby poz” düwmesine basyň we parolyňyz bilen tassyklaň. Girip bilmeseňiz, saýty dolandyrýanlar ony siziň üçin pozup biler.",
+			"deleteCopy": "Ondan öň sazlamalarda maglumatlaryňyzyň nusgasyny ýükläp alyp bilersiňiz.",
 			"deleteWhat": "Profiliňiz, kanalyňyz, agzalaryňyz, derejäňiz we efir taryhyňyz şobada pozulýar. Olary hiç kim yzyna getirip bilmez.",
 			"deleteLater": "Beýleki kanallarda ýazan habarlaryňyzdan adyňyz şobada aýrylýar we habarlar takmynan 2 sagatdan soň pozulýar. Saýtyň ätiýaçlyk nusgalary takmynan bir günüň içinde täzelenýär.",
 			"legal": "Hukuk maglumatlary",

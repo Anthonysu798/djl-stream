@@ -33,6 +33,7 @@
 			"terms": "Amategeko",
 			"privacy": "Ubuzima bwite",
 			"guidelines": "Amabwiriza y'umuryango",
+			"learnMore": "Menya byinshi",
 			"footer": "Ibyerekeye uru rubuga"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Igikoresho kitazwi",
 			"signOutOthers": "Sohoka ahandi hose",
 			"signedOutThere": "Wasohotse aho.",
+			"exportData": "Manura amakuru yawe",
+			"exportHelp": "Dosiye irimo ibintu byose bibitswe kuri konti yawe.",
 			"deleteAccount": "Siba konti",
 			"deleteHelp": "Konti na shene yawe birasibwa burundu.",
 			"deleteTitle": "Gusiba konti yawe?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Niba wibagiwe ijambobanga ryawe, hitamo \"Wibagiwe ijambobanga?\" kuri paji yo kwinjiriraho. Twohereza kode kuri aderesi yawe ya imeyili.",
 			"deleteTitle": "Nasiba konti yanjye nte?",
 			"deleteHow": "Fungura Umutekano mu igenamiterere ryawe, uhitemo Siba konti maze ubyemeze ukoresheje ijambobanga ryawe. Niba udashobora kwinjira, abacunga urubuga bashobora kuyigusibira.",
+			"deleteCopy": "Mbere yaho, ushobora kumanura kopi y'amakuru yawe mu igenamiterere ryawe.",
 			"deleteWhat": "Umwirondoro, shene, abagukurikira, urwego n'amateka ya stream zawe bihita bisibwa. Nta muntu ushobora kubigarura.",
 			"deleteLater": "Ubutumwa wanditse ku zindi shene buhita butakaza izina ryawe kandi busibwa nyuma y'amasaha agera kuri 2. Kopi z'ingoboka z'urubuga zisimburwa mu gihe kigera ku munsi umwe.",
 			"legal": "Iby'amategeko",

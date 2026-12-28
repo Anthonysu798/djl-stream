@@ -961,6 +961,8 @@
 			"unknownDevice": "Ukjent enhet",
 			"signOutOthers": "Logg ut alle andre steder",
 			"signedOutThere": "Logget ut der.",
+			"exportData": "Last ned dataene dine",
+			"exportHelp": "En fil med alt som er lagret om kontoen din.",
 			"deleteAccount": "Slett konto",
 			"deleteHelp": "Kontoen og kanalen din forsvinner for godt.",
 			"deleteTitle": "Slette kontoen din?",
@@ -1400,6 +1402,7 @@
 			"passwordForgot": "Hvis du har glemt passordet, velger du «Glemt passordet?» på innloggingssiden. Vi sender en kode til e-postadressen din.",
 			"deleteTitle": "Hvordan sletter jeg kontoen min?",
 			"deleteHow": "Åpne «Sikkerhet» i innstillingene, velg «Slett konto» og bekreft med passordet ditt. Hvis du ikke kan logge inn, kan de som driver nettstedet, slette den for deg.",
+			"deleteCopy": "Før det kan du laste ned en kopi av dataene dine i innstillingene.",
 			"deleteWhat": "Profilen, kanalen, følgerne, nivået og sendingshistorikken din slettes med en gang. Ingen kan få dem tilbake.",
 			"deleteLater": "Meldinger du har skrevet på andre kanaler, mister navnet ditt med en gang og slettes etter omtrent 2 timer. Sikkerhetskopiene av nettstedet blir erstattet i løpet av omtrent et døgn.",
 			"legal": "Juridisk",
@@ -1445,6 +1448,7 @@
 			"terms": "Vilkår",
 			"privacy": "Personvern",
 			"guidelines": "Retningslinjer for fellesskapet",
+			"learnMore": "Les mer",
 			"footer": "Om dette nettstedet"
 		},
 		"Operator": {

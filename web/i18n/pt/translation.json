@@ -1037,6 +1037,8 @@
 			"unknownDevice": "Dispositivo desconhecido",
 			"signOutOthers": "Terminar todas as outras sessões",
 			"signedOutThere": "Essa sessão foi terminada.",
+			"exportData": "Transferir os seus dados",
+			"exportHelp": "Um ficheiro com tudo o que está guardado sobre a sua conta.",
 			"deleteAccount": "Eliminar conta",
 			"deleteHelp": "A sua conta e o seu canal desaparecem para sempre.",
 			"deleteTitle": "Eliminar a sua conta?",
@@ -1476,6 +1478,7 @@
 			"passwordForgot": "Se se esqueceu da palavra-passe, escolha «Esqueceu-se da palavra-passe?» na página de início de sessão. Enviamos um código para o seu endereço de e-mail.",
 			"deleteTitle": "Como elimino a minha conta?",
 			"deleteHow": "Abra Segurança nas suas definições, escolha Eliminar conta e confirme com a sua palavra-passe. Se não conseguir iniciar sessão, a equipa que gere o site pode eliminá-la por si.",
+			"deleteCopy": "Antes disso, pode transferir uma cópia dos seus dados nas definições.",
 			"deleteWhat": "O seu perfil, canal, seguidores, nível e histórico de transmissões são eliminados de imediato. Ninguém os pode recuperar.",
 			"deleteLater": "As mensagens que escreveu noutros canais perdem o seu nome de imediato e são eliminadas ao fim de cerca de 2 horas. As cópias de segurança do site são substituídas em cerca de um dia.",
 			"legal": "Informações legais",
@@ -1521,6 +1524,7 @@
 			"terms": "Termos",
 			"privacy": "Privacidade",
 			"guidelines": "Regras da comunidade",
+			"learnMore": "Saiba mais",
 			"footer": "Sobre este site"
 		},
 		"Operator": {

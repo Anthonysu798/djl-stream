@@ -33,6 +33,7 @@
 			"terms": "Vilkår",
 			"privacy": "Privatliv",
 			"guidelines": "Fællesskabets retningslinjer",
+			"learnMore": "Få mere at vide",
 			"footer": "Om dette website"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Ukendt enhed",
 			"signOutOthers": "Log ud alle andre steder",
 			"signedOutThere": "Logget ud der.",
+			"exportData": "Download dine data",
+			"exportHelp": "En fil med alt, hvad der er gemt om din konto.",
 			"deleteAccount": "Slet konto",
 			"deleteHelp": "Din konto og kanal er væk for altid.",
 			"deleteTitle": "Vil du slette din konto?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Hvis du har glemt din adgangskode, så vælg ”Glemt adgangskode?” på loginsiden. Vi sender en kode til din e-mailadresse.",
 			"deleteTitle": "Hvordan sletter jeg min konto?",
 			"deleteHow": "Åbn ”Sikkerhed” i dine indstillinger, vælg ”Slet konto”, og bekræft med din adgangskode. Hvis du ikke kan logge ind, kan dem, der driver websitet, slette den for dig.",
+			"deleteCopy": "Inden da kan du downloade en kopi af dine data i dine indstillinger.",
 			"deleteWhat": "Din profil, din kanal, dine følgere, dit niveau og din streamhistorik slettes med det samme. Ingen kan få dem tilbage.",
 			"deleteLater": "Beskeder, du har skrevet på andre kanaler, mister dit navn med det samme og slettes efter ca. 2 timer. Sikkerhedskopier af websitet bliver udskiftet inden for ca. et døgn.",
 			"legal": "Juridisk",

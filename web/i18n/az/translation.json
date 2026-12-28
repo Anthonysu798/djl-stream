@@ -33,6 +33,7 @@
 			"terms": "Şərtlər",
 			"privacy": "Məxfilik",
 			"guidelines": "İcma qaydaları",
+			"learnMore": "Ətraflı məlumat",
 			"footer": "Bu sayt haqqında"
 		},
 		"Errors": {
@@ -337,6 +338,8 @@
 			"unknownDevice": "Naməlum cihaz",
 			"signOutOthers": "Bütün digər cihazlardan çıx",
 			"signedOutThere": "Həmin cihazdan çıxış edildi.",
+			"exportData": "Məlumatlarınızı endirin",
+			"exportHelp": "Hesabınız haqqında saxlanılan hər şeyin olduğu fayl.",
 			"deleteAccount": "Hesabı sil",
 			"deleteHelp": "Hesabınız və kanalınız həmişəlik silinir.",
 			"deleteTitle": "Hesabınız silinsin?",
@@ -596,6 +599,7 @@
 			"passwordForgot": "Parolunuzu unutmusunuzsa, giriş səhifəsində “Parolu unutmusunuz?” seçin. E-poçt ünvanınıza kod göndərəcəyik.",
 			"deleteTitle": "Hesabımı necə silə bilərəm?",
 			"deleteHow": "Ayarlarda “Təhlükəsizlik” bölməsini açın, “Hesabı sil” seçin və parolunuzla təsdiqləyin. Daxil ola bilmirsinizsə, saytı idarə edənlər onu sizin üçün silə bilər.",
+			"deleteCopy": "Bundan əvvəl ayarlarda məlumatlarınızın surətini endirə bilərsiniz.",
 			"deleteWhat": "Profiliniz, kanalınız, izləyiciləriniz, səviyyəniz və yayım tarixçəniz dərhal silinir. Onları heç kim geri qaytara bilməz.",
 			"deleteLater": "Başqa kanallarda yazdığınız mesajlardan adınız dərhal götürülür və mesajlar təxminən 2 saatdan sonra silinir. Saytın ehtiyat nüsxələri təxminən bir gün ərzində yenilənir.",
 			"legal": "Hüquqi məlumat",
