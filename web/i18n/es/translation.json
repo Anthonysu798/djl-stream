@@ -1572,7 +1572,7 @@
 			"signups": "Permitir que la gente se registre",
 			"signupsHint": "Si está desactivado, nadie puede crear una cuenta. Quien ya tenga una la conserva.",
 			"liveLimit": "Canales en directo a la vez",
-			"liveLimitHint": "Con la calidad predeterminada, un canal en directo usa más o menos una octava parte de un núcleo de un procesador moderno y 75 MB de memoria. Las calidades de «Video» que cambian el tamaño de la imagen usan mucho más. A quien llegue después del límite se le pide que lo intente más tarde. Con 0, nadie puede transmitir.",
+			"liveLimitHint": "Con la calidad predeterminada, un canal en directo usa más o menos la mitad de un núcleo de un procesador moderno y 100 MB de memoria. Las calidades de «Video» que cambian el tamaño de la imagen usan mucho más. A quien llegue después del límite se le pide que lo intente más tarde. Con 0, nadie puede transmitir.",
 			"streamServer": "Dirección del servidor de stream",
 			"streamServerHint": "Lo que los creadores pegan en su programa. Déjalo vacío para usar la dirección de este sitio.",
 			"whoRuns": "Quién gestiona este sitio",

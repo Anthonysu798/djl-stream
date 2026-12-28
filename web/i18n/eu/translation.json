@@ -1496,7 +1496,7 @@
 			"signups": "Utzi jendeari izena ematen",
 			"signupsHint": "Desaktibatuta dagoenean, inork ezin du konturik sortu. Kontua dutenek gorde egiten dute.",
 			"liveLimit": "Aldi bereko zuzeneko kanalak",
-			"liveLimitHint": "Kalitate lehenetsiarekin, zuzeneko kanal batek prozesadore moderno baten nukleo baten zortziren bat eta 75 MB memoria inguru hartzen ditu. «Video» atalean irudiaren tamaina aldatzen duten kalitateek askoz gehiago hartzen dute. Muga bete ondoren datorrenari geroago saiatzeko eskatzen zaio. 0 jarriz gero, inork ezin du zuzenekorik egin.",
+			"liveLimitHint": "Kalitate lehenetsiarekin, zuzeneko kanal batek prozesadore moderno baten nukleo baten erdia eta 100 MB memoria inguru hartzen ditu. «Video» atalean irudiaren tamaina aldatzen duten kalitateek askoz gehiago hartzen dute. Muga bete ondoren datorrenari geroago saiatzeko eskatzen zaio. 0 jarriz gero, inork ezin du zuzenekorik egin.",
 			"streamServer": "Transmisio-zerbitzariaren helbidea",
 			"streamServerHint": "Sortzaileek beren programan itsasten dutena. Utzi hutsik gune honen helbidea erabiltzeko.",
 			"whoRuns": "Gune honen arduraduna",

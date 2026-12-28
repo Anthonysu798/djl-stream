@@ -1572,7 +1572,7 @@
 			"signups": "Registreren toestaan",
 			"signupsHint": "Als dit uitstaat, kan niemand een account aanmaken. Wie er al een heeft, houdt het.",
 			"liveLimit": "Kanalen tegelijk live",
-			"liveLimitHint": "Met de standaardkwaliteit gebruikt een livekanaal ongeveer een achtste van een moderne processorkern en 75 MB geheugen. Kwaliteiten onder ‘Video’ die het beeldformaat wijzigen, gebruiken veel meer. Wie live wil gaan als de limiet is bereikt, krijgt de vraag het later opnieuw te proberen. Bij 0 kan niemand live gaan.",
+			"liveLimitHint": "Met de standaardkwaliteit gebruikt een livekanaal ongeveer een halve moderne processorkern en 100 MB geheugen. Kwaliteiten onder ‘Video’ die het beeldformaat wijzigen, gebruiken veel meer. Wie live wil gaan als de limiet is bereikt, krijgt de vraag het later opnieuw te proberen. Bij 0 kan niemand live gaan.",
 			"streamServer": "Adres van de streamserver",
 			"streamServerHint": "Wat creators in hun software plakken. Laat leeg om het adres van deze site te gebruiken.",
 			"whoRuns": "Wie deze site beheert",
