@@ -18,6 +18,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/announcementrepository"
 	"github.com/Anthonysu798/djl-stream/services/mailer"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 const (
@@ -25,6 +26,13 @@ const (
 	maxBodyRunes    = 10_000
 	// mostPerHour is one in a second.
 	mostPerHour = 3600
+	mostPerDay  = 100_000
+
+	// listKept is how long it is known who got an announcement.
+	listKept      = 90 * 24 * time.Hour
+	cleanInterval = 24 * time.Hour
+	// longestSleep is when a paused announcement looks at the clock again.
+	longestSleep = time.Hour
 
 	// failuresInARow are taken for a problem of the mail server, such as a limit
 	// for each day, and not of the people.
@@ -68,15 +76,16 @@ type Service struct {
 	changed chan struct{}
 	sending sync.WaitGroup
 	cancel  context.CancelFunc
-	// hour is shorter in tests.
+	// hour is shorter in tests, and now another day.
 	hour time.Duration
+	now  func() time.Time
 	// failures counts those in a row.
 	failures int
 }
 
 // New returns a Service.
 func New(deps Deps) *Service {
-	return &Service{Deps: deps, changed: make(chan struct{}, 1), cancel: func() {}, hour: time.Hour}
+	return &Service{Deps: deps, changed: make(chan struct{}, 1), cancel: func() {}, hour: time.Hour, now: time.Now}
 }
 
 // Start goes on with what was being sent when the server ended.
@@ -84,9 +93,18 @@ func (s *Service) Start(ctx context.Context) error {
 	if err := s.Repository.GiveUpInterrupted(); err != nil {
 		return err
 	}
+	s.clean()
 	ctx, s.cancel = context.WithCancel(ctx)
+	context.AfterFunc(ctx, utils.RunEvery(cleanInterval, s.clean))
 	s.sending.Go(func() { s.run(ctx) })
 	return nil
+}
+
+// clean forgets who got the announcements that ended long ago.
+func (s *Service) clean() {
+	if err := s.Repository.DeleteLists(s.now().Add(-listKept)); err != nil {
+		log.Errorln("unable to delete who got an old announcement:", err)
+	}
 }
 
 // Stop waits until the email that is on its way is sent, or ctx ends.
@@ -134,11 +152,18 @@ func (s *Service) step() (wait time.Duration, busy bool) {
 		return 0, false
 	}
 	pause := s.hour / time.Duration(max(announcement.PerHour, 1))
-	if early := time.Until(announcement.LastAttemptAt.Add(pause)); early > 0 {
+	if early := announcement.LastAttemptAt.Add(pause).Sub(s.now()); early > 0 {
 		return early, true
 	}
+	if err := s.addPause(announcement); err != nil {
+		log.Errorln("unable to read how many emails were sent today:", err)
+		return retryAfter, true
+	}
+	if announcement.PausedUntil != nil {
+		return min(announcement.PausedUntil.Sub(s.now()), longestSleep), true
+	}
 
-	recipient, err := s.Repository.Next(announcement.ID)
+	recipient, err := s.Repository.Next(announcement.ID, s.now())
 	if err == nil && recipient == nil {
 		if err = s.Repository.Finish(announcement.ID); err == nil {
 			log.Infoln("The announcement was sent to everybody.")
@@ -155,6 +180,31 @@ func (s *Service) step() (wait time.Duration, busy bool) {
 		return retryAfter, true
 	}
 	return pause, true
+}
+
+// addPause sets until when an announcement waits, if the limit of the day is
+// reached. The mail provider has one, and the codes for signing up and for new
+// passwords need what is left of it.
+func (s *Service) addPause(announcement *announcementrepository.Announcement) error {
+	if announcement.State != announcementrepository.Sending {
+		return nil
+	}
+	now := s.now().UTC()
+	sent, err := s.Repository.SentOn(now)
+	if err != nil || sent < announcement.PerDay {
+		return err
+	}
+	tomorrow := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)
+	announcement.PausedUntil = &tomorrow
+	return nil
+}
+
+func (s *Service) byID(id string) (*announcementrepository.Announcement, error) {
+	announcement, err := s.Repository.ByID(id)
+	if err != nil {
+		return nil, err
+	}
+	return announcement, s.addPause(announcement)
 }
 
 func (s *Service) sendTo(announcement *announcementrepository.Announcement, recipient *announcementrepository.Recipient) error {
@@ -196,7 +246,21 @@ func (s *Service) withSender(body string) string {
 
 // Latest returns the latest announcements, the newest first.
 func (s *Service) Latest() ([]announcementrepository.Announcement, error) {
-	return s.Repository.Latest()
+	latest, err := s.Repository.Latest()
+	if err != nil {
+		return nil, err
+	}
+	for i := range latest {
+		if err := s.addPause(&latest[i]); err != nil {
+			return nil, err
+		}
+	}
+	return latest, nil
+}
+
+// Deliveries returns what is known about the emails to one account.
+func (s *Service) Deliveries(accountID string) ([]announcementrepository.Delivery, error) {
+	return s.Repository.Deliveries(accountID)
 }
 
 // Audience returns how many people there are to write to.
@@ -219,16 +283,16 @@ func (s *Service) Begin(draft announcementrepository.Draft) (*announcementreposi
 	if draft.Subject, draft.Body, err = clean(draft.Subject, draft.Body); err != nil {
 		return nil, err
 	}
-	if err := s.mayStart(draft.PerHour); err != nil {
+	if err := s.mayStart(draft.PerHour, draft.PerDay); err != nil {
 		return nil, err
 	}
 	announcement, err := s.Repository.Add(draft)
 	if err != nil {
 		return nil, err
 	}
-	log.Infof("Writing to %d people with an account, %d in an hour.", announcement.Waiting, draft.PerHour)
+	log.Infof("Writing to %d people with an account, %d in an hour and %d in a day.", announcement.Waiting, draft.PerHour, draft.PerDay)
 	s.wake()
-	return announcement, nil
+	return announcement, s.addPause(announcement)
 }
 
 // Halt stops writing to people. An email that is on its way still arrives.
@@ -237,24 +301,27 @@ func (s *Service) Halt(id string) (*announcementrepository.Announcement, error) 
 		return nil, err
 	}
 	s.wake()
-	return s.Repository.ByID(id)
+	return s.byID(id)
 }
 
 // Resume goes on, and tries again where it surely failed.
-func (s *Service) Resume(id string, perHour int) (*announcementrepository.Announcement, error) {
-	if err := s.mayStart(perHour); err != nil {
+func (s *Service) Resume(id string, perHour, perDay int) (*announcementrepository.Announcement, error) {
+	if err := s.mayStart(perHour, perDay); err != nil {
 		return nil, err
 	}
-	if err := s.Repository.Resume(id, perHour); err != nil {
+	if err := s.Repository.Resume(id, perHour, perDay); err != nil {
 		return nil, err
 	}
 	s.wake()
-	return s.Repository.ByID(id)
+	return s.byID(id)
 }
 
-func (s *Service) mayStart(perHour int) error {
+func (s *Service) mayStart(perHour, perDay int) error {
 	if perHour < 1 || perHour > mostPerHour {
 		return &Problem{Field: "perHour", Message: fmt.Sprintf("Choose a number from 1 to %d.", mostPerHour)}
+	}
+	if perDay < 1 || perDay > mostPerDay {
+		return &Problem{Field: "perDay", Message: fmt.Sprintf("Choose a number from 1 to %d.", mostPerDay)}
 	}
 	if !s.Mailer.Enabled() {
 		return mailer.ErrNotConfigured

@@ -8,7 +8,7 @@ jest.mock('../utils/i18n', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const { checkPassword, done, toDo } = Localization.Admin.Offline;
+const { checkPassword, checkPasswordShort, done, toDo } = Localization.Admin.Offline;
 
 const renderChecklist = (adminPasswordIsDefault?: boolean) =>
   render(
@@ -26,6 +26,16 @@ describe('admin password in the setup checklist', () => {
     const link = screen.getByText(checkPassword).closest('a');
     expect(link).toHaveAttribute('href', '/admin/config/server');
     expect(within(link).getByRole('img')).toHaveAccessibleName(state);
+  });
+
+  it('asks for a longer one', () => {
+    render(
+      <AdminFixture adminPasswordIsDefault={false} config={{ adminPasswordIsShort: true }}>
+        <Offline logs={[]} config={{} as ConfigDetails} />
+      </AdminFixture>,
+    );
+    const link = screen.getByText(checkPasswordShort).closest('a');
+    expect(within(link).getByRole('img')).toHaveAccessibleName(toDo);
   });
 
   it('is left out while the server has not told', () => {

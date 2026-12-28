@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 
 	"github.com/Anthonysu798/djl-stream/db"
 	"github.com/Anthonysu798/djl-stream/models"
@@ -84,6 +85,28 @@ func (r *Repository) DaysWith(accountID, source, since string) ([]string, error)
 		Day:       since,
 		Source:    source,
 	})
+}
+
+// Gain is experience from one source on one day.
+type Gain struct {
+	// Day is empty for what is only earned once.
+	Day    string
+	Source string
+	// Channel is the one that was followed, if it still can be seen.
+	Channel string
+	XP      int
+}
+
+// Gains returns everything that is stored about what an account earned.
+func (r *Repository) Gains(accountID string) ([]Gain, error) {
+	rows, err := r.datastore.GetQueries().GetAllXPDays(context.Background(), accountID)
+	gains := make([]Gain, 0, len(rows))
+	for _, row := range rows {
+		// The id of the channel says nothing to anybody.
+		source, _, _ := strings.Cut(row.Source, ":")
+		gains = append(gains, Gain{Day: row.Day, Source: source, Channel: row.Channel, XP: int(row.Xp)})
+	}
+	return gains, err
 }
 
 // Give adds what the limit of the day leaves of an award, and returns the

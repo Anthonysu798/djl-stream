@@ -362,6 +362,8 @@ export type AnnouncementDraft = {
   includeSuspended: boolean;
   // How many emails are sent in an hour.
   perHour: number;
+  // How many emails are sent on a UTC day at most.
+  perDay: number;
 };
 
 // Somebody who did not get the email.
@@ -379,7 +381,12 @@ export type Announcement = AnnouncementDraft & {
   // Why it stopped by itself.
   problem: string;
   createdAt: string;
-  finishedAt?: string;
+  // When it was done or last stopped.
+  endedAt?: string;
+  // When it goes on, once the limit of the day is reached.
+  pausedUntil?: string;
+  // Whether the list of people was deleted, so that it can't go on.
+  isOver: boolean;
   waiting: number;
   sent: number;
   failed: number;

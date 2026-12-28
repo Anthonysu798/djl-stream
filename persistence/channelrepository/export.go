@@ -11,8 +11,9 @@ import (
 type Link struct {
 	Channel string
 	Since   time.Time
-	// Until is for bans.
-	Until *time.Time
+	// Until and Reason are for bans.
+	Until  *time.Time
+	Reason string
 }
 
 // BanMade is a ban that an account decided as a moderator.
@@ -38,8 +39,8 @@ type Export struct {
 	Reports     []ReportSent
 }
 
-// Export returns it for the copy that people can get of their own data. Why
-// somebody was banned is left out, as the site does not tell them either.
+// Export returns it for the copy that people can get of their own data. Who
+// banned them is left out, because that is about somebody else.
 func (r *Repository) Export(accountID string) (Export, error) {
 	var export Export
 	err := r.transaction(func(q *db.Queries) error {
@@ -63,7 +64,7 @@ func (r *Repository) Export(accountID string) (Export, error) {
 			return err
 		}
 		for _, row := range bans {
-			export.BannedFrom = append(export.BannedFrom, Link{Channel: row.Username, Since: row.CreatedAt, Until: toTime(row.ExpiresAt)})
+			export.BannedFrom = append(export.BannedFrom, Link{Channel: row.Username, Since: row.CreatedAt, Until: toTime(row.ExpiresAt), Reason: row.Reason})
 		}
 		return addWhatWasDone(ctx, q, accountID, &export)
 	})

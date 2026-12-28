@@ -130,13 +130,15 @@ Under **Announcements** you can reach everybody at once, for example at least 30
 - **Notice on the site**: one line on top of every page, with a link if you like, until a day you choose. Everybody sees it, with or without an account. Who closes it doesn't see it again in that browser until you write something else.
 - **Email to everybody**: goes to every account with a confirmed email address. Suspended accounts only get it if you want that. Send yourself a test first, which has to be of the same text. Your name and contact from **Platform settings** are added below it, so fill them in before.
 
-The emails are sent one by one, 60 in an hour unless you choose another number. Look up the limit of your email provider: with 100 emails a day, 2000 people take three weeks, and once the limit of a day is used up, no codes for new accounts arrive either. The sending goes on after a restart, you can stop it at any time, and nobody gets the same email twice. After five failures in a row it stops by itself and says why. If the server is cut off in the middle of an email, nobody knows whether it arrived. It is listed as such and not sent again.
+The emails are sent one by one, at most 60 in an hour and 50 on a day unless you choose other numbers. The codes for new accounts and passwords go through the same email provider, so leave enough of its limit for them: the free plan of Resend allows 100 emails a day. The page says how long it takes before you confirm, for example 40 days for 2000 people. For a change of the terms you have to be done 30 days before it, so a large site needs a plan with a higher limit. When the limit of a day is reached, the sending waits until midnight UTC, and the page says so.
+
+It goes on after a restart, you can stop it at any time, and nobody gets the same email twice. After five failures in a row it stops by itself and says why. If the server is cut off in the middle of an email, nobody knows whether it arrived. It is listed as such and not sent again. Who got an email is deleted 90 days after the sending ended, and only the numbers stay.
 
 Don't advertise with it. The anti-spam laws of Canada and many other places allow that only with the consent of each person, and with a way to opt out, which these emails don't have.
 
 ### Data of the people
 
-Everybody with an account can download what the site stores about it, in the settings under **Security**, as a JSON file. Privacy laws give people a right to that. If somebody who can't sign in asks for theirs, check first that the request comes from the address of the account.
+Everybody with an account can download what the site stores about it, in the settings under **Security**, as a JSON file. It also has the reason of a ban from the chat of somebody else, but not who decided it. Privacy laws give people a right to that. If somebody who can't sign in asks for theirs, check first that the request comes from the address of the account.
 
 ### Legal pages
 

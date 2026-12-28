@@ -1,7 +1,7 @@
 -- Emails to everybody with an account. Used by persistence/announcementrepository.
 
 -- name: AddAnnouncement :exec
-INSERT INTO announcements (id, subject, body, include_suspended, per_hour, state, created_at) VALUES (?, ?, ?, ?, ?, 'sending', ?);
+INSERT INTO announcements (id, subject, body, include_suspended, per_hour, per_day, state, created_at) VALUES (?, ?, ?, ?, ?, ?, 'sending', ?);
 
 -- name: AddAnnouncementRecipients :exec
 -- Everybody who has proven to have the address. No two accounts have the same.
@@ -47,16 +47,22 @@ LIMIT 1;
 -- name: SetAnnouncementRecipient :exec
 UPDATE announcement_recipients SET state = ?, problem = ?, changed_at = ? WHERE announcement_id = ? AND account_id = ?;
 
--- name: TouchAnnouncement :exec
-UPDATE announcements SET last_attempt_at = ? WHERE id = ?;
+-- name: CountAnnouncementAttempt :exec
+UPDATE announcements SET last_attempt_at = sqlc.arg('at'), day = sqlc.arg('day'),
+	sent_on_day = CASE WHEN day = sqlc.arg('day') THEN sent_on_day + 1 ELSE 1 END
+WHERE id = sqlc.arg('id');
+
+-- name: CountAnnouncementsSentOn :one
+-- Of all announcements, as they share the limit of the mail provider.
+SELECT CAST(COALESCE(SUM(sent_on_day), 0) AS INTEGER) FROM announcements WHERE day = ?;
 
 -- name: SetAnnouncementState :execrows
 -- Nothing changes once it is over.
-UPDATE announcements SET state = sqlc.arg('state'), problem = sqlc.arg('problem'), finished_at = sqlc.narg('finished_at')
+UPDATE announcements SET state = sqlc.arg('state'), problem = sqlc.arg('problem'), ended_at = sqlc.arg('ended_at')
 WHERE id = sqlc.arg('id') AND state = 'sending';
 
 -- name: ResumeAnnouncement :exec
-UPDATE announcements SET state = 'sending', problem = '', finished_at = NULL, per_hour = ? WHERE id = ?;
+UPDATE announcements SET state = 'sending', problem = '', ended_at = NULL, per_hour = ?, per_day = ? WHERE id = ?;
 
 -- name: RetryAnnouncementFailures :exec
 UPDATE announcement_recipients SET state = 'waiting', problem = '' WHERE announcement_id = ? AND state = 'failed';
@@ -69,3 +75,18 @@ UPDATE announcement_recipients SET state = 'unsure', problem = ? WHERE state = '
 
 -- name: DeleteAnnouncementRecipient :exec
 DELETE FROM announcement_recipients WHERE account_id = ?;
+
+-- name: GetAnnouncementsToClean :many
+SELECT id FROM announcements WHERE state <> 'sending' AND ended_at <= ? AND list_deleted_at IS NULL;
+
+-- name: KeepAnnouncementTotals :exec
+UPDATE announcements SET list_deleted_at = ?, total_waiting = ?, total_sent = ?, total_failed = ?, total_unsure = ? WHERE id = ?;
+
+-- name: DeleteAnnouncementRecipients :exec
+DELETE FROM announcement_recipients WHERE announcement_id = ?;
+
+-- name: GetAnnouncementsOfAccount :many
+-- For the copy that people can get of their own data.
+SELECT announcements.subject, announcement_recipients.state, announcement_recipients.problem, announcement_recipients.changed_at
+FROM announcement_recipients JOIN announcements ON announcements.id = announcement_recipients.announcement_id
+WHERE announcement_recipients.account_id = ? ORDER BY announcement_recipients.changed_at;

@@ -484,6 +484,7 @@ func main() {
 		APSigner:                apSigner,
 		PrivateStream:           privateStreamSvc,
 		Config:                  cfg,
+		HasShortPassword:        mw.HasShortAdminPassword,
 		PluginStyleContributors: pluginStyleContributors,
 	})
 

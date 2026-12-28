@@ -21,6 +21,8 @@ const announcement: Announcement = {
   body: 'They change.',
   includeSuspended: false,
   perHour: 60,
+  perDay: 50,
+  isOver: false,
   state: 'sending',
   problem: '',
   createdAt: '2026-12-28T00:00:00Z',
@@ -76,7 +78,10 @@ describe('writing to everybody', () => {
     });
     show(<AnnouncementsPage />);
     const send = await screen.findByRole('button', { name: 'Send to everybody' });
-    expect(screen.getByText('120 people get it, which takes about 2 hours.')).toBeTruthy();
+    expect(screen.getByText('120 people get it, which takes about 3 days.')).toBeTruthy();
+    type('Emails a day at most', '1000');
+    fireEvent.blur(screen.getByLabelText('Emails a day at most'));
+    expect(await screen.findByText('120 people get it, which takes about 2 hours.')).toBeTruthy();
     expect(screen.getByText(/^2 accounts have no confirmed address/)).toBeTruthy();
     expect(send).toBeDisabled();
 
@@ -104,6 +109,7 @@ describe('writing to everybody', () => {
       body: 'They change.',
       includeSuspended: true,
       perHour: 60,
+      perDay: 1000,
     });
     expect(screen.queryByLabelText('Subject')).toBeNull();
   });
@@ -129,7 +135,25 @@ describe('writing to everybody', () => {
     expect(screen.getByText('mara')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Go on sending' }));
     expect(await screen.findByRole('button', { name: 'Stop sending' })).toBeTruthy();
-    expect(requests.find(({ name }) => name.endsWith('/resume')).body).toEqual({ perHour: 60 });
+    expect(requests.find(({ name }) => name.endsWith('/resume')).body).toEqual({
+      perHour: 60,
+      perDay: 50,
+    });
+  });
+
+  it('says when it goes on, and that an old one is over', async () => {
+    const paused = { ...announcement, pausedUntil: '2030-01-01T00:00:00Z' };
+    const old = { ...announcement, id: 'A0', state: 'done' as const, isOver: true, waiting: 0 };
+    serve({ [`GET ${PATH}`]: () => ({ body: { ...list, announcements: [paused] } }) });
+    const { unmount } = show(<AnnouncementsPage />);
+    expect(
+      await screen.findByText(/^That was the limit for today. It goes on at .*20/),
+    ).toBeTruthy();
+    unmount();
+    serve({ [`GET ${PATH}`]: () => ({ body: { ...list, announcements: [old] } }) });
+    show(<AnnouncementsPage />);
+    expect(await screen.findByText('1 failed')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try the failed ones again' })).toBeNull();
   });
 
   it('needs a mail server', async () => {

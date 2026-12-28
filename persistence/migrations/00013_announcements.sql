@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS announcements (
 	"body" TEXT NOT NULL,
 	"include_suspended" BOOLEAN NOT NULL DEFAULT 0,
 	"per_hour" INTEGER NOT NULL,
+	"per_day" INTEGER NOT NULL,
 	-- "sending", "stopped" or "done". At most one is being sent.
 	"state" TEXT NOT NULL,
 	-- Why it stopped by itself.
@@ -15,7 +16,18 @@ CREATE TABLE IF NOT EXISTS announcements (
 	-- When the latest email was sent, which the next one waits for even after a
 	-- restart.
 	"last_attempt_at" TIMESTAMP,
-	"finished_at" TIMESTAMP
+	-- How many were sent on the UTC day of that one, as YYYY-MM-DD. The limit of
+	-- the mail provider counts those that failed as well.
+	"day" TEXT NOT NULL DEFAULT '',
+	"sent_on_day" INTEGER NOT NULL DEFAULT 0,
+	-- When it was done or last stopped. Some time later the list of people is
+	-- deleted, and only how many there were is left.
+	"ended_at" TIMESTAMP,
+	"list_deleted_at" TIMESTAMP,
+	"total_waiting" INTEGER NOT NULL DEFAULT 0,
+	"total_sent" INTEGER NOT NULL DEFAULT 0,
+	"total_failed" INTEGER NOT NULL DEFAULT 0,
+	"total_unsure" INTEGER NOT NULL DEFAULT 0
 );
 -- +goose StatementEnd
 -- +goose StatementBegin

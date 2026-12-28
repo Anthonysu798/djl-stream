@@ -180,6 +180,8 @@ export interface ConfigDetails {
   adminPassword: string;
   // The password itself only comes as a hash. Missing from servers that do not tell.
   adminPasswordIsDefault?: boolean;
+  // Known once somebody has signed in with it.
+  adminPasswordIsShort?: boolean;
   logoIsDefault?: boolean;
   videoSettings: VideoSettingsFields;
   recordings: RecordingSettingsFields;

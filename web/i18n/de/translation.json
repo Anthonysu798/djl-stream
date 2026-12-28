@@ -19,7 +19,9 @@
 			"suspended": "Auch gesperrte Konten",
 			"suspendedHint": "Zum Beispiel bei einer Datenpanne, die sie genauso betrifft.",
 			"perHour": "E-Mails pro Stunde",
-			"perHourHint": "Dein E-Mail-Anbieter hat vielleicht ein Limit pro Tag, und die Codes für neue Konten zählen mit.",
+			"perDay": "E-Mails pro Tag höchstens",
+			"perDayHint": "Bleib deutlich unter dem Limit deines E-Mail-Anbieters. Die Codes für neue Konten und Passwörter zählen mit, und ohne sie kann sich niemand registrieren.",
+			"paused": "Das war das Limit für heute. Es geht weiter: {{time}}.",
 			"recipients": "{{count}} Personen bekommen sie, das dauert etwa {{time}}.",
 			"recipients_one": "{{count}} Person bekommt sie.",
 			"nobody": "Noch niemand hat eine bestätigte E-Mail-Adresse.",
@@ -249,6 +251,8 @@
 			"warning": "Warnung"
 		},
 		"Offline": {
+			"checkPasswordShort": "Wähle ein längeres Admin-Passwort",
+			"checkPasswordShortHint": "Es hat weniger als 8 Zeichen und ist leicht zu erraten.",
 			"checkPassword": "Ersetze das Standard-Admin-Passwort",
 			"checkPasswordHint": "Wer das Standardpasswort kennt, kann sich hier anmelden und alles ändern."
 		},

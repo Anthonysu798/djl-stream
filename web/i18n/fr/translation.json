@@ -19,7 +19,9 @@
 			"suspended": "Aussi les comptes suspendus",
 			"suspendedHint": "Par exemple pour une fuite de données, qui les concerne aussi.",
 			"perHour": "E-mails par heure",
-			"perHourHint": "Votre fournisseur d'e-mails a peut-être une limite par jour, et les codes des nouveaux comptes comptent aussi.",
+			"perDay": "E-mails par jour au maximum",
+			"perDayHint": "Restez nettement sous la limite de votre fournisseur d'e-mails. Les codes des nouveaux comptes et des mots de passe comptent aussi, et sans eux personne ne peut s'inscrire.",
+			"paused": "La limite du jour est atteinte. L'envoi reprend : {{time}}.",
 			"recipients": "{{count}} personnes le reçoivent, ce qui prend environ {{time}}.",
 			"recipients_one": "{{count}} personne le reçoit.",
 			"nobody": "Personne n'a encore d'adresse e-mail confirmée.",
@@ -249,6 +251,8 @@
 			"warning": "Avertissement"
 		},
 		"Offline": {
+			"checkPasswordShort": "Choisissez un mot de passe administrateur plus long",
+			"checkPasswordShortHint": "Il a moins de 8 caractères et se devine facilement.",
 			"checkPassword": "Remplacez le mot de passe administrateur par défaut",
 			"checkPasswordHint": "Toute personne qui connaît le mot de passe par défaut peut se connecter ici et tout modifier."
 		},

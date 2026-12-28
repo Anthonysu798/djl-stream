@@ -72,11 +72,19 @@ type Announcement struct {
 	Body             string
 	IncludeSuspended bool
 	PerHour          int64
+	PerDay           int64
 	State            string
 	Problem          string
 	CreatedAt        time.Time
 	LastAttemptAt    sql.NullTime
-	FinishedAt       sql.NullTime
+	Day              string
+	SentOnDay        int64
+	EndedAt          sql.NullTime
+	ListDeletedAt    sql.NullTime
+	TotalWaiting     int64
+	TotalSent        int64
+	TotalFailed      int64
+	TotalUnsure      int64
 }
 
 type AnnouncementRecipient struct {

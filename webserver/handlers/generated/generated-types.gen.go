@@ -13,19 +13,19 @@ import (
 
 // Defines values for AnnouncementState.
 const (
-	Done    AnnouncementState = "done"
-	Sending AnnouncementState = "sending"
-	Stopped AnnouncementState = "stopped"
+	AnnouncementStateDone    AnnouncementState = "done"
+	AnnouncementStateSending AnnouncementState = "sending"
+	AnnouncementStateStopped AnnouncementState = "stopped"
 )
 
 // Valid indicates whether the value is a known member of the AnnouncementState enum.
 func (e AnnouncementState) Valid() bool {
 	switch e {
-	case Done:
+	case AnnouncementStateDone:
 		return true
-	case Sending:
+	case AnnouncementStateSending:
 		return true
-	case Stopped:
+	case AnnouncementStateStopped:
 		return true
 	default:
 		return false
@@ -98,6 +98,33 @@ func (e CreatorStatusRefused) Valid() bool {
 	case CreatorStatusRefusedServerFull:
 		return true
 	case CreatorStatusRefusedSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportedEmailState.
+const (
+	ExportedEmailStateFailed  ExportedEmailState = "failed"
+	ExportedEmailStateSending ExportedEmailState = "sending"
+	ExportedEmailStateSent    ExportedEmailState = "sent"
+	ExportedEmailStateUnsure  ExportedEmailState = "unsure"
+	ExportedEmailStateWaiting ExportedEmailState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the ExportedEmailState enum.
+func (e ExportedEmailState) Valid() bool {
+	switch e {
+	case ExportedEmailStateFailed:
+		return true
+	case ExportedEmailStateSending:
+		return true
+	case ExportedEmailStateSent:
+		return true
+	case ExportedEmailStateUnsure:
+		return true
+	case ExportedEmailStateWaiting:
 		return true
 	default:
 		return false
@@ -526,13 +553,15 @@ type AccountExport struct {
 
 	// Account The signed-in person.
 	Account           PlatformAccount `json:"account"`
+	Announcements     []ExportedEmail `json:"announcements"`
 	BannedFrom        []ExportedLink  `json:"bannedFrom"`
 	BansMadeElsewhere []ExportedBan   `json:"bansMadeElsewhere"`
 
 	// Channel The own channel in an export.
-	Channel   ExportedChannel `json:"channel"`
-	CreatedAt time.Time       `json:"createdAt"`
-	Following []ExportedLink  `json:"following"`
+	Channel    ExportedChannel `json:"channel"`
+	CreatedAt  time.Time       `json:"createdAt"`
+	Experience []ExportedXp    `json:"experience"`
+	Following  []ExportedLink  `json:"following"`
 
 	// Level Everything on the level page.
 	Level       LevelDetails      `json:"level"`
@@ -657,7 +686,10 @@ type AdminServerConfig struct {
 	AdminPassword *string `json:"adminPassword,omitempty"`
 
 	// AdminPasswordIsDefault Whether the admin password is still the one that older versions started with.
-	AdminPasswordIsDefault  *bool                  `json:"adminPasswordIsDefault,omitempty"`
+	AdminPasswordIsDefault *bool `json:"adminPasswordIsDefault,omitempty"`
+
+	// AdminPasswordIsShort Whether the admin password is shorter than a new one has to be.
+	AdminPasswordIsShort    *bool                  `json:"adminPasswordIsShort,omitempty"`
 	BlockedWords            *[]string              `json:"blockedWords,omitempty"`
 	ChatDisabled            *bool                  `json:"chatDisabled,omitempty"`
 	ChatEstablishedUserMode *bool                  `json:"chatEstablishedUserMode,omitempty"`
@@ -753,14 +785,25 @@ type AdminYPInfo struct {
 type Announcement struct {
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"createdAt"`
-	Failed    int       `json:"failed"`
+
+	// EndedAt When it was done or last stopped.
+	EndedAt *time.Time `json:"endedAt,omitempty"`
+	Failed  int        `json:"failed"`
 
 	// Failures The first of them.
 	Failures         []AnnouncementFailure `json:"failures"`
-	FinishedAt       *time.Time            `json:"finishedAt,omitempty"`
 	Id               string                `json:"id"`
 	IncludeSuspended bool                  `json:"includeSuspended"`
-	PerHour          int                   `json:"perHour"`
+
+	// IsOver Whether the list of people was deleted, so that it can't go on.
+	IsOver bool `json:"isOver"`
+
+	// PausedUntil When it goes on, once the limit of the day is reached.
+	PausedUntil *time.Time `json:"pausedUntil,omitempty"`
+
+	// PerDay How many emails are sent on a UTC day at most.
+	PerDay  int `json:"perDay"`
+	PerHour int `json:"perHour"`
 
 	// Problem Why it stopped by itself.
 	Problem string            `json:"problem"`
@@ -792,6 +835,9 @@ type AnnouncementDraft struct {
 	Body             string `json:"body"`
 	IncludeSuspended bool   `json:"includeSuspended"`
 
+	// PerDay How many emails are sent on a UTC day at most.
+	PerDay int `json:"perDay"`
+
 	// PerHour How many emails are sent in an hour.
 	PerHour int    `json:"perHour"`
 	Subject string `json:"subject"`
@@ -817,6 +863,8 @@ type AnnouncementList struct {
 
 // AnnouncementPace How fast emails are sent.
 type AnnouncementPace struct {
+	// PerDay How many emails are sent on a UTC day at most.
+	PerDay  int `json:"perDay"`
 	PerHour int `json:"perHour"`
 }
 
@@ -1227,11 +1275,27 @@ type ExportedChannel struct {
 	Moderators    []ExportedPerson `json:"moderators"`
 }
 
+// ExportedEmail An email of the operator to everybody.
+type ExportedEmail struct {
+	At time.Time `json:"at"`
+
+	// Problem What the mail server said.
+	Problem *string            `json:"problem,omitempty"`
+	State   ExportedEmailState `json:"state"`
+	Subject string             `json:"subject"`
+}
+
+// ExportedEmailState defines model for ExportedEmail.State.
+type ExportedEmailState string
+
 // ExportedLink What the account is to the channel of somebody else.
 type ExportedLink struct {
-	Channel string     `json:"channel"`
-	Since   time.Time  `json:"since"`
-	Until   *time.Time `json:"until,omitempty"`
+	Channel string `json:"channel"`
+
+	// Reason Why it is a ban, in the words of who decided it.
+	Reason *string    `json:"reason,omitempty"`
+	Since  time.Time  `json:"since"`
+	Until  *time.Time `json:"until,omitempty"`
 }
 
 // ExportedMessage A chat message that is still stored.
@@ -1261,6 +1325,17 @@ type ExportedReport struct {
 	CreatedAt time.Time `json:"createdAt"`
 	Details   string    `json:"details"`
 	Reason    string    `json:"reason"`
+}
+
+// ExportedXp Experience from one kind of activity on one day.
+type ExportedXp struct {
+	// Channel The channel that was followed, for what is only earned once.
+	Channel *string `json:"channel,omitempty"`
+
+	// Day A UTC day as YYYY-MM-DD. Empty for what is only earned once.
+	Day    string `json:"day"`
+	Source string `json:"source"`
+	Xp     int    `json:"xp"`
 }
 
 // ExternalAPIUser defines model for ExternalAPIUser.

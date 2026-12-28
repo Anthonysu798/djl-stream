@@ -18,6 +18,8 @@ var (
 	ErrNotFound = errors.New("there is no such announcement")
 	// ErrBusy is returned while another one is being sent.
 	ErrBusy = errors.New("another announcement is being sent")
+	// ErrOver is returned once the list of people was deleted.
+	ErrOver = errors.New("the list of people was deleted")
 )
 
 // State is how far an announcement is.
@@ -56,6 +58,8 @@ type Draft struct {
 	Subject, Body    string
 	IncludeSuspended bool
 	PerHour          int
+	// PerDay is the limit for a UTC day.
+	PerDay int
 }
 
 // Announcement is an email to everybody, and how far it is.
@@ -66,7 +70,13 @@ type Announcement struct {
 	Problem       string
 	CreatedAt     time.Time
 	LastAttemptAt time.Time
-	FinishedAt    *time.Time
+	// EndedAt is when it was done or last stopped.
+	EndedAt *time.Time
+	// PausedUntil is when it goes on, once the limit of the day is reached. The
+	// service sets it.
+	PausedUntil *time.Time
+	// Over is set once the list of people was deleted.
+	Over bool
 
 	Waiting, Sent, Failed, Unsure int
 	Failures                      []Failure
@@ -86,6 +96,13 @@ type Audience struct {
 // Recipient is who gets the next email.
 type Recipient struct {
 	AccountID, Email string
+}
+
+// Delivery is what became of an announcement for one account.
+type Delivery struct {
+	Subject, Problem string
+	Outcome          Outcome
+	At               time.Time
 }
 
 // Repository stores announcements.
@@ -118,6 +135,7 @@ func (r *Repository) Add(draft Draft) (*Announcement, error) {
 			Body:             draft.Body,
 			IncludeSuspended: draft.IncludeSuspended,
 			PerHour:          int64(draft.PerHour),
+			PerDay:           int64(draft.PerDay),
 			CreatedAt:        time.Now().UTC(),
 		}); err != nil {
 			return err
@@ -186,7 +204,7 @@ func (r *Repository) Current() (*Announcement, error) {
 // Next takes the next person off the list, or returns nil when nobody is left. It
 // is written down before the email is sent, so that whatever happens then, nobody
 // gets it twice.
-func (r *Repository) Next(id string) (*Recipient, error) {
+func (r *Repository) Next(id string, now time.Time) (*Recipient, error) {
 	var recipient *Recipient
 	err := r.change(func(ctx context.Context, q *db.Queries) error {
 		row, err := q.GetNextAnnouncementRecipient(ctx, id)
@@ -200,12 +218,19 @@ func (r *Repository) Next(id string) (*Recipient, error) {
 		if err := setOutcome(ctx, q, id, row.ID, onItsWay, ""); err != nil {
 			return err
 		}
-		return q.TouchAnnouncement(ctx, db.TouchAnnouncementParams{LastAttemptAt: now(), ID: id})
+		return q.CountAnnouncementAttempt(ctx, db.CountAnnouncementAttemptParams{At: toNullTime(now), Day: dayOf(now), ID: id})
 	})
 	if err != nil {
 		return nil, err
 	}
 	return recipient, nil
+}
+
+// SentOn returns how many emails of all announcements were sent on the UTC day of
+// a time.
+func (r *Repository) SentOn(at time.Time) (int, error) {
+	count, err := r.datastore.GetQueries().CountAnnouncementsSentOn(context.Background(), dayOf(at))
+	return int(count), err
 }
 
 // SetOutcome stores what became of the email to somebody.
@@ -224,7 +249,7 @@ func setOutcome(ctx context.Context, q *db.Queries, id, accountID string, outcom
 // Finish marks an announcement as done. Whoever is left can't get it anymore.
 func (r *Repository) Finish(id string) error {
 	return r.change(func(ctx context.Context, q *db.Queries) error {
-		if _, err := q.SetAnnouncementState(ctx, db.SetAnnouncementStateParams{State: string(Done), FinishedAt: now(), ID: id}); err != nil {
+		if _, err := q.SetAnnouncementState(ctx, db.SetAnnouncementStateParams{State: string(Done), EndedAt: toNullTime(time.Now()), ID: id}); err != nil {
 			return err
 		}
 		return q.DropWaitingRecipients(ctx, id)
@@ -234,18 +259,23 @@ func (r *Repository) Finish(id string) error {
 // Stop ends the sending for now. problem is why, unless the operator wanted it.
 func (r *Repository) Stop(id, problem string) error {
 	return r.change(func(ctx context.Context, q *db.Queries) error {
-		_, err := q.SetAnnouncementState(ctx, db.SetAnnouncementStateParams{State: string(Stopped), Problem: problem, ID: id})
+		_, err := q.SetAnnouncementState(ctx, db.SetAnnouncementStateParams{State: string(Stopped), Problem: problem, EndedAt: toNullTime(time.Now()), ID: id})
 		return err
 	})
 }
 
 // Resume goes on with an announcement, and tries again where it surely failed.
-func (r *Repository) Resume(id string, perHour int) error {
+func (r *Repository) Resume(id string, perHour, perDay int) error {
 	return r.change(func(ctx context.Context, q *db.Queries) error {
-		if _, err := q.GetAnnouncement(ctx, id); errors.Is(err, sql.ErrNoRows) {
+		row, err := q.GetAnnouncement(ctx, id)
+		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
-		} else if err != nil {
+		}
+		if err != nil {
 			return err
+		}
+		if row.ListDeletedAt.Valid {
+			return ErrOver
 		}
 		if err := notBusy(ctx, q); err != nil {
 			return err
@@ -253,7 +283,7 @@ func (r *Repository) Resume(id string, perHour int) error {
 		if err := q.RetryAnnouncementFailures(ctx, id); err != nil {
 			return err
 		}
-		return q.ResumeAnnouncement(ctx, db.ResumeAnnouncementParams{PerHour: int64(perHour), ID: id})
+		return q.ResumeAnnouncement(ctx, db.ResumeAnnouncementParams{PerHour: int64(perHour), PerDay: int64(perDay), ID: id})
 	})
 }
 
@@ -265,25 +295,79 @@ func (r *Repository) GiveUpInterrupted() error {
 	})
 }
 
+// DeleteLists deletes who got the announcements that ended before a time, and
+// keeps how many there were.
+func (r *Repository) DeleteLists(before time.Time) error {
+	ids, err := r.datastore.GetQueries().GetAnnouncementsToClean(context.Background(), toNullTime(before))
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := r.change(func(ctx context.Context, q *db.Queries) error {
+			var totals Announcement
+			counts, err := q.CountAnnouncementRecipients(ctx, id)
+			if err != nil {
+				return err
+			}
+			totals.add(counts)
+			if err := q.KeepAnnouncementTotals(ctx, db.KeepAnnouncementTotalsParams{
+				ListDeletedAt: toNullTime(time.Now()),
+				TotalWaiting:  int64(totals.Waiting),
+				TotalSent:     int64(totals.Sent),
+				TotalFailed:   int64(totals.Failed),
+				TotalUnsure:   int64(totals.Unsure),
+				ID:            id,
+			}); err != nil {
+				return err
+			}
+			return q.DeleteAnnouncementRecipients(ctx, id)
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Deliveries returns what is known about the emails to one account, for the copy
+// that people can get of their own data.
+func (r *Repository) Deliveries(accountID string) ([]Delivery, error) {
+	rows, err := r.datastore.GetQueries().GetAnnouncementsOfAccount(context.Background(), accountID)
+	if err != nil {
+		return nil, err
+	}
+	deliveries := make([]Delivery, 0, len(rows))
+	for _, row := range rows {
+		deliveries = append(deliveries, Delivery{Subject: row.Subject, Outcome: Outcome(row.State), Problem: row.Problem, At: row.ChangedAt})
+	}
+	return deliveries, nil
+}
+
+func (a *Announcement) add(counts []db.CountAnnouncementRecipientsRow) {
+	for _, row := range counts {
+		people := int(row.People)
+		switch Outcome(row.State) {
+		case waiting, onItsWay:
+			a.Waiting += people
+		case Sent:
+			a.Sent = people
+		case Failed:
+			a.Failed = people
+		case Unsure:
+			a.Unsure = people
+		}
+	}
+}
+
 func (r *Repository) count(announcement *Announcement) error {
+	if announcement.Over {
+		return nil
+	}
 	ctx, q := context.Background(), r.datastore.GetQueries()
 	counts, err := q.CountAnnouncementRecipients(ctx, announcement.ID)
 	if err != nil {
 		return err
 	}
-	for _, row := range counts {
-		people := int(row.People)
-		switch Outcome(row.State) {
-		case waiting, onItsWay:
-			announcement.Waiting += people
-		case Sent:
-			announcement.Sent = people
-		case Failed:
-			announcement.Failed = people
-		case Unsure:
-			announcement.Unsure = people
-		}
-	}
+	announcement.add(counts)
 	if announcement.Failed+announcement.Unsure == 0 {
 		return nil
 	}
@@ -316,8 +400,12 @@ func (r *Repository) change(f func(context.Context, *db.Queries) error) error {
 	return tx.Commit()
 }
 
-func now() sql.NullTime {
-	return sql.NullTime{Time: time.Now().UTC(), Valid: true}
+func toNullTime(at time.Time) sql.NullTime {
+	return sql.NullTime{Time: at.UTC(), Valid: true}
+}
+
+func dayOf(at time.Time) string {
+	return at.UTC().Format(time.DateOnly)
 }
 
 func toAnnouncement(row db.Announcement) *Announcement {
@@ -327,6 +415,7 @@ func toAnnouncement(row db.Announcement) *Announcement {
 			Body:             row.Body,
 			IncludeSuspended: row.IncludeSuspended,
 			PerHour:          int(row.PerHour),
+			PerDay:           int(row.PerDay),
 		},
 		ID:            row.ID,
 		State:         State(row.State),
@@ -334,8 +423,13 @@ func toAnnouncement(row db.Announcement) *Announcement {
 		CreatedAt:     row.CreatedAt,
 		LastAttemptAt: row.LastAttemptAt.Time,
 	}
-	if row.FinishedAt.Valid {
-		announcement.FinishedAt = &row.FinishedAt.Time
+	if row.EndedAt.Valid {
+		announcement.EndedAt = &row.EndedAt.Time
+	}
+	if row.ListDeletedAt.Valid {
+		announcement.Over = true
+		announcement.Waiting, announcement.Sent = int(row.TotalWaiting), int(row.TotalSent)
+		announcement.Failed, announcement.Unsure = int(row.TotalFailed), int(row.TotalUnsure)
 	}
 	return announcement
 }

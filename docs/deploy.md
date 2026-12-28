@@ -112,7 +112,7 @@ The server sends codes to confirm an address and to choose a new password, and n
 6. Leave click and open tracking off for the domain. The site promises its visitors no tracking.
 7. Under **API Keys**, make a key that can only send, and only for this domain. It is shown once.
 
-An [email to everybody](guide.md#telling-everybody) with an account counts towards the same limits. For a large site you need a paid plan before you have to send one.
+An [email to everybody](guide.md#telling-everybody) with an account counts towards the same limits. By default it uses at most 50 emails a day, which leaves half of the free plan for the codes. For a large site you need a paid plan before you have to send one.
 
 Resend then handles the email addresses of your users for you. Name it in the [privacy policy](guide.md#legal-pages).
 

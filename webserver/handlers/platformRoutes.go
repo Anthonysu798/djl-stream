@@ -91,7 +91,10 @@ func (s *ServerInterfaceImpl) UpdatePreferences(w http.ResponseWriter, r *http.R
 }
 
 func (s *ServerInterfaceImpl) ExportAccount(w http.ResponseWriter, r *http.Request) {
-	s.h.platform.ExportAccount(w, r)
+	// A link on another site could otherwise use up how often somebody may ask.
+	if s.h.platform.FromThisSite(w, r) {
+		s.h.platform.ExportAccount(w, r)
+	}
 }
 
 func (s *ServerInterfaceImpl) GetAccountSessions(w http.ResponseWriter, r *http.Request) {

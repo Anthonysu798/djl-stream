@@ -78,6 +78,7 @@ func (a *Admin) GetServerConfig(w http.ResponseWriter, r *http.Request) {
 		ChatRequireAuthentication: configRepository.GetChatRequireAuthentication(),
 		HideViewerCount:           configRepository.GetHideViewerCount(),
 		AdminPasswordIsDefault:    credentials.HasKnownPassword(configRepository),
+		AdminPasswordIsShort:      a.hasShortPassword(),
 		// Set by every upload. The file name says nothing: a new server and an
 		// uploaded PNG both have logo.png.
 		LogoIsDefault:         configRepository.GetLogoUniquenessString() == "",
@@ -180,6 +181,7 @@ type serverConfigAdminResponse struct {
 	StreamKeyOverridden       bool                     `json:"streamKeyOverridden"`
 	HideViewerCount           bool                     `json:"hideViewerCount"`
 	AdminPasswordIsDefault    bool                     `json:"adminPasswordIsDefault"`
+	AdminPasswordIsShort      bool                     `json:"adminPasswordIsShort"`
 	LogoIsDefault             bool                     `json:"logoIsDefault"`
 }
 

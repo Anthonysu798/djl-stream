@@ -115,7 +115,7 @@ func newSetup(t *testing.T, people int) *setup {
 }
 
 func draft(perHour int) announcementrepository.Draft {
-	return announcementrepository.Draft{Subject: "New terms", Body: "They change on 1 March.", PerHour: perHour}
+	return announcementrepository.Draft{Subject: "New terms", Body: "They change on 1 March.", PerHour: perHour, PerDay: 1000}
 }
 
 func waitFor(t *testing.T, s *Service, id string, state announcementrepository.State) *announcementrepository.Announcement {
@@ -173,7 +173,7 @@ func TestEverybodyGetsOneAcrossARestart(t *testing.T) {
 	if got := setup.mail.addresses(); !slices.Equal(got, names(12)) {
 		t.Errorf("these got one: %v", got)
 	}
-	if done.Sent != 12 || done.Waiting+done.Failed+done.Unsure != 0 || done.FinishedAt == nil {
+	if done.Sent != 12 || done.Waiting+done.Failed+done.Unsure != 0 || done.EndedAt == nil {
 		t.Errorf("at the end there is %+v", done)
 	}
 	for _, part := range []string{"They change on 1 March.", "Example https://live.example.com", "Example Inc.", "not advertising"} {
@@ -195,6 +195,122 @@ func TestPaceIsKeptAcrossARestart(t *testing.T) {
 	s = New(s.Deps)
 	if wait, busy := s.step(); !busy || wait < 59*time.Minute || len(setup.mail.addresses()) != 1 {
 		t.Errorf("after a restart it waits for %v, %v, and %d got one", wait, busy, len(setup.mail.addresses()))
+	}
+}
+
+func TestLimitOfTheDay(t *testing.T) {
+	setup := newSetup(t, 7)
+	clock := time.Date(2026, 12, 31, 22, 0, 0, 0, time.UTC)
+	restarted := func() *Service {
+		s := setup.idle()
+		s.now = func() time.Time { return clock }
+		return s
+	}
+	// sendUntilItWaits returns how long it waits then.
+	sendUntilItWaits := func(s *Service) time.Duration {
+		t.Helper()
+		for range 20 {
+			wait, busy := s.step()
+			if !busy {
+				return 0
+			}
+			if wait > time.Second {
+				return wait
+			}
+			clock = clock.Add(wait)
+		}
+		t.Fatal("it never waits")
+		return 0
+	}
+
+	first := draft(3600)
+	first.PerDay = 3
+	announcement, err := restarted().Begin(first)
+	if err != nil || announcement.PausedUntil != nil {
+		t.Fatalf("got %+v, %v", announcement, err)
+	}
+	midnight := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	for range 2 {
+		s := restarted()
+		if wait := sendUntilItWaits(s); wait != longestSleep || len(setup.mail.addresses()) != 3 {
+			t.Errorf("it waits %v after %d", wait, len(setup.mail.addresses()))
+		}
+		latest, err := s.Latest()
+		if err != nil || latest[0].PausedUntil == nil || !latest[0].PausedUntil.Equal(midnight) || latest[0].State != announcementrepository.Sending {
+			t.Errorf("it says %+v, %v", latest[0], err)
+		}
+	}
+
+	// Another one on the same day shares the limit.
+	s := restarted()
+	if _, err := s.Halt(announcement.ID); err != nil {
+		t.Fatal(err)
+	}
+	second, err := s.Begin(first)
+	if err != nil || second.PausedUntil == nil {
+		t.Errorf("a second one says %+v, %v", second, err)
+	}
+	if _, err := s.Halt(second.ID); err != nil {
+		t.Fatal(err)
+	}
+	// A higher limit counts at once, on top of what was sent already.
+	if _, err := s.Resume(announcement.ID, 3600, 4); err != nil {
+		t.Fatal(err)
+	}
+	if sendUntilItWaits(s); len(setup.mail.addresses()) != 4 {
+		t.Errorf("%d got one with a limit of 4", len(setup.mail.addresses()))
+	}
+
+	clock = midnight
+	if wait := sendUntilItWaits(restarted()); wait != 0 || !slices.Equal(setup.mail.addresses(), names(7)) {
+		t.Errorf("on the next day it waits %v, and these got one: %v", wait, setup.mail.addresses())
+	}
+}
+
+func TestListIsDeletedAndTheNumbersStay(t *testing.T) {
+	setup := newSetup(t, 3)
+	setup.mail.answer = func(to string) error {
+		if to == "p1@example.org" {
+			return errors.New("no")
+		}
+		return nil
+	}
+	s := setup.start()
+	announcement, err := s.Begin(draft(3600))
+	if err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, s, announcement.ID, announcementrepository.Done)
+	person, err := setup.accounts.ByUsername("p1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	deliveries := func() []announcementrepository.Delivery {
+		t.Helper()
+		found, err := s.Deliveries(person.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found
+	}
+
+	s.now = func() time.Time { return time.Now().Add(listKept - time.Hour) }
+	s.clean()
+	if got := deliveries(); len(got) != 1 || got[0].Outcome != announcementrepository.Failed || got[0].Subject != "New terms" {
+		t.Errorf("before the end there is %+v", got)
+	}
+	s.now = func() time.Time { return time.Now().Add(listKept + time.Hour) }
+	s.clean()
+	s.clean()
+	if got := deliveries(); len(got) != 0 {
+		t.Errorf("after the end there is %+v", got)
+	}
+	old, err := s.Repository.ByID(announcement.ID)
+	if err != nil || !old.Over || old.Sent != 2 || old.Failed != 1 || old.State != announcementrepository.Done || len(old.Failures) != 0 {
+		t.Errorf("after the end it is %+v, %v", old, err)
+	}
+	if _, err := s.Resume(announcement.ID, 60, 60); !errors.Is(err, announcementrepository.ErrOver) {
+		t.Errorf("going on after the end: %v", err)
 	}
 }
 
@@ -259,7 +375,7 @@ func TestOnlySureFailuresAreTriedAgain(t *testing.T) {
 	setup.mail.Lock()
 	setup.mail.answer = nil
 	setup.mail.Unlock()
-	if _, err := s.Resume(announcement.ID, 3600); err != nil {
+	if _, err := s.Resume(announcement.ID, 3600, 1000); err != nil {
 		t.Fatal(err)
 	}
 	done = waitFor(t, s, announcement.ID, announcementrepository.Done)
@@ -276,7 +392,7 @@ func TestInterruptedEmailIsNotSentAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The server was killed right after this.
-	interrupted, err := s.Repository.Next(announcement.ID)
+	interrupted, err := s.Repository.Next(announcement.ID, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,7 +423,7 @@ func TestStopsWhenTheMailServerFails(t *testing.T) {
 	setup.mail.Lock()
 	setup.mail.answer = nil
 	setup.mail.Unlock()
-	if _, err := s.Resume(announcement.ID, 3600); err != nil {
+	if _, err := s.Resume(announcement.ID, 3600, 1000); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, s, announcement.ID, announcementrepository.Done)
@@ -341,6 +457,7 @@ func TestBadDrafts(t *testing.T) {
 		"subject": func(d *announcementrepository.Draft) { d.Subject = "a\nBcc: b@example.org" },
 		"body":    func(d *announcementrepository.Draft) { d.Body = " \n" },
 		"perHour": func(d *announcementrepository.Draft) { d.PerHour = 0 },
+		"perDay":  func(d *announcementrepository.Draft) { d.PerDay = 0 },
 	} {
 		bad := draft(60)
 		change(&bad)
@@ -353,7 +470,7 @@ func TestBadDrafts(t *testing.T) {
 	if _, err := s.Begin(draft(60)); !errors.Is(err, mailer.ErrNotConfigured) {
 		t.Errorf("without a mail server: %v", err)
 	}
-	if _, err := s.Resume("nothing", 60); !errors.Is(err, mailer.ErrNotConfigured) {
+	if _, err := s.Resume("nothing", 60, 60); !errors.Is(err, mailer.ErrNotConfigured) {
 		t.Errorf("resuming without a mail server: %v", err)
 	}
 }

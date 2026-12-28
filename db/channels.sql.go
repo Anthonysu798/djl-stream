@@ -208,7 +208,8 @@ SELECT channel_details.username AS channel, accounts.username, channel_bans.crea
 FROM channel_bans
 JOIN channel_details ON channel_details.id = channel_bans.channel_id
 JOIN accounts ON accounts.id = channel_bans.account_id
-WHERE channel_bans.created_by = ?1 AND channel_details.account_id <> ?1
+JOIN channel_moderators ON channel_moderators.channel_id = channel_bans.channel_id AND channel_moderators.account_id = channel_bans.created_by
+WHERE channel_bans.created_by = ? AND channel_details.suspended_at IS NULL
 ORDER BY channel_bans.created_at
 `
 
@@ -220,6 +221,7 @@ type GetBansMadeElsewhereRow struct {
 	Reason    string
 }
 
+// Only where the person moderates now, as others can't see the list of bans.
 func (q *Queries) GetBansMadeElsewhere(ctx context.Context, createdBy string) ([]GetBansMadeElsewhereRow, error) {
 	rows, err := q.db.QueryContext(ctx, getBansMadeElsewhere, createdBy)
 	if err != nil {
@@ -250,7 +252,7 @@ func (q *Queries) GetBansMadeElsewhere(ctx context.Context, createdBy string) ([
 }
 
 const getBansOfAccount = `-- name: GetBansOfAccount :many
-SELECT channel_details.username, channel_bans.created_at, channel_bans.expires_at FROM channel_bans
+SELECT channel_details.username, channel_bans.created_at, channel_bans.expires_at, channel_bans.reason FROM channel_bans
 JOIN channel_details ON channel_details.id = channel_bans.channel_id
 WHERE channel_bans.account_id = ? AND channel_details.suspended_at IS NULL
 ORDER BY channel_bans.created_at
@@ -260,6 +262,7 @@ type GetBansOfAccountRow struct {
 	Username  string
 	CreatedAt time.Time
 	ExpiresAt sql.NullTime
+	Reason    string
 }
 
 func (q *Queries) GetBansOfAccount(ctx context.Context, accountID string) ([]GetBansOfAccountRow, error) {
@@ -271,7 +274,12 @@ func (q *Queries) GetBansOfAccount(ctx context.Context, accountID string) ([]Get
 	var items []GetBansOfAccountRow
 	for rows.Next() {
 		var i GetBansOfAccountRow
-		if err := rows.Scan(&i.Username, &i.CreatedAt, &i.ExpiresAt); err != nil {
+		if err := rows.Scan(
+			&i.Username,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.Reason,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -62,10 +62,10 @@ func TestAnnouncementsNeedAMailServer(t *testing.T) {
 	if list.EmailEnabled || list.Audience.Unconfirmed != 1 || list.Announcements == nil {
 		t.Errorf("the list is %+v", list)
 	}
-	draft := `{"subject": "a", "body": "b", "includeSuspended": false, "perHour": 60, "to": "a@example.org"}`
+	draft := `{"subject": "a", "body": "b", "includeSuspended": false, "perHour": 60, "perDay": 50, "to": "a@example.org"}`
 	expectAnswer(t, "without a mail server", s.ask("", draft, s.StartAnnouncement), http.StatusBadRequest, codeForbidden)
 	expectAnswer(t, "a test without a mail server", s.ask("", draft, s.TestAnnouncement), http.StatusBadRequest, codeForbidden)
-	expectAnswer(t, "without a text", s.ask("", `{"subject": "a", "body": "", "perHour": 60}`, s.StartAnnouncement), http.StatusBadRequest, codeInvalid)
+	expectAnswer(t, "without a text", s.ask("", `{"subject": "a", "body": "", "perHour": 60, "perDay": 50}`, s.StartAnnouncement), http.StatusBadRequest, codeInvalid)
 
 	settings := s.ConfigRepository.GetPlatformSettings()
 	settings.SMTP = models.SMTPSettings{Host: "127.0.0.1", Port: 1, From: "a@example.com", Security: models.SMTPSecurityNone}
@@ -79,7 +79,7 @@ func TestAnnouncementsNeedAMailServer(t *testing.T) {
 	expectAnswer(t, "a second one", s.ask("", draft, s.StartAnnouncement), http.StatusConflict, codeInvalid)
 	id := readAnswer[generated.AnnouncementList](t, s.ask("", "", s.GetAnnouncements)).Announcements[0].Id
 	stopped := readAnswer[generated.Announcement](t, s.ask("", "", onChannel(id, s.StopAnnouncement)))
-	if stopped.State != generated.Stopped {
+	if stopped.State != generated.AnnouncementStateStopped {
 		t.Errorf("after stopping it is %s", stopped.State)
 	}
 	expectAnswer(t, "an unknown one", s.ask("", "", onChannel("nothing", s.StopAnnouncement)), http.StatusNotFound, codeNotFound)

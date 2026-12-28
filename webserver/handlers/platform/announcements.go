@@ -47,7 +47,7 @@ func (h *Handler) StartAnnouncement(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	announcement, err := h.Announcements.Begin(announcementrepository.Draft{
-		Subject: request.Subject, Body: request.Body, IncludeSuspended: request.IncludeSuspended, PerHour: request.PerHour,
+		Subject: request.Subject, Body: request.Body, IncludeSuspended: request.IncludeSuspended, PerHour: request.PerHour, PerDay: request.PerDay,
 	})
 	answerAnnouncement(w, http.StatusCreated, announcement, err)
 }
@@ -82,7 +82,7 @@ func (h *Handler) ResumeAnnouncement(w http.ResponseWriter, r *http.Request, ann
 	if !decode(w, r, &request) {
 		return
 	}
-	announcement, err := h.Announcements.Resume(announcementId, request.PerHour)
+	announcement, err := h.Announcements.Resume(announcementId, request.PerHour, request.PerDay)
 	answerAnnouncement(w, http.StatusOK, announcement, err)
 }
 
@@ -103,6 +103,8 @@ func writeAnnouncementError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusNotFound, codeNotFound, "There is no such announcement.", "")
 	case errors.Is(err, announcementrepository.ErrBusy):
 		writeError(w, http.StatusConflict, codeInvalid, "Another announcement is being sent. Wait for it, or stop it first.", "")
+	case errors.Is(err, announcementrepository.ErrOver):
+		writeError(w, http.StatusConflict, codeInvalid, "The list of people was deleted. Write a new announcement.", "")
 	case errors.Is(err, mailer.ErrNotConfigured):
 		writeError(w, http.StatusBadRequest, codeForbidden, "Enter an SMTP server and a sender first.", "")
 	case errors.Is(err, mailer.ErrAddress):
@@ -119,10 +121,13 @@ func toAnnouncement(announcement announcementrepository.Announcement) generated.
 		Body:             announcement.Body,
 		IncludeSuspended: announcement.IncludeSuspended,
 		PerHour:          announcement.PerHour,
+		PerDay:           announcement.PerDay,
 		State:            generated.AnnouncementState(announcement.State),
 		Problem:          announcement.Problem,
 		CreatedAt:        announcement.CreatedAt,
-		FinishedAt:       announcement.FinishedAt,
+		EndedAt:          announcement.EndedAt,
+		PausedUntil:      announcement.PausedUntil,
+		IsOver:           announcement.Over,
 		Waiting:          announcement.Waiting,
 		Sent:             announcement.Sent,
 		Failed:           announcement.Failed,

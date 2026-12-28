@@ -237,17 +237,19 @@ WHERE channel_moderators.account_id = ? AND channel_details.suspended_at IS NULL
 ORDER BY channel_moderators.created_at;
 
 -- name: GetBansOfAccount :many
-SELECT channel_details.username, channel_bans.created_at, channel_bans.expires_at FROM channel_bans
+SELECT channel_details.username, channel_bans.created_at, channel_bans.expires_at, channel_bans.reason FROM channel_bans
 JOIN channel_details ON channel_details.id = channel_bans.channel_id
 WHERE channel_bans.account_id = ? AND channel_details.suspended_at IS NULL
 ORDER BY channel_bans.created_at;
 
 -- name: GetBansMadeElsewhere :many
+-- Only where the person moderates now, as others can't see the list of bans.
 SELECT channel_details.username AS channel, accounts.username, channel_bans.created_at, channel_bans.expires_at, channel_bans.reason
 FROM channel_bans
 JOIN channel_details ON channel_details.id = channel_bans.channel_id
 JOIN accounts ON accounts.id = channel_bans.account_id
-WHERE channel_bans.created_by = ?1 AND channel_details.account_id <> ?1
+JOIN channel_moderators ON channel_moderators.channel_id = channel_bans.channel_id AND channel_moderators.account_id = channel_bans.created_by
+WHERE channel_bans.created_by = ? AND channel_details.suspended_at IS NULL
 ORDER BY channel_bans.created_at;
 
 -- name: GetReportsOfAccount :many

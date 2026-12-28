@@ -1,5 +1,5 @@
 import { FC, useState } from 'react';
-import { Button, InputNumber, Progress } from 'antd';
+import { Button, Progress } from 'antd';
 import { Announcement } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
@@ -7,7 +7,8 @@ import { useTranslation } from '../../../utils/useTranslation';
 import { formatWhen } from '../data/formatWhen';
 import { Pill } from '../data/Pill';
 import { Disclosure } from '../ui/Disclosure';
-import { MOST_PER_HOUR } from './useSpanOfEmails';
+import { PaceInput } from './PaceInput';
+import { MOST_PER_DAY, MOST_PER_HOUR } from './useSpanOfEmails';
 import { usePlatformRequest } from './usePlatformRequest';
 import styles from './platform.module.scss';
 
@@ -35,10 +36,13 @@ export const AnnouncementProgress: FC<AnnouncementProgressProps> = ({
   const { t } = useTranslation();
   const run = usePlatformRequest();
   const [busy, setBusy] = useState(false);
-  const { id, subject, state, problem, perHour, waiting, sent, failed, unsure, failures } =
+  const { id, subject, state, problem, pausedUntil, waiting, sent, failed, unsure, failures } =
     announcement;
   const total = waiting + sent + failed + unsure;
-  const [pace, setPace] = useState(perHour);
+  const [pace, setPace] = useState({
+    perHour: announcement.perHour,
+    perDay: announcement.perDay,
+  });
 
   const change = async (action: () => Promise<unknown>, done: string) => {
     setBusy(true);
@@ -47,7 +51,7 @@ export const AnnouncementProgress: FC<AnnouncementProgressProps> = ({
     setBusy(false);
   };
   const resume = () =>
-    change(() => platformApi.resumeAnnouncement(id, { perHour: pace }), t(Announcements.started));
+    change(() => platformApi.resumeAnnouncement(id, pace), t(Announcements.started));
 
   const action = () => {
     if (state === 'sending') {
@@ -61,17 +65,22 @@ export const AnnouncementProgress: FC<AnnouncementProgressProps> = ({
         </Button>
       );
     }
-    if (isBlocked || (state === 'done' && failed === 0)) return null;
+    if (isBlocked || announcement.isOver || (state === 'done' && failed === 0)) return null;
     return (
       <span className={styles.resume}>
-        <label htmlFor={`${id}-pace`}>{t(Announcements.perHour)}</label>
-        <InputNumber
-          id={`${id}-pace`}
-          min={1}
+        <label htmlFor={`${id}-day`}>{t(Announcements.perDay)}</label>
+        <PaceInput
+          id={`${id}-day`}
+          max={MOST_PER_DAY}
+          value={pace.perDay}
+          onChange={perDay => setPace({ ...pace, perDay })}
+        />
+        <label htmlFor={`${id}-hour`}>{t(Announcements.perHour)}</label>
+        <PaceInput
+          id={`${id}-hour`}
           max={MOST_PER_HOUR}
-          precision={0}
-          value={pace}
-          onChange={value => setPace(value ?? perHour)}
+          value={pace.perHour}
+          onChange={perHour => setPace({ ...pace, perHour })}
         />
         <Button loading={busy} onClick={resume}>
           {t(state === 'done' ? Announcements.tryAgain : Announcements.goOn)}
@@ -104,6 +113,11 @@ export const AnnouncementProgress: FC<AnnouncementProgressProps> = ({
         {failed > 0 && <span>{t(Announcements.failed, { count: failed })}</span>}
         {unsure > 0 && <span>{t(Announcements.unsure, { count: unsure })}</span>}
       </p>
+      {pausedUntil && (
+        <p className={styles.counts} role="status">
+          {t(Announcements.paused, { time: formatWhen(pausedUntil) })}
+        </p>
+      )}
       {state === 'stopped' && problem && (
         <p className={styles.problem} role="status">
           {t(Announcements.stoppedBecause, { reason: problem })}

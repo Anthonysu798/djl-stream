@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"fmt"
 	"net/http"
 	"reflect"
 	"strings"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/announcementrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/channelrepository"
 	"github.com/Anthonysu798/djl-stream/services/chat/events"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
@@ -44,6 +46,12 @@ func TestExportHasEverythingButSecrets(t *testing.T) {
 	must(repository.SaveBan(channelrepository.Ban{ChannelID: olga.ID, AccountID: carl.AccountID, Reason: "own ban", CreatedBy: bob.AccountID, CreatedAt: now}, false))
 	must(repository.SaveBan(channelrepository.Ban{ChannelID: bob.ID, AccountID: carl.AccountID, Reason: "ban elsewhere", CreatedBy: olga.AccountID, CreatedAt: now}, false))
 	must(repository.SaveBan(channelrepository.Ban{ChannelID: carl.ID, AccountID: olga.AccountID, Reason: "what carl thinks", CreatedBy: carl.AccountID, CreatedAt: now}, false))
+	// She is no moderator there anymore.
+	must(repository.SaveBan(channelrepository.Ban{ChannelID: carl.ID, AccountID: bob.AccountID, Reason: "from before", CreatedBy: olga.AccountID, CreatedAt: now}, false))
+	s.Levels.Followed(olga.AccountID, bob.ID)
+	if _, err := s.ds.DB.Exec(`INSERT INTO account_xp_days (account_id, day, source, xp) VALUES (?, '2026-01-02', 'watch', 30)`, olga.AccountID); err != nil {
+		t.Fatal(err)
+	}
 	must(s.Channels.Report(olga.AccountID, carl, "spam", "many links"))
 	must(s.BroadcastRepository.Start(models.Broadcast{ID: "b1", ChannelID: olga.ID, Title: "First show", StartedAt: now.Add(-time.Hour)}))
 	must(s.BroadcastRepository.End("b1", olga.ID, now, 7))
@@ -57,8 +65,12 @@ func TestExportHasEverythingButSecrets(t *testing.T) {
 	say(olga, bob.ID, "m1", "to bob")
 	say(olga, models.MainChannelID, "m2", "to main")
 	say(bob, olga.ID, "m3", "words of bob")
+	must(s.accounts.SetEmail(olga.AccountID, "Olga@example.com", "olga@example.com", true))
+	announcement, err := announcementrepository.New(s.ds).Add(announcementrepository.Draft{Subject: "New terms", Body: "b", PerHour: 1, PerDay: 1})
+	must(err)
+	must(announcementrepository.New(s.ds).SetOutcome(announcement.ID, olga.AccountID, announcementrepository.Sent, ""))
 	must(s.accounts.SetEmail(bob.AccountID, "bob@example.com", "bob@example.com", true))
-	_, err := s.accounts.SetAvatar(olga.AccountID, "a.png")
+	_, err = s.accounts.SetAvatar(olga.AccountID, "a.png")
 	must(err)
 	suspended, err := s.accounts.ByUsername("gone")
 	must(err)
@@ -69,7 +81,7 @@ func TestExportHasEverythingButSecrets(t *testing.T) {
 	expectAnswer(t, "a guest", s.ask("", "", s.ExportAccount), http.StatusUnauthorized, codeSignedOut)
 	w := s.ask("Olga", "", s.ExportAccount)
 	file := w.Body.String()
-	for _, secret := range []string{key, "bob@example.com", "carl@example.com", "words of bob", "what carl thinks", "secret reason", "gone", "null", olga.OwnerUserID, "oken\"", "assword\""} {
+	for _, secret := range []string{key, "bob@example.com", "carl@example.com", "words of bob", "secret reason", "follow:", "gone", "null", olga.OwnerUserID, "oken\"", "assword\""} {
 		if strings.Contains(file, secret) {
 			t.Errorf("the file has %q in it: %s", secret, file)
 		}
@@ -105,6 +117,23 @@ func TestExportHasEverythingButSecrets(t *testing.T) {
 	}
 	if len(export.BansMadeElsewhere) != 1 || export.BansMadeElsewhere[0].Channel != "bob" || export.BansMadeElsewhere[0].Username != "carl" {
 		t.Errorf("the bans elsewhere are %+v", export.BansMadeElsewhere)
+	}
+	if reason := export.BannedFrom[0].Reason; reason == nil || *reason != "what carl thinks" {
+		t.Errorf("the reason of the ban is %v", reason)
+	}
+	var gained []string
+	for _, gain := range export.Experience {
+		channel := ""
+		if gain.Channel != nil {
+			channel = *gain.Channel
+		}
+		gained = append(gained, fmt.Sprintf("%s %s %s %d", gain.Day, gain.Source, channel, gain.Xp))
+	}
+	if want := []string{" follow bob 10", "2026-01-02 watch  30", now.Format(time.DateOnly) + " follow  10"}; !reflect.DeepEqual(gained, want) {
+		t.Errorf("the experience is %q, want %q", gained, want)
+	}
+	if len(export.Announcements) != 1 || export.Announcements[0].Subject != "New terms" || export.Announcements[0].State != generated.ExportedEmailStateSent {
+		t.Errorf("the emails are %+v", export.Announcements)
 	}
 	if len(export.Reports) != 1 || export.Reports[0].Channel != "carl" || export.Reports[0].Details != "many links" {
 		t.Errorf("the reports are %+v", export.Reports)

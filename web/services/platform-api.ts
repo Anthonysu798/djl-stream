@@ -69,6 +69,7 @@ const request = async <T>(
   path: string,
   body?: unknown,
   query: Record<string, string | number | undefined> = {},
+  headers: Record<string, string> = {},
 ): Promise<T> => {
   const search = new URLSearchParams();
   Object.entries(query).forEach(([name, value]) => {
@@ -81,7 +82,7 @@ const request = async <T>(
     response = await fetch(`/api${path}${parameters && `?${parameters}`}`, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: body === undefined ? headers : { ...headers, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -177,7 +178,12 @@ export const platformApi = {
   // Delete the account and its channel for good.
   deleteAccount: (body: { password: string }) => request<void>('POST', '/account/delete', body),
   // Get a copy of what is stored about the account.
-  exportAccount: () => request<Record<string, unknown>>('GET', '/account/export'),
+  exportAccount: () =>
+    request<Record<string, unknown>>('GET', '/account/export', undefined, undefined, {
+      // Browsers send no Origin with it, and over http nothing else that tells
+      // where it comes from.
+      'X-DJL-Stream-CSRF-Protection': '1',
+    }),
   // List followed channels, live ones first.
   getFollowedChannels: () => request<ChannelList>('GET', '/account/following'),
   // Get level, streak and what was earned today.
@@ -352,7 +358,7 @@ export const platformApi = {
   stopAnnouncement: (id: string) =>
     request<Announcement>('POST', `/admin/platform/announcements/${encodeURIComponent(id)}/stop`),
   // Go on writing to people, and try again where it failed.
-  resumeAnnouncement: (id: string, body: { perHour: number }) =>
+  resumeAnnouncement: (id: string, body: { perHour: number; perDay: number }) =>
     request<Announcement>(
       'POST',
       `/admin/platform/announcements/${encodeURIComponent(id)}/resume`,

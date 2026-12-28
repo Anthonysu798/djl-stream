@@ -29,6 +29,7 @@ import (
 // this package; they migrate to methods on *Admin as the services they
 // need to consume move to services/<domain>/.
 type Admin struct {
+	hasShortPassword      func() bool
 	stream                *stream.Service
 	recordings            *recordings.Service
 	activitypub           *activitypub.Service
@@ -83,6 +84,9 @@ type Deps struct {
 	APSigner              *apcrypto.Signer
 	PrivateStream         *privatestream.Service
 	Config                *config.Config
+	// HasShortPassword reports whether the admin password is known to be shorter
+	// than a new one has to be.
+	HasShortPassword func() bool
 	// PluginStyleContributors is an optional getter that returns the
 	// per-plugin page-styling report. Wired by main.go to the plugin
 	// host's StyleContributors() method; nil when the plugin host is
@@ -94,6 +98,7 @@ type Deps struct {
 func New(deps Deps) *Admin {
 	return &Admin{
 		stream:                  deps.Stream,
+		hasShortPassword:        deps.HasShortPassword,
 		recordings:              deps.Recordings,
 		activitypub:             deps.Activitypub,
 		webhooks:                deps.Webhooks,

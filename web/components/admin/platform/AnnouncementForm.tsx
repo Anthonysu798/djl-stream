@@ -1,5 +1,5 @@
 import { FC, useId, useState } from 'react';
-import { Button, Input, InputNumber, Switch } from 'antd';
+import { Button, Input, Switch } from 'antd';
 import { AnnouncementList } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
@@ -7,7 +7,8 @@ import { useUnsavedChanges } from '../../../utils/unsavedChanges';
 import { useTranslation } from '../../../utils/useTranslation';
 import { confirmAction } from '../data/confirmAction';
 import { Field } from '../ui/Field';
-import { MOST_PER_HOUR, useSpanOfEmails } from './useSpanOfEmails';
+import { PaceInput } from './PaceInput';
+import { MOST_PER_DAY, MOST_PER_HOUR, useSpanOfEmails } from './useSpanOfEmails';
 import { usePlatformRequest } from './usePlatformRequest';
 import styles from './platform.module.scss';
 
@@ -18,7 +19,8 @@ const { Operator } = Localization.Platform;
 const MAX_SUBJECT = 150;
 const MAX_BODY = 10_000;
 
-const USUAL_PER_HOUR = 60;
+// Half of what the free plan of Resend allows on a day.
+const USUAL_PACE = { perHour: 60, perDay: 50 };
 
 export type AnnouncementFormProps = {
   audience: AnnouncementList['audience'];
@@ -35,7 +37,7 @@ export const AnnouncementForm: FC<AnnouncementFormProps> = ({ audience, onStarte
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [includeSuspended, setIncludeSuspended] = useState(false);
-  const [perHour, setPerHour] = useState(USUAL_PER_HOUR);
+  const [pace, setPace] = useState(USUAL_PACE);
   const [to, setTo] = useState('');
   const [testing, setTesting] = useState(false);
   // The text that was sent as a test.
@@ -64,7 +66,7 @@ export const AnnouncementForm: FC<AnnouncementFormProps> = ({ audience, onStarte
       content: (
         <>
           <p>{t(Announcements.confirmBody, { subject: subject.trim() })}</p>
-          <p>{t(Announcements.recipients, { count: people, time: spanOf(people, perHour) })}</p>
+          <p>{t(Announcements.recipients, { count: people, time: spanOf(people, pace) })}</p>
         </>
       ),
       okText: t(Announcements.send),
@@ -72,7 +74,7 @@ export const AnnouncementForm: FC<AnnouncementFormProps> = ({ audience, onStarte
       danger: true,
       onOk: async () => {
         const worked = await run(
-          () => platformApi.startAnnouncement({ subject, body, includeSuspended, perHour }),
+          () => platformApi.startAnnouncement({ subject, body, includeSuspended, ...pace }),
           t(Announcements.started),
         );
         if (worked) onStarted();
@@ -82,7 +84,7 @@ export const AnnouncementForm: FC<AnnouncementFormProps> = ({ audience, onStarte
 
   const summary = () => {
     if (people === 0) return t(Announcements.nobody);
-    return t(Announcements.recipients, { count: people, time: spanOf(people, perHour) });
+    return t(Announcements.recipients, { count: people, time: spanOf(people, pace) });
   };
 
   return (
@@ -125,17 +127,23 @@ export const AnnouncementForm: FC<AnnouncementFormProps> = ({ audience, onStarte
         </Field>
       )}
       <Field
-        label={t(Announcements.perHour)}
-        tip={t(Announcements.perHourHint)}
-        htmlFor={`${id}-pace`}
+        label={t(Announcements.perDay)}
+        tip={t(Announcements.perDayHint)}
+        htmlFor={`${id}-day`}
       >
-        <InputNumber
-          id={`${id}-pace`}
-          min={1}
+        <PaceInput
+          id={`${id}-day`}
+          max={MOST_PER_DAY}
+          value={pace.perDay}
+          onChange={perDay => setPace({ ...pace, perDay })}
+        />
+      </Field>
+      <Field label={t(Announcements.perHour)} htmlFor={`${id}-hour`}>
+        <PaceInput
+          id={`${id}-hour`}
           max={MOST_PER_HOUR}
-          precision={0}
-          value={perHour}
-          onChange={value => setPerHour(value ?? USUAL_PER_HOUR)}
+          value={pace.perHour}
+          onChange={perHour => setPace({ ...pace, perHour })}
         />
       </Field>
       <Field label={t(Operator.testTo)} htmlFor={`${id}-to`}>

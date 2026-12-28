@@ -5561,6 +5561,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: The request has to come from this site
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
         '429':
           description: Too many attempts
           content:
@@ -7799,6 +7805,8 @@ components:
         - bannedFrom
         - bansMadeElsewhere
         - level
+        - experience
+        - announcements
         - reports
         - messages
       properties:
@@ -7836,6 +7844,14 @@ components:
             $ref: '#/components/schemas/ExportedBan'
         level:
           $ref: '#/components/schemas/LevelDetails'
+        experience:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedXp'
+        announcements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedEmail'
         reports:
           type: array
           items:
@@ -7913,6 +7929,46 @@ components:
           type: string
           format: date-time
         until:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          description: Why it is a ban, in the words of who decided it.
+    ExportedXp:
+      description: Experience from one kind of activity on one day.
+      type: object
+      required:
+        - day
+        - source
+        - xp
+      properties:
+        day:
+          type: string
+          description: A UTC day as YYYY-MM-DD. Empty for what is only earned once.
+        source:
+          type: string
+        channel:
+          type: string
+          description: The channel that was followed, for what is only earned once.
+        xp:
+          type: integer
+    ExportedEmail:
+      description: An email of the operator to everybody.
+      type: object
+      required:
+        - subject
+        - state
+        - at
+      properties:
+        subject:
+          type: string
+        state:
+          type: string
+          enum: ['waiting', 'sending', 'sent', 'failed', 'unsure']
+        problem:
+          type: string
+          description: What the mail server said.
+        at:
           type: string
           format: date-time
     ExportedBan:
@@ -8037,6 +8093,7 @@ components:
         - body
         - includeSuspended
         - perHour
+        - perDay
       properties:
         subject:
           type: string
@@ -8048,6 +8105,9 @@ components:
         perHour:
           type: integer
           description: How many emails are sent in an hour.
+        perDay:
+          type: integer
+          description: How many emails are sent on a UTC day at most.
     AnnouncementTest:
       description: An email as everybody would get it.
       type: object
@@ -8067,9 +8127,13 @@ components:
       type: object
       required:
         - perHour
+        - perDay
       properties:
         perHour:
           type: integer
+        perDay:
+          type: integer
+          description: How many emails are sent on a UTC day at most.
     AnnouncementFailure:
       description: Somebody who did not get the email.
       type: object
@@ -8094,6 +8158,7 @@ components:
         - body
         - includeSuspended
         - perHour
+        - perDay
         - state
         - problem
         - createdAt
@@ -8102,6 +8167,7 @@ components:
         - failed
         - unsure
         - failures
+        - isOver
       properties:
         id:
           type: string
@@ -8113,6 +8179,9 @@ components:
           type: boolean
         perHour:
           type: integer
+        perDay:
+          type: integer
+          description: How many emails are sent on a UTC day at most.
         state:
           type: string
           enum: ['sending', 'stopped', 'done']
@@ -8122,9 +8191,17 @@ components:
         createdAt:
           type: string
           format: date-time
-        finishedAt:
+        endedAt:
           type: string
           format: date-time
+          description: When it was done or last stopped.
+        pausedUntil:
+          type: string
+          format: date-time
+          description: When it goes on, once the limit of the day is reached.
+        isOver:
+          type: boolean
+          description: Whether the list of people was deleted, so that it can't go on.
         waiting:
           type: integer
         sent:
@@ -9286,6 +9363,9 @@ components:
         adminPasswordIsDefault:
           type: boolean
           description: Whether the admin password is still the one that older versions started with.
+        adminPasswordIsShort:
+          type: boolean
+          description: Whether the admin password is shorter than a new one has to be.
         logoIsDefault:
           type: boolean
           description: Whether no logo has been uploaded yet.

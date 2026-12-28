@@ -13,7 +13,7 @@ import (
 
 const addAnnouncement = `-- name: AddAnnouncement :exec
 
-INSERT INTO announcements (id, subject, body, include_suspended, per_hour, state, created_at) VALUES (?, ?, ?, ?, ?, 'sending', ?)
+INSERT INTO announcements (id, subject, body, include_suspended, per_hour, per_day, state, created_at) VALUES (?, ?, ?, ?, ?, ?, 'sending', ?)
 `
 
 type AddAnnouncementParams struct {
@@ -22,6 +22,7 @@ type AddAnnouncementParams struct {
 	Body             string
 	IncludeSuspended bool
 	PerHour          int64
+	PerDay           int64
 	CreatedAt        time.Time
 }
 
@@ -33,6 +34,7 @@ func (q *Queries) AddAnnouncement(ctx context.Context, arg AddAnnouncementParams
 		arg.Body,
 		arg.IncludeSuspended,
 		arg.PerHour,
+		arg.PerDay,
 		arg.CreatedAt,
 	)
 	return err
@@ -48,6 +50,23 @@ WHERE announcements.id = ? AND accounts.email_verified_at IS NOT NULL
 // Everybody who has proven to have the address. No two accounts have the same.
 func (q *Queries) AddAnnouncementRecipients(ctx context.Context, id string) error {
 	_, err := q.db.ExecContext(ctx, addAnnouncementRecipients, id)
+	return err
+}
+
+const countAnnouncementAttempt = `-- name: CountAnnouncementAttempt :exec
+UPDATE announcements SET last_attempt_at = ?1, day = ?2,
+	sent_on_day = CASE WHEN day = ?2 THEN sent_on_day + 1 ELSE 1 END
+WHERE id = ?3
+`
+
+type CountAnnouncementAttemptParams struct {
+	At  sql.NullTime
+	Day string
+	ID  string
+}
+
+func (q *Queries) CountAnnouncementAttempt(ctx context.Context, arg CountAnnouncementAttemptParams) error {
+	_, err := q.db.ExecContext(ctx, countAnnouncementAttempt, arg.At, arg.Day, arg.ID)
 	return err
 }
 
@@ -104,12 +123,33 @@ func (q *Queries) CountAnnouncementRecipients(ctx context.Context, announcementI
 	return items, nil
 }
 
+const countAnnouncementsSentOn = `-- name: CountAnnouncementsSentOn :one
+SELECT CAST(COALESCE(SUM(sent_on_day), 0) AS INTEGER) FROM announcements WHERE day = ?
+`
+
+// Of all announcements, as they share the limit of the mail provider.
+func (q *Queries) CountAnnouncementsSentOn(ctx context.Context, day string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countAnnouncementsSentOn, day)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const deleteAnnouncementRecipient = `-- name: DeleteAnnouncementRecipient :exec
 DELETE FROM announcement_recipients WHERE account_id = ?
 `
 
 func (q *Queries) DeleteAnnouncementRecipient(ctx context.Context, accountID string) error {
 	_, err := q.db.ExecContext(ctx, deleteAnnouncementRecipient, accountID)
+	return err
+}
+
+const deleteAnnouncementRecipients = `-- name: DeleteAnnouncementRecipients :exec
+DELETE FROM announcement_recipients WHERE announcement_id = ?
+`
+
+func (q *Queries) DeleteAnnouncementRecipients(ctx context.Context, announcementID string) error {
+	_, err := q.db.ExecContext(ctx, deleteAnnouncementRecipients, announcementID)
 	return err
 }
 
@@ -123,7 +163,7 @@ func (q *Queries) DropWaitingRecipients(ctx context.Context, announcementID stri
 }
 
 const getAnnouncement = `-- name: GetAnnouncement :one
-SELECT id, subject, body, include_suspended, per_hour, state, problem, created_at, last_attempt_at, finished_at FROM announcements WHERE id = ?
+SELECT id, subject, body, include_suspended, per_hour, per_day, state, problem, created_at, last_attempt_at, day, sent_on_day, ended_at, list_deleted_at, total_waiting, total_sent, total_failed, total_unsure FROM announcements WHERE id = ?
 `
 
 func (q *Queries) GetAnnouncement(ctx context.Context, id string) (Announcement, error) {
@@ -135,11 +175,19 @@ func (q *Queries) GetAnnouncement(ctx context.Context, id string) (Announcement,
 		&i.Body,
 		&i.IncludeSuspended,
 		&i.PerHour,
+		&i.PerDay,
 		&i.State,
 		&i.Problem,
 		&i.CreatedAt,
 		&i.LastAttemptAt,
-		&i.FinishedAt,
+		&i.Day,
+		&i.SentOnDay,
+		&i.EndedAt,
+		&i.ListDeletedAt,
+		&i.TotalWaiting,
+		&i.TotalSent,
+		&i.TotalFailed,
+		&i.TotalUnsure,
 	)
 	return i, err
 }
@@ -186,7 +234,7 @@ func (q *Queries) GetAnnouncementFailures(ctx context.Context, arg GetAnnounceme
 }
 
 const getAnnouncements = `-- name: GetAnnouncements :many
-SELECT id, subject, body, include_suspended, per_hour, state, problem, created_at, last_attempt_at, finished_at FROM announcements ORDER BY created_at DESC LIMIT ?
+SELECT id, subject, body, include_suspended, per_hour, per_day, state, problem, created_at, last_attempt_at, day, sent_on_day, ended_at, list_deleted_at, total_waiting, total_sent, total_failed, total_unsure FROM announcements ORDER BY created_at DESC LIMIT ?
 `
 
 func (q *Queries) GetAnnouncements(ctx context.Context, limit int64) ([]Announcement, error) {
@@ -204,15 +252,92 @@ func (q *Queries) GetAnnouncements(ctx context.Context, limit int64) ([]Announce
 			&i.Body,
 			&i.IncludeSuspended,
 			&i.PerHour,
+			&i.PerDay,
 			&i.State,
 			&i.Problem,
 			&i.CreatedAt,
 			&i.LastAttemptAt,
-			&i.FinishedAt,
+			&i.Day,
+			&i.SentOnDay,
+			&i.EndedAt,
+			&i.ListDeletedAt,
+			&i.TotalWaiting,
+			&i.TotalSent,
+			&i.TotalFailed,
+			&i.TotalUnsure,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getAnnouncementsOfAccount = `-- name: GetAnnouncementsOfAccount :many
+SELECT announcements.subject, announcement_recipients.state, announcement_recipients.problem, announcement_recipients.changed_at
+FROM announcement_recipients JOIN announcements ON announcements.id = announcement_recipients.announcement_id
+WHERE announcement_recipients.account_id = ? ORDER BY announcement_recipients.changed_at
+`
+
+type GetAnnouncementsOfAccountRow struct {
+	Subject   string
+	State     string
+	Problem   string
+	ChangedAt time.Time
+}
+
+// For the copy that people can get of their own data.
+func (q *Queries) GetAnnouncementsOfAccount(ctx context.Context, accountID string) ([]GetAnnouncementsOfAccountRow, error) {
+	rows, err := q.db.QueryContext(ctx, getAnnouncementsOfAccount, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAnnouncementsOfAccountRow
+	for rows.Next() {
+		var i GetAnnouncementsOfAccountRow
+		if err := rows.Scan(
+			&i.Subject,
+			&i.State,
+			&i.Problem,
+			&i.ChangedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getAnnouncementsToClean = `-- name: GetAnnouncementsToClean :many
+SELECT id FROM announcements WHERE state <> 'sending' AND ended_at <= ? AND list_deleted_at IS NULL
+`
+
+func (q *Queries) GetAnnouncementsToClean(ctx context.Context, endedAt sql.NullTime) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, getAnnouncementsToClean, endedAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -246,7 +371,7 @@ func (q *Queries) GetNextAnnouncementRecipient(ctx context.Context, announcement
 }
 
 const getSendingAnnouncement = `-- name: GetSendingAnnouncement :one
-SELECT id, subject, body, include_suspended, per_hour, state, problem, created_at, last_attempt_at, finished_at FROM announcements WHERE state = 'sending' LIMIT 1
+SELECT id, subject, body, include_suspended, per_hour, per_day, state, problem, created_at, last_attempt_at, day, sent_on_day, ended_at, list_deleted_at, total_waiting, total_sent, total_failed, total_unsure FROM announcements WHERE state = 'sending' LIMIT 1
 `
 
 func (q *Queries) GetSendingAnnouncement(ctx context.Context) (Announcement, error) {
@@ -258,11 +383,19 @@ func (q *Queries) GetSendingAnnouncement(ctx context.Context) (Announcement, err
 		&i.Body,
 		&i.IncludeSuspended,
 		&i.PerHour,
+		&i.PerDay,
 		&i.State,
 		&i.Problem,
 		&i.CreatedAt,
 		&i.LastAttemptAt,
-		&i.FinishedAt,
+		&i.Day,
+		&i.SentOnDay,
+		&i.EndedAt,
+		&i.ListDeletedAt,
+		&i.TotalWaiting,
+		&i.TotalSent,
+		&i.TotalFailed,
+		&i.TotalUnsure,
 	)
 	return i, err
 }
@@ -276,17 +409,43 @@ func (q *Queries) GiveUpInterruptedRecipients(ctx context.Context, problem strin
 	return err
 }
 
+const keepAnnouncementTotals = `-- name: KeepAnnouncementTotals :exec
+UPDATE announcements SET list_deleted_at = ?, total_waiting = ?, total_sent = ?, total_failed = ?, total_unsure = ? WHERE id = ?
+`
+
+type KeepAnnouncementTotalsParams struct {
+	ListDeletedAt sql.NullTime
+	TotalWaiting  int64
+	TotalSent     int64
+	TotalFailed   int64
+	TotalUnsure   int64
+	ID            string
+}
+
+func (q *Queries) KeepAnnouncementTotals(ctx context.Context, arg KeepAnnouncementTotalsParams) error {
+	_, err := q.db.ExecContext(ctx, keepAnnouncementTotals,
+		arg.ListDeletedAt,
+		arg.TotalWaiting,
+		arg.TotalSent,
+		arg.TotalFailed,
+		arg.TotalUnsure,
+		arg.ID,
+	)
+	return err
+}
+
 const resumeAnnouncement = `-- name: ResumeAnnouncement :exec
-UPDATE announcements SET state = 'sending', problem = '', finished_at = NULL, per_hour = ? WHERE id = ?
+UPDATE announcements SET state = 'sending', problem = '', ended_at = NULL, per_hour = ?, per_day = ? WHERE id = ?
 `
 
 type ResumeAnnouncementParams struct {
 	PerHour int64
+	PerDay  int64
 	ID      string
 }
 
 func (q *Queries) ResumeAnnouncement(ctx context.Context, arg ResumeAnnouncementParams) error {
-	_, err := q.db.ExecContext(ctx, resumeAnnouncement, arg.PerHour, arg.ID)
+	_, err := q.db.ExecContext(ctx, resumeAnnouncement, arg.PerHour, arg.PerDay, arg.ID)
 	return err
 }
 
@@ -323,15 +482,15 @@ func (q *Queries) SetAnnouncementRecipient(ctx context.Context, arg SetAnnouncem
 }
 
 const setAnnouncementState = `-- name: SetAnnouncementState :execrows
-UPDATE announcements SET state = ?1, problem = ?2, finished_at = ?3
+UPDATE announcements SET state = ?1, problem = ?2, ended_at = ?3
 WHERE id = ?4 AND state = 'sending'
 `
 
 type SetAnnouncementStateParams struct {
-	State      string
-	Problem    string
-	FinishedAt sql.NullTime
-	ID         string
+	State   string
+	Problem string
+	EndedAt sql.NullTime
+	ID      string
 }
 
 // Nothing changes once it is over.
@@ -339,25 +498,11 @@ func (q *Queries) SetAnnouncementState(ctx context.Context, arg SetAnnouncementS
 	result, err := q.db.ExecContext(ctx, setAnnouncementState,
 		arg.State,
 		arg.Problem,
-		arg.FinishedAt,
+		arg.EndedAt,
 		arg.ID,
 	)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected()
-}
-
-const touchAnnouncement = `-- name: TouchAnnouncement :exec
-UPDATE announcements SET last_attempt_at = ? WHERE id = ?
-`
-
-type TouchAnnouncementParams struct {
-	LastAttemptAt sql.NullTime
-	ID            string
-}
-
-func (q *Queries) TouchAnnouncement(ctx context.Context, arg TouchAnnouncementParams) error {
-	_, err := q.db.ExecContext(ctx, touchAnnouncement, arg.LastAttemptAt, arg.ID)
-	return err
 }

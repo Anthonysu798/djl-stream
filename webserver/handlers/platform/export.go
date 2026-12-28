@@ -10,9 +10,11 @@ import (
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/announcementrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/channelrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/levelrepository"
 	"github.com/Anthonysu798/djl-stream/services/channels"
 	"github.com/Anthonysu798/djl-stream/services/plugins"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
@@ -75,6 +77,15 @@ func (h *Handler) export(r *http.Request, account *models.Account, session *mode
 		return nil, err
 	}
 
+	gains, err := h.Levels.Gains(account.ID)
+	if err != nil {
+		return nil, err
+	}
+	emails, err := h.Announcements.Deliveries(account.ID)
+	if err != nil {
+		return nil, err
+	}
+
 	site := h.siteAddress(r)
 	person := h.toAccount(account)
 	person.AvatarUrl = absolute(site, person.AvatarUrl)
@@ -91,6 +102,8 @@ func (h *Handler) export(r *http.Request, account *models.Account, session *mode
 		BannedFrom:        convert(stored.BannedFrom, toExportedLink),
 		BansMadeElsewhere: convert(stored.BansMade, toExportedBan),
 		Level:             toLevelDetails(level),
+		Experience:        convert(gains, toExportedXP),
+		Announcements:     convert(emails, toExportedEmail),
 		Reports:           convert(stored.Reports, toExportedReport),
 		Messages:          convert(messages, toExportedMessage),
 	}, nil
@@ -139,7 +152,23 @@ func convert[From, To any](list []From, each func(From) To) []To {
 }
 
 func toExportedLink(link channelrepository.Link) generated.ExportedLink {
-	return generated.ExportedLink{Channel: link.Channel, Since: link.Since, Until: link.Until}
+	return generated.ExportedLink{Channel: link.Channel, Since: link.Since, Until: link.Until, Reason: optional(link.Reason)}
+}
+
+func toExportedXP(gain levelrepository.Gain) generated.ExportedXp {
+	return generated.ExportedXp{Day: gain.Day, Source: gain.Source, Channel: optional(gain.Channel), Xp: gain.XP}
+}
+
+func toExportedEmail(email announcementrepository.Delivery) generated.ExportedEmail {
+	return generated.ExportedEmail{Subject: email.Subject, State: generated.ExportedEmailState(email.Outcome), Problem: optional(email.Problem), At: email.At}
+}
+
+// optional leaves an empty text out of the file.
+func optional(text string) *string {
+	if text == "" {
+		return nil
+	}
+	return &text
 }
 
 func toExportedBan(ban channelrepository.BanMade) generated.ExportedBan {
@@ -151,11 +180,7 @@ func toExportedReport(report channelrepository.ReportSent) generated.ExportedRep
 }
 
 func toExportedPerson(person channelrepository.Person) generated.ExportedPerson {
-	exported := generated.ExportedPerson{Username: person.Username, Since: person.Since, Until: person.Until}
-	if person.Reason != "" {
-		exported.Reason = &person.Reason
-	}
-	return exported
+	return generated.ExportedPerson{Username: person.Username, Since: person.Since, Until: person.Until, Reason: optional(person.Reason)}
 }
 
 func toExportedBroadcast(broadcast models.Broadcast) generated.ExportedBroadcast {
