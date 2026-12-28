@@ -116,6 +116,8 @@ Resend then handles the email addresses of your users for you. The [privacy poli
 
 ## 6. Fill in the settings and start
 
+This needs version 0.7.0 or newer. Older ones have no `deploy` directory.
+
 ```bash
 sudo git clone https://github.com/Anthonysu798/djl-stream /opt/djl-stream
 cd /opt/djl-stream
@@ -275,6 +277,7 @@ An older version can't be trusted with a database that a newer one has changed, 
 
 ```bash
 sudo docker compose stop server
+sudo git checkout v0.7.0            # the old version
 sudo nano .env                      # set the old DJL_STREAM_VERSION
 sudo docker compose run --rm --entrypoint sh server -c 'rm -f data/*.db data/*.db-wal data/*.db-shm && cp -p data/backup/before-upgrade/* data/'
 sudo docker compose up -d --wait

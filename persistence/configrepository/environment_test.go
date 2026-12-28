@@ -245,6 +245,13 @@ func TestPasswordOfTheEnvironmentIsNeverSaved(t *testing.T) {
 		t.Errorf("after a new password in the environment: %+v", got)
 	}
 
+	if New(ds, WithEnvironment(Environment{SMTP: mail})).LacksMailPassword() {
+		t.Error("the password is said to be missing")
+	}
+	if !New(ds).LacksMailPassword() {
+		t.Error("nothing says that the password is missing without the environment")
+	}
+
 	// It belongs to one server and goes to no other.
 	mail.Host = "smtp.example.org"
 	if got := New(ds, WithEnvironment(Environment{SMTP: mail})).GetPlatformSettings().SMTP; got.Host != "smtp.example.com" || got.Password != "" {

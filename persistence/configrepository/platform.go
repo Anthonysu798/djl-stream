@@ -39,6 +39,14 @@ func (r *SqlConfigRepository) GetPlatformSettings() models.PlatformSettings {
 	return settings
 }
 
+// LacksMailPassword reports whether the saved mail server was used with the
+// password of the environment, and that is not there anymore. Then no email can
+// be sent, while people are still asked to confirm their address.
+func (r *SqlConfigRepository) LacksMailPassword() bool {
+	mail := r.savedPlatformSettings().SMTP
+	return mail.PasswordFromEnvironment && (mail.Host != r.environment.SMTP.Host || r.environment.SMTP.Password == "")
+}
+
 func (r *SqlConfigRepository) savedPlatformSettings() models.PlatformSettings {
 	entry, err := r.datastore.Get(platformSettingsKey)
 	if errors.Is(err, sql.ErrNoRows) {
