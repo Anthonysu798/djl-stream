@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -297,7 +298,7 @@ func copyDatabase(db *sql.DB, destination string) error {
 	// The server has a single connection, and everybody would wait for the copy. A
 	// database in memory can only be read through its own.
 	if databaseFile != "" {
-		own, err := sql.Open("sqlite3", (&url.URL{Scheme: "file", Path: databaseFile}).String())
+		own, err := sql.Open("sqlite3", databaseURL(databaseFile, ""))
 		if err != nil {
 			return err
 		}
@@ -311,6 +312,16 @@ func copyDatabase(db *sql.DB, destination string) error {
 	}
 	_, err := db.Exec("VACUUM INTO ?", destination)
 	return err
+}
+
+// databaseURL is the address that SQLite opens a file by. The path has to be
+// absolute. On Windows it begins with a drive, which must not end up as the host.
+func databaseURL(file, options string) string {
+	path := filepath.ToSlash(file)
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	return (&url.URL{Scheme: "file", Path: path, RawQuery: options}).String()
 }
 
 func createPrivate(name string) error {

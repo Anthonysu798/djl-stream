@@ -7,9 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"syscall"
 	"testing"
 	"time"
@@ -121,9 +121,12 @@ func TestBackupTruncatesExistingFile(t *testing.T) {
 // fileDatabase is set up like the one of the server.
 func fileDatabase(t *testing.T, schema string) *sql.DB {
 	t.Helper()
-	// A name that means something in an address.
-	file := filepath.Join(t.TempDir(), "djl #1?100%.db")
-	db, err := sql.Open("sqlite3", (&url.URL{Scheme: "file", Path: file, RawQuery: "cache=shared&_journal_mode=WAL"}).String())
+	// A name that means something in an address. Windows allows no question mark.
+	name := "djl #1?100%.db"
+	if runtime.GOOS == "windows" {
+		name = "djl #1 100%.db"
+	}
+	db, err := sql.Open("sqlite3", databaseURL(filepath.Join(t.TempDir(), name), "cache=shared&_journal_mode=WAL"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,8 +177,12 @@ func TestBackupIsOfOneMoment(t *testing.T) {
 			t.Fatal(err)
 		}
 		info, err := os.Stat(backupFile)
-		if err != nil || info.Mode().Perm() != 0o600 {
-			t.Errorf("the backup has the mode %v, %v", info.Mode(), err)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Windows has no such modes.
+		if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+			t.Errorf("the backup has the mode %v", info.Mode())
 		}
 		restored := filepath.Join(t.TempDir(), "restored.db")
 		if err := Restore(backupFile, restored); err != nil {
@@ -235,5 +242,17 @@ func TestFullDiskLeavesTheBackupBefore(t *testing.T) {
 			t.Errorf("with room for %d bytes the backup before was changed, %v", room, err)
 		}
 		noTemporaryFiles(t, filepath.Dir(backupFile))
+	}
+}
+
+func TestDatabaseURL(t *testing.T) {
+	for file, want := range map[string]string{
+		"/app/data/a.db":     "file:///app/data/a.db",
+		"C:/Users/dj/a b.db": "file:///C:/Users/dj/a%20b.db",
+		"/data/a?b#c%d.db":   "file:///data/a%3Fb%23c%25d.db",
+	} {
+		if got := databaseURL(file, ""); got != want {
+			t.Errorf("%s became %s, want %s", file, got, want)
+		}
 	}
 }
