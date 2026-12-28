@@ -1572,7 +1572,7 @@
 			"signups": "Consenti le iscrizioni",
 			"signupsHint": "Se disattivato, nessuno può creare un account. Chi ne ha già uno lo mantiene.",
 			"liveLimit": "Canali in diretta contemporaneamente",
-			"liveLimitHint": "Con la qualità predefinita, un canale in diretta usa circa un ottavo di un core di un processore moderno e 75 MB di memoria. Le qualità nella sezione “Video” che cambiano le dimensioni dell'immagine usano molto di più. A chi arriva dopo il limite viene chiesto di riprovare più tardi. Con 0, nessuno può andare in diretta.",
+			"liveLimitHint": "Con la qualità predefinita, un canale in diretta usa circa la metà di un core di un processore moderno e 100 MB di memoria. Le qualità nella sezione “Video” che cambiano le dimensioni dell'immagine usano molto di più. A chi arriva dopo il limite viene chiesto di riprovare più tardi. Con 0, nessuno può andare in diretta.",
 			"streamServer": "Indirizzo del server di streaming",
 			"streamServerHint": "Ciò che i creator incollano nel loro programma. Lascia vuoto per usare l'indirizzo di questo sito.",
 			"whoRuns": "Chi gestisce questo sito",

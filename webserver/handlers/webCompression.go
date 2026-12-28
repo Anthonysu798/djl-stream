@@ -85,13 +85,15 @@ func serveCompressedWebFile(w http.ResponseWriter, r *http.Request, name string,
 	if encoding == "" {
 		return false
 	}
+	// Systems differ in the types they know. The file server looks into the file.
+	contentType := mime.TypeByExtension(path.Ext(name))
 	data := compressedWebFile(name, encoding)
-	if data == nil {
+	if contentType == "" || data == nil {
 		return false
 	}
 
 	header := w.Header()
-	header.Set("Content-Type", mime.TypeByExtension(path.Ext(name)))
+	header.Set("Content-Type", contentType)
 	if header.Get("Vary") == "" {
 		header.Set("Vary", "Accept-Encoding")
 	}
@@ -127,21 +129,36 @@ func (w *compressedWebWriter) WriteHeader(status int) {
 	w.ResponseWriter.WriteHeader(status)
 }
 
-// acceptedWebEncoding returns the best encoding that a visitor takes, or nothing.
+// acceptedWebEncoding returns the encoding that a visitor likes best, or nothing.
 func acceptedWebEncoding(r *http.Request) string {
-	accepted := map[string]bool{}
+	weights := map[string]float64{}
 	for _, value := range r.Header.Values("Accept-Encoding") {
 		for entry := range strings.SplitSeq(value, ",") {
-			name, parameter, _ := strings.Cut(entry, ";")
-			quality, hasQuality := strings.CutPrefix(strings.TrimSpace(parameter), "q=")
-			weight, err := strconv.ParseFloat(quality, 64)
-			accepted[strings.ToLower(strings.TrimSpace(name))] = !hasQuality || (err == nil && weight > 0)
+			name, parameters, _ := strings.Cut(entry, ";")
+			weights[strings.ToLower(strings.TrimSpace(name))] = qualityOf(parameters)
 		}
 	}
-	for _, encoding := range []string{"br", "gzip"} {
-		if accepted[encoding] {
-			return encoding
-		}
+	if weights["gzip"] > weights["br"] {
+		return "gzip"
+	}
+	if weights["br"] > 0 {
+		return "br"
 	}
 	return ""
+}
+
+// qualityOf returns the q among the parameters of an entry in an Accept header.
+func qualityOf(parameters string) float64 {
+	for parameter := range strings.SplitSeq(parameters, ";") {
+		name, value, _ := strings.Cut(parameter, "=")
+		if !strings.EqualFold(strings.TrimSpace(name), "q") {
+			continue
+		}
+		weight, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+		if err != nil {
+			return 0
+		}
+		return weight
+	}
+	return 1
 }

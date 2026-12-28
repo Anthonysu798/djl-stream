@@ -179,6 +179,12 @@ func newPlatform(t *testing.T) *platform {
 	}
 	t.Cleanup(func() { _ = ds.DB.Close() })
 	settings := configrepository.New(ds)
+	// The default depends on the machine that runs the test.
+	limits := settings.GetPlatformSettings()
+	limits.MaxLiveChannels = 10
+	if err := settings.SetPlatformSettings(limits); err != nil {
+		t.Fatal(err)
+	}
 
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

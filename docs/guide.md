@@ -64,6 +64,8 @@ The settings are under **Platform** in the admin:
 
 If nobody else is to have a channel, turn off **Let people sign up**.
 
+[Deploy DJL Stream](deploy.md) goes from an empty server to an open site step by step, with HTTPS, email and backups.
+
 ### Before you open the site
 
 1. Set up [HTTPS](#https) and the server URL. Without it, passwords can be read on the way.
@@ -76,6 +78,8 @@ If nobody else is to have a channel, turn off **Let people sign up**.
 ### Email
 
 Enter an SMTP server under **Platform settings**, with the address your emails come from, and send yourself a test. Any provider for transactional email works, and so does the mailbox of your domain if the few emails are allowed there. Encryption is STARTTLS on port 587 for most, or TLS on port 465.
+
+You can also give the server these settings when you start it, as `DJL_STREAM_SMTP_HOST`, `DJL_STREAM_SMTP_FROM` and so on, see [Settings from the environment](deploy.md#settings-from-the-environment).
 
 The server sends codes: to confirm an email address, to change it, and to choose a new password. It sends nothing else.
 

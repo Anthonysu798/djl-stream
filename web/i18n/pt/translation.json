@@ -1572,7 +1572,7 @@
 			"signups": "Permitir novos registos",
 			"signupsHint": "Quando está desativado, ninguém pode criar uma conta. Quem já tem uma mantém-na.",
 			"liveLimit": "Canais em direto ao mesmo tempo",
-			"liveLimitHint": "Com a qualidade predefinida, um canal em direto ocupa cerca de um oitavo de um núcleo de um processador moderno e 75 MB de memória. As qualidades em «Video» que alteram o tamanho da imagem ocupam muito mais. A quem chegar depois do limite é pedido que tente mais tarde. Com 0, ninguém pode entrar em direto.",
+			"liveLimitHint": "Com a qualidade predefinida, um canal em direto ocupa cerca de metade de um núcleo de um processador moderno e 100 MB de memória. As qualidades em «Video» que alteram o tamanho da imagem ocupam muito mais. A quem chegar depois do limite é pedido que tente mais tarde. Com 0, ninguém pode entrar em direto.",
 			"streamServer": "Endereço do servidor de transmissão",
 			"streamServerHint": "O que os criadores colam no seu programa. Deixe vazio para usar o endereço deste site.",
 			"whoRuns": "Quem gere este site",

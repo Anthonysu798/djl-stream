@@ -64,7 +64,8 @@ A server with a new data directory makes up its own admin password and stream ke
 - `static/web/`: generated web bundle. Never edit or commit it.
 - `test/automated/`: integration, browser, and protocol test suites.
 - `build/`: build and code generation scripts.
-- `docs/`: internal design and reference docs (`guide.md`, `Release.md`, `SECURITY.md`, `product-definition.md`, `superpowers/specs/`).
+- `deploy/`: Docker Compose setup of a public site (server, Caddy, backups). `docs/deploy.md` goes through it.
+- `docs/`: internal design and reference docs (`guide.md`, `deploy.md`, `Release.md`, `SECURITY.md`, `product-definition.md`, `superpowers/specs/`).
 
 ### Backend Structure
 

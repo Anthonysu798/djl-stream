@@ -1496,7 +1496,7 @@
 			"signups": "Cho phép đăng ký",
 			"signupsHint": "Khi tắt, không ai có thể tạo tài khoản. Những người đã có tài khoản vẫn giữ được.",
 			"liveLimit": "Số kênh phát trực tiếp cùng lúc",
-			"liveLimitHint": "Ở chất lượng mặc định, một kênh trực tiếp dùng khoảng một phần tám nhân của bộ xử lý hiện đại và 75 MB bộ nhớ. Các mức chất lượng trong “Video” làm thay đổi kích thước hình ảnh sẽ dùng nhiều hơn hẳn. Ai đến sau khi đã đạt giới hạn sẽ được yêu cầu thử lại sau. Nếu đặt là 0, không ai có thể phát trực tiếp.",
+			"liveLimitHint": "Ở chất lượng mặc định, một kênh trực tiếp dùng khoảng một nửa nhân của bộ xử lý hiện đại và 100 MB bộ nhớ. Các mức chất lượng trong “Video” làm thay đổi kích thước hình ảnh sẽ dùng nhiều hơn hẳn. Ai đến sau khi đã đạt giới hạn sẽ được yêu cầu thử lại sau. Nếu đặt là 0, không ai có thể phát trực tiếp.",
 			"streamServer": "Địa chỉ máy chủ phát",
 			"streamServerHint": "Địa chỉ mà nhà sáng tạo dán vào phần mềm của họ. Để trống để dùng địa chỉ của trang này.",
 			"whoRuns": "Người vận hành trang này",

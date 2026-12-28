@@ -1496,7 +1496,7 @@
 			"signups": "Lig do dhaoine clárú",
 			"signupsHint": "Nuair atá sé seo múchta, ní féidir le duine ar bith cuntas a chruthú. Coinníonn gach duine a bhfuil cuntas aige é.",
 			"liveLimit": "Cainéil bheo ag an am céanna",
-			"liveLimitHint": "Ar an gcáilíocht réamhshocraithe, úsáideann cainéal beo thart ar an ochtú cuid de chroí próiseálaí nua-aimseartha agus 75 MB cuimhne. Úsáideann na cáilíochtaí faoi “Video” a athraíonn méid an phictiúir i bhfad níos mó. Iarrtar ar aon duine a thagann tar éis na teorann triail eile a bhaint as níos déanaí. Ag 0, ní féidir le duine ar bith dul beo.",
+			"liveLimitHint": "Ar an gcáilíocht réamhshocraithe, úsáideann cainéal beo thart ar leath de chroí próiseálaí nua-aimseartha agus 100 MB cuimhne. Úsáideann na cáilíochtaí faoi “Video” a athraíonn méid an phictiúir i bhfad níos mó. Iarrtar ar aon duine a thagann tar éis na teorann triail eile a bhaint as níos déanaí. Ag 0, ní féidir le duine ar bith dul beo.",
 			"streamServer": "Seoladh an fhreastalaí srutha",
 			"streamServerHint": "An rud a ghreamaíonn cruthaitheoirí ina mbogearraí. Fág folamh é chun seoladh an tsuímh seo a úsáid.",
 			"whoRuns": "Cé a reáchtálann an suíomh seo",

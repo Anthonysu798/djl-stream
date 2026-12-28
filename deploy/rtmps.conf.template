@@ -1,0 +1,37 @@
+# Takes RTMPS on port 1936 and passes it on as RTMP. The certificate is the one
+# that Caddy gets for the site. DOMAIN and CERTIFICATE_ISSUER are filled in when
+# the container starts.
+
+# Caddy keeps the key readable for root alone.
+user root;
+worker_processes 1;
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+
+events {
+	worker_connections 1024;
+}
+
+stream {
+	# A name with a variable is read for each connection, so a renewed certificate
+	# is used without a restart.
+	map $ssl_server_name $certificate {
+		default /certificates/caddy/certificates/${CERTIFICATE_ISSUER}/${DOMAIN}/${DOMAIN};
+	}
+
+	server {
+		listen 1936 ssl;
+		listen [::]:1936 ssl;
+		ssl_certificate $certificate.crt;
+		ssl_certificate_key $certificate.key;
+		ssl_protocols TLSv1.2 TLSv1.3;
+		ssl_handshake_timeout 10s;
+
+		# Looks the server up again, since it can have another address after an upgrade.
+		resolver 127.0.0.11 valid=10s;
+		set $upstream server:1935;
+		proxy_pass $upstream;
+		proxy_connect_timeout 5s;
+		proxy_timeout 1m;
+	}
+}

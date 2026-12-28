@@ -1496,7 +1496,7 @@
 			"signups": "Låt folk skapa konto",
 			"signupsHint": "När det är av kan ingen skapa ett konto. Alla som redan har ett behåller det.",
 			"liveLimit": "Kanaler live samtidigt",
-			"liveLimitHint": "Med standardkvaliteten tar en livekanal ungefär en åttondel av en modern processorkärna och 75 MB minne. Kvaliteter under ”Video” som ändrar bildens storlek tar mycket mer. Den som kommer efter att gränsen är nådd ombeds försöka igen senare. Vid 0 kan ingen gå live.",
+			"liveLimitHint": "Med standardkvaliteten tar en livekanal ungefär hälften av en modern processorkärna och 100 MB minne. Kvaliteter under ”Video” som ändrar bildens storlek tar mycket mer. Den som kommer efter att gränsen är nådd ombeds försöka igen senare. Vid 0 kan ingen gå live.",
 			"streamServer": "Sändningsserverns adress",
 			"streamServerHint": "Det som kreatörer klistrar in i sitt program. Lämna tomt för att använda den här sajtens adress.",
 			"whoRuns": "Vem som driver sajten",

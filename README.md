@@ -50,6 +50,8 @@ docker run -d --name djl-stream -p 8080:8080 -p 1935:1935 -v djl-stream-data:/ap
 docker logs djl-stream         # shows the first admin password and stream key
 ```
 
+To run an open site on a server of its own, with HTTPS, email and backups, follow [Deploy DJL Stream](docs/deploy.md).
+
 ### Build from source
 
 You need [Go](https://go.dev/dl/) 1.26 or newer, a C compiler such as GCC or Clang, and [Node.js](https://nodejs.org/) 24 with npm.

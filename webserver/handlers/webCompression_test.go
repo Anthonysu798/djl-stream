@@ -70,6 +70,9 @@ func TestWebFilesAreSentCompressed(t *testing.T) {
 			"gzip, deflate":           "gzip",
 			"br;q=0, gzip;q=0.5":      "gzip",
 			"GZIP":                    "gzip",
+			"gzip;q=1, br;q=0.1":      "gzip",
+			"gzip;q=0.5;foo=bar":      "gzip",
+			"gzip;Q=0":                "",
 			"gzip;q=0":                "",
 			"identity":                "",
 		} {
