@@ -31,6 +31,8 @@ hls/
 !test/automated/hls/
 dist/
 data/
+# Part of the web app, which a build of the server from this repository embeds.
+!static/web/_next/data/
 !web/components/admin/data/
 transcoder.log*
 djl-stream.log*
