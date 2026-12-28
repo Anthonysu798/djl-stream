@@ -212,3 +212,42 @@ func TestSavedSettingsCountBeforeTheEnvironment(t *testing.T) {
 		t.Errorf("after emptying it is at %q", got)
 	}
 }
+
+func TestPasswordOfTheEnvironmentIsNeverSaved(t *testing.T) {
+	ds, err := datastore.SetupPersistence(":memory:", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	mail := models.SMTPSettings{
+		Host: "smtp.example.com", Port: 587, Username: "mailbox", Password: mailSecret,
+		From: "hello@example.com", Security: models.SMTPSecurityStartTLS,
+	}
+	repo := New(ds, WithEnvironment(Environment{SMTP: mail}))
+
+	settings := repo.GetPlatformSettings()
+	settings.SMTP.Port = 2587
+	if err := repo.SetPlatformSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	if got := repo.GetPlatformSettings(); got != settings {
+		t.Errorf("after another port: %+v, want %+v", got, settings)
+	}
+	var stored []byte
+	if err := ds.DB.QueryRow("SELECT value FROM datastore WHERE key = ?", platformSettingsKey).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(stored), mailSecret) {
+		t.Error("the password of the environment is in the database")
+	}
+
+	mail.Password = "a new secret"
+	if got := New(ds, WithEnvironment(Environment{SMTP: mail})).GetPlatformSettings().SMTP; got.Password != mail.Password || got.Port != 2587 {
+		t.Errorf("after a new password in the environment: %+v", got)
+	}
+
+	// It belongs to one server and goes to no other.
+	mail.Host = "smtp.example.org"
+	if got := New(ds, WithEnvironment(Environment{SMTP: mail})).GetPlatformSettings().SMTP; got.Host != "smtp.example.com" || got.Password != "" {
+		t.Errorf("with another server in the environment: %+v", got)
+	}
+}

@@ -28,9 +28,14 @@ func PublicName(settings interface{ GetServerName() string }) string {
 // mail server is the one of the environment while none is saved.
 func (r *SqlConfigRepository) GetPlatformSettings() models.PlatformSettings {
 	settings := r.savedPlatformSettings()
-	if settings.SMTP.Host == "" && r.environment.SMTP.Host != "" {
-		settings.SMTP = r.environment.SMTP
+	mail, given := &settings.SMTP, r.environment.SMTP
+	switch {
+	case mail.Host == "" && given.Host != "":
+		*mail = given
+	case mail.PasswordFromEnvironment && mail.Host == given.Host:
+		mail.Password = given.Password
 	}
+	mail.PasswordFromEnvironment = false
 	return settings
 }
 
@@ -54,12 +59,18 @@ func (r *SqlConfigRepository) savedPlatformSettings() models.PlatformSettings {
 	return settings
 }
 
-// SetPlatformSettings saves what the operator decided about the platform. The mail
-// server of the environment is not saved with it: its password then stays out of
-// the database, and a new one in the environment counts.
+// SetPlatformSettings saves what the operator decided about the platform. The
+// password of the environment is never saved, so that it stays out of the database
+// and its backups, and a new one in the environment counts. That is so as well
+// when the operator changes something else about the same mail server.
 func (r *SqlConfigRepository) SetPlatformSettings(settings models.PlatformSettings) error {
-	if settings.SMTP == r.environment.SMTP {
-		settings.SMTP = models.DefaultPlatformSettings().SMTP
+	mail, given := &settings.SMTP, r.environment.SMTP
+	mail.PasswordFromEnvironment = false
+	switch {
+	case *mail == given:
+		*mail = models.DefaultPlatformSettings().SMTP
+	case given.Password != "" && mail.Password == given.Password && mail.Host == given.Host:
+		mail.Password, mail.PasswordFromEnvironment = "", true
 	}
 	return r.datastore.Save(models.ConfigEntry{Key: platformSettingsKey, Value: settings})
 }
