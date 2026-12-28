@@ -79,8 +79,9 @@ DELETE FROM announcement_recipients WHERE account_id = ?;
 -- name: GetAnnouncementsToClean :many
 SELECT id FROM announcements WHERE state <> 'sending' AND ended_at <= ? AND list_deleted_at IS NULL;
 
--- name: KeepAnnouncementTotals :exec
-UPDATE announcements SET list_deleted_at = ?, total_waiting = ?, total_sent = ?, total_failed = ?, total_unsure = ? WHERE id = ?;
+-- name: KeepAnnouncementTotals :execrows
+-- Changes nothing when the operator has just resumed the announcement.
+UPDATE announcements SET list_deleted_at = ?, total_waiting = ?, total_sent = ?, total_failed = ?, total_unsure = ? WHERE id = ? AND state <> 'sending' AND list_deleted_at IS NULL;
 
 -- name: DeleteAnnouncementRecipients :exec
 DELETE FROM announcement_recipients WHERE announcement_id = ?;

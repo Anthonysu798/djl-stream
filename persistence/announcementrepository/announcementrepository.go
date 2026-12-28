@@ -310,14 +310,15 @@ func (r *Repository) DeleteLists(before time.Time) error {
 				return err
 			}
 			totals.add(counts)
-			if err := q.KeepAnnouncementTotals(ctx, db.KeepAnnouncementTotalsParams{
+			kept, err := q.KeepAnnouncementTotals(ctx, db.KeepAnnouncementTotalsParams{
 				ListDeletedAt: toNullTime(time.Now()),
 				TotalWaiting:  int64(totals.Waiting),
 				TotalSent:     int64(totals.Sent),
 				TotalFailed:   int64(totals.Failed),
 				TotalUnsure:   int64(totals.Unsure),
 				ID:            id,
-			}); err != nil {
+			})
+			if err != nil || kept == 0 {
 				return err
 			}
 			return q.DeleteAnnouncementRecipients(ctx, id)

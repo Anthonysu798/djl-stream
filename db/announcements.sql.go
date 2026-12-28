@@ -404,8 +404,8 @@ func (q *Queries) GiveUpInterruptedRecipients(ctx context.Context, problem strin
 	return err
 }
 
-const keepAnnouncementTotals = `-- name: KeepAnnouncementTotals :exec
-UPDATE announcements SET list_deleted_at = ?, total_waiting = ?, total_sent = ?, total_failed = ?, total_unsure = ? WHERE id = ?
+const keepAnnouncementTotals = `-- name: KeepAnnouncementTotals :execrows
+UPDATE announcements SET list_deleted_at = ?, total_waiting = ?, total_sent = ?, total_failed = ?, total_unsure = ? WHERE id = ? AND state <> 'sending' AND list_deleted_at IS NULL
 `
 
 type KeepAnnouncementTotalsParams struct {
@@ -417,8 +417,9 @@ type KeepAnnouncementTotalsParams struct {
 	ID            string
 }
 
-func (q *Queries) KeepAnnouncementTotals(ctx context.Context, arg KeepAnnouncementTotalsParams) error {
-	_, err := q.db.ExecContext(ctx, keepAnnouncementTotals,
+// Changes nothing when the operator has just resumed the announcement.
+func (q *Queries) KeepAnnouncementTotals(ctx context.Context, arg KeepAnnouncementTotalsParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, keepAnnouncementTotals,
 		arg.ListDeletedAt,
 		arg.TotalWaiting,
 		arg.TotalSent,
@@ -426,7 +427,10 @@ func (q *Queries) KeepAnnouncementTotals(ctx context.Context, arg KeepAnnounceme
 		arg.TotalUnsure,
 		arg.ID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const resumeAnnouncement = `-- name: ResumeAnnouncement :exec
