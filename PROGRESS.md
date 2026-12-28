@@ -1,0 +1,99 @@
+# Progress
+
+What is done, what is open, and who has to do it. Last updated on 2026-12-28.
+
+The goal is a public site that anybody in Canada can sign up to. A box is only ticked when the thing was checked, not when it was written.
+
+- **Owner** is a task that needs you: an account, a payment, a key, a signature or a decision.
+- **Lawyer** needs a legal professional. Nothing in this repository is legal advice.
+- **Code** can be done in this repository.
+
+## Must be done before opening
+
+### Owner: things to set up
+
+[docs/deploy.md](docs/deploy.md) goes through all of this, step by step.
+
+- [ ] Rent a server with Ubuntu 24.04: one processor core for each live channel, and enough bandwidth (1 Gbit/s is about 800 viewers at the default quality)
+- [ ] Get a domain and point it at the server. Open ports 22, 80, 443 and 1935
+- [ ] Open a [Resend](https://resend.com) account, verify the domain (SPF, DKIM, DMARC) and make a key that can only send. The free plan had a limit of 100 emails a day, which also limits sign-ups
+- [ ] Get a private bucket for backups at another company than the server's, and keep the backup password outside of the server
+- [ ] Start the site, turn off sign-up at once, and change the admin password
+- [ ] Send a test email, stream from OBS, and restore a backup once on a second server
+- [ ] Start as many streams as you want to allow and set **Channels live at once**
+- [ ] Set up an uptime check
+- [ ] Turn sign-up on when everything above and below is done
+
+### Owner: legal and people
+
+[docs/legal/canada.md](docs/legal/canada.md) has the details, the sources and templates.
+
+- [ ] Fill in name, address, contact and law under **Platform settings**, with a mailbox that somebody reads every day
+- [ ] Decide who is in charge of privacy, copyright notices and serious reports, and who stands in for them
+- [ ] Ask SOCAN and Re:Sound in writing which tariff applies to the site. This is the largest open risk, because the site itself may have to pay and not only the DJs
+- [ ] Ask the Canadian Centre for Child Protection how a provider reports, before it is needed
+- [ ] Write the privacy impact assessment, and start the records for breaches, notices and requests
+- [ ] Keep the contracts about personal data with the companies for hosting, email and backups
+- [ ] Register the business name if there is one, and ask an accountant about GST/HST
+
+### Lawyer
+
+- [ ] Review the terms, privacy policy, cookie page, copyright page and guidelines, in English and French
+- [ ] Answer: is the site commercial under PIPEDA, does the law of Quebec reach it, is it a social media service under the Broadcasting Act
+
+### Code
+
+- [ ] Compose setup with HTTPS, email from the environment and encrypted backups (written and tried locally, in review)
+- [ ] Legal pages for Canada and Quebec, in English and French, and a minimum age of 14 (written, in review)
+- [ ] Keep a record when an account is suspended or a reported one is deleted, so that evidence can't be erased
+- [ ] Stop **Delete user** in the admin from breaking people who have an account
+- [ ] End a single stream, clear a profile, and block email domains and addresses from signing up
+- [ ] A list of what the operator did
+- [ ] Show open reports in the admin, put urgent ones first and send an email about them
+- [ ] A consistent copy of the database for backups
+- [ ] A copy of one's own data for everybody with an account (Law 25 in Quebec)
+- [ ] Write to everybody with an account, and a notice on the site, for new terms or a breach
+- [ ] Refuse short admin passwords
+- [ ] Try all of it together on one server, and release the next version
+
+## Should follow soon
+
+- [ ] Native speakers check the translations. A language model wrote them. Start with Oromo, Tigrinya, Central Kurdish, Uyghur, Kinyarwanda, Maori, Igbo, Yoruba and Pashto
+- [ ] A French speaker reads the legal pages
+- [ ] Translate the operator pages, which are mostly in English in other languages
+- [ ] A form and a list for copyright notices. Until then they are handled by email with the templates
+- [ ] A choice to keep a channel out of search engines, on by default for people under 18
+- [ ] A setting for the privacy contact, apart from the general one
+- [ ] Store stream keys only as a hash, so that a backup doesn't hold them
+- [ ] Delete guests of the chat and unconfirmed accounts that nobody uses
+- [ ] Own admin accounts for each person, if more than one runs the site
+- [ ] Check with a keyboard and a screen reader, page by page
+- [ ] Owner: decide about the two open code scanning alerts, 5 (password hashing) and 22 (email). Both were checked and are false alarms
+
+## Watch
+
+Bills that can change what the site has to do. The table in [docs/legal/canada.md](docs/legal/canada.md) has their state.
+
+- **C-34**, online harms: names live streaming and would keep people under 16 from having accounts
+- **C-36**, privacy: would replace PIPEDA
+- **C-22**, lawful access: passed, and its duties for providers have no date yet
+
+## Known limits
+
+- One server. The database is SQLite, and there is no way to spread the site over several servers.
+- Channels are not recorded. Only the site's own channel is.
+- On 32-bit systems, a plugin can miss chat messages in a sudden burst.
+- The emoji picker is in English outside of its 21 languages.
+
+## Done
+
+- [x] Accounts, channels, chat rooms, follows, levels, protection against bots, creator dashboard, operator pages (0.6.0)
+- [x] Help and legal pages, 104 languages, right-to-left included (0.6.0)
+- [x] Five security attackers against a running server, with the holes fixed (0.6.0)
+- [x] End-to-end test in Chrome: 72 checks pass on the 0.6.0 image and on the build with the load test fixes
+- [x] Upgrade from 0.5.0 with its data
+- [x] Load test: 4 live channels with 2,000 people without an error, 5,000 people in one chat, a crash while live
+- [x] Audit of the code: 340 operations have the right guard, and no way in was found (2026-12-28)
+- [x] Audit against Canadian law, from official sources where they could be read (2026-12-28)
+- [x] No known vulnerability in the dependencies that the server uses, checked every day from now on
+- [x] The actions of others in CI are pinned to a commit
