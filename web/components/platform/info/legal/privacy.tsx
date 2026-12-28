@@ -51,8 +51,8 @@ export const privacy: LegalDocument = {
             <li>
               <strong>Blocked networks and email services.</strong> We can keep networks and email
               domains that were used to break the rules on a list, with a note. The server compares
-              your address with it when you sign up or go live, and your email address when you sign
-              up or change it. You can watch from there all the same.
+              your IP address and the domain of your email address with it when you sign up, change
+              your email address or go live. You can watch from there all the same.
             </li>
             <li>
               <strong>Finding faults.</strong> The player on the site’s own channel tells the server
@@ -324,7 +324,7 @@ export const privacy: LegalDocument = {
                 'Codes that we send by email',
                 'Until they are used, or about a day after they expire',
               ],
-              ['Chat messages', 'About 2 hours'],
+              ['Chat messages', 'About 2 hours. A record can keep a copy for longer'],
               [
                 'Names in the chat of the site’s own channel, without an account',
                 'Until we delete them',

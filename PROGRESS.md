@@ -48,7 +48,8 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 ## Should follow soon
 
 - [ ] Native speakers check the translations. A language model wrote them. Start with Oromo, Tigrinya, Central Kurdish, Uyghur, Kinyarwanda, Maori, Igbo, Yoruba and Pashto
-- [ ] A French speaker reads the legal pages
+- [ ] A French speaker reads the legal pages. The French help uses some other words than they do
+- [ ] Say in the dialog for deleting an account that backups can keep some data for a while, in all languages. The help and the privacy policy already do
 - [ ] Translate the operator pages, which are mostly in English in other languages
 - [ ] A form and a list for copyright notices. Until then they are handled by email with the templates
 - [ ] A choice to keep a channel out of search engines, on by default for people under 18

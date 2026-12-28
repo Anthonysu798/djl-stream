@@ -55,9 +55,9 @@ export const privacy: LegalDocument = {
             <li>
               <strong>Réseaux et services de courriel bloqués.</strong> Nous pouvons tenir une
               liste, avec une note, de réseaux et de domaines de courriel qui ont servi à enfreindre
-              les règles. Le serveur y compare votre adresse IP lorsque vous vous inscrivez ou
-              diffusez, et votre adresse courriel lorsque vous vous inscrivez ou la changez. Vous
-              pouvez quand même regarder à partir de là.
+              les règles. Le serveur y compare votre adresse IP et le domaine de votre adresse
+              courriel lorsque vous vous inscrivez, changez d’adresse courriel ou commencez une
+              diffusion. Vous pouvez quand même regarder à partir de là.
             </li>
             <li>
               <strong>Trouver les défauts.</strong> Le lecteur de la chaîne du site indique au
@@ -362,7 +362,10 @@ export const privacy: LegalDocument = {
                 'Les codes que nous envoyons par courriel',
                 'Jusqu’à ce qu’ils soient utilisés, ou environ un jour après leur expiration',
               ],
-              ['Les messages du clavardage', 'Environ 2 heures'],
+              [
+                'Les messages du clavardage',
+                'Environ 2 heures. Un dossier peut en garder une copie plus longtemps',
+              ],
               [
                 'Les noms dans le clavardage de la chaîne du site, sans compte',
                 'Jusqu’à ce que nous les supprimions',
