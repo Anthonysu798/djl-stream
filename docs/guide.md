@@ -26,7 +26,7 @@ How to set up a DJL Stream server, open it to other people, go live and make it 
 
 1. Install and start the server as described in the [README](../README.md#run-it).
 2. The first start makes up an admin password and a stream key and prints them once, so save them. In a container they are in the output of `docker logs djl-stream`.
-3. Open `http://localhost:8080/admin` and sign in with that password. You can change it under **Configure, Server**, on the **General** tab, and the stream key on the **Stream keys** tab.
+3. Open `http://localhost:8080/admin` and sign in with that password. You can change it under **Configure, Server**, on the **General** tab, to one with at least 8 characters, and the stream key on the **Stream keys** tab.
 4. Under **Configure, General**, set the server's name, logo and page content.
 5. [Go live](#going-live) on the site's own channel, which is at `/main`.
 6. If other people are to have channels, read [Running a platform](#running-a-platform).
@@ -60,6 +60,7 @@ The settings are under **Platform** in the admin:
 | **Accounts**          | Find people, suspend an account and restore it, or delete it                                                 |
 | **Reports**           | What people reported about channels                                                                          |
 | **Categories**        | What a stream can be about                                                                                   |
+| **Announcements**     | Tell everybody something, with a notice on the site or by email                                              |
 | **Platform settings** | Who can sign up, how many channels can be live, the address creators stream to, email, and who runs the site |
 
 If nobody else is to have a channel, turn off **Let people sign up**.
@@ -121,6 +122,21 @@ Channels look after their own chats: the owner and the moderators they choose ca
 - **Deleting** an account is something people do themselves, in the settings of the account. Under **Accounts** you can do it for somebody who can't sign in, for example because the account is suspended. Check first that the request comes from the owner, best with an email from the address of the account. It can't be undone: channel, followers, level and past streams are gone.
 
 A stream that is not recorded is gone when it ends. When a report is serious, write down the time, the title and what you saw before you suspend the account. Laws in many places say what to do with illegal content, and whom to tell. Find out before you need it.
+
+### Telling everybody
+
+Under **Announcements** you can reach everybody at once, for example at least 30 days before the terms change for the worse, which the terms promise, or after a breach.
+
+- **Notice on the site**: one line on top of every page, with a link if you like, until a day you choose. Everybody sees it, with or without an account. Who closes it doesn't see it again in that browser until you write something else.
+- **Email to everybody**: goes to every account with a confirmed email address. Suspended accounts only get it if you want that. Send yourself a test first, which has to be of the same text. Your name and contact from **Platform settings** are added below it, so fill them in before.
+
+The emails are sent one by one, 60 in an hour unless you choose another number. Look up the limit of your email provider: with 100 emails a day, 2000 people take three weeks, and once the limit of a day is used up, no codes for new accounts arrive either. The sending goes on after a restart, you can stop it at any time, and nobody gets the same email twice. After five failures in a row it stops by itself and says why. If the server is cut off in the middle of an email, nobody knows whether it arrived. It is listed as such and not sent again.
+
+Don't advertise with it. The anti-spam laws of Canada and many other places allow that only with the consent of each person, and with a way to opt out, which these emails don't have.
+
+### Data of the people
+
+Everybody with an account can download what the site stores about it, in the settings under **Security**, as a JSON file. Privacy laws give people a right to that. If somebody who can't sign in asks for theirs, check first that the request comes from the address of the account.
 
 ### Legal pages
 
@@ -428,7 +444,7 @@ The catalog and the plugin format come from the wider ecosystem of compatible se
 
 ## Backups and upgrades
 
-Everything about your server is in the `data` directory, including the accounts, their pictures and their channels. Stop the server and copy the directory to back it up. That includes your [recordings](#recordings), which can be large. Leave out `data/recordings` if you keep them elsewhere. The server also writes a copy of the database, without recordings, to `data/backup` every hour and keeps the most recent older copies beside it. To restore one, stop the server and run:
+Everything about your server is in the `data` directory, including the accounts, their pictures and their channels. Stop the server and copy the directory to back it up. That includes your [recordings](#recordings), which can be large. Leave out `data/recordings` if you keep them elsewhere. The server also writes a copy of the database, without recordings, to `data/backup` every hour and keeps the most recent older copies beside it. For a moment this takes as much space again as the database. If it fails, for example because the disk is full, the copies from before stay, and the log says so. To restore one, stop the server and run:
 
 ```bash
 ./djl-stream -restoreDatabase data/backup/djl-stream-db.bak

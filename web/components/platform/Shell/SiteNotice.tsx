@@ -1,4 +1,4 @@
-import { FC, useEffect, useState } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { SiteNotice as SiteNoticeText } from '../../../interfaces/platform';
 import { Localization } from '../../../types/localization';
@@ -15,13 +15,31 @@ export type SiteNoticeProps = {
 // only when it says something else.
 export const SiteNotice: FC<SiteNoticeProps> = ({ notice }) => {
   const { t } = useTranslation();
+  const bar = useRef<HTMLElement>(null);
   const [closedId, setClosedId] = useState<string | null>(null);
 
   useEffect(() => {
     setClosedId(getLocalStorage(LOCAL_STORAGE_KEYS.closedNotice));
   }, []);
 
-  if (!notice || notice.id === closedId) return null;
+  const isShown = Boolean(notice) && notice.id !== closedId;
+
+  // What fills the window, such as the chat of a channel, leaves room for it.
+  useEffect(() => {
+    const element = bar.current;
+    if (!isShown || !element) return undefined;
+    const { style } = document.documentElement;
+    const observer = new ResizeObserver(() =>
+      style.setProperty('--site-notice', `${element.offsetHeight}px`),
+    );
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      style.removeProperty('--site-notice');
+    };
+  }, [isShown]);
+
+  if (!isShown) return null;
 
   const close = () => {
     setClosedId(notice.id);
@@ -30,7 +48,7 @@ export const SiteNotice: FC<SiteNoticeProps> = ({ notice }) => {
   const isElsewhere = notice.linkUrl?.startsWith('https://');
 
   return (
-    <aside className={styles.notice}>
+    <aside ref={bar} className={styles.notice}>
       <p className={styles.text}>
         {/* The operator writes it in one language, whatever the page is in. */}
         <span dir="auto">{notice.text}</span>

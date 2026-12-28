@@ -64,7 +64,9 @@ func (site) GetPlatformSettings() models.PlatformSettings {
 type setup struct {
 	accounts *accountrepository.Repository
 	mail     *mailbox
-	start    func() *Service
+	// idle is a service that was not started.
+	idle  func() *Service
+	start func() *Service
 }
 
 // newSetup has people "p0" and so on with a confirmed address, one without, and
@@ -97,9 +99,13 @@ func newSetup(t *testing.T, people int) *setup {
 	}
 
 	mail := &mailbox{arrived: make(chan string, 100)}
-	return &setup{accounts: accounts, mail: mail, start: func() *Service {
+	idle := func() *Service {
 		s := New(Deps{Repository: announcementrepository.New(ds), Mailer: mail, Site: site{}, SiteName: func() string { return "Example" }})
 		s.hour = time.Second
+		return s
+	}
+	return &setup{accounts: accounts, mail: mail, idle: idle, start: func() *Service {
+		s := idle()
 		if err := s.Start(context.Background()); err != nil {
 			t.Fatal(err)
 		}
@@ -209,7 +215,7 @@ func TestSuspendedPeopleOnlyWhenAskedFor(t *testing.T) {
 
 func TestWhoLeavesInTheMeantimeGetsNone(t *testing.T) {
 	setup := newSetup(t, 3)
-	s := New(setup.start().Deps)
+	s := setup.idle()
 	announcement, err := s.Repository.Add(draft(3600))
 	if err != nil {
 		t.Fatal(err)
@@ -259,6 +265,29 @@ func TestOnlySureFailuresAreTriedAgain(t *testing.T) {
 	done = waitFor(t, s, announcement.ID, announcementrepository.Done)
 	if got := setup.mail.addresses(); !slices.Equal(got, names(4)) || done.Sent != 3 || done.Unsure != 1 || done.Failed != 0 {
 		t.Errorf("these got one: %v, and there is %+v", got, done)
+	}
+}
+
+func TestInterruptedEmailIsNotSentAgain(t *testing.T) {
+	setup := newSetup(t, 3)
+	s := setup.idle()
+	announcement, err := s.Repository.Add(draft(3600))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The server was killed right after this.
+	interrupted, err := s.Repository.Next(announcement.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s = setup.start()
+	done := waitFor(t, s, announcement.ID, announcementrepository.Done)
+	if got := setup.mail.addresses(); len(got) != 2 || slices.Contains(got, interrupted.Email) {
+		t.Errorf("these got one: %v, without %s", got, interrupted.Email)
+	}
+	if done.Sent != 2 || done.Unsure != 1 || !done.Failures[0].Unsure {
+		t.Errorf("there is %+v", done)
 	}
 }
 
