@@ -85,7 +85,7 @@ func TestRecordsOfTheOperator(t *testing.T) {
 	if left := s.records(); len(left) != 0 {
 		t.Errorf("left = %+v", left)
 	}
-	want := "record_made anna claim 12\nrecord_extended anna " + until.Format(time.DateOnly) + "\nrecord_downloaded anna\nrecord_deleted anna"
+	want := "record_made anna claim 12\nrecord_extended anna " + until.Format(time.RFC3339) + "\nrecord_downloaded anna\nrecord_deleted anna"
 	if did := s.did(); did != want {
 		t.Errorf("the operator did:\n%s", did)
 	}

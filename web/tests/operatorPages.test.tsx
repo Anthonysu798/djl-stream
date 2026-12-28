@@ -1,11 +1,15 @@
 import { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AccountsPage } from '../components/admin/platform/AccountsPage';
+import { BlockedPage } from '../components/admin/platform/BlockedPage';
 import { CategoriesPage } from '../components/admin/platform/CategoriesPage';
+import { HistoryPage } from '../components/admin/platform/HistoryPage';
+import { RecordsPage } from '../components/admin/platform/RecordsPage';
 import { ReportsPage } from '../components/admin/platform/ReportsPage';
 import { SettingsPage } from '../components/admin/platform/SettingsPage';
 import { isSlug, slugOf } from '../components/admin/platform/slugOf';
 import { ToastStack, ToastStackProvider } from '../components/arc/toast-stack/toast-stack';
+import { useOpenReportCount } from '../hooks/useOpenReports';
 import { PlatformSettings } from '../interfaces/platform';
 import { SIGNED_OUT_EVENT } from '../utils/apis';
 
@@ -40,6 +44,12 @@ const show = (page: ReactNode) =>
       <ToastStack />
     </ToastStackProvider>,
   );
+
+// Opens the menu with what is rarely needed, and chooses from it.
+const chooseMore = async (label: string) => {
+  fireEvent.click(await screen.findByRole('button', { name: 'More for mara_paints' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: label }));
+};
 
 const account = {
   id: 'a1',
@@ -94,7 +104,7 @@ describe('accounts', () => {
       },
     });
     show(<AccountsPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete for good' }));
+    await chooseMore('Delete for good');
     const dialog = within(await screen.findByRole('dialog'));
     expect(
       dialog.getByText(/their followers, the channels they follow and their level/),
@@ -110,6 +120,58 @@ describe('accounts', () => {
     fireEvent.click(confirm);
     expect(await screen.findByText('mara_paints was deleted')).toBeTruthy();
     expect(await screen.findByText('Nobody signed up yet')).toBeTruthy();
+  });
+
+  it('keeps a record of what is known', async () => {
+    const requests = serve({
+      [`GET ${ADMIN}/accounts`]: { body: { total: 1, accounts: [account] } },
+      [`POST ${ADMIN}/accounts/a1/records`]: { body: {} },
+    });
+    show(<AccountsPage />);
+    await chooseMore('Keep a record');
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText(/^It is kept for 30 days\./)).toBeTruthy();
+    fireEvent.change(dialog.getByRole('textbox'), { target: { value: ' File 12 ' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Keep a record' }));
+    expect(await screen.findByText('There is a record of mara_paints now')).toBeTruthy();
+    expect(requests.find(({ name }) => name.endsWith('/records')).body).toEqual({
+      kind: 'safety',
+      note: 'File 12',
+    });
+  });
+
+  it('ends a stream and says why that failed', async () => {
+    serve({
+      [`GET ${ADMIN}/accounts`]: { body: { total: 1, accounts: [account] } },
+      [`POST ${ADMIN}/accounts/a1/stream/end`]: {
+        status: 409,
+        body: { code: 'not_live', message: 'There is no stream to end.' },
+      },
+    });
+    show(<AccountsPage />);
+    await chooseMore('End stream');
+    fireEvent.click(await screen.findByRole('button', { name: 'End stream' }));
+    expect(await screen.findByText('There is no stream to end.')).toBeTruthy();
+  });
+
+  it('offers to end only a stream that is on', async () => {
+    serve({
+      [`GET ${ADMIN}/accounts`]: { body: { total: 1, accounts: [{ ...account, isLive: false }] } },
+    });
+    show(<AccountsPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'More for mara_paints' }));
+    expect(await screen.findByRole('menuitem', { name: 'Clear profile' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'End stream' })).toBeNull();
+  });
+
+  it('starts with the account that a link asks for', async () => {
+    window.history.replaceState(null, '', '/admin/platform/accounts/?q=mara_paints');
+    const requests = serve({
+      [`GET ${ADMIN}/accounts`]: { body: { total: 1, accounts: [account] } },
+    });
+    show(<AccountsPage />);
+    await waitFor(() => expect(requests.at(-1)?.query).toContain('q=mara_paints'));
+    window.history.replaceState(null, '', '/');
   });
 
   it('asks for the password again when the session has ended', async () => {
@@ -133,6 +195,7 @@ describe('reports', () => {
     reason: 'copyright',
     details: 'Plays a whole film.',
     createdAt: '2026-12-24T10:00:00Z',
+    urgent: false,
   };
 
   it('suspends the account behind a channel, but not the server itself', async () => {
@@ -159,17 +222,149 @@ describe('reports', () => {
   });
 
   it('is empty after the last one was handled', async () => {
-    let reports = [report];
-    serve({
+    let reports = [
+      { ...report, urgent: true, broadcastTitle: 'Film', broadcastStartedAt: report.createdAt },
+    ];
+    const Badge = () => <output>{useOpenReportCount()} open</output>;
+    const requests = serve({
+      [`GET ${ADMIN}/reports/count`]: () => ({ body: { total: reports.length, urgent: 0 } }),
       [`GET ${ADMIN}/reports`]: () => ({ body: reports }),
       [`POST ${ADMIN}/reports/r1/resolve`]: () => {
         reports = [];
         return { status: 204 };
       },
     });
-    show(<ReportsPage />);
+    show(
+      <>
+        <Badge />
+        <ReportsPage />
+      </>,
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Mark as handled' }));
+    expect(screen.getByText('Urgent')).toBeTruthy();
+    expect(screen.getByText(/^During the stream "Film", which began /)).toBeTruthy();
+    expect(await screen.findByText('1 open')).toBeTruthy();
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.change(dialog.getByRole('textbox'), { target: { value: 'Told them' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Mark as handled' }));
     expect(await screen.findByText('No open reports')).toBeTruthy();
+    expect(await screen.findByText('0 open')).toBeTruthy();
+    expect(requests.find(({ name }) => name.endsWith('/resolve')).body).toEqual({
+      note: 'Told them',
+    });
+  });
+});
+
+describe('records', () => {
+  const record = {
+    id: 'x1',
+    username: 'mara_paints',
+    kind: 'safety',
+    cause: 'deleted',
+    note: '',
+    createdAt: new Date().toISOString(),
+    keepUntil: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
+  };
+
+  it('are kept for longer, but not for any time', async () => {
+    const requests = serve({
+      [`GET ${ADMIN}/records`]: { body: { total: 1, records: [record] } },
+      [`PUT ${ADMIN}/records/x1`]: { body: record },
+    });
+    show(<RecordsPage />);
+    expect(await screen.findByText('Made when the account was deleted')).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Download the record of mara_paints' }),
+    ).toHaveAttribute('href', '/api/admin/platform/records/x1/download');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Keep the record of mara_paints for longer' }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    const day = dialog.getByLabelText('Kept until');
+    const save = dialog.getByRole('button', { name: 'Save' });
+    const thisYear = new Date().getFullYear();
+    for (const wrong of ['', `${thisYear - 1}-01-01`, `${thisYear + 3}-01-01`]) {
+      fireEvent.change(day, { target: { value: wrong } });
+      expect(save).toBeDisabled();
+    }
+    fireEvent.change(day, { target: { value: `${thisYear + 1}-12-01` } });
+    fireEvent.click(save);
+    expect(await screen.findByText(/^The record of mara_paints is kept until /)).toBeTruthy();
+    const { keepUntil } = requests.find(({ name }) => name.startsWith('PUT')).body;
+    expect(new Date(keepUntil)).toEqual(new Date(`${thisYear + 1}-12-01T23:59:59`));
+  });
+
+  it('are deleted after a question', async () => {
+    let records = [record];
+    serve({
+      [`GET ${ADMIN}/records`]: () => ({ body: { total: records.length, records } }),
+      [`DELETE ${ADMIN}/records/x1`]: () => {
+        records = [];
+        return { status: 204 };
+      },
+    });
+    show(<RecordsPage />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Delete the record of mara_paints' }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete for good' }));
+    expect(await screen.findByText('No records')).toBeTruthy();
+  });
+});
+
+describe('blocked sources', () => {
+  it('are added, and what is wrong is said in the dialog', async () => {
+    let sources: unknown[] = [];
+    serve({
+      [`GET ${ADMIN}/blocked`]: () => ({ body: sources }),
+      [`POST ${ADMIN}/blocked`]: ({ value, note }) => {
+        if (value === 'nonsense') {
+          return { status: 400, body: { code: 'invalid', message: 'Enter a domain.' } };
+        }
+        sources = [{ id: 's1', kind: 'domain', value, note, createdAt: '2026-10-01T00:00:00Z' }];
+        return { body: sources[0] };
+      },
+    });
+    show(<BlockedPage />);
+    expect(await screen.findByText('Nothing is blocked')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Block' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const field = dialog.getByLabelText('Email domain, address or range');
+    fireEvent.change(field, { target: { value: 'nonsense' } });
+    fireEvent.submit(field);
+    expect(await dialog.findByText('Enter a domain.')).toBeTruthy();
+    fireEvent.change(field, { target: { value: 'spam.example' } });
+    fireEvent.submit(field);
+    expect(await screen.findByText('spam.example is blocked')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Unblock spam.example' })).toBeTruthy();
+  });
+});
+
+describe('history', () => {
+  it('says what was done in words', async () => {
+    const action = {
+      target: '',
+      note: '',
+      ipAddress: '192.0.2.1',
+      createdAt: '2026-10-01T00:00:00Z',
+    };
+    serve({
+      [`GET ${ADMIN}/actions`]: {
+        body: {
+          total: 3,
+          actions: [
+            { ...action, id: 3, action: 'settings_changed', note: 'smtpHost, operator.law, later' },
+            { ...action, id: 2, action: 'account_suspended', target: 'mara_paints', note: 'Spam' },
+            { ...action, id: 1, action: 'something_later' },
+          ],
+        },
+      },
+    });
+    show(<HistoryPage />);
+    expect(await screen.findByText('Changed the settings')).toBeTruthy();
+    expect(screen.getByText('Mail server, Whose law applies, later')).toBeTruthy();
+    expect(screen.getByText('Suspended')).toBeTruthy();
+    expect(screen.getByText('something_later')).toBeTruthy();
   });
 });
 

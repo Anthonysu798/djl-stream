@@ -70,6 +70,12 @@
   font-weight: 500;
 }
 
+// An address or a name, which can be long and has no spaces.
+.value {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
 .rowActions {
   display: flex;
   align-items: center;

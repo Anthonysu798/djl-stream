@@ -1,19 +1,26 @@
 import { FC, useEffect, useRef, useState } from 'react';
+import { Button, Dropdown } from 'antd';
 import {
+  Archive02Icon,
   ArrowUpRight01Icon,
   Delete02Icon,
+  EraserIcon,
+  MoreHorizontalIcon,
+  StopCircleIcon,
   UserBlock01Icon,
   UserCheck01Icon,
   UserGroupIcon,
 } from '@hugeicons/core-free-icons';
-import { AdminAccount } from '../../../interfaces/platform';
+import { AccountRecordKind, AdminAccount } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
 import { formatDateOnly } from '../../../utils/format';
+import { returnMenuFocus } from '../../../utils/returnMenuFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import SegmentedControl from '../../arc/segmented-control/segmented-control';
 import { Avatar } from '../../platform/Avatar/Avatar';
 import { Icon } from '../../ui/Icon/Icon';
+import { confirmAction } from '../data/confirmAction';
 import { DataColumn, DataTable } from '../data/DataTable';
 import { formatWhen } from '../data/formatWhen';
 import { LoadFailed } from '../data/LoadFailed';
@@ -24,13 +31,14 @@ import { SearchField, Toolbar } from '../data/Toolbar';
 import { useDebounced } from '../data/useDebounced';
 import { EmptyState, PageHeader, Panel } from '../ui/AdminPage';
 import { DeleteAccountDialog } from './DeleteAccountDialog';
+import { RecordDialog } from './RecordDialog';
 import { SuspendDialog } from './SuspendDialog';
 import { noticeSignedOut, usePlatformRequest } from './usePlatformRequest';
 import pages from '../data/pages.module.scss';
 import styles from './platform.module.scss';
 
-const { Operator, Shell } = Localization.Platform;
-const { Nav, Users } = Localization.Admin;
+const { Operator, Safety, Shell } = Localization.Platform;
+const { Data, Nav, Users } = Localization.Admin;
 
 const PAGE_SIZE = 25;
 
@@ -49,7 +57,14 @@ export const AccountsPage: FC = () => {
   const [failed, setFailed] = useState(false);
   const [suspending, setSuspending] = useState<AdminAccount | null>(null);
   const [deleting, setDeleting] = useState<AdminAccount | null>(null);
+  const [recording, setRecording] = useState<AdminAccount | null>(null);
   const search = useDebounced(query.trim());
+
+  // Reports and users link to one account.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('q');
+    if (wanted) setQuery(wanted);
+  }, []);
 
   // Reset while rendering, so a new search never asks for the old page first.
   const [searched, setSearched] = useState(search);
@@ -118,6 +133,79 @@ export const AccountsPage: FC = () => {
     if (worked) load();
     return worked;
   };
+
+  const keepRecord = ({ id, username }: AdminAccount, kind: AccountRecordKind, note: string) =>
+    run(
+      () => platformApi.keepAccountRecord(id, { kind, note }),
+      t(Safety.recordDone, { name: username }),
+    );
+
+  const endStream = ({ id, username: name }: AdminAccount) =>
+    confirmAction({
+      title: t(Safety.endStreamTitle, { name }),
+      content: t(Safety.endStreamBody),
+      okText: t(Safety.endStream),
+      cancelText: t(Data.cancel),
+      danger: true,
+      onOk: async () => {
+        const worked = await run(
+          () => platformApi.endPlatformStream(id),
+          t(Safety.endStreamDone, { name }),
+        );
+        load();
+        return worked;
+      },
+    });
+
+  const clearProfile = ({ id, username: name }: AdminAccount) =>
+    confirmAction({
+      title: t(Safety.clearTitle, { name }),
+      content: t(Safety.clearBody),
+      okText: t(Safety.clearProfile),
+      cancelText: t(Data.cancel),
+      danger: true,
+      onOk: async () => {
+        const worked = await run(
+          () => platformApi.clearPlatformProfile(id),
+          t(Safety.clearDone, { name }),
+        );
+        if (worked) load();
+        return worked;
+      },
+    });
+
+  const moreItems = (account: AdminAccount) => [
+    {
+      key: 'record',
+      icon: <Icon icon={Archive02Icon} size={16} />,
+      label: t(Safety.keepRecord),
+      onClick: () => setRecording(account),
+    },
+    ...(account.isLive
+      ? [
+          {
+            key: 'end',
+            icon: <Icon icon={StopCircleIcon} size={16} />,
+            label: t(Safety.endStream),
+            onClick: () => endStream(account),
+          },
+        ]
+      : []),
+    {
+      key: 'clear',
+      icon: <Icon icon={EraserIcon} size={16} />,
+      label: t(Safety.clearProfile),
+      onClick: () => clearProfile(account),
+    },
+    { type: 'divider' as const },
+    {
+      key: 'delete',
+      danger: true,
+      icon: <Icon icon={Delete02Icon} size={16} />,
+      label: t(Operator.deleteForGood),
+      onClick: () => setDeleting(account),
+    },
+  ];
 
   const columns: DataColumn<AdminAccount>[] = [
     {
@@ -206,12 +294,19 @@ export const AccountsPage: FC = () => {
               onClick={() => setSuspending(account)}
             />
           )}
-          <RowAction
-            danger
-            icon={Delete02Icon}
-            label={t(Operator.deleteForGood)}
-            onClick={() => setDeleting(account)}
-          />
+          <Dropdown
+            autoFocus
+            onOpenChange={returnMenuFocus}
+            trigger={['click']}
+            placement="bottomRight"
+            menu={{ items: moreItems(account) }}
+          >
+            <Button
+              type="text"
+              aria-label={t(Safety.moreFor, { name: account.username })}
+              icon={<Icon icon={MoreHorizontalIcon} size={17} />}
+            />
+          </Dropdown>
         </RowActions>
       ),
     },
@@ -276,6 +371,13 @@ export const AccountsPage: FC = () => {
           name={deleting.username}
           onClose={() => setDeleting(null)}
           onDelete={() => remove(deleting)}
+        />
+      )}
+      {recording && (
+        <RecordDialog
+          name={recording.username}
+          onClose={() => setRecording(null)}
+          onKeep={(kind, note) => keepRecord(recording, kind, note)}
         />
       )}
       {suspending && (

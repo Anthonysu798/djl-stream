@@ -241,12 +241,17 @@ func (h *Handler) liveAccounts(search string, offset, limit int) ([]accountrepos
 func (h *Handler) toAdminAccount(listed *accountrepository.Listed) generated.AdminAccount {
 	account := &listed.Account
 	_, isLive := h.Broadcasts.LiveChannel(listed.ChannelID)
+	avatar := mediaURL("avatars", account.Avatar)
+	if account.SuspendedAt != nil {
+		// It is not served while they are.
+		avatar = nil
+	}
 	return generated.AdminAccount{
 		Id:              account.ID,
 		Username:        account.Username,
 		Email:           account.Email,
 		EmailVerified:   h.Accounts.EmailVerified(account),
-		AvatarUrl:       mediaURL("avatars", account.Avatar),
+		AvatarUrl:       avatar,
 		CreatedAt:       account.CreatedAt,
 		LastSeenAt:      listed.LastSeenAt,
 		FollowerCount:   listed.FollowerCount,

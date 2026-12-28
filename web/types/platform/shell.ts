@@ -55,6 +55,7 @@ export const Errors = {
   password_weak: 'Platform.Errors.password_weak',
   terms_required: 'Platform.Errors.terms_required',
   signups_closed: 'Platform.Errors.signups_closed',
+  blocked: 'Platform.Errors.blocked',
   proof_required: 'Platform.Errors.proof_required',
   proof_invalid: 'Platform.Errors.proof_invalid',
   wrong_password: 'Platform.Errors.wrong_password',

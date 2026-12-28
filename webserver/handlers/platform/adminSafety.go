@@ -124,7 +124,8 @@ func (h *Handler) ExtendAccountRecord(w http.ResponseWriter, r *http.Request, re
 		writeRecordError(w, err)
 		return
 	}
-	h.noteAction(r, models.ActionRecordExtended, record.Username, record.KeepUntil.Format(time.DateOnly))
+	// The interface turns it into a day, which depends on where the operator is.
+	h.noteAction(r, models.ActionRecordExtended, record.Username, record.KeepUntil.Format(time.RFC3339))
 	writeJSON(w, http.StatusOK, toRecord(record))
 }
 
