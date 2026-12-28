@@ -161,7 +161,7 @@ export default function Help() {
         {
           title: t(H.taskWebsite),
           adminPage: '/admin/config/general',
-          guide: 'your-page',
+          guide: 'your-channel',
         },
         {
           title: t(H.taskChat),
@@ -185,7 +185,7 @@ export default function Help() {
         },
         {
           title: t(H.taskEmbed),
-          guide: 'embedding-your-stream',
+          guide: 'embedding-a-stream',
         },
       ],
     },
