@@ -1,0 +1,22 @@
+__turbopack_load_page_chunks__("/embed/chat/readwrite", [
+  "static/chunks/0wbpo5t3601w6.js",
+  "static/chunks/2yuv4ux1p0x3q.js",
+  "static/chunks/2phybjay9bre1.js",
+  "static/chunks/3sb8hkkznp4dd.js",
+  "static/chunks/07v_xqr0o3phg.js",
+  "static/chunks/3frl9ndm2v0yo.js",
+  "static/chunks/12fg18sfqnzor.js",
+  "static/chunks/15j1f1e8h_fb3.js",
+  "static/chunks/2sdwxf7ftjebs.js",
+  "static/chunks/1dse-xv99max4.js",
+  "static/chunks/14_13e4v11cjz.js",
+  "static/chunks/0prt7romgbobb.js",
+  "static/chunks/26bwhotq0bop4.js",
+  "static/chunks/1_wji6_lv9q04.js",
+  "static/chunks/39ccj0fd81tij.js",
+  "static/chunks/25giisyucqh01.js",
+  "static/chunks/0nfj1ekp37j7b.js",
+  "static/chunks/2uehapiekxq-v.css",
+  "static/chunks/1bzfqw13i8uh5.css",
+  "static/chunks/turbopack-27u243h3tbor7.js"
+])
