@@ -20,6 +20,9 @@ var ErrAlreadyLive = errors.New("stream already running; can not overtake an exi
 // Slot is the place where one channel goes on the air. There is room for one
 // broadcaster at a time, and nothing that happens in one slot affects another.
 type Slot struct {
+	// name is what the log calls the channel: its handle, never its key.
+	name string
+
 	// mu guards broadcaster, pipe, held, ignored, refusedVideo and stopped.
 	mu sync.Mutex
 
@@ -60,6 +63,8 @@ type Slot struct {
 // SlotDeps are the callbacks of a slot. The first two are those of
 // Service.Start.
 type SlotDeps struct {
+	// Name is what the log calls the channel.
+	Name          string
 	OnConnect     func(*Broadcast) error
 	OnBroadcaster func(models.Broadcaster)
 	// OnRefused is called with the reason when software is turned away.
@@ -69,6 +74,7 @@ type SlotDeps struct {
 // NewSlot returns the slot of a channel.
 func NewSlot(deps SlotDeps) *Slot {
 	return &Slot{
+		name:                 deps.Name,
 		setStreamAsConnected: deps.OnConnect,
 		setBroadcaster:       deps.OnBroadcaster,
 		onRefused:            deps.OnRefused,
@@ -126,7 +132,7 @@ func (s *Slot) serve(in *inbound, leave func()) {
 	// Does nothing once the broadcast was put on hold.
 	defer s.handleDisconnect(in)
 
-	log.Infoln("Inbound stream connected from", in.conn.RemoteAddr().String())
+	log.Infof("Inbound stream of the channel %s connected from %s", s.name, in.conn.RemoteAddr())
 	in.broadcast.Video = rtmpOut
 	if err := s.goLive(in); err != nil {
 		s.refuse(in.conn, err)

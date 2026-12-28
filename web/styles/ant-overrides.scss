@@ -114,8 +114,10 @@
   box-shadow: var(--ui-shadow-overlay);
 }
 
+// The end is for the button that closes the dialog. A title can have a long name.
 .ant-modal .ant-modal-header {
   margin-bottom: 1.25rem;
+  padding-inline-end: 2rem;
 }
 
 .ant-modal-mask {

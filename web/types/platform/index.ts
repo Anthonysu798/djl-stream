@@ -4,6 +4,7 @@ import { Creator } from './creator';
 import { Discover } from './discover';
 import { Info } from './info';
 import { Operator } from './operator';
+import { Safety } from './safety';
 import { Errors, Shell } from './shell';
 
 // The texts of the site, one file per part of it.
@@ -16,4 +17,5 @@ export const Platform = {
   Creator,
   Info,
   Operator,
+  Safety,
 } as const;

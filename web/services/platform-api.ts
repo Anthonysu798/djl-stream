@@ -1,7 +1,15 @@
 import { ChatMessage } from '../interfaces/chat-message.model';
 import {
+  AccountRecord,
+  AccountRecordKind,
+  AccountRecordList,
   AccountSession,
   AdminAccountList,
+  AdminActionList,
+  Announcement,
+  AnnouncementDraft,
+  AnnouncementList,
+  BlockedSource,
   Category,
   ChannelList,
   ChannelPage,
@@ -13,6 +21,7 @@ import {
   CreatorStats,
   CreatorStatus,
   LevelDetails,
+  OpenReports,
   PlatformAccount,
   PlatformInfo,
   PlatformSearchResults,
@@ -20,6 +29,7 @@ import {
   PlatformSettings,
   ProofChallenge,
   ProofSolution,
+  SiteNoticeSettings,
   SocialLink,
   StreamKeyDetails,
 } from '../interfaces/platform';
@@ -65,6 +75,7 @@ const request = async <T>(
   path: string,
   body?: unknown,
   query: Record<string, string | number | undefined> = {},
+  headers: Record<string, string> = {},
 ): Promise<T> => {
   const search = new URLSearchParams();
   Object.entries(query).forEach(([name, value]) => {
@@ -77,7 +88,7 @@ const request = async <T>(
     response = await fetch(`/api${path}${parameters && `?${parameters}`}`, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: body === undefined ? headers : { ...headers, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -172,6 +183,13 @@ export const platformApi = {
     request<void>('DELETE', `/account/sessions/${encodeURIComponent(sessionId)}`),
   // Delete the account and its channel for good.
   deleteAccount: (body: { password: string }) => request<void>('POST', '/account/delete', body),
+  // Get a copy of the data of the account.
+  exportAccount: () =>
+    request<Record<string, unknown>>('GET', '/account/export', undefined, undefined, {
+      // Browsers send no Origin with it, and over http nothing else that tells
+      // where it comes from.
+      'X-DJL-Stream-CSRF-Protection': '1',
+    }),
   // List followed channels, live ones first.
   getFollowedChannels: () => request<ChannelList>('GET', '/account/following'),
   // Get level, streak and what was earned today.
@@ -218,6 +236,7 @@ export const platformApi = {
         | 'hate'
         | 'sexual'
         | 'minors'
+        | 'intimate'
         | 'self_harm'
         | 'copyright'
         | 'spam'
@@ -305,6 +324,8 @@ export const platformApi = {
   // List accounts.
   getPlatformAccounts: (
     query: {
+      // Only this account.
+      id?: string;
       q?: string;
       state?: 'all' | 'suspended' | 'live';
       offset?: number;
@@ -324,11 +345,69 @@ export const platformApi = {
   // Delete an account and its channel for good.
   deletePlatformAccount: (accountId: string) =>
     request<void>('DELETE', `/admin/platform/accounts/${encodeURIComponent(accountId)}`),
+  // End the stream of a channel.
+  endPlatformStream: (accountId: string) =>
+    request<void>('POST', `/admin/platform/accounts/${encodeURIComponent(accountId)}/stream/end`),
+  // Take down the texts, links and pictures of a channel.
+  clearPlatformProfile: (accountId: string) =>
+    request<void>('DELETE', `/admin/platform/accounts/${encodeURIComponent(accountId)}/profile`),
+  // Keep a record of what is known about an account.
+  keepAccountRecord: (accountId: string, body: { kind: AccountRecordKind; note: string }) =>
+    request<AccountRecord>(
+      'POST',
+      `/admin/platform/accounts/${encodeURIComponent(accountId)}/records`,
+      body,
+    ),
+  // List the records of accounts.
+  getAccountRecords: (query: { offset?: number; limit?: number } = {}) =>
+    request<AccountRecordList>('GET', '/admin/platform/records', undefined, query),
+  // Keep a record for longer.
+  extendAccountRecord: (recordId: string, body: { keepUntil: string }) =>
+    request<AccountRecord>('PUT', `/admin/platform/records/${encodeURIComponent(recordId)}`, body),
+  // Delete a record before its time.
+  deleteAccountRecord: (recordId: string) =>
+    request<void>('DELETE', `/admin/platform/records/${encodeURIComponent(recordId)}`),
+  // List what the operator did.
+  getAdminActions: (query: { offset?: number; limit?: number } = {}) =>
+    request<AdminActionList>('GET', '/admin/platform/actions', undefined, query),
+  // List who can't sign up or go live.
+  getBlockedSources: () => request<BlockedSource[]>('GET', '/admin/platform/blocked'),
+  // Keep an email domain or a network from signing up and going live.
+  blockSource: (body: { value: string; note?: string }) =>
+    request<BlockedSource>('POST', '/admin/platform/blocked', body),
+  // Let an email domain or a network in again.
+  unblockSource: (sourceId: string) =>
+    request<void>('DELETE', `/admin/platform/blocked/${encodeURIComponent(sourceId)}`),
+  // Count open reports.
+  countPlatformReports: () => request<OpenReports>('GET', '/admin/platform/reports/count'),
   // List open reports.
   getPlatformReports: () => request<ChannelReport[]>('GET', '/admin/platform/reports'),
   // Mark a report as handled.
-  resolvePlatformReport: (reportId: string) =>
-    request<void>('POST', `/admin/platform/reports/${encodeURIComponent(reportId)}/resolve`),
+  resolvePlatformReport: (reportId: string, body: { note?: string } = {}) =>
+    request<void>('POST', `/admin/platform/reports/${encodeURIComponent(reportId)}/resolve`, body),
+  // Get the notice on top of every page.
+  getSiteNotice: () => request<SiteNoticeSettings>('GET', '/admin/platform/notice'),
+  // Change the notice on top of every page.
+  updateSiteNotice: (body: SiteNoticeSettings) =>
+    request<SiteNoticeSettings>('PUT', '/admin/platform/notice', body),
+  // List the latest emails to everybody with an account.
+  getAnnouncements: () => request<AnnouncementList>('GET', '/admin/platform/announcements'),
+  // Write to everybody with an account.
+  startAnnouncement: (body: AnnouncementDraft) =>
+    request<Announcement>('POST', '/admin/platform/announcements', body),
+  // Send such an email to one address.
+  testAnnouncement: (body: { to: string; subject: string; body: string }) =>
+    request<void>('POST', '/admin/platform/announcements/test', body),
+  // Stop writing to people.
+  stopAnnouncement: (id: string) =>
+    request<Announcement>('POST', `/admin/platform/announcements/${encodeURIComponent(id)}/stop`),
+  // Go on writing to people, and try again where it failed.
+  resumeAnnouncement: (id: string, body: { perHour: number; perDay: number }) =>
+    request<Announcement>(
+      'POST',
+      `/admin/platform/announcements/${encodeURIComponent(id)}/resume`,
+      body,
+    ),
   // Add or rename a category.
   savePlatformCategory: (slug: string, body: { name: string }) =>
     request<Category>('PUT', `/admin/platform/categories/${encodeURIComponent(slug)}`, body),

@@ -90,7 +90,7 @@ function start_djl_stream() {
 	echo "Running djl-stream..."
 	# A new server makes up its own password and stream key, so set the ones the
 	# suites use.
-	GOCOVERDIR="$GOCOVERDIR" ./djl-stream -database "$TEMP_DB" -adminpassword abc123 -streamkey abc123 &
+	GOCOVERDIR="$GOCOVERDIR" ./djl-stream -database "$TEMP_DB" -adminpassword "${ADMIN_PASSWORD:-abc123}" -streamkey abc123 &
 	SERVER_PID=$!
 	popd >/dev/null
 
@@ -163,7 +163,7 @@ function stop_djl_stream() {
 	# forcequit admin endpoint (which calls os.Exit(0)), then fall back to
 	# SIGTERM if the request or the wait fails.
 	if [[ -n "${SERVER_PID:-}" ]] && kill -0 "$SERVER_PID" 2>/dev/null; then
-		curl -m 5 -s -o /dev/null -u admin:abc123 \
+		curl -m 5 -s -o /dev/null -u "admin:${ADMIN_PASSWORD:-abc123}" \
 			"http://localhost:8080/api/admin/update/forcequit" || true
 		for _ in $(seq 1 20); do
 			kill -0 "$SERVER_PID" 2>/dev/null || break

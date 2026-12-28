@@ -19,9 +19,13 @@ func (a *Admin) GetConnectedChatClients(w http.ResponseWriter, r *http.Request) 
 	}
 
 	connected := a.chat.GetClients()
-	clients := make([]connectedClient, 0, len(connected))
+	users := make([]*models.User, 0, len(connected))
 	for _, client := range connected {
-		clients = append(clients, connectedClient{Client: client, User: models.UserWithDisabledReasonFrom(client.User)})
+		users = append(users, client.User)
+	}
+	clients := make([]connectedClient, 0, len(connected))
+	for i, user := range a.withModerationDetails(users) {
+		clients = append(clients, connectedClient{Client: connected[i], User: user})
 	}
 	w.Header().Set("Content-Type", "application/json")
 

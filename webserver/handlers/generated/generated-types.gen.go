@@ -11,6 +11,69 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for AccountRecordCause.
+const (
+	AccountRecordCauseDeleted   AccountRecordCause = "deleted"
+	AccountRecordCauseRequested AccountRecordCause = "requested"
+	AccountRecordCauseSuspended AccountRecordCause = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the AccountRecordCause enum.
+func (e AccountRecordCause) Valid() bool {
+	switch e {
+	case AccountRecordCauseDeleted:
+		return true
+	case AccountRecordCauseRequested:
+		return true
+	case AccountRecordCauseSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccountRecordKind.
+const (
+	AccountRecordKindCopyright AccountRecordKind = "copyright"
+	AccountRecordKindOther     AccountRecordKind = "other"
+	AccountRecordKindSafety    AccountRecordKind = "safety"
+)
+
+// Valid indicates whether the value is a known member of the AccountRecordKind enum.
+func (e AccountRecordKind) Valid() bool {
+	switch e {
+	case AccountRecordKindCopyright:
+		return true
+	case AccountRecordKindOther:
+		return true
+	case AccountRecordKindSafety:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AnnouncementState.
+const (
+	AnnouncementStateDone    AnnouncementState = "done"
+	AnnouncementStateSending AnnouncementState = "sending"
+	AnnouncementStateStopped AnnouncementState = "stopped"
+)
+
+// Valid indicates whether the value is a known member of the AnnouncementState enum.
+func (e AnnouncementState) Valid() bool {
+	switch e {
+	case AnnouncementStateDone:
+		return true
+	case AnnouncementStateSending:
+		return true
+	case AnnouncementStateStopped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AutoplayMode.
 const (
 	AutoplayModeAlways    AutoplayMode = "always"
@@ -26,6 +89,24 @@ func (e AutoplayMode) Valid() bool {
 	case AutoplayModeOff:
 		return true
 	case AutoplayModeSoundOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BlockedSourceKind.
+const (
+	Address BlockedSourceKind = "address"
+	Domain  BlockedSourceKind = "domain"
+)
+
+// Valid indicates whether the value is a known member of the BlockedSourceKind enum.
+func (e BlockedSourceKind) Valid() bool {
+	switch e {
+	case Address:
+		return true
+	case Domain:
 		return true
 	default:
 		return false
@@ -59,6 +140,7 @@ func (e ChatRulesProtection) Valid() bool {
 // Defines values for CreatorStatusRefused.
 const (
 	CreatorStatusRefusedAlreadyLive     CreatorStatusRefused = "already_live"
+	CreatorStatusRefusedBlocked         CreatorStatusRefused = "blocked"
 	CreatorStatusRefusedEmailUnverified CreatorStatusRefused = "email_unverified"
 	CreatorStatusRefusedNoVideo         CreatorStatusRefused = "no_video"
 	CreatorStatusRefusedServerFull      CreatorStatusRefused = "server_full"
@@ -70,6 +152,8 @@ func (e CreatorStatusRefused) Valid() bool {
 	switch e {
 	case CreatorStatusRefusedAlreadyLive:
 		return true
+	case CreatorStatusRefusedBlocked:
+		return true
 	case CreatorStatusRefusedEmailUnverified:
 		return true
 	case CreatorStatusRefusedNoVideo:
@@ -77,6 +161,33 @@ func (e CreatorStatusRefused) Valid() bool {
 	case CreatorStatusRefusedServerFull:
 		return true
 	case CreatorStatusRefusedSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportedEmailState.
+const (
+	ExportedEmailStateFailed  ExportedEmailState = "failed"
+	ExportedEmailStateSending ExportedEmailState = "sending"
+	ExportedEmailStateSent    ExportedEmailState = "sent"
+	ExportedEmailStateUnsure  ExportedEmailState = "unsure"
+	ExportedEmailStateWaiting ExportedEmailState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the ExportedEmailState enum.
+func (e ExportedEmailState) Valid() bool {
+	switch e {
+	case ExportedEmailStateFailed:
+		return true
+	case ExportedEmailStateSending:
+		return true
+	case ExportedEmailStateSent:
+		return true
+	case ExportedEmailStateUnsure:
+		return true
+	case ExportedEmailStateWaiting:
 		return true
 	default:
 		return false
@@ -448,37 +559,40 @@ func (e GetChannelsParamsState) Valid() bool {
 
 // Defines values for ReportChannelJSONBodyReason.
 const (
-	Copyright     ReportChannelJSONBodyReason = "copyright"
-	Hate          ReportChannelJSONBodyReason = "hate"
-	Impersonation ReportChannelJSONBodyReason = "impersonation"
-	Minors        ReportChannelJSONBodyReason = "minors"
-	Other         ReportChannelJSONBodyReason = "other"
-	SelfHarm      ReportChannelJSONBodyReason = "self_harm"
-	Sexual        ReportChannelJSONBodyReason = "sexual"
-	Spam          ReportChannelJSONBodyReason = "spam"
-	Violence      ReportChannelJSONBodyReason = "violence"
+	ReportChannelJSONBodyReasonCopyright     ReportChannelJSONBodyReason = "copyright"
+	ReportChannelJSONBodyReasonHate          ReportChannelJSONBodyReason = "hate"
+	ReportChannelJSONBodyReasonImpersonation ReportChannelJSONBodyReason = "impersonation"
+	ReportChannelJSONBodyReasonIntimate      ReportChannelJSONBodyReason = "intimate"
+	ReportChannelJSONBodyReasonMinors        ReportChannelJSONBodyReason = "minors"
+	ReportChannelJSONBodyReasonOther         ReportChannelJSONBodyReason = "other"
+	ReportChannelJSONBodyReasonSelfHarm      ReportChannelJSONBodyReason = "self_harm"
+	ReportChannelJSONBodyReasonSexual        ReportChannelJSONBodyReason = "sexual"
+	ReportChannelJSONBodyReasonSpam          ReportChannelJSONBodyReason = "spam"
+	ReportChannelJSONBodyReasonViolence      ReportChannelJSONBodyReason = "violence"
 )
 
 // Valid indicates whether the value is a known member of the ReportChannelJSONBodyReason enum.
 func (e ReportChannelJSONBodyReason) Valid() bool {
 	switch e {
-	case Copyright:
+	case ReportChannelJSONBodyReasonCopyright:
 		return true
-	case Hate:
+	case ReportChannelJSONBodyReasonHate:
 		return true
-	case Impersonation:
+	case ReportChannelJSONBodyReasonImpersonation:
 		return true
-	case Minors:
+	case ReportChannelJSONBodyReasonIntimate:
 		return true
-	case Other:
+	case ReportChannelJSONBodyReasonMinors:
 		return true
-	case SelfHarm:
+	case ReportChannelJSONBodyReasonOther:
 		return true
-	case Sexual:
+	case ReportChannelJSONBodyReasonSelfHarm:
 		return true
-	case Spam:
+	case ReportChannelJSONBodyReasonSexual:
 		return true
-	case Violence:
+	case ReportChannelJSONBodyReasonSpam:
+		return true
+	case ReportChannelJSONBodyReasonViolence:
 		return true
 	default:
 		return false
@@ -496,6 +610,63 @@ type Access struct {
 
 	// SignedIn Whether this client may watch. Always true while the stream is public.
 	SignedIn bool `json:"signedIn"`
+}
+
+// AccountExport The data of an account, without what only the operator sees. The names of others are the ones its owner can see on the site.
+type AccountExport struct {
+	// About What this file is.
+	About string `json:"about"`
+
+	// Account The signed-in person.
+	Account           PlatformAccount `json:"account"`
+	Announcements     []ExportedEmail `json:"announcements"`
+	BannedFrom        []ExportedLink  `json:"bannedFrom"`
+	BansMadeElsewhere []ExportedBan   `json:"bansMadeElsewhere"`
+
+	// Channel The own channel in an export.
+	Channel    ExportedChannel `json:"channel"`
+	CreatedAt  time.Time       `json:"createdAt"`
+	Experience []ExportedXp    `json:"experience"`
+	Following  []ExportedLink  `json:"following"`
+
+	// Level Everything on the level page.
+	Level       LevelDetails      `json:"level"`
+	Messages    []ExportedMessage `json:"messages"`
+	ModeratorOf []ExportedLink    `json:"moderatorOf"`
+	Reports     []ExportedReport  `json:"reports"`
+	Sessions    []AccountSession  `json:"sessions"`
+	Site        string            `json:"site"`
+}
+
+// AccountRecord What was known about an account at one moment. Only the operator sees it, and the download has the content.
+type AccountRecord struct {
+	// AccountId Left out once the account was deleted.
+	AccountId *string `json:"accountId,omitempty"`
+
+	// Cause Whether the account was suspended or deleted, or the operator asked for the record.
+	Cause     AccountRecordCause `json:"cause"`
+	CreatedAt time.Time          `json:"createdAt"`
+	Id        string             `json:"id"`
+
+	// KeepUntil It is deleted after this.
+	KeepUntil time.Time `json:"keepUntil"`
+
+	// Kind What a record is about.
+	Kind     AccountRecordKind `json:"kind"`
+	Note     string            `json:"note"`
+	Username string            `json:"username"`
+}
+
+// AccountRecordCause Whether the account was suspended or deleted, or the operator asked for the record.
+type AccountRecordCause string
+
+// AccountRecordKind What a record is about.
+type AccountRecordKind string
+
+// AccountRecordList Some of the records.
+type AccountRecordList struct {
+	Records []AccountRecord `json:"records"`
+	Total   int             `json:"total"`
 }
 
 // AccountSession A browser that is signed in.
@@ -535,6 +706,26 @@ type AdminAccount struct {
 type AdminAccountList struct {
 	Accounts []AdminAccount `json:"accounts"`
 	Total    int            `json:"total"`
+}
+
+// AdminAction Something that the operator did.
+type AdminAction struct {
+	Action    string    `json:"action"`
+	CreatedAt time.Time `json:"createdAt"`
+	Id        int64     `json:"id"`
+
+	// IpAddress Where the operator was.
+	IpAddress string `json:"ipAddress"`
+	Note      string `json:"note"`
+
+	// Target A username, or what was blocked.
+	Target string `json:"target"`
+}
+
+// AdminActionList Some of what the operator did, the latest first.
+type AdminActionList struct {
+	Actions []AdminAction `json:"actions"`
+	Total   int           `json:"total"`
 }
 
 // AdminConfigValue defines model for AdminConfigValue.
@@ -612,7 +803,10 @@ type AdminServerConfig struct {
 	AdminPassword *string `json:"adminPassword,omitempty"`
 
 	// AdminPasswordIsDefault Whether the admin password is still the one that older versions started with.
-	AdminPasswordIsDefault  *bool                  `json:"adminPasswordIsDefault,omitempty"`
+	AdminPasswordIsDefault *bool `json:"adminPasswordIsDefault,omitempty"`
+
+	// AdminPasswordIsShort Whether the admin password is shorter than a new one has to be.
+	AdminPasswordIsShort    *bool                  `json:"adminPasswordIsShort,omitempty"`
 	BlockedWords            *[]string              `json:"blockedWords,omitempty"`
 	ChatDisabled            *bool                  `json:"chatDisabled,omitempty"`
 	ChatEstablishedUserMode *bool                  `json:"chatEstablishedUserMode,omitempty"`
@@ -704,6 +898,100 @@ type AdminYPInfo struct {
 	InstanceUrl *string `json:"instanceUrl,omitempty"`
 }
 
+// Announcement An email to everybody with an account, and how far it is.
+type Announcement struct {
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// EndedAt When it was done or last stopped.
+	EndedAt *time.Time `json:"endedAt,omitempty"`
+	Failed  int        `json:"failed"`
+
+	// Failures The first of them.
+	Failures         []AnnouncementFailure `json:"failures"`
+	Id               string                `json:"id"`
+	IncludeSuspended bool                  `json:"includeSuspended"`
+
+	// IsOver Whether the list of people was deleted, so that it can't go on.
+	IsOver bool `json:"isOver"`
+
+	// PausedUntil When it goes on, once the limit of the day is reached.
+	PausedUntil *time.Time `json:"pausedUntil,omitempty"`
+
+	// PerDay How many emails are sent on a UTC day at most.
+	PerDay  int `json:"perDay"`
+	PerHour int `json:"perHour"`
+
+	// Problem Why it stopped by itself.
+	Problem string            `json:"problem"`
+	Sent    int               `json:"sent"`
+	State   AnnouncementState `json:"state"`
+	Subject string            `json:"subject"`
+	Unsure  int               `json:"unsure"`
+	Waiting int               `json:"waiting"`
+}
+
+// AnnouncementState defines model for Announcement.State.
+type AnnouncementState string
+
+// AnnouncementAudience How many people there are to write to.
+type AnnouncementAudience struct {
+	// Active Accounts with a confirmed address.
+	Active int `json:"active"`
+
+	// Suspended Suspended accounts with a confirmed address.
+	Suspended int `json:"suspended"`
+
+	// Unconfirmed Accounts that nobody can write to.
+	Unconfirmed int `json:"unconfirmed"`
+}
+
+// AnnouncementDraft An email to everybody with an account.
+type AnnouncementDraft struct {
+	// Body Plain text.
+	Body             string `json:"body"`
+	IncludeSuspended bool   `json:"includeSuspended"`
+
+	// PerDay How many emails are sent on a UTC day at most.
+	PerDay int `json:"perDay"`
+
+	// PerHour How many emails are sent in an hour.
+	PerHour int    `json:"perHour"`
+	Subject string `json:"subject"`
+}
+
+// AnnouncementFailure Somebody who did not get the email.
+type AnnouncementFailure struct {
+	Reason string `json:"reason"`
+
+	// Unsure Whether it may have arrived. Such an email is never sent again.
+	Unsure   bool   `json:"unsure"`
+	Username string `json:"username"`
+}
+
+// AnnouncementList The latest emails to everybody.
+type AnnouncementList struct {
+	Announcements []Announcement `json:"announcements"`
+
+	// Audience How many people there are to write to.
+	Audience     AnnouncementAudience `json:"audience"`
+	EmailEnabled bool                 `json:"emailEnabled"`
+}
+
+// AnnouncementPace How fast emails are sent.
+type AnnouncementPace struct {
+	// PerDay How many emails are sent on a UTC day at most.
+	PerDay  int `json:"perDay"`
+	PerHour int `json:"perHour"`
+}
+
+// AnnouncementTest An email as everybody would get it.
+type AnnouncementTest struct {
+	Body    string `json:"body"`
+	Subject string `json:"subject"`
+	To      string `json:"to"`
+}
+
 // AnonymousUser defines model for AnonymousUser.
 type AnonymousUser struct {
 	AccessToken *string `json:"accessToken,omitempty"`
@@ -728,6 +1016,18 @@ type BaseAPIResponse struct {
 	Message   *string `json:"message,omitempty"`
 	Success   *bool   `json:"success,omitempty"`
 }
+
+// BlockedSource Who cannot sign up or go live. This has nothing to do with bans from chat.
+type BlockedSource struct {
+	CreatedAt time.Time         `json:"createdAt"`
+	Id        string            `json:"id"`
+	Kind      BlockedSourceKind `json:"kind"`
+	Note      string            `json:"note"`
+	Value     string            `json:"value"`
+}
+
+// BlockedSourceKind defines model for BlockedSource.Kind.
+type BlockedSourceKind string
 
 // Broadcast A time that a channel was live.
 type Broadcast struct {
@@ -845,14 +1145,24 @@ type ChannelPerson struct {
 // ChannelReport A complaint about a channel.
 type ChannelReport struct {
 	// AccountId The account that the channel belongs to.
-	AccountId  string     `json:"accountId"`
-	Channel    string     `json:"channel"`
-	CreatedAt  time.Time  `json:"createdAt"`
-	Details    string     `json:"details"`
-	Id         string     `json:"id"`
-	Reason     string     `json:"reason"`
-	Reporter   string     `json:"reporter"`
-	ResolvedAt *time.Time `json:"resolvedAt,omitempty"`
+	AccountId string `json:"accountId"`
+
+	// BroadcastStartedAt When that broadcast started. Left out if the channel was not live.
+	BroadcastStartedAt *time.Time `json:"broadcastStartedAt,omitempty"`
+
+	// BroadcastTitle The title of the broadcast that was live.
+	BroadcastTitle *string   `json:"broadcastTitle,omitempty"`
+	Channel        string    `json:"channel"`
+	CreatedAt      time.Time `json:"createdAt"`
+	Details        string    `json:"details"`
+	Id             string    `json:"id"`
+	Reason         string    `json:"reason"`
+
+	// Reporter Empty once the account of the reporter was deleted.
+	Reporter string `json:"reporter"`
+
+	// Urgent Whether it is about something that can't wait. These come first.
+	Urgent bool `json:"urgent"`
 }
 
 // ChannelViewer What the signed-in person is to a channel.
@@ -1066,6 +1376,105 @@ type Event struct {
 	Id        *string `json:"id,omitempty"`
 	Timestamp *string `json:"timestamp,omitempty"`
 	Type      *string `json:"type,omitempty"`
+}
+
+// ExportedBan A ban that the person made as a moderator.
+type ExportedBan struct {
+	Channel  string     `json:"channel"`
+	Reason   string     `json:"reason"`
+	Since    time.Time  `json:"since"`
+	Until    *time.Time `json:"until,omitempty"`
+	Username string     `json:"username"`
+}
+
+// ExportedBroadcast A time that the channel was live.
+type ExportedBroadcast struct {
+	AverageViewers int        `json:"averageViewers"`
+	Category       string     `json:"category"`
+	EndedAt        *time.Time `json:"endedAt,omitempty"`
+
+	// IpAddress Where the stream came from, one address or several with commas. They are deleted 90 days after the end.
+	IpAddress   *string   `json:"ipAddress,omitempty"`
+	PeakViewers int       `json:"peakViewers"`
+	StartedAt   time.Time `json:"startedAt"`
+	Title       string    `json:"title"`
+}
+
+// ExportedChannel The own channel in an export.
+type ExportedChannel struct {
+	Address    string              `json:"address"`
+	Bans       []ExportedPerson    `json:"bans"`
+	Broadcasts []ExportedBroadcast `json:"broadcasts"`
+
+	// Chat The chat rules with what only the owner and moderators see.
+	Chat      ChatSettings `json:"chat"`
+	CreatedAt time.Time    `json:"createdAt"`
+
+	// Details What the owner says about the channel.
+	Details       CreatorChannel   `json:"details"`
+	FollowerCount int              `json:"followerCount"`
+	LastLiveAt    *time.Time       `json:"lastLiveAt,omitempty"`
+	Moderators    []ExportedPerson `json:"moderators"`
+}
+
+// ExportedEmail An email of the operator to everybody.
+type ExportedEmail struct {
+	At      time.Time          `json:"at"`
+	State   ExportedEmailState `json:"state"`
+	Subject string             `json:"subject"`
+}
+
+// ExportedEmailState defines model for ExportedEmail.State.
+type ExportedEmailState string
+
+// ExportedLink What the account is to the channel of somebody else.
+type ExportedLink struct {
+	Channel string `json:"channel"`
+
+	// Reason Why it is a ban, in the words of who decided it.
+	Reason *string    `json:"reason,omitempty"`
+	Since  time.Time  `json:"since"`
+	Until  *time.Time `json:"until,omitempty"`
+}
+
+// ExportedMessage A chat message that is still stored.
+type ExportedMessage struct {
+	// Channel The address of the channel. Empty when it is gone.
+	Channel string `json:"channel"`
+
+	// Hidden Whether a moderator took it out of the chat.
+	Hidden bool `json:"hidden"`
+
+	// Html The message as the chat shows it.
+	Html   string    `json:"html"`
+	SentAt time.Time `json:"sentAt"`
+}
+
+// ExportedPerson Somebody with a role or a ban in the own channel.
+type ExportedPerson struct {
+	Reason   *string    `json:"reason,omitempty"`
+	Since    time.Time  `json:"since"`
+	Until    *time.Time `json:"until,omitempty"`
+	Username string     `json:"username"`
+}
+
+// ExportedReport A report that the person sent.
+type ExportedReport struct {
+	Channel   string    `json:"channel"`
+	CreatedAt time.Time `json:"createdAt"`
+	Details   string    `json:"details"`
+	Reason    string    `json:"reason"`
+}
+
+// ExportedXp Experience from one kind of activity on one day.
+type ExportedXp struct {
+	// Channel The channel that was followed, for what is only earned once.
+	Channel *string `json:"channel,omitempty"`
+
+	// Day A UTC day as YYYY-MM-DD. Empty for what is only earned once.
+	Day    string `json:"day"`
+	Source string `json:"source"`
+	Xp     int    `json:"xp"`
 }
 
 // ExternalAPIUser defines model for ExternalAPIUser.
@@ -1323,6 +1732,12 @@ type NotificationConfig struct {
 	Browser *BrowserConfig `json:"browser,omitempty"`
 }
 
+// OpenReports How many reports the operator has not handled.
+type OpenReports struct {
+	Total  int `json:"total"`
+	Urgent int `json:"urgent"`
+}
+
 // PaginatedFederatedActivity defines model for PaginatedFederatedActivity.
 type PaginatedFederatedActivity struct {
 	Results *FederatedActivity `json:"results,omitempty"`
@@ -1376,6 +1791,9 @@ type PlatformInfo struct {
 	// EmailEnabled Whether this server can send email. Without it nothing has to be verified.
 	EmailEnabled bool   `json:"emailEnabled"`
 	Name         string `json:"name"`
+
+	// Notice A short text of the operator for every page.
+	Notice *SiteNotice `json:"notice,omitempty"`
 
 	// Operator Who runs the site, for the legal pages. What is not filled in is empty.
 	Operator    PlatformOperator `json:"operator"`
@@ -1649,6 +2067,24 @@ type ServerWarning struct {
 	Time      *string `json:"time,omitempty"`
 }
 
+// SiteNotice A short text of the operator for every page.
+type SiteNotice struct {
+	// Id Another one for every new text.
+	Id      string  `json:"id"`
+	LinkUrl *string `json:"linkUrl,omitempty"`
+	Text    string  `json:"text"`
+}
+
+// SiteNoticeSettings The notice on top of every page. Without a text there is none.
+type SiteNoticeSettings struct {
+	// LinkUrl An https address or a path of this site. Empty for none.
+	LinkUrl string `json:"linkUrl"`
+	Text    string `json:"text"`
+
+	// Until When it goes away by itself.
+	Until *time.Time `json:"until,omitempty"`
+}
+
 // SocialHandle defines model for SocialHandle.
 type SocialHandle struct {
 	Icon     *string `json:"icon,omitempty"`
@@ -1769,6 +2205,12 @@ type UserTimeoutUpdateMinutes int
 
 // UserWithDisabledReason defines model for UserWithDisabledReason.
 type UserWithDisabledReason struct {
+	// Account The account of somebody who signed up. Its username is theirs alone, while the display name can be that of somebody else.
+	Account *struct {
+		Id       string `json:"id"`
+		Username string `json:"username"`
+	} `json:"account,omitempty"`
+
 	// AuthProviders Friendly names of the external auth methods this user signed in with (e.g. IndieAuth, Fediverse, or a plugin slug). Absent for anonymous users.
 	AuthProviders *[]string `json:"authProviders,omitempty"`
 	Authenticated *bool     `json:"authenticated,omitempty"`
@@ -2174,6 +2616,8 @@ type AdminLoginJSONBody struct {
 
 // GetPlatformAccountsParams defines parameters for GetPlatformAccounts.
 type GetPlatformAccountsParams struct {
+	// Id Only this account. The other filters do not count then.
+	Id     *string                         `form:"id,omitempty" json:"id,omitempty"`
 	Q      *string                         `form:"q,omitempty" json:"q,omitempty"`
 	State  *GetPlatformAccountsParamsState `form:"state,omitempty" json:"state,omitempty"`
 	Offset *int                            `form:"offset,omitempty" json:"offset,omitempty"`
@@ -2183,14 +2627,53 @@ type GetPlatformAccountsParams struct {
 // GetPlatformAccountsParamsState defines parameters for GetPlatformAccounts.
 type GetPlatformAccountsParamsState string
 
+// KeepAccountRecordJSONBody defines parameters for KeepAccountRecord.
+type KeepAccountRecordJSONBody struct {
+	// Kind What a record is about.
+	Kind AccountRecordKind `json:"kind"`
+	Note string            `json:"note"`
+}
+
 // SuspendAccountJSONBody defines parameters for SuspendAccount.
 type SuspendAccountJSONBody struct {
 	Reason string `json:"reason"`
 }
 
+// GetAdminActionsParams defines parameters for GetAdminActions.
+type GetAdminActionsParams struct {
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// BlockSourceJSONBody defines parameters for BlockSource.
+type BlockSourceJSONBody struct {
+	Note *string `json:"note,omitempty"`
+
+	// Value An email domain, an address or a range such as 203.0.113.0/24.
+	Value string `json:"value"`
+}
+
 // SavePlatformCategoryJSONBody defines parameters for SavePlatformCategory.
 type SavePlatformCategoryJSONBody struct {
 	Name string `json:"name"`
+}
+
+// GetAccountRecordsParams defines parameters for GetAccountRecords.
+type GetAccountRecordsParams struct {
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ExtendAccountRecordJSONBody defines parameters for ExtendAccountRecord.
+type ExtendAccountRecordJSONBody struct {
+	// KeepUntil At most 2 years ahead.
+	KeepUntil time.Time `json:"keepUntil"`
+}
+
+// ResolvePlatformReportJSONBody defines parameters for ResolvePlatformReport.
+type ResolvePlatformReportJSONBody struct {
+	// Note What the operator did about it.
+	Note *string `json:"note,omitempty"`
 }
 
 // SendTestEmailJSONBody defines parameters for SendTestEmail.
@@ -2688,11 +3171,35 @@ type AnswerIndieAuthRequestJSONRequestBody AnswerIndieAuthRequestJSONBody
 // AdminLoginJSONRequestBody defines body for AdminLogin for application/json ContentType.
 type AdminLoginJSONRequestBody AdminLoginJSONBody
 
+// KeepAccountRecordJSONRequestBody defines body for KeepAccountRecord for application/json ContentType.
+type KeepAccountRecordJSONRequestBody KeepAccountRecordJSONBody
+
 // SuspendAccountJSONRequestBody defines body for SuspendAccount for application/json ContentType.
 type SuspendAccountJSONRequestBody SuspendAccountJSONBody
 
+// StartAnnouncementJSONRequestBody defines body for StartAnnouncement for application/json ContentType.
+type StartAnnouncementJSONRequestBody = AnnouncementDraft
+
+// TestAnnouncementJSONRequestBody defines body for TestAnnouncement for application/json ContentType.
+type TestAnnouncementJSONRequestBody = AnnouncementTest
+
+// ResumeAnnouncementJSONRequestBody defines body for ResumeAnnouncement for application/json ContentType.
+type ResumeAnnouncementJSONRequestBody = AnnouncementPace
+
+// BlockSourceJSONRequestBody defines body for BlockSource for application/json ContentType.
+type BlockSourceJSONRequestBody BlockSourceJSONBody
+
 // SavePlatformCategoryJSONRequestBody defines body for SavePlatformCategory for application/json ContentType.
 type SavePlatformCategoryJSONRequestBody SavePlatformCategoryJSONBody
+
+// UpdateSiteNoticeJSONRequestBody defines body for UpdateSiteNotice for application/json ContentType.
+type UpdateSiteNoticeJSONRequestBody = SiteNoticeSettings
+
+// ExtendAccountRecordJSONRequestBody defines body for ExtendAccountRecord for application/json ContentType.
+type ExtendAccountRecordJSONRequestBody ExtendAccountRecordJSONBody
+
+// ResolvePlatformReportJSONRequestBody defines body for ResolvePlatformReport for application/json ContentType.
+type ResolvePlatformReportJSONRequestBody ResolvePlatformReportJSONBody
 
 // UpdatePlatformSettingsJSONRequestBody defines body for UpdatePlatformSettings for application/json ContentType.
 type UpdatePlatformSettingsJSONRequestBody = PlatformSettings

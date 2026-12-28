@@ -16,3 +16,13 @@ UPDATE messages SET hidden_at = @hidden_at WHERE channel_id = @channel_id AND id
 
 -- name: GetChannelsOfMessages :many
 SELECT id, channel_id FROM messages WHERE channel_id != '' AND id IN (sqlc.slice('ids'));
+
+-- name: GetMessagesWrittenBy :many
+-- In every chat, with the address of the channel. It is empty for the server's
+-- own chat.
+SELECT messages.channel_id, COALESCE(accounts.username, '') AS channel, messages.body, messages.timestamp, messages.hidden_at
+FROM messages
+LEFT JOIN channels ON channels.id = messages.channel_id AND messages.channel_id <> ''
+LEFT JOIN accounts ON accounts.id = channels.account_id
+WHERE messages.user_id = ? AND messages.eventType = 'CHAT'
+ORDER BY messages.timestamp;

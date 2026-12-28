@@ -45,8 +45,11 @@ type SignedIn struct {
 
 // Start deletes what has expired, from now on until ctx ends.
 func (s *Service) Start(ctx context.Context) error {
+	s.hidePictures()
 	s.clean()
+	s.cleanRecords()
 	context.AfterFunc(ctx, utils.RunEvery(cleanInterval, s.clean))
+	context.AfterFunc(ctx, utils.RunEvery(cleanRecordsInterval, s.cleanRecords))
 	return nil
 }
 

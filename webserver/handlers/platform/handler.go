@@ -21,6 +21,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/services/accounts"
+	"github.com/Anthonysu798/djl-stream/services/announcements"
 	"github.com/Anthonysu798/djl-stream/services/botguard"
 	"github.com/Anthonysu798/djl-stream/services/broadcasts"
 	"github.com/Anthonysu798/djl-stream/services/channels"
@@ -28,6 +29,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/levels"
 	"github.com/Anthonysu798/djl-stream/services/mailer"
 	"github.com/Anthonysu798/djl-stream/services/media"
+	"github.com/Anthonysu798/djl-stream/services/safety"
 	"github.com/Anthonysu798/djl-stream/services/stream"
 	"github.com/Anthonysu798/djl-stream/utils"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
@@ -45,6 +47,8 @@ type Deps struct {
 	Guard                 *botguard.Service
 	Mailer                *mailer.Service
 	Media                 *media.Service
+	Safety                *safety.Service
+	Announcements         *announcements.Service
 	Chat                  *chat.Service
 	ChatMessageRepository chatmessagerepository.ChatMessageRepository
 	BroadcastRepository   *broadcastrepository.Repository

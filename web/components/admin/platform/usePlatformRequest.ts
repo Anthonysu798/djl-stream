@@ -13,10 +13,10 @@ export const noticeSignedOut = (error: unknown): boolean => {
   return true;
 };
 
-// What a refusal says in detail: which setting is wrong and how, or what the
-// mail server answered. Only the server knows, so it is in English, like the
+// What a refusal says in detail: which setting is wrong and how, what the mail
+// server answered, or why something is not possible right now. Only the server knows, so it is in English, like the
 // other messages of the server in the admin.
-const DETAILED = ['invalid', 'email_failed'];
+const DETAILED = ['invalid', 'email_failed', 'not_live', 'already_blocked'];
 
 export const useProblemText = () => {
   const { t } = useTranslation();

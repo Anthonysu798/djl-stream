@@ -394,3 +394,24 @@ func TestSignInPageSkipsItselfWhenSignedIn(t *testing.T) {
 		t.Errorf("signed in: got %d to %q", rec.Code, rec.Header().Get("Location"))
 	}
 }
+
+func TestShortPasswordIsNoticed(t *testing.T) {
+	m := newSignInMiddleware(t)
+	if m.HasShortAdminPassword() {
+		t.Error("nobody has signed in yet")
+	}
+	for password, isShort := range map[string]bool{"right": true, "long enough": false} {
+		if err := m.configRepository.SetAdminPassword(password); err != nil {
+			t.Fatal(err)
+		}
+		if m.HasShortAdminPassword() {
+			t.Errorf("%q is not known yet", password)
+		}
+		if _, err := m.authenticateAdmin(guessFrom("192.0.2.9:1", password)); err != nil {
+			t.Fatal(err)
+		}
+		if got := m.HasShortAdminPassword(); got != isShort {
+			t.Errorf("%q is short: %v", password, got)
+		}
+	}
+}

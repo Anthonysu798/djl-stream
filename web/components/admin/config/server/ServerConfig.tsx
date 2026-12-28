@@ -70,8 +70,10 @@ export default function ServerConfig() {
   const handlePasswordChange = () => {
     serverStatusData.setFieldInConfigState({
       fieldName: 'adminPasswordIsDefault',
-      value: formDataValues.adminPassword === 'abc123',
+      value: false,
     });
+    // The server refuses new ones that are short.
+    serverStatusData.setFieldInConfigState({ fieldName: 'adminPasswordIsShort', value: false });
     setMessage(t(Localization.Admin.Server.passwordChangedHere));
   };
 

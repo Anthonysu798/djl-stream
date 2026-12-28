@@ -21,6 +21,7 @@ func (p *Problem) Error() string { return p.Message }
 // The reasons for refusing something.
 var (
 	ErrSignupsClosed    = &Problem{Code: "signups_closed", Message: "Nobody can sign up at the moment."}
+	ErrBlocked          = &Problem{Code: "blocked", Message: "The operator does not allow this email address or this network."}
 	ErrTermsRequired    = &Problem{Code: "terms_required", Field: "acceptTerms", Message: "You have to accept the terms."}
 	ErrUsernameInvalid  = &Problem{Code: "username_invalid", Field: fieldUsername, Message: "A username has 3 to 25 letters, digits or underscores."}
 	ErrUsernameReserved = &Problem{Code: "username_reserved", Field: fieldUsername, Message: "Nobody can have this username."}

@@ -46,6 +46,13 @@ const (
 	jpegQuality = 88
 
 	nameBytes = 16
+
+	// hiddenSuffix is at the end of the name of a file that is not served.
+	hiddenSuffix = ".hidden"
+
+	// maxAge is how long browsers and proxies may answer for a picture without
+	// asking. Its content never changes, but it can be taken down.
+	maxAge = "3600"
 )
 
 // Reasons for refusing a picture.
@@ -112,8 +119,31 @@ func (s *Service) Remove(kind Kind, file string) {
 	if !fileName.MatchString(file) {
 		return
 	}
-	if err := os.Remove(filepath.Join(s.directory, string(kind), file)); err != nil && !errors.Is(err, os.ErrNotExist) {
-		log.Errorln("unable to delete a picture:", err)
+	for _, name := range []string{file, file + hiddenSuffix} {
+		if err := os.Remove(filepath.Join(s.directory, string(kind), name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			log.Errorln("unable to delete a picture:", err)
+		}
+	}
+}
+
+// Hide makes the address of a picture stop answering, until Show. It is fine if it
+// is hidden already.
+func (s *Service) Hide(kind Kind, file string) {
+	s.rename(kind, file, file, file+hiddenSuffix)
+}
+
+// Show takes back Hide.
+func (s *Service) Show(kind Kind, file string) {
+	s.rename(kind, file, file+hiddenSuffix, file)
+}
+
+func (s *Service) rename(kind Kind, file, from, to string) {
+	if !fileName.MatchString(file) {
+		return
+	}
+	directory := filepath.Join(s.directory, string(kind))
+	if err := os.Rename(filepath.Join(directory, from), filepath.Join(directory, to)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Errorln("unable to hide or show a picture:", err)
 	}
 }
 
@@ -143,8 +173,7 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, kind Kind, file 
 	w.Header().Set("Content-Type", contentTypes[filepath.Ext(file)])
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
-	// A new picture gets a new name, so this one never changes.
-	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	w.Header().Set("Cache-Control", "public, max-age="+maxAge)
 	http.ServeContent(w, r, "", info.ModTime(), picture)
 }
 

@@ -12,14 +12,20 @@ import (
 
 const (
 	maxReportLength       = 1000
+	maxResolutionLength   = 500
 	maxOpenReports        = 500
 	maxCategoryNameLength = 60
 )
 
 var categorySlug = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
+// urgentReasons are those that the operator hears about at once: a child in
+// danger, and intimate images that somebody did not agree to.
+var urgentReasons = map[string]bool{"minors": true, "intimate": true}
+
 // Report tells the operator about a channel. The reporter can have one open
-// report about each channel, and more change nothing.
+// report about each channel, and one more for each urgent reason. Others change
+// nothing.
 func (s *Service) Report(accountID string, channel *models.Channel, reason, details string) error {
 	if channel.AccountID == accountID {
 		return ErrOwnChannel
@@ -35,22 +41,43 @@ func (s *Service) Report(accountID string, channel *models.Channel, reason, deta
 	if err != nil {
 		return err
 	}
-	return s.repository.AddReport(channel.ID, accountID, channelrepository.Report{
+	report := channelrepository.Report{
 		ID:        id,
 		Reason:    reason,
 		Details:   details,
 		CreatedAt: s.now(),
-	})
+		Urgent:    urgentReasons[reason],
+	}
+	if live, isLive := s.live.LiveChannel(channel.ID); isLive {
+		report.BroadcastID = live.BroadcastID
+	}
+	added, err := s.repository.AddReport(channel.ID, accountID, report)
+	if added && report.Urgent && s.alarm != nil {
+		s.alarm.UrgentReport()
+	}
+	return err
 }
 
-// OpenReports returns what the operator has not handled, the oldest first.
+// OpenReports returns what the operator has not handled: the urgent ones
+// first, then the oldest.
 func (s *Service) OpenReports() ([]channelrepository.Report, error) {
 	return s.repository.OpenReports(maxOpenReports)
 }
 
-// ResolveReport marks a report as handled.
-func (s *Service) ResolveReport(id string) error {
-	return s.repository.ResolveReport(id, s.now())
+// CountOpenReports returns how many reports the operator has not handled, and how
+// many of them are urgent.
+func (s *Service) CountOpenReports() (total, urgent int, err error) {
+	return s.repository.CountOpenReports()
+}
+
+// ResolveReport marks a report as handled, with what the operator says about it.
+// It returns whom the report was about, and false when it was handled already.
+func (s *Service) ResolveReport(id, resolution string) (username string, changed bool, err error) {
+	resolution = cleanText(resolution)
+	if isLongerThan(resolution, maxResolutionLength) {
+		return "", false, &InvalidError{Field: "note", Message: fmt.Sprintf("The note can have up to %d characters.", maxResolutionLength)}
+	}
+	return s.repository.ResolveReport(id, resolution, s.now())
 }
 
 // SaveCategory adds or renames a category.

@@ -14,6 +14,7 @@ import (
 	log "github.com/sirupsen/logrus"
 	"github.com/teris-io/shortid"
 
+	"github.com/Anthonysu798/djl-stream/auth/credentials"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/chat/events"
 	"github.com/Anthonysu798/djl-stream/services/chat/wordfilter"
@@ -253,6 +254,10 @@ func (a *Admin) SetAdminPassword(w http.ResponseWriter, r *http.Request) {
 	configRepository := a.configRepository
 	value, ok := valueOf[string](w, configValue)
 	if !ok {
+		return
+	}
+	if err := credentials.CheckPassword(value); err != nil {
+		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
 	}
 	if err := configRepository.SetAdminPassword(value); err != nil {

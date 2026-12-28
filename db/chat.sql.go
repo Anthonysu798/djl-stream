@@ -53,6 +53,54 @@ func (q *Queries) GetChannelsOfMessages(ctx context.Context, ids []string) ([]Ge
 	return items, nil
 }
 
+const getMessagesWrittenBy = `-- name: GetMessagesWrittenBy :many
+SELECT messages.channel_id, COALESCE(accounts.username, '') AS channel, messages.body, messages.timestamp, messages.hidden_at
+FROM messages
+LEFT JOIN channels ON channels.id = messages.channel_id AND messages.channel_id <> ''
+LEFT JOIN accounts ON accounts.id = channels.account_id
+WHERE messages.user_id = ? AND messages.eventType = 'CHAT'
+ORDER BY messages.timestamp
+`
+
+type GetMessagesWrittenByRow struct {
+	ChannelID string
+	Channel   string
+	Body      sql.NullString
+	Timestamp sql.NullTime
+	HiddenAt  sql.NullTime
+}
+
+// In every chat, with the address of the channel. It is empty for the server's
+// own chat.
+func (q *Queries) GetMessagesWrittenBy(ctx context.Context, userID sql.NullString) ([]GetMessagesWrittenByRow, error) {
+	rows, err := q.db.QueryContext(ctx, getMessagesWrittenBy, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetMessagesWrittenByRow
+	for rows.Next() {
+		var i GetMessagesWrittenByRow
+		if err := rows.Scan(
+			&i.ChannelID,
+			&i.Channel,
+			&i.Body,
+			&i.Timestamp,
+			&i.HiddenAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getVisibleChannelMessages = `-- name: GetVisibleChannelMessages :many
 SELECT messages.id, messages.body, messages.timestamp, users.id AS user_id, users.display_name, users.display_color, users.created_at, users.authenticated_at
 FROM messages JOIN users ON users.id = messages.user_id

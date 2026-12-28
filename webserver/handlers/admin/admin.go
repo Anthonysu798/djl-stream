@@ -29,6 +29,7 @@ import (
 // this package; they migrate to methods on *Admin as the services they
 // need to consume move to services/<domain>/.
 type Admin struct {
+	hasShortPassword      func() bool
 	stream                *stream.Service
 	recordings            *recordings.Service
 	activitypub           *activitypub.Service
@@ -61,6 +62,8 @@ type Admin struct {
 type AccountFinder interface {
 	// AccountByUserID returns models.ErrAccountNotFound for one that doesn't.
 	AccountByUserID(userID string) (*models.Account, error)
+	// OfUsers returns the accounts of some chat users, by the id of the user.
+	OfUsers(userIDs []string) (map[string]models.UserAccount, error)
 }
 
 // Deps lists every service a *Admin consumes. New deps appear here as
@@ -83,6 +86,9 @@ type Deps struct {
 	APSigner              *apcrypto.Signer
 	PrivateStream         *privatestream.Service
 	Config                *config.Config
+	// HasShortPassword reports whether the admin password is known to be shorter
+	// than a new one has to be.
+	HasShortPassword func() bool
 	// PluginStyleContributors is an optional getter that returns the
 	// per-plugin page-styling report. Wired by main.go to the plugin
 	// host's StyleContributors() method; nil when the plugin host is
@@ -94,6 +100,7 @@ type Deps struct {
 func New(deps Deps) *Admin {
 	return &Admin{
 		stream:                  deps.Stream,
+		hasShortPassword:        deps.HasShortPassword,
 		recordings:              deps.Recordings,
 		activitypub:             deps.Activitypub,
 		webhooks:                deps.Webhooks,

@@ -263,9 +263,65 @@ func (r *Repository) SetBanner(accountID, file string) (before string, err error
 	return before, err
 }
 
-// Suspend keeps somebody out and ends all their access.
+// ClearProfile takes down everything that somebody wrote or uploaded about
+// themselves and their channel, also the titles of past broadcasts. It returns the
+// account as it was, for the files of its pictures to be deleted.
+func (r *Repository) ClearProfile(accountID string) (before *models.Account, err error) {
+	err = r.change(func(ctx context.Context, q *db.Queries) error {
+		var err error
+		if before, err = accountFrom(q.GetAccountByID(ctx, accountID)); err != nil {
+			return err
+		}
+		channelID, err := q.GetAccountChannelID(ctx, accountID)
+		return firstError(
+			notFound(err),
+			q.ClearAccountProfile(ctx, accountID),
+			q.ClearChannelTexts(ctx, accountID),
+			q.ClearBroadcastTitles(ctx, channelID),
+		)
+	})
+	return before, err
+}
+
+// PicturesOfSuspended returns the pictures of suspended accounts, which nobody
+// gets to see.
+func (r *Repository) PicturesOfSuspended() (avatars, banners []string, err error) {
+	rows, err := r.datastore.GetQueries().GetSuspendedPictures(context.Background())
+	for _, row := range rows {
+		avatars = append(avatars, row.Avatar)
+		banners = append(banners, row.Banner)
+	}
+	return avatars, banners, err
+}
+
+// OfUsers returns the accounts of some chat users, by the id of the user. Those
+// without one are left out.
+func (r *Repository) OfUsers(userIDs []string) (map[string]models.UserAccount, error) {
+	if len(userIDs) == 0 {
+		return nil, nil
+	}
+	rows, err := r.datastore.GetQueries().GetAccountsOfUsers(context.Background(), userIDs)
+	found := make(map[string]models.UserAccount, len(rows))
+	for _, row := range rows {
+		found[row.UserID] = models.UserAccount{ID: row.ID, Username: row.Username}
+	}
+	return found, err
+}
+
+// Suspend keeps somebody out and ends all their access. What is known about them
+// goes into a record first, because the sessions and soon the messages are gone.
 func (r *Repository) Suspend(account *models.Account, reason string) error {
 	return r.change(func(ctx context.Context, q *db.Queries) error {
+		current, err := accountFrom(q.GetAccountByID(ctx, account.ID))
+		if err != nil {
+			return err
+		}
+		// Another reason for the same suspension has nothing new to record.
+		if current.SuspendedAt == nil {
+			if _, err := keepRecord(ctx, q, account.ID, models.RecordSafety, models.RecordOfSuspension, reason); err != nil {
+				return err
+			}
+		}
 		changed, err := q.SetAccountSuspension(ctx, db.SetAccountSuspensionParams{
 			SuspendedAt:     sql.NullTime{Time: time.Now().UTC(), Valid: true},
 			SuspendedReason: reason,
@@ -309,6 +365,12 @@ func (r *Repository) Restore(accountID string) error {
 // Delete removes an account and everything that hangs on it. Its messages in
 // the chats of others stay, without a name. It returns the account as it was at
 // the end, for the files of its pictures to be deleted.
+//
+// Its open reports about others stay as well, without who sent them, or nobody
+// would look at what they are about.
+//
+// When the account is suspended or somebody has reported its channel, a record
+// stays, whoever deletes it. Otherwise nothing does.
 func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 	var last *models.Account
 	err := r.change(func(ctx context.Context, q *db.Queries) error {
@@ -320,8 +382,18 @@ func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 		if err != nil {
 			return notFound(err)
 		}
+		openReports, err := q.CountOpenReportsAboutChannel(ctx, channelID)
+		if err != nil {
+			return err
+		}
+		if last.SuspendedAt != nil || openReports > 0 {
+			if _, err := keepRecord(ctx, q, account.ID, models.RecordSafety, models.RecordOfDeletion, ""); err != nil {
+				return err
+			}
+		}
 		err = firstError(
 			q.DeleteChannelReports(ctx, db.DeleteChannelReportsParams{ChannelID: channelID, AccountID: account.ID}),
+			q.ForgetAccountAsReporter(ctx, account.ID),
 			q.DeleteChannelBroadcasts(ctx, channelID),
 			q.DeleteAccountBans(ctx, db.DeleteAccountBansParams{ChannelID: channelID, AccountID: account.ID}),
 			q.ForgetAccountAsBanner(ctx, account.ID),
@@ -331,6 +403,7 @@ func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 			q.DeleteAccountChannel(ctx, account.ID),
 			q.DeleteAccountXPDays(ctx, account.ID),
 			q.DeleteAccountLevel(ctx, account.ID),
+			q.DeleteAnnouncementRecipient(ctx, account.ID),
 			q.DeleteAccountCodes(ctx, account.ID),
 			endAccess(ctx, q, account),
 			q.RetireAccountUser(ctx, db.RetireAccountUserParams{

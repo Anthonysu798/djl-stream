@@ -82,3 +82,26 @@ func (r *SqlConfigRepository) SetPlatformSettings(settings models.PlatformSettin
 	}
 	return r.datastore.Save(models.ConfigEntry{Key: platformSettingsKey, Value: settings})
 }
+
+// GetSiteNotice returns what the operator tells everybody, which is empty when
+// there is nothing.
+func (r *SqlConfigRepository) GetSiteNotice() models.SiteNotice {
+	entry, err := r.datastore.Get(siteNoticeKey)
+	if errors.Is(err, sql.ErrNoRows) {
+		return models.SiteNotice{}
+	}
+	var notice models.SiteNotice
+	if err == nil {
+		err = entry.GetObject(&notice)
+	}
+	if err != nil {
+		log.Errorln("unable to read the notice for everybody:", err)
+		return models.SiteNotice{}
+	}
+	return notice
+}
+
+// SetSiteNotice saves what the operator tells everybody.
+func (r *SqlConfigRepository) SetSiteNotice(notice models.SiteNotice) error {
+	return r.datastore.Save(models.ConfigEntry{Key: siteNoticeKey, Value: notice})
+}

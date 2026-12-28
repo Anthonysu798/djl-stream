@@ -5542,6 +5542,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+  /account/export:
+    get:
+      summary: Get a copy of the data of the account
+      operationId: ExportAccount
+      description: A JSON file to download. It has no passwords, tokens or stream key.
+      tags: ['Internal', 'Platform']
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountExport'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: The request has to come from this site
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
   /account/following:
     get:
       summary: 'List followed channels, live ones first'
@@ -5879,7 +5910,7 @@ paths:
               properties:
                 reason:
                   type: string
-                  enum: ['violence', 'hate', 'sexual', 'minors', 'self_harm', 'copyright', 'spam', 'impersonation', 'other']
+                  enum: ['violence', 'hate', 'sexual', 'minors', 'intimate', 'self_harm', 'copyright', 'spam', 'impersonation', 'other']
                 details:
                   type: string
       responses:
@@ -6579,6 +6610,12 @@ paths:
         - BasicAuth: []
       parameters:
         - in: query
+          name: id
+          description: Only this account. The other filters do not count then.
+          required: false
+          schema:
+            type: string
+        - in: query
           name: q
           required: false
           schema:
@@ -6706,6 +6743,401 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+  /admin/platform/accounts/{accountId}/profile:
+    parameters:
+      - in: path
+        name: accountId
+        required: true
+        schema:
+          type: string
+    delete:
+      summary: Take down the title, tags, bio, links and pictures of a channel
+      operationId: ClearPlatformProfile
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/accounts/{accountId}/stream/end:
+    parameters:
+      - in: path
+        name: accountId
+        required: true
+        schema:
+          type: string
+    post:
+      summary: End the stream of a channel
+      operationId: EndPlatformStream
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: The channel is not live
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/accounts/{accountId}/records:
+    parameters:
+      - in: path
+        name: accountId
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Keep a record of what is known about an account
+      operationId: KeepAccountRecord
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - kind
+                - note
+              properties:
+                kind:
+                  $ref: '#/components/schemas/AccountRecordKind'
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountRecord'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/records:
+    get:
+      summary: List the records of accounts
+      operationId: GetAccountRecords
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      parameters:
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountRecordList'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/records/{recordId}:
+    parameters:
+      - in: path
+        name: recordId
+        required: true
+        schema:
+          type: string
+    put:
+      summary: Keep a record for longer
+      operationId: ExtendAccountRecord
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - keepUntil
+              properties:
+                keepUntil:
+                  type: string
+                  description: At most 2 years ahead.
+                  format: date-time
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountRecord'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    delete:
+      summary: Delete a record before its time
+      operationId: DeleteAccountRecord
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/records/{recordId}/download:
+    parameters:
+      - in: path
+        name: recordId
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Download a record with everything in it
+      operationId: DownloadAccountRecord
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: The record as a JSON file
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/actions:
+    get:
+      summary: List what the operator did
+      operationId: GetAdminActions
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      parameters:
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminActionList'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/blocked:
+    get:
+      summary: List who cannot sign up or go live
+      operationId: GetBlockedSources
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlockedSource'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    post:
+      summary: Keep an email domain or a network from signing up and going live
+      operationId: BlockSource
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - value
+              properties:
+                value:
+                  type: string
+                  description: 'An email domain, an address or a range such as 203.0.113.0/24.'
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockedSource'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: It is blocked already
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/blocked/{sourceId}:
+    parameters:
+      - in: path
+        name: sourceId
+        required: true
+        schema:
+          type: string
+    delete:
+      summary: Let an email domain or a network in again
+      operationId: UnblockSource
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '204':
+          description: Done
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/reports/count:
+    get:
+      summary: Count open reports
+      operationId: CountPlatformReports
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenReports'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
   /admin/platform/reports:
     get:
       summary: List open reports
@@ -6741,9 +7173,25 @@ paths:
       tags: ['Internal', 'Admin']
       security:
         - BasicAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  type: string
+                  description: What the operator did about it.
       responses:
         '204':
           description: Done
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
         '401':
           description: 'Nobody is signed in, or the password or code is wrong'
           content:
@@ -6752,6 +7200,224 @@ paths:
                 $ref: '#/components/schemas/PlatformError'
         '404':
           description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/notice:
+    get:
+      summary: Get the notice on top of every page
+      operationId: GetSiteNotice
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteNoticeSettings'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    put:
+      summary: Change the notice on top of every page
+      operationId: UpdateSiteNotice
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SiteNoticeSettings'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SiteNoticeSettings'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/announcements:
+    get:
+      summary: List the latest emails to everybody with an account
+      operationId: GetAnnouncements
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementList'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    post:
+      summary: Write to everybody with an account
+      operationId: StartAnnouncement
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementDraft'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: It clashes with what is already there
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/announcements/test:
+    post:
+      summary: Send such an email to one address
+      operationId: TestAnnouncement
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementTest'
+      responses:
+        '204':
+          description: Done
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/announcements/{announcementId}/stop:
+    parameters:
+      - in: path
+        name: announcementId
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Stop writing to people
+      operationId: StopAnnouncement
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/announcements/{announcementId}/resume:
+    parameters:
+      - in: path
+        name: announcementId
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Go on writing to people, and try again where it failed
+      operationId: ResumeAnnouncement
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementPace'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: It clashes with what is already there
           content:
             application/json:
               schema:
@@ -6884,6 +7550,8 @@ components:
           description: Viewers on all of them.
         operator:
           $ref: '#/components/schemas/PlatformOperator'
+        notice:
+          $ref: '#/components/schemas/SiteNotice'
     SocialLink:
       description: A link on a profile.
       type: object
@@ -7402,7 +8070,7 @@ components:
         refused:
           type: string
           description: Why the latest attempt to go live was refused.
-          enum: ['server_full', 'suspended', 'email_unverified', 'already_live', 'no_video']
+          enum: ['server_full', 'suspended', 'email_unverified', 'already_live', 'no_video', 'blocked']
         video:
           $ref: '#/components/schemas/CreatorVideo'
     DayCount:
@@ -7539,6 +8207,464 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AdminAccount'
+    AccountExport:
+      description: The data of an account, without what only the operator sees. The names of others are the ones its owner can see on the site.
+      type: object
+      required:
+        - about
+        - site
+        - createdAt
+        - account
+        - sessions
+        - channel
+        - following
+        - moderatorOf
+        - bannedFrom
+        - bansMadeElsewhere
+        - level
+        - experience
+        - announcements
+        - reports
+        - messages
+      properties:
+        about:
+          type: string
+          description: What this file is.
+        site:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        account:
+          $ref: '#/components/schemas/PlatformAccount'
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountSession'
+        channel:
+          $ref: '#/components/schemas/ExportedChannel'
+        following:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedLink'
+        moderatorOf:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedLink'
+        bannedFrom:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedLink'
+        bansMadeElsewhere:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedBan'
+        level:
+          $ref: '#/components/schemas/LevelDetails'
+        experience:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedXp'
+        announcements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedEmail'
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedReport'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedMessage'
+    ExportedChannel:
+      description: The own channel in an export.
+      type: object
+      required:
+        - address
+        - createdAt
+        - details
+        - chat
+        - followerCount
+        - moderators
+        - bans
+        - broadcasts
+      properties:
+        address:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastLiveAt:
+          type: string
+          format: date-time
+        details:
+          $ref: '#/components/schemas/CreatorChannel'
+        chat:
+          $ref: '#/components/schemas/ChatSettings'
+        followerCount:
+          type: integer
+        moderators:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedPerson'
+        bans:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedPerson'
+        broadcasts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExportedBroadcast'
+    ExportedPerson:
+      description: Somebody with a role or a ban in the own channel.
+      type: object
+      required:
+        - username
+        - since
+      properties:
+        username:
+          type: string
+        since:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+        reason:
+          type: string
+    ExportedLink:
+      description: What the account is to the channel of somebody else.
+      type: object
+      required:
+        - channel
+        - since
+      properties:
+        channel:
+          type: string
+        since:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          description: Why it is a ban, in the words of who decided it.
+    ExportedXp:
+      description: Experience from one kind of activity on one day.
+      type: object
+      required:
+        - day
+        - source
+        - xp
+      properties:
+        day:
+          type: string
+          description: A UTC day as YYYY-MM-DD. Empty for what is only earned once.
+        source:
+          type: string
+        channel:
+          type: string
+          description: The channel that was followed, for what is only earned once.
+        xp:
+          type: integer
+    ExportedEmail:
+      description: An email of the operator to everybody.
+      type: object
+      required:
+        - subject
+        - state
+        - at
+      properties:
+        subject:
+          type: string
+        state:
+          type: string
+          enum: ['waiting', 'sending', 'sent', 'failed', 'unsure']
+        at:
+          type: string
+          format: date-time
+    ExportedBan:
+      description: A ban that the person made as a moderator.
+      type: object
+      required:
+        - channel
+        - username
+        - since
+        - reason
+      properties:
+        channel:
+          type: string
+        username:
+          type: string
+        since:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+        reason:
+          type: string
+    ExportedBroadcast:
+      description: A time that the channel was live.
+      type: object
+      required:
+        - title
+        - category
+        - startedAt
+        - peakViewers
+        - averageViewers
+      properties:
+        title:
+          type: string
+        category:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+        peakViewers:
+          type: integer
+        averageViewers:
+          type: integer
+        ipAddress:
+          type: string
+          description: Where the stream came from, one address or several with commas. They are deleted 90 days after the end.
+    ExportedReport:
+      description: A report that the person sent.
+      type: object
+      required:
+        - channel
+        - reason
+        - details
+        - createdAt
+      properties:
+        channel:
+          type: string
+        reason:
+          type: string
+        details:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    ExportedMessage:
+      description: A chat message that is still stored.
+      type: object
+      required:
+        - channel
+        - html
+        - sentAt
+        - hidden
+      properties:
+        channel:
+          type: string
+          description: The address of the channel. Empty when it is gone.
+        html:
+          type: string
+          description: The message as the chat shows it.
+        sentAt:
+          type: string
+          format: date-time
+        hidden:
+          type: boolean
+          description: Whether a moderator took it out of the chat.
+    SiteNotice:
+      description: A short text of the operator for every page.
+      type: object
+      required:
+        - id
+        - text
+      properties:
+        id:
+          type: string
+          description: Another one for every new text.
+        text:
+          type: string
+        linkUrl:
+          type: string
+    SiteNoticeSettings:
+      description: The notice on top of every page. Without a text there is none.
+      type: object
+      required:
+        - text
+        - linkUrl
+      properties:
+        text:
+          type: string
+        linkUrl:
+          type: string
+          description: An https address or a path of this site. Empty for none.
+        until:
+          type: string
+          format: date-time
+          description: When it goes away by itself.
+    AnnouncementDraft:
+      description: An email to everybody with an account.
+      type: object
+      required:
+        - subject
+        - body
+        - includeSuspended
+        - perHour
+        - perDay
+      properties:
+        subject:
+          type: string
+        body:
+          type: string
+          description: Plain text.
+        includeSuspended:
+          type: boolean
+        perHour:
+          type: integer
+          description: How many emails are sent in an hour.
+        perDay:
+          type: integer
+          description: How many emails are sent on a UTC day at most.
+    AnnouncementTest:
+      description: An email as everybody would get it.
+      type: object
+      required:
+        - to
+        - subject
+        - body
+      properties:
+        to:
+          type: string
+        subject:
+          type: string
+        body:
+          type: string
+    AnnouncementPace:
+      description: How fast emails are sent.
+      type: object
+      required:
+        - perHour
+        - perDay
+      properties:
+        perHour:
+          type: integer
+        perDay:
+          type: integer
+          description: How many emails are sent on a UTC day at most.
+    AnnouncementFailure:
+      description: Somebody who did not get the email.
+      type: object
+      required:
+        - username
+        - reason
+        - unsure
+      properties:
+        username:
+          type: string
+        reason:
+          type: string
+        unsure:
+          type: boolean
+          description: Whether it may have arrived. Such an email is never sent again.
+    Announcement:
+      description: An email to everybody with an account, and how far it is.
+      type: object
+      required:
+        - id
+        - subject
+        - body
+        - includeSuspended
+        - perHour
+        - perDay
+        - state
+        - problem
+        - createdAt
+        - waiting
+        - sent
+        - failed
+        - unsure
+        - failures
+        - isOver
+      properties:
+        id:
+          type: string
+        subject:
+          type: string
+        body:
+          type: string
+        includeSuspended:
+          type: boolean
+        perHour:
+          type: integer
+        perDay:
+          type: integer
+          description: How many emails are sent on a UTC day at most.
+        state:
+          type: string
+          enum: ['sending', 'stopped', 'done']
+        problem:
+          type: string
+          description: Why it stopped by itself.
+        createdAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+          description: When it was done or last stopped.
+        pausedUntil:
+          type: string
+          format: date-time
+          description: When it goes on, once the limit of the day is reached.
+        isOver:
+          type: boolean
+          description: Whether the list of people was deleted, so that it can't go on.
+        waiting:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        unsure:
+          type: integer
+        failures:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnnouncementFailure'
+          description: The first of them.
+    AnnouncementAudience:
+      description: How many people there are to write to.
+      type: object
+      required:
+        - active
+        - suspended
+        - unconfirmed
+      properties:
+        active:
+          type: integer
+          description: Accounts with a confirmed address.
+        suspended:
+          type: integer
+          description: Suspended accounts with a confirmed address.
+        unconfirmed:
+          type: integer
+          description: Accounts that nobody can write to.
+    AnnouncementList:
+      description: The latest emails to everybody.
+      type: object
+      required:
+        - audience
+        - emailEnabled
+        - announcements
+      properties:
+        audience:
+          $ref: '#/components/schemas/AnnouncementAudience'
+        emailEnabled:
+          type: boolean
+        announcements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Announcement'
     ChannelReport:
       description: A complaint about a channel.
       type: object
@@ -7550,6 +8676,7 @@ components:
         - reason
         - details
         - createdAt
+        - urgent
       properties:
         id:
           type: string
@@ -7560,6 +8687,7 @@ components:
           description: The account that the channel belongs to.
         reporter:
           type: string
+          description: Empty once the account of the reporter was deleted.
         reason:
           type: string
         details:
@@ -7567,7 +8695,138 @@ components:
         createdAt:
           type: string
           format: date-time
-        resolvedAt:
+        urgent:
+          type: boolean
+          description: Whether it is about something that can't wait. These come first.
+        broadcastTitle:
+          type: string
+          description: The title of the broadcast that was live.
+        broadcastStartedAt:
+          type: string
+          format: date-time
+          description: When that broadcast started. Left out if the channel was not live.
+    OpenReports:
+      description: How many reports the operator has not handled.
+      type: object
+      required:
+        - total
+        - urgent
+      properties:
+        total:
+          type: integer
+        urgent:
+          type: integer
+    AccountRecordKind:
+      description: What a record is about.
+      type: string
+      enum: ['safety', 'copyright', 'other']
+    AccountRecord:
+      description: 'What was known about an account at one moment. Only the operator sees it, and the download has the content.'
+      type: object
+      required:
+        - id
+        - username
+        - kind
+        - cause
+        - note
+        - createdAt
+        - keepUntil
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        accountId:
+          type: string
+          description: Left out once the account was deleted.
+        kind:
+          $ref: '#/components/schemas/AccountRecordKind'
+        cause:
+          type: string
+          description: Whether the account was suspended or deleted, or the operator asked for the record.
+          enum: ['suspended', 'deleted', 'requested']
+        note:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        keepUntil:
+          type: string
+          format: date-time
+          description: It is deleted after this.
+    AccountRecordList:
+      description: Some of the records.
+      type: object
+      required:
+        - total
+        - records
+      properties:
+        total:
+          type: integer
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountRecord'
+    AdminAction:
+      description: Something that the operator did.
+      type: object
+      required:
+        - id
+        - createdAt
+        - action
+        - target
+        - note
+        - ipAddress
+      properties:
+        id:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        action:
+          type: string
+        target:
+          type: string
+          description: 'A username, or what was blocked.'
+        note:
+          type: string
+        ipAddress:
+          type: string
+          description: Where the operator was.
+    AdminActionList:
+      description: 'Some of what the operator did, the latest first.'
+      type: object
+      required:
+        - total
+        - actions
+      properties:
+        total:
+          type: integer
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAction'
+    BlockedSource:
+      description: Who cannot sign up or go live. This has nothing to do with bans from chat.
+      type: object
+      required:
+        - id
+        - kind
+        - value
+        - note
+        - createdAt
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: ['domain', 'address']
+        value:
+          type: string
+        note:
+          type: string
+        createdAt:
           type: string
           format: date-time
     PlatformSettings:
@@ -7735,6 +8994,17 @@ components:
               type: string
               format: date-time
               description: Until when the user can read but not write in chat. Absent without a running timeout.
+            account:
+              description: The account of somebody who signed up. Its username is theirs alone, while the display name can be that of somebody else.
+              type: object
+              required:
+                - id
+                - username
+              properties:
+                id:
+                  type: string
+                username:
+                  type: string
     Users:
       type: array
       items:
@@ -8654,6 +9924,9 @@ components:
         adminPasswordIsDefault:
           type: boolean
           description: Whether the admin password is still the one that older versions started with.
+        adminPasswordIsShort:
+          type: boolean
+          description: Whether the admin password is shorter than a new one has to be.
         logoIsDefault:
           type: boolean
           description: Whether no logo has been uploaded yet.

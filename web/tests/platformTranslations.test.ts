@@ -17,7 +17,8 @@ const flatten = (texts: Texts, prefix = ''): [string, string][] =>
 const wantedOf = (areas: [string, unknown][]) =>
   areas.flatMap(([area, texts]) => flatten(texts as Texts, `${area}.`));
 const english = Object.entries(read('en').Platform);
-const wantedOnSite = wantedOf(english.filter(([area]) => area !== 'Operator'));
+// These are for the operator alone. The other languages show them in English.
+const WITH_SAFETY = ['de', 'fr'];
 
 const placeholders = (text: string) => [...text.matchAll(/{{\s*([\w.-]+)\s*}}/g)].map(m => m[1]);
 const markup = (text: string) => (text.match(/<\/?\w+/g) ?? []).sort();
@@ -30,7 +31,12 @@ test.each(LANGUAGES.filter(({ code }) => code !== 'en').map(({ code }) => code))
     const texts = new Map(flatten(catalog.Platform as Texts));
     // The operator's pages are part of the admin, which has fewer languages.
     const hasAdmin = Boolean((catalog.Admin as Texts)?.PrivateStream);
-    const wanted = hasAdmin ? wantedOf(english) : wantedOnSite;
+    const wanted = wantedOf(
+      english.filter(([area]) => {
+        if (area === 'Safety') return WITH_SAFETY.includes(code);
+        return area !== 'Operator' || hasAdmin;
+      }),
+    );
     const problems = wanted.flatMap(([key, source]) => {
       const text = texts.get(key);
       if (!text?.trim()) return [`${key} is missing`];

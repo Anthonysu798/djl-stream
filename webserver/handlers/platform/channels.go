@@ -28,6 +28,7 @@ func (h *Handler) GetPlatformInfo(w http.ResponseWriter, r *http.Request) {
 		EmailEnabled: h.Mailer.Enabled(),
 		Streaming:    streaming,
 		Watching:     watching,
+		Notice:       h.noticeNow(),
 	})
 }
 

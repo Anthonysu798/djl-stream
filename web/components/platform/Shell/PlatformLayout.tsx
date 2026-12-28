@@ -1,6 +1,6 @@
 import { FC, ReactNode, useEffect, useLayoutEffect } from 'react';
 import { useRouter } from 'next/router';
-import { useSetAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai';
 import cn from 'classnames';
 import { Localization } from '../../../types/localization';
 import { platformApi } from '../../../services/platform-api';
@@ -14,6 +14,7 @@ import { BottomBar } from './BottomBar';
 import { Rail } from './Rail';
 import { RouteProgress } from './RouteProgress';
 import { SiteFooter } from './SiteFooter';
+import { SiteNotice } from './SiteNotice';
 import { TopBar } from './TopBar';
 import { useScrollMemory } from './useScrollMemory';
 import styles from './PlatformLayout.module.scss';
@@ -72,7 +73,7 @@ export const PlatformLayout: FC<PlatformLayoutProps> = ({ children, frame = 'def
   useFocusOnArrival();
   useSessionKeeper();
   const { t } = useTranslation();
-  const setInfo = useSetAtom(platformInfoAtom);
+  const [info, setInfo] = useAtom(platformInfoAtom);
 
   useEffect(() => {
     platformApi
@@ -87,6 +88,7 @@ export const PlatformLayout: FC<PlatformLayoutProps> = ({ children, frame = 'def
         <a href="#content" className={styles.skip}>
           {t(Shell.skipToContent)}
         </a>
+        <SiteNotice notice={info?.notice} />
         <TopBar />
         <RouteProgress />
         <div className={styles.body}>

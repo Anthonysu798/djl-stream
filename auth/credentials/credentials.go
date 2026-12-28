@@ -8,6 +8,7 @@ import (
 	"io"
 	"strings"
 	"sync"
+	"unicode/utf8"
 
 	log "github.com/sirupsen/logrus"
 
@@ -20,6 +21,21 @@ import (
 // knownCredential was the first admin password and stream key of every server
 // before they were made up for each one.
 const knownCredential = "abc123"
+
+// minPasswordLength also keeps knownCredential from being set again.
+const minPasswordLength = 8
+
+// ErrPasswordTooShort is why a password is refused. The admin shows it.
+var ErrPasswordTooShort = fmt.Errorf("choose a password with at least %d characters", minPasswordLength)
+
+// CheckPassword returns why somebody can't choose this admin password, or nil.
+// -adminpassword takes any, for tests and development.
+func CheckPassword(password string) error {
+	if utf8.RuneCountInString(strings.TrimSpace(password)) < minPasswordLength {
+		return ErrPasswordTooShort
+	}
+	return nil
+}
 
 const firstCredentials = `
 ------------------------------------------------------------

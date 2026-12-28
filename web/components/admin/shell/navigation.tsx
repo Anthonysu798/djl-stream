@@ -2,8 +2,10 @@ import { ReactNode } from 'react';
 import {
   Activity01Icon,
   Analytics01Icon,
+  Archive02Icon,
   BubbleChatEditIcon,
   BubbleChatIcon,
+  Clock04Icon,
   CpuIcon,
   CursorMagicSelection01Icon,
   Film01Icon,
@@ -13,6 +15,7 @@ import {
   HelpCircleIcon,
   Home01Icon,
   Key01Icon,
+  Megaphone01Icon,
   Notification03Icon,
   PuzzleIcon,
   ScrollIcon,
@@ -23,6 +26,7 @@ import {
   SmileIcon,
   StarIcon,
   SystemUpdate01Icon,
+  UnavailableIcon,
   UserAccountIcon,
   UserLove01Icon,
   UserMultiple02Icon,
@@ -55,12 +59,13 @@ export type NavigationOptions = {
   chatDisabled: boolean;
   federationEnabled: boolean;
   pendingFeatureRequests: number;
+  openReports: number;
   plugins: Plugin[];
   upgradeVersion: string;
 };
 
 const { Nav } = Localization.Admin;
-const { Operator } = Localization.Platform;
+const { Operator, Safety } = Localization.Platform;
 
 // The admin's page list. The sidebar draws it and the command palette searches
 // it, so a page added here is reachable from both.
@@ -69,6 +74,7 @@ export const buildNavigation = ({
   chatDisabled,
   federationEnabled,
   pendingFeatureRequests,
+  openReports,
   plugins,
   upgradeVersion,
 }: NavigationOptions): NavGroup[] => {
@@ -147,8 +153,29 @@ export const buildNavigation = ({
         }),
         page('/admin/platform/reports', Operator.reports, Flag02Icon, {
           keywords: ['abuse', 'complaints'],
+          count: openReports,
+          countLabel: t(openReports === 1 ? Safety.openReports_one : Safety.openReports, {
+            count: openReports,
+          }),
+        }),
+        page('/admin/platform/blocked', Safety.blocked, UnavailableIcon, {
+          keywords: ['ban', 'domain', 'ip address', 'network'],
+        }),
+        page('/admin/platform/records', Safety.records, Archive02Icon, {
+          keywords: ['evidence', 'police', 'copyright', 'download'],
+        }),
+        page('/admin/platform/history', Safety.history, Clock04Icon, {
+          keywords: ['log', 'audit', 'actions'],
         }),
         page('/admin/platform/categories', Operator.categories, GridViewIcon),
+        page(
+          '/admin/platform/announcements',
+          Localization.Admin.Announcements.title,
+          Megaphone01Icon,
+          {
+            keywords: ['notice', 'email', 'terms', 'breach'],
+          },
+        ),
         page('/admin/platform/settings', Operator.settings, SlidersHorizontalIcon, {
           keywords: ['email', 'smtp', 'sign up', 'limit'],
         }),

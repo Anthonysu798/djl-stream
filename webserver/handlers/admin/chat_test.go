@@ -97,6 +97,16 @@ func (a accountsOf) AccountByUserID(userID string) (*models.Account, error) {
 	return nil, models.ErrAccountNotFound
 }
 
+func (a accountsOf) OfUsers(userIDs []string) (map[string]models.UserAccount, error) {
+	found := map[string]models.UserAccount{}
+	for _, id := range userIDs {
+		if err, ok := a[id]; ok && err == nil {
+			found[id] = models.UserAccount{ID: "account of " + id, Username: id}
+		}
+	}
+	return found, nil
+}
+
 func newUserAdmin() (*Admin, *usersByID, *middleware.Middleware) {
 	disabled := time.Now()
 	users := &usersByID{users: map[string]*models.User{

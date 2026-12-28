@@ -3,6 +3,7 @@ package utils
 import (
 	"net"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"sync"
 	"testing"
@@ -185,5 +186,30 @@ func TestWarningsAboutProxies(t *testing.T) {
 				t.Errorf("%d warnings, want one with %q", len(entries), test.want)
 			}
 		})
+	}
+}
+
+func TestRTMPProxies(t *testing.T) {
+	for setting, want := range map[string]bool{
+		"": false, "none": false, "cloudflare": false, "nonsense, 172.30.99.4": false,
+		"172.30.99.3": true, " 172.30.99.0/24 ,fd44::3": true,
+	} {
+		proxies := parseRTMPProxies(setting)
+		if got := proxies.contain(net.ParseIP("172.30.99.3")); got != want {
+			t.Errorf("%q: %t", setting, got)
+		}
+		// Unlike for the web, nobody is a proxy without being named.
+		if proxies.contain(net.ParseIP("127.0.0.1")) {
+			t.Errorf("%q trusts this machine", setting)
+		}
+	}
+	proxies := parseRTMPProxies("172.30.99.3, fd44::/64")
+	for network, want := range map[string]bool{
+		"172.30.99.3/32": true, "172.30.0.0/16": true, "172.30.99.4/32": false,
+		"fd44::5/128": true, "fd44:0:0:1::/64": false, "203.0.113.0/24": false,
+	} {
+		if got := proxies.overlap(netip.MustParsePrefix(network)); got != want {
+			t.Errorf("%s: %t", network, got)
+		}
 	}
 }

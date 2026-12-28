@@ -4,11 +4,13 @@ sql:
     schema: "persistence/migrations"
     queries:
       - "db/query.sql"
+      - "db/safety.sql"
       - "db/chat.sql"
       - "db/accounts.sql"
       - "db/channels.sql"
       - "db/broadcasts.sql"
       - "db/levels.sql"
+      - "db/announcements.sql"
     gen:
       go:
         package: "db"

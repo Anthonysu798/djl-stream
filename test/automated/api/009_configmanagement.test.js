@@ -15,7 +15,7 @@ const defaultLogo = '/logo';
 const defaultOfflineMessage = '';
 const defaultServerSummary =
 	'This is a new live video streaming server powered by DJL Stream.';
-const defaultAdminPassword = 'abc123';
+const { defaultAdminPassword } = require('./lib/admin');
 // Every new server makes up its own stream key.
 const defaultStreamKeys = [
 	{
@@ -359,6 +359,16 @@ test('verify chat require authentication is disabled in config', async () => {
 
 test('change admin password', async () => {
 	await sendAdminRequest('config/adminpass', newAdminPassword);
+});
+
+test('refuse admin passwords that are easy to guess', async () => {
+	for (const password of ['', 'abc123', 'abc123  ', '1234567']) {
+		await failAdminRequest(
+			'config/adminpass',
+			password,
+			(adminPassword = newAdminPassword),
+		);
+	}
 });
 
 test('verify admin password change', async () => {

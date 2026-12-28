@@ -185,6 +185,15 @@ type LiveChannels interface {
 	End(channelID string) bool
 }
 
+// Gate keeps out who the operator has blocked. It has nothing to do with bans
+// from chat.
+type Gate interface {
+	// MaySignUp takes an email address and where the person is.
+	MaySignUp(email, ipAddress string) (bool, error)
+	// MayGoLive takes the owner of a channel and where the video comes from.
+	MayGoLive(accountID, ipAddress string) (bool, error)
+}
+
 // ChatRooms tells a chat about its channels and the people in them.
 type ChatRooms interface {
 	// ChatRoom returns ErrChannelNotFound for a channel that does not exist.

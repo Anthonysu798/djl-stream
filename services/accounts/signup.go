@@ -35,7 +35,11 @@ func (s *Service) SignUp(r *http.Request, form SignUp) (*SignedIn, error) {
 	if err := s.checkProof(&form.Proof); err != nil {
 		return nil, err
 	}
-	// Only now, so that finding out who has an account costs a proof each time.
+	// Only now, so that finding out who is kept out or has an account costs a
+	// proof each time.
+	if err := s.maySignUp(r, email); err != nil {
+		return nil, err
+	}
 	if _, err := s.repository.ByEmailKey(email.key); err == nil {
 		return nil, ErrEmailTaken
 	}

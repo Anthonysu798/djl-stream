@@ -47,6 +47,11 @@ const REFUSALS: Record<Refusal, Explanation> = {
     hint: Creator.suspendedHint,
     action: { href: '/help', label: Shell.help },
   },
+  blocked: {
+    title: Errors.blocked,
+    hint: Creator.suspendedHint,
+    action: { href: '/help', label: Shell.help },
+  },
   email_unverified: {
     title: Errors.email_unverified,
     hint: Creator.unverifiedHint,

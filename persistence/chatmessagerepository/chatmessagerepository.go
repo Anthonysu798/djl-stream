@@ -44,6 +44,18 @@ type ChatMessageRepository interface {
 	// GetChannelsOfMessages maps messages to their channel. Those of the server's
 	// own chat, and those that are gone, are not in it.
 	GetChannelsOfMessages(messageIDs []string) (map[string]string, error)
+	// GetWrittenBy returns what a user wrote in any chat and is still stored, the
+	// oldest first.
+	GetWrittenBy(userID string) ([]WrittenMessage, error)
+}
+
+// WrittenMessage is a message as its author gets a copy of it.
+type WrittenMessage struct {
+	// Channel is the address of the channel, or empty when it is gone.
+	Channel   string
+	Body      string
+	Timestamp time.Time
+	Hidden    bool
 }
 
 type SqlChatMessageRepository struct {
@@ -640,4 +652,22 @@ func (r *SqlChatMessageRepository) GetChannelsOfMessages(messageIDs []string) (m
 		channels[row.ID] = row.ChannelID
 	}
 	return channels, nil
+}
+
+// GetWrittenBy returns what a user wrote in any chat and is still stored, the
+// oldest first.
+func (r *SqlChatMessageRepository) GetWrittenBy(userID string) ([]WrittenMessage, error) {
+	rows, err := r.datastore.GetQueries().GetMessagesWrittenBy(context.Background(), nullString(&userID))
+	if err != nil {
+		return nil, err
+	}
+	messages := make([]WrittenMessage, 0, len(rows))
+	for _, row := range rows {
+		channel := row.Channel
+		if row.ChannelID == models.MainChannelID {
+			channel = models.MainChannelHandle
+		}
+		messages = append(messages, WrittenMessage{Channel: channel, Body: row.Body.String, Timestamp: row.Timestamp.Time, Hidden: row.HiddenAt.Valid})
+	}
+	return messages, nil
 }
