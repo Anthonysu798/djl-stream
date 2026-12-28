@@ -44,7 +44,7 @@ jobs:
 
       - name: Run tests
         id: tests
-        uses: nick-fields/retry@v4
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
         env:
           # setup-go only allows the Go version it installed, but the plugin SDK
           # that run.sh clones can ask for a newer one.

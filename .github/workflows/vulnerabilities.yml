@@ -1,0 +1,50 @@
+# Looks for known vulnerabilities in what the server and the web app are built
+# with. New ones are found without a change here, so it also runs every day.
+
+name: Known vulnerabilities
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    paths: ['go.mod', 'go.sum', 'web/package-lock.json', '.github/workflows/vulnerabilities.yml']
+  schedule:
+    - cron: '40 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # The newest patch release, like the release workflow uses.
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          check-latest: true
+
+      # Only fails for code that the server really calls.
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.22.3'
+
+      - run: npm audit --prefix web --omit=dev --audit-level=high
