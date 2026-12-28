@@ -711,6 +711,7 @@
 			"keepLonger": "Keep the record of {{name}} for longer",
 			"keepLongerTitle": "Keep the record of {{name}} for longer",
 			"keepLongerHint": "At most 2 years from today.",
+			"keepLongerEnd": "It is kept for 2 years from today already, which is the longest time. You can extend it again later.",
 			"keepLongerDone": "The record of {{name}} is kept until {{date}}",
 			"deleteRecord": "Delete the record of {{name}}",
 			"deleteRecordTitle": "Delete the record of {{name}}?",

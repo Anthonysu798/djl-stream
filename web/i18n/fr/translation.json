@@ -1626,6 +1626,7 @@
 			"keepLonger": "Conserver plus longtemps le dossier sur {{name}}",
 			"keepLongerTitle": "Conserver plus longtemps le dossier sur {{name}}",
 			"keepLongerHint": "Au plus 2 ans à partir d'aujourd'hui.",
+			"keepLongerEnd": "Il est déjà conservé 2 ans à partir d'aujourd'hui, la durée maximale. Vous pourrez le prolonger plus tard.",
 			"keepLongerDone": "Le dossier sur {{name}} est conservé jusqu'au {{date}}",
 			"deleteRecord": "Supprimer le dossier sur {{name}}",
 			"deleteRecordTitle": "Supprimer le dossier sur {{name}} ?",

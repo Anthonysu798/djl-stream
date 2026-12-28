@@ -303,6 +303,22 @@ describe('records', () => {
     expect(new Date(keepUntil)).toEqual(new Date(`${thisYear + 1}-12-01T23:59:59`));
   });
 
+  it('say why one that is kept for the longest time stays so', async () => {
+    const end = new Date();
+    end.setFullYear(end.getFullYear() + 2);
+    const longest = { ...record, keepUntil: end.toISOString() };
+    serve({ [`GET ${ADMIN}/records`]: { body: { total: 1, records: [longest] } } });
+    show(<RecordsPage />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Keep the record of mara_paints for longer' }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    const day = dialog.getByLabelText('Kept until');
+    expect(day).toBeDisabled();
+    expect(day).toHaveAccessibleDescription(/^It is kept for 2 years from today already/);
+    expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
   it('are deleted after a question', async () => {
     let records = [record];
     serve({

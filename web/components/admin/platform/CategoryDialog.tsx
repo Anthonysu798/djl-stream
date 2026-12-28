@@ -80,7 +80,7 @@ export const CategoryDialog: FC<CategoryDialogProps> = ({ category, taken, onClo
             maxLength={MAX_NAME}
             autoComplete="off"
             status={nameError ? 'error' : undefined}
-            aria-describedby="category-name-error"
+            aria-describedby={nameError ? 'category-name-error' : undefined}
             onChange={event => setName(event.target.value)}
           />
         </DialogField>

@@ -30,6 +30,7 @@ export const Safety = {
   keepLonger: 'Platform.Safety.keepLonger',
   keepLongerTitle: 'Platform.Safety.keepLongerTitle',
   keepLongerHint: 'Platform.Safety.keepLongerHint',
+  keepLongerEnd: 'Platform.Safety.keepLongerEnd',
   keepLongerDone: 'Platform.Safety.keepLongerDone',
   deleteRecord: 'Platform.Safety.deleteRecord',
   deleteRecordTitle: 'Platform.Safety.deleteRecordTitle',

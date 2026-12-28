@@ -26,8 +26,12 @@ export const KeepLongerDialog: FC<KeepLongerDialogProps> = ({ record, onClose, o
   const latest = dayOf(addYears(new Date(), 2));
   // A year, which is what Canadian law is about to ask for after a report.
   const suggested = dayOf(addYears(new Date(record.createdAt), 1));
-  const [day, setDay] = useState(suggested > earliest ? suggested : earliest);
+  const [day, setDay] = useState(
+    suggested > earliest && suggested <= latest ? suggested : earliest,
+  );
   const [busy, setBusy] = useState(false);
+  // It is kept for as long as it can be, until some of that time has passed.
+  const isAtEnd = earliest > latest;
   const isRight = day >= earliest && day <= latest;
 
   const keep = async () => {
@@ -61,12 +65,17 @@ export const KeepLongerDialog: FC<KeepLongerDialogProps> = ({ record, onClose, o
           keep();
         }}
       >
-        <DialogField id="keep-until" label={t(Safety.keptUntil)} hint={t(Safety.keepLongerHint)}>
+        <DialogField
+          id="keep-until"
+          label={t(Safety.keptUntil)}
+          hint={t(isAtEnd ? Safety.keepLongerEnd : Safety.keepLongerHint)}
+        >
           <Input
             autoFocus
             id="keep-until"
             type="date"
-            value={day}
+            value={isAtEnd ? dayOf(new Date(record.keepUntil)) : day}
+            disabled={isAtEnd}
             min={earliest}
             max={latest}
             aria-describedby="keep-until-error"

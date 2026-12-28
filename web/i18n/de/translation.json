@@ -1626,6 +1626,7 @@
 			"keepLonger": "Nachweis über {{name}} länger aufbewahren",
 			"keepLongerTitle": "Nachweis über {{name}} länger aufbewahren",
 			"keepLongerHint": "Höchstens 2 Jahre ab heute.",
+			"keepLongerEnd": "Er wird schon ab heute 2 Jahre aufbewahrt, länger geht es nicht. Später kannst du ihn wieder verlängern.",
 			"keepLongerDone": "Der Nachweis über {{name}} wird bis {{date}} aufbewahrt",
 			"deleteRecord": "Nachweis über {{name}} löschen",
 			"deleteRecordTitle": "Den Nachweis über {{name}} löschen?",
