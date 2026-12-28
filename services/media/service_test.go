@@ -100,7 +100,7 @@ func TestSavedPicturesAreServedWithoutWhatTheyCarried(t *testing.T) {
 			if w.Code != http.StatusOK || w.Header().Get("Content-Type") != test.contentType {
 				t.Fatalf("got %d %s", w.Code, w.Header().Get("Content-Type"))
 			}
-			if w.Header().Get("X-Content-Type-Options") != "nosniff" || !strings.Contains(w.Header().Get("Cache-Control"), "immutable") {
+			if w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Header().Get("Cache-Control") != "public, max-age=3600" {
 				t.Errorf("headers %v", w.Header())
 			}
 			if bytes.Contains(w.Body.Bytes(), []byte(secretPlace)) {
@@ -210,4 +210,34 @@ func TestFewPicturesAreDecodedAtOnce(t *testing.T) {
 	if _, err := s.Save(t.Context(), Avatars, dataURL("png", pngOf(t, 24, 16))); err != nil || len(s.decoding) != decodedAtOnce-1 {
 		t.Errorf("with room again: %v, %d places taken", err, len(s.decoding))
 	}
+}
+
+func TestHiddenPicturesAreNotServed(t *testing.T) {
+	s := New(Deps{Directory: t.TempDir()})
+	file, err := s.Save(t.Context(), Avatars, dataURL("png", pngOf(t, 4, 4)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	expect := func(what string, want int) {
+		t.Helper()
+		if got := request(s, http.MethodGet, file).Code; got != want {
+			t.Errorf("%s: status %d, not %d", what, got, want)
+		}
+	}
+	expect("a picture", http.StatusOK)
+	s.Hide(Avatars, file)
+	s.Hide(Avatars, file)
+	expect("a hidden picture", http.StatusNotFound)
+	if got := request(s, http.MethodGet, file+hiddenSuffix).Code; got != http.StatusNotFound {
+		t.Errorf("the hidden file has an address: %d", got)
+	}
+	s.Show(Avatars, file)
+	expect("a picture that is back", http.StatusOK)
+
+	s.Hide(Avatars, file)
+	s.Remove(Avatars, file)
+	s.Show(Avatars, file)
+	expect("a deleted picture", http.StatusNotFound)
+	// Nothing outside of the folder.
+	s.Hide(Avatars, "../../secret")
 }
