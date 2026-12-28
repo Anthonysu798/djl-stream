@@ -70,7 +70,7 @@ export default function ServerConfig() {
   const handlePasswordChange = () => {
     serverStatusData.setFieldInConfigState({
       fieldName: 'adminPasswordIsDefault',
-      value: false,
+      value: formDataValues.adminPassword === 'abc123',
     });
     setMessage(t(Localization.Admin.Server.passwordChangedHere));
   };
@@ -92,12 +92,6 @@ export default function ServerConfig() {
           {...TEXTFIELD_PROPS_ADMIN_PASSWORD}
           value={formDataValues.adminPassword}
           type={TEXTFIELD_TYPE_PASSWORD}
-          // The server refuses it as well.
-          validate={password =>
-            [...password.trim()].length < 8
-              ? t(Localization.Admin.PrivateStream.passwordShort)
-              : undefined
-          }
           onChange={handleFieldChange}
           onSubmit={handlePasswordChange}
         />
