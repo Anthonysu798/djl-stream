@@ -16,7 +16,7 @@ export const faq: Question[] = [
   {
     question: 'Can other people stream on my server?',
     answer:
-      'Yes. Whoever signs up gets a channel with a stream key, a chat, followers and a dashboard. You set how many channels can be live at once, 10 at first, and can suspend an account when something is wrong. If the server is only for you, turn off sign-up in the admin. Before you let strangers in, fill in who runs the site and have a lawyer look at the legal pages.',
+      'Yes. Whoever signs up gets a channel with a stream key, a chat, followers and a dashboard. You set how many channels can be live at once, and can suspend an account when something is wrong. If the server is only for you, turn off sign-up in the admin. Before you let strangers in, fill in who runs the site and have a lawyer look at the legal pages.',
     more: { label: 'Run a platform', href: '/docs/platform/' },
   },
   {

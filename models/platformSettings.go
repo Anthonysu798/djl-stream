@@ -1,10 +1,21 @@
 package models
 
-import "time"
+import (
+	"runtime"
+	"time"
+)
+
+// mostLiveByDefault is what no server goes above until its operator says so.
+const mostLiveByDefault = 10
 
 // DefaultMaxLiveChannels is how many channels can be live at once until the
-// operator says otherwise. Every one of them transcodes video.
-const DefaultMaxLiveChannels = 10
+// operator says otherwise. Every one of them transcodes video, which takes up to
+// a processor core. With more than the processor can do, the video of all of them
+// stops again and again.
+func DefaultMaxLiveChannels() int {
+	// Unlike the number of processors, this knows the limit of a container.
+	return min(runtime.GOMAXPROCS(0), mostLiveByDefault)
+}
 
 // SMTPSecurity is how a connection to an SMTP server is protected.
 type SMTPSecurity string
@@ -52,7 +63,7 @@ type PlatformOperator struct {
 func DefaultPlatformSettings() PlatformSettings {
 	return PlatformSettings{
 		SignupsOpen:     true,
-		MaxLiveChannels: DefaultMaxLiveChannels,
+		MaxLiveChannels: DefaultMaxLiveChannels(),
 		SMTP:            SMTPSettings{Port: 587, Security: SMTPSecurityStartTLS},
 	}
 }
