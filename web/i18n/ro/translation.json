@@ -605,7 +605,7 @@
 			"copyright": "Drepturi de autor",
 			"onThisPage": "Pe această pagină",
 			"effective": "În vigoare din {{date}}",
-			"onlyEnglish": "Acest text este disponibil doar în engleză. Textul în engleză este cel valabil.",
+			"legalLanguages": "Acest text este disponibil în engleză și franceză. Dacă cele două diferă, este valabilă versiunea mai favorabilă pentru tine.",
 			"linkToSection": "Link către {{section}}"
 		}
 	},

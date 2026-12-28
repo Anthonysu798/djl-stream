@@ -605,7 +605,7 @@
 			"copyright": "Awtorlyk hukugy",
 			"onThisPage": "Bu sahypada",
 			"effective": "Güýje giren senesi: {{date}}",
-			"onlyEnglish": "Bu tekst diňe iňlis dilinde bar. Iňlisçe tekst esasy hasaplanýar.",
+			"legalLanguages": "Bu tekst iňlis we fransuz dillerinde bar. Ikisi tapawutlansa, siziň üçin has amatly görnüşi esasy hasaplanýar.",
 			"linkToSection": "Bölüme link: {{section}}"
 		}
 	},

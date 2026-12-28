@@ -605,7 +605,7 @@
 			"copyright": "Dwa otè",
 			"onThisPage": "Sou paj sa a",
 			"effective": "An vigè depi {{date}}",
-			"onlyEnglish": "Tèks sa a disponib ann angle sèlman. Se tèks angle a ki konte.",
+			"legalLanguages": "Tèks sa a disponib ann angle ak an franse. Si de vèsyon yo pa menm, se sa ki pi bon pou ou a ki konte.",
 			"linkToSection": "Lyen pou {{section}}"
 		}
 	},

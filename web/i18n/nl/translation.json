@@ -1485,7 +1485,7 @@
 			"copyright": "Auteursrecht",
 			"onThisPage": "Op deze pagina",
 			"effective": "Van kracht sinds {{date}}",
-			"onlyEnglish": "Deze tekst is alleen in het Engels beschikbaar. De Engelse tekst is bepalend.",
+			"legalLanguages": "Deze tekst is in het Engels en Frans beschikbaar. Als ze verschillen, geldt de versie die voor jou gunstiger is.",
 			"linkToSection": "Link naar {{section}}"
 		},
 		"Shell": {

@@ -1485,7 +1485,7 @@
 			"copyright": "Direitos de autor",
 			"onThisPage": "Nesta página",
 			"effective": "Em vigor desde {{date}}",
-			"onlyEnglish": "Este texto só está disponível em inglês. É o texto em inglês que prevalece.",
+			"legalLanguages": "Este texto está disponível em inglês e francês. Se as duas versões forem diferentes, prevalece a que lhe for mais favorável.",
 			"linkToSection": "Link para {{section}}"
 		},
 		"Shell": {

@@ -1409,7 +1409,7 @@
 			"copyright": "Autorska prava",
 			"onThisPage": "Na ovoj stranici",
 			"effective": "Na snazi od {{date}}",
-			"onlyEnglish": "Ovaj je tekst dostupan samo na engleskom. Mjerodavan je engleski tekst.",
+			"legalLanguages": "Ovaj je tekst dostupan na engleskom i francuskom. Ako se razlikuju, vrijedi verzija koja je za vas povoljnija.",
 			"linkToSection": "Poveznica na odjeljak {{section}}"
 		},
 		"Shell": {

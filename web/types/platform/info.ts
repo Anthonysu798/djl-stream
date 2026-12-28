@@ -89,6 +89,6 @@ export const Info = {
   copyright: 'Platform.Info.copyright',
   onThisPage: 'Platform.Info.onThisPage',
   effective: 'Platform.Info.effective',
-  onlyEnglish: 'Platform.Info.onlyEnglish',
+  legalLanguages: 'Platform.Info.legalLanguages',
   linkToSection: 'Platform.Info.linkToSection',
 } as const;

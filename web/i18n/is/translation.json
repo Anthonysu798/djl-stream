@@ -605,7 +605,7 @@
 			"copyright": "Höfundarréttur",
 			"onThisPage": "Á þessari síðu",
 			"effective": "Í gildi síðan {{date}}",
-			"onlyEnglish": "Þessi texti er aðeins til á ensku. Enski textinn er sá sem gildir.",
+			"legalLanguages": "Þessi texti er til á ensku og frönsku. Ef þeim ber ekki saman gildir sú útgáfa sem er hagstæðari fyrir þig.",
 			"linkToSection": "Hlekkur á {{section}}"
 		}
 	},

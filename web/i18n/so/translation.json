@@ -605,7 +605,7 @@
 			"copyright": "Xuquuqda daabacaadda",
 			"onThisPage": "Boggan",
 			"effective": "Waxay dhaqan gashay {{date}}",
-			"onlyEnglish": "Qoraalkan waxaa lagu heli karaa Ingiriis oo keliya. Qoraalka Ingiriiska ayaa ah kan la tixgeliyo.",
+			"legalLanguages": "Qoraalkan waxaa lagu heli karaa Ingiriis iyo Faransiis. Haddii labadu kala duwan yihiin, waxaa la tixgelinayaa kan kuu wanaagsan.",
 			"linkToSection": "Linki ku socda {{section}}"
 		}
 	},

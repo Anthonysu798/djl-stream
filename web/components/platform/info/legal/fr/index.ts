@@ -16,6 +16,3 @@ export const DOCUMENTS: Record<string, LegalDocument> = {
   cookies,
   copyright,
 };
-
-export const NOTE =
-  'Ce texte existe aussi en anglais. Si les deux versions diffèrent, c’est celle qui vous est la plus favorable qui s’applique.';

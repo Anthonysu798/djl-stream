@@ -605,7 +605,7 @@
 			"copyright": "Mualliflik huquqi",
 			"onThisPage": "Shu sahifada",
 			"effective": "Amal qilish sanasi: {{date}}",
-			"onlyEnglish": "Bu matn faqat ingliz tilida mavjud. Inglizcha matn asosiy hisoblanadi.",
+			"legalLanguages": "Bu matn ingliz va fransuz tillarida mavjud. Ikkisi farq qilsa, siz uchun foydaliroq varianti asosiy hisoblanadi.",
 			"linkToSection": "Boʻlimga havola: {{section}}"
 		}
 	},

@@ -605,7 +605,7 @@
 			"copyright": "Hak cipta",
 			"onThisPage": "Dina kaca ieu",
 			"effective": "Lumaku ti {{date}}",
-			"onlyEnglish": "Téks ieu ngan aya dina basa Inggris. Téks basa Inggris nu jadi patokan.",
+			"legalLanguages": "Téks ieu aya dina basa Inggris jeung Prancis. Lamun duanana béda, nu leuwih hadé pikeun anjeun nu jadi patokan.",
 			"linkToSection": "Link ka {{section}}"
 		}
 	},

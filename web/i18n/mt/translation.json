@@ -605,7 +605,7 @@
 			"copyright": "Drittijiet tal-awtur",
 			"onThisPage": "F'din il-paġna",
 			"effective": "Fis-seħħ minn {{date}}",
-			"onlyEnglish": "Dan it-test huwa disponibbli bl-Ingliż biss. Jgħodd it-test bl-Ingliż.",
+			"legalLanguages": "Dan it-test huwa disponibbli bl-Ingliż u bil-Franċiż. Jekk it-tnejn ikunu differenti, jgħodd dak li hu aħjar għalik.",
 			"linkToSection": "Link għal {{section}}"
 		}
 	},

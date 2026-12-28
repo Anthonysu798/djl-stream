@@ -197,7 +197,7 @@ Sources: [Ontario act of 2002](https://www.ontario.ca/laws/statute/02c30) (secti
 - Terms that people can only accept as they are count as a contract of adhesion. In Quebec a French version has to be given **before** anybody can choose another language. Online it is enough when the site is in French and its contract can be read in French there.
 - Commercial websites have to be available in French.
 - **Product:** the site and all legal pages are in French (`web/components/platform/info/legal/fr/`), and French is there before anybody signs up. Other languages show the English legal pages.
-- **[Lawyer]** Both versions say that the one that is better for the user counts if they differ ("c'est celle qui vous est la plus favorable qui s'applique"). Have a lawyer confirm that sentence, in the terms under "Law and disputes" and above each French page. The other languages still say that the English text is the only one.
+- **[Lawyer]** Both versions say that the one that is better for the user counts if they differ ("c'est celle qui vous est la plus favorable qui s'applique"). Have a lawyer confirm that sentence, in the terms under "Law and disputes" and in the note above each page in every language except English.
 - **You:** the French texts were written by a language model. Have a professional translator or a Quebec lawyer read them. When you change a text, change it in both languages. A test compares sections and dates, but not the meaning.
 - The law that you enter under **Platform settings** is in English. The French pages translate it when it is like "the laws of Ontario, Canada", and quote it otherwise.
 

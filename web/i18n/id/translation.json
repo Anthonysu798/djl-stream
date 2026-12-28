@@ -605,7 +605,7 @@
 			"copyright": "Hak cipta",
 			"onThisPage": "Di halaman ini",
 			"effective": "Berlaku sejak {{date}}",
-			"onlyEnglish": "Teks ini hanya tersedia dalam bahasa Inggris. Teks bahasa Inggris inilah yang berlaku.",
+			"legalLanguages": "Teks ini tersedia dalam bahasa Inggris dan Prancis. Jika keduanya berbeda, versi yang lebih menguntungkan bagimu yang berlaku.",
 			"linkToSection": "Tautan ke {{section}}"
 		}
 	},

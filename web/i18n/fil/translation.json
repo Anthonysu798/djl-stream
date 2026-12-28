@@ -605,7 +605,7 @@
 			"copyright": "Copyright",
 			"onThisPage": "Sa page na ito",
 			"effective": "May bisa mula noong {{date}}",
-			"onlyEnglish": "Available lang sa English ang text na ito. Ang text sa English ang masusunod.",
+			"legalLanguages": "Available sa English at French ang text na ito. Kung magkaiba ang dalawa, ang mas mabuti para sa iyo ang masusunod.",
 			"linkToSection": "Link papunta sa {{section}}"
 		}
 	},

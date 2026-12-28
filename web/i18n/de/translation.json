@@ -1485,7 +1485,7 @@
 			"copyright": "Urheberrecht",
 			"onThisPage": "Auf dieser Seite",
 			"effective": "Gültig seit {{date}}",
-			"onlyEnglish": "Diesen Text gibt es nur auf Englisch. Maßgeblich ist der englische Text.",
+			"legalLanguages": "Diesen Text gibt es auf Englisch und Französisch. Wenn sie voneinander abweichen, gilt die Fassung, die für dich günstiger ist.",
 			"linkToSection": "Link zu {{section}}"
 		},
 		"Shell": {

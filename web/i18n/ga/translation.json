@@ -1409,7 +1409,7 @@
 			"copyright": "Cóipcheart",
 			"onThisPage": "Ar an leathanach seo",
 			"effective": "I bhfeidhm ó {{date}}",
-			"onlyEnglish": "Níl an téacs seo ar fáil ach i mBéarla. Is é an téacs Béarla atá i bhfeidhm.",
+			"legalLanguages": "Tá an téacs seo ar fáil i mBéarla agus i bhFraincis. Má tá difríocht eatarthu, is é an leagan is fearr duitse atá i bhfeidhm.",
 			"linkToSection": "Nasc chuig {{section}}"
 		},
 		"Shell": {

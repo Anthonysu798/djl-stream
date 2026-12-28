@@ -605,7 +605,7 @@
 			"copyright": "Tekijänoikeus",
 			"onThisPage": "Tällä sivulla",
 			"effective": "Voimassa alkaen {{date}}",
-			"onlyEnglish": "Tämä teksti on saatavilla vain englanniksi. Englanninkielinen teksti on sitova.",
+			"legalLanguages": "Tämä teksti on saatavilla englanniksi ja ranskaksi. Jos versiot eroavat toisistaan, sinulle edullisempi niistä pätee.",
 			"linkToSection": "Linkki kohtaan {{section}}"
 		}
 	},

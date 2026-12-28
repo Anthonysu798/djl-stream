@@ -605,7 +605,7 @@
 			"copyright": "Ilungelo lobunikazi",
 			"onThisPage": "Kuleli khasi",
 			"effective": "Iyasebenza kusukela ngo-{{date}}",
-			"onlyEnglish": "Lo mbhalo utholakala ngesiNgisi kuphela. Umbhalo wesiNgisi yiwo osemthethweni.",
+			"legalLanguages": "Lo mbhalo utholakala ngesiNgisi nangesiFulentshi. Uma ehlukile, inguqulo engcono kuwe iyona esemthethweni.",
 			"linkToSection": "Isixhumanisi esiya ku-{{section}}"
 		}
 	},

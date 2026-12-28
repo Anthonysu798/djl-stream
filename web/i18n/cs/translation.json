@@ -605,7 +605,7 @@
 			"copyright": "Autorská práva",
 			"onThisPage": "Na této stránce",
 			"effective": "Platí od {{date}}",
-			"onlyEnglish": "Tento text je k dispozici jen v angličtině. Rozhodující je anglické znění.",
+			"legalLanguages": "Tento text je k dispozici v angličtině a francouzštině. Pokud se liší, platí znění, které je pro vás výhodnější.",
 			"linkToSection": "Odkaz na část {{section}}"
 		}
 	},

@@ -605,7 +605,7 @@
 			"copyright": "Ophavsret",
 			"onThisPage": "På denne side",
 			"effective": "Gælder fra {{date}}",
-			"onlyEnglish": "Denne tekst findes kun på engelsk. Det er den engelske tekst, der gælder.",
+			"legalLanguages": "Denne tekst findes på engelsk og fransk. Hvis de to versioner afviger fra hinanden, gælder den, der er bedst for dig.",
 			"linkToSection": "Link til {{section}}"
 		}
 	},

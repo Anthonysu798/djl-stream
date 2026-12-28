@@ -1485,7 +1485,7 @@
 			"copyright": "著作權",
 			"onThisPage": "本頁內容",
 			"effective": "自 {{date}} 起生效",
-			"onlyEnglish": "此文件僅提供英文版，並以英文內容為準。",
+			"legalLanguages": "此文件提供英文版和法文版。兩者如有不同，以對您較有利的版本為準。",
 			"linkToSection": "前往「{{section}}」的連結"
 		},
 		"Shell": {

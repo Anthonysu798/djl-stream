@@ -605,7 +605,7 @@
 			"copyright": "Copyright",
 			"onThisPage": "Niini nga page",
 			"effective": "Epektibo sukad {{date}}",
-			"onlyEnglish": "Available lang sa English kini nga teksto. Ang teksto sa English ang sundon.",
+			"legalLanguages": "Anaa kini nga teksto sa English ug French. Kung magkalahi ang duha, ang mas maayo para nimo ang sundon.",
 			"linkToSection": "Link sa {{section}}"
 		}
 	},

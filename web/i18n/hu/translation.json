@@ -605,7 +605,7 @@
 			"copyright": "Szerzői jog",
 			"onThisPage": "Ezen az oldalon",
 			"effective": "Hatályos ettől a naptól: {{date}}",
-			"onlyEnglish": "Ez a szöveg csak angolul érhető el. Az angol szöveg az irányadó.",
+			"legalLanguages": "Ez a szöveg angolul és franciául érhető el. Ha a kettő eltér, a számodra kedvezőbb változat az irányadó.",
 			"linkToSection": "Hivatkozás erre: {{section}}"
 		}
 	},

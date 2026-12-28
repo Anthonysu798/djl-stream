@@ -605,7 +605,7 @@
 			"copyright": "Direitos autorais",
 			"onThisPage": "Nesta página",
 			"effective": "Em vigor desde {{date}}",
-			"onlyEnglish": "Este texto só está disponível em inglês. É o texto em inglês que vale.",
+			"legalLanguages": "Este texto está disponível em inglês e francês. Se as duas versões forem diferentes, vale a que for melhor para você.",
 			"linkToSection": "Link para {{section}}"
 		}
 	},

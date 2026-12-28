@@ -605,7 +605,7 @@
 			"copyright": "Autoriõigus",
 			"onThisPage": "Sellel lehel",
 			"effective": "Kehtib alates {{date}}",
-			"onlyEnglish": "See tekst on saadaval ainult inglise keeles. Kehtib ingliskeelne tekst.",
+			"legalLanguages": "See tekst on saadaval inglise ja prantsuse keeles. Kui need erinevad, kehtib sulle soodsam versioon.",
 			"linkToSection": "Link jaotisele {{section}}"
 		}
 	},

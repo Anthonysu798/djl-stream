@@ -1409,7 +1409,7 @@
 			"copyright": "Egile-eskubideak",
 			"onThisPage": "Orri honetan",
 			"effective": "Indarrean: {{date}} datatik",
-			"onlyEnglish": "Testu hau ingelesez bakarrik dago eskuragarri. Ingelesezko testua da balio duena.",
+			"legalLanguages": "Testu hau ingelesez eta frantsesez dago eskuragarri. Bi bertsioak desberdinak badira, zuretzat onena dena da balio duena.",
 			"linkToSection": "Esteka honetara: {{section}}"
 		},
 		"Shell": {

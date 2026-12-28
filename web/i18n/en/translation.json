@@ -605,7 +605,7 @@
 			"copyright": "Copyright",
 			"onThisPage": "On this page",
 			"effective": "In effect since {{date}}",
-			"onlyEnglish": "This text is only available in English. The English text is the one that counts.",
+			"legalLanguages": "This text is available in English and French. If the two differ, the version that is better for you counts.",
 			"linkToSection": "Link to {{section}}"
 		},
 		"Operator": {

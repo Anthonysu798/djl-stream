@@ -605,7 +605,7 @@
 			"copyright": "Zon'ny mpamorona",
 			"onThisPage": "Amin'ity pejy ity",
 			"effective": "Manan-kery nanomboka ny {{date}}",
-			"onlyEnglish": "Amin'ny teny anglisy ihany no misy ity soratra ity. Ny soratra amin'ny teny anglisy no manan-kery.",
+			"legalLanguages": "Misy amin'ny teny anglisy sy frantsay ity soratra ity. Raha tsy mitovy izy roa, izay tsara kokoa ho anao no manan-kery.",
 			"linkToSection": "Rohy mankany amin'ny {{section}}"
 		}
 	},

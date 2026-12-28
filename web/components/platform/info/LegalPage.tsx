@@ -66,8 +66,6 @@ export const LegalPage: FC<LegalPageProps> = ({ document: english, title }) => {
   const textLang = french ? 'fr' : 'en';
   const names = useNames(french ? french.words : ENGLISH);
   const date = useDate(shown.effective);
-  // Undefined in French means that the text is on its way.
-  const hasNote = lang !== 'en' && !(lang === 'fr' && french === undefined);
   const current = useCurrentSection(shown.sections.map(({ id }) => id));
   const smallContents = useRef<HTMLDetailsElement>(null);
 
@@ -92,9 +90,9 @@ export const LegalPage: FC<LegalPageProps> = ({ document: english, title }) => {
         <article className={styles.document}>
           <h1>{title}</h1>
           <p className={styles.date}>{t(Info.effective, { date })}</p>
-          {hasNote && (
+          {lang !== 'en' && (
             <p role="note" className={styles.note}>
-              {french ? french.NOTE : t(Info.onlyEnglish)}
+              {t(Info.legalLanguages)}
             </p>
           )}
 

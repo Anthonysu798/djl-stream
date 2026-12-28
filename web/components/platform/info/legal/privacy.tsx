@@ -212,7 +212,7 @@ export const privacy: LegalDocument = {
             </li>
             <li>
               the company that delivers our emails, which gets your address and the text of the
-              email;
+              email and can keep them for some time;
             </li>
             <li>
               the company that stores our backup copies, if we keep any away from the server. They

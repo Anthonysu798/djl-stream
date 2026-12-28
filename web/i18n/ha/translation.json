@@ -605,7 +605,7 @@
 			"copyright": "Haƙƙin mallaka",
 			"onThisPage": "A wannan shafin",
 			"effective": "Yana aiki tun {{date}}",
-			"onlyEnglish": "Wannan rubutun yana samuwa ne a Turanci kawai. Rubutun Turanci ne ake dogaro da shi.",
+			"legalLanguages": "Wannan rubutun yana samuwa a Turanci da Faransanci. Idan sun bambanta, wanda ya fi muku kyau ne ake dogaro da shi.",
 			"linkToSection": "Hanyar haɗi zuwa {{section}}"
 		}
 	},

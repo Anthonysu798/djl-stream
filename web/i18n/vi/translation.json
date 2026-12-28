@@ -1409,7 +1409,7 @@
 			"copyright": "Bản quyền",
 			"onThisPage": "Trên trang này",
 			"effective": "Có hiệu lực từ {{date}}",
-			"onlyEnglish": "Văn bản này chỉ có bằng tiếng Anh. Bản tiếng Anh là bản có giá trị.",
+			"legalLanguages": "Văn bản này có bằng tiếng Anh và tiếng Pháp. Nếu hai bản khác nhau, bản có lợi hơn cho bạn sẽ có giá trị.",
 			"linkToSection": "Liên kết đến {{section}}"
 		},
 		"Shell": {

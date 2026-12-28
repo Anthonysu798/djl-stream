@@ -605,7 +605,7 @@
 			"copyright": "Hakimiliki",
 			"onThisPage": "Kwenye ukurasa huu",
 			"effective": "Inatumika tangu {{date}}",
-			"onlyEnglish": "Maandishi haya yanapatikana kwa Kiingereza pekee. Maandishi ya Kiingereza ndiyo yanayotambulika.",
+			"legalLanguages": "Maandishi haya yanapatikana kwa Kiingereza na Kifaransa. Yakitofautiana, toleo lililo bora zaidi kwako ndilo linalotambulika.",
 			"linkToSection": "Kiungo cha {{section}}"
 		}
 	},

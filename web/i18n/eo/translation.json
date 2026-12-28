@@ -605,7 +605,7 @@
 			"copyright": "Kopirajto",
 			"onThisPage": "En ĉi tiu paĝo",
 			"effective": "Valida ekde {{date}}",
-			"onlyEnglish": "Ĉi tiu teksto disponeblas nur en la angla. Validas la angla teksto.",
+			"legalLanguages": "Ĉi tiu teksto disponeblas en la angla kaj la franca. Se ili malsamas, validas la versio, kiu estas pli bona por vi.",
 			"linkToSection": "Ligilo al {{section}}"
 		}
 	},

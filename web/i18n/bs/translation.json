@@ -605,7 +605,7 @@
 			"copyright": "Autorska prava",
 			"onThisPage": "Na ovoj stranici",
 			"effective": "Datum stupanja na snagu: {{date}}",
-			"onlyEnglish": "Ovaj tekst je dostupan samo na engleskom. Mjerodavan je engleski tekst.",
+			"legalLanguages": "Ovaj tekst je dostupan na engleskom i francuskom. Ako se razlikuju, važi verzija koja je za vas povoljnija.",
 			"linkToSection": "Link na odjeljak {{section}}"
 		}
 	},

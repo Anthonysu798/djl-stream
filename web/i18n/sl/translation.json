@@ -605,7 +605,7 @@
 			"copyright": "Avtorske pravice",
 			"onThisPage": "Na tej strani",
 			"effective": "Začetek veljavnosti: {{date}}",
-			"onlyEnglish": "To besedilo je na voljo samo v angleščini. Velja angleško besedilo.",
+			"legalLanguages": "To besedilo je na voljo v angleščini in francoščini. Če se razlikujeta, velja različica, ki je za vas ugodnejša.",
 			"linkToSection": "Povezava do razdelka {{section}}"
 		}
 	},

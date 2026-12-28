@@ -605,7 +605,7 @@
 			"copyright": "Ilungelo lokushicilela",
 			"onThisPage": "Kweli phepha",
 			"effective": "Iyasebenza ukususela ngo-{{date}}",
-			"onlyEnglish": "Lo mbhalo ufumaneka ngesiNgesi kuphela. Umbhalo wesiNgesi ngowona usemthethweni.",
+			"legalLanguages": "Lo mbhalo ufumaneka ngesiNgesi nangesiFrentshi. Ukuba le mibini iyahluka, owona ubhetele kuwe ngowona usemthethweni.",
 			"linkToSection": "Ikhonkco eliya ku-{{section}}"
 		}
 	},

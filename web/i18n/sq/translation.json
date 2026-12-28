@@ -605,7 +605,7 @@
 			"copyright": "E drejta e autorit",
 			"onThisPage": "Në këtë faqe",
 			"effective": "Në fuqi që nga {{date}}",
-			"onlyEnglish": "Ky tekst ofrohet vetëm në anglisht. Vlen teksti në anglisht.",
+			"legalLanguages": "Ky tekst ofrohet në anglisht dhe frëngjisht. Nëse të dy ndryshojnë, vlen versioni që është më i mirë për ty.",
 			"linkToSection": "Lidhje te {{section}}"
 		}
 	},

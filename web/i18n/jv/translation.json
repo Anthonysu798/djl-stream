@@ -605,7 +605,7 @@
 			"copyright": "Hak cipta",
 			"onThisPage": "Ing kaca iki",
 			"effective": "Lumaku wiwit {{date}}",
-			"onlyEnglish": "Teks iki mung ana ing basa Inggris. Teks basa Inggris sing dadi patokan.",
+			"legalLanguages": "Teks iki ana ing basa Inggris lan Prancis. Yen loro-lorone beda, sing luwih becik kanggo sampeyan sing dadi patokan.",
 			"linkToSection": "Link menyang {{section}}"
 		}
 	},

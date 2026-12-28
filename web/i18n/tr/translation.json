@@ -605,7 +605,7 @@
 			"copyright": "Telif hakkı",
 			"onThisPage": "Bu sayfada",
 			"effective": "Yürürlük tarihi: {{date}}",
-			"onlyEnglish": "Bu metin yalnızca İngilizce olarak mevcut. Geçerli olan İngilizce metindir.",
+			"legalLanguages": "Bu metin İngilizce ve Fransızca olarak mevcut. İkisi farklıysa senin için daha iyi olan sürüm geçerlidir.",
 			"linkToSection": "{{section}} bölümüne bağlantı"
 		}
 	},

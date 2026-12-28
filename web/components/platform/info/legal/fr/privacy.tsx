@@ -234,7 +234,7 @@ export const privacy: LegalDocument = {
             </li>
             <li>
               l’entreprise qui achemine nos courriels, qui reçoit votre adresse et le texte du
-              courriel;
+              courriel et peut les conserver un certain temps;
             </li>
             <li>
               l’entreprise qui stocke nos copies de sauvegarde, si nous en gardons ailleurs que sur

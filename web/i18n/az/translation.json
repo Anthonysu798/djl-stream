@@ -605,7 +605,7 @@
 			"copyright": "Müəllif hüquqları",
 			"onThisPage": "Bu səhifədə",
 			"effective": "Qüvvəyə minib: {{date}}",
-			"onlyEnglish": "Bu mətn yalnız ingilis dilindədir. Əsas götürülən ingiliscə mətndir.",
+			"legalLanguages": "Bu mətn ingilis və fransız dillərindədir. İki mətn fərqlənərsə, sizin üçün daha əlverişli olan əsas götürülür.",
 			"linkToSection": "Bölməyə link: {{section}}"
 		}
 	},

@@ -605,7 +605,7 @@
 			"copyright": "Uburenganzira bw'umuhanzi",
 			"onThisPage": "Kuri iyi paji",
 			"effective": "Bikurikizwa kuva {{date}}",
-			"onlyEnglish": "Uyu mwandiko uboneka mu Cyongereza gusa. Umwandiko w'Icyongereza ni wo ukurikizwa.",
+			"legalLanguages": "Uyu mwandiko uboneka mu Cyongereza no mu Gifaransa. Iyo bitandukanye, hakurikizwa ukubereye mwiza kurushaho.",
 			"linkToSection": "Ihuza rya {{section}}"
 		}
 	},

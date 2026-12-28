@@ -605,7 +605,7 @@
 			"copyright": "Autorių teisės",
 			"onThisPage": "Šiame puslapyje",
 			"effective": "Galioja nuo {{date}}",
-			"onlyEnglish": "Šis tekstas pateikiamas tik anglų kalba. Galioja tekstas anglų kalba.",
+			"legalLanguages": "Šis tekstas pateikiamas anglų ir prancūzų kalbomis. Jei jie skiriasi, galioja jums palankesnė versija.",
 			"linkToSection": "Nuoroda į skiltį „{{section}}“"
 		}
 	},

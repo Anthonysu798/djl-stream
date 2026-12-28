@@ -605,7 +605,7 @@
 			"copyright": "Hawlfraint",
 			"onThisPage": "Ar y dudalen hon",
 			"effective": "Mewn grym ers {{date}}",
-			"onlyEnglish": "Dim ond yn Saesneg y mae'r testun hwn ar gael. Y testun Saesneg sy'n cyfrif.",
+			"legalLanguages": "Mae'r testun hwn ar gael yn Saesneg ac yn Ffrangeg. Os ydyn nhw'n wahanol, y fersiwn sydd orau i chi sy'n cyfrif.",
 			"linkToSection": "Dolen i {{section}}"
 		}
 	},

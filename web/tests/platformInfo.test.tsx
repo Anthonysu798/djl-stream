@@ -177,10 +177,10 @@ describe('the legal pages', () => {
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
-  test('say in other languages that the English text counts, and stay in English', async () => {
+  test('say in other languages which versions there are, and stay in English', async () => {
     await showLanguage('de');
     show(page('privacy'));
-    expect(screen.getByRole('note')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('auf Englisch und Französisch');
     const text = screen.getByRole('heading', { name: /When you chat/ }).closest('[lang]');
     expect(text).toHaveAttribute('lang', 'en');
     expect(text).toHaveAttribute('dir', 'ltr');
@@ -267,21 +267,21 @@ describe('the legal pages in French', () => {
     for (let i = 0; i < all.length; i += 1) {
       const { container, unmount } = show(page(all[i]));
       // eslint-disable-next-line no-await-in-loop
-      await screen.findByText(french.NOTE);
+      await waitFor(() => expect(container.querySelector('article [lang="fr"]')).not.toBeNull());
       expect(parts(container)).toEqual(inEnglish[i]);
       unmount();
     }
   });
 
-  test('replace the English text without a note that only English counts', async () => {
+  test('replace the English text, with a note in French', async () => {
     show(page('terms'));
     expect(screen.getByRole('article')).toHaveTextContent('at least 14 years old');
     await act(async () => {
       await showLanguage('fr');
     });
-    expect(await screen.findByRole('note')).toHaveTextContent(french.NOTE);
     const article = screen.getByRole('article');
-    expect(article).toHaveTextContent('au moins 14 ans');
+    await waitFor(() => expect(article).toHaveTextContent('au moins 14 ans'));
+    expect(screen.getByRole('note')).toHaveTextContent('la plus favorable');
     expect(article).toHaveTextContent('Il est exploité par l’exploitant de ce site');
     expect(article).not.toHaveTextContent('years old');
     expect(screen.getByText(/au moins 14 ans/).closest('[lang]')).toHaveAttribute('lang', 'fr');

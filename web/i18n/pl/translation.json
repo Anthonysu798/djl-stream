@@ -1485,7 +1485,7 @@
 			"copyright": "Prawa autorskie",
 			"onThisPage": "Na tej stronie",
 			"effective": "Obowiązuje od {{date}}",
-			"onlyEnglish": "Ten tekst jest dostępny tylko po angielsku. Wiążąca jest wersja angielska.",
+			"legalLanguages": "Ten tekst jest dostępny po angielsku i francusku. Jeśli obie wersje się różnią, wiążąca jest ta, która jest dla Ciebie korzystniejsza.",
 			"linkToSection": "Link do sekcji {{section}}"
 		},
 		"Shell": {

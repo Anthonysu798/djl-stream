@@ -1409,7 +1409,7 @@
 			"copyright": "Opphavsrett",
 			"onThisPage": "På denne siden",
 			"effective": "Gjelder fra {{date}}",
-			"onlyEnglish": "Denne teksten finnes bare på engelsk. Det er den engelske teksten som gjelder.",
+			"legalLanguages": "Denne teksten finnes på engelsk og fransk. Hvis de er forskjellige, gjelder den versjonen som er best for deg.",
 			"linkToSection": "Lenke til {{section}}"
 		},
 		"Shell": {

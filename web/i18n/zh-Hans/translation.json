@@ -605,7 +605,7 @@
 			"copyright": "版权",
 			"onThisPage": "本页内容",
 			"effective": "自 {{date}} 起生效",
-			"onlyEnglish": "此文本仅提供英文版，以英文文本为准。",
+			"legalLanguages": "此文本提供英文版和法文版。两者如有不同，以对你更有利的版本为准。",
 			"linkToSection": "前往“{{section}}”的链接"
 		}
 	},

@@ -1409,7 +1409,7 @@
 			"copyright": "저작권",
 			"onThisPage": "이 페이지의 내용",
 			"effective": "{{date}}부터 시행",
-			"onlyEnglish": "이 문서는 영어로만 제공됩니다. 영어 원문이 기준입니다.",
+			"legalLanguages": "이 문서는 영어와 프랑스어로 제공됩니다. 두 버전이 다르면 이용자에게 더 유리한 쪽이 기준입니다.",
 			"linkToSection": "‘{{section}}’ 섹션 링크"
 		},
 		"Shell": {

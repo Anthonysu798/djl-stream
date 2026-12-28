@@ -605,7 +605,7 @@
 			"copyright": "Mirga garagalchaa",
 			"onThisPage": "Fuula kana irratti",
 			"effective": "{{date}} irraa eegalee kan hojiirra jiru",
-			"onlyEnglish": "Barruun kun Afaan Ingiliffaa qofaan argama. Kan fudhatama qabu barruu Ingiliffaati.",
+			"legalLanguages": "Barruun kun Afaan Ingiliffaa fi Faransaayiin argama. Yoo lamaan isaanii garaagara ta'an, kan siif caalu fudhatama qaba.",
 			"linkToSection": "Liinkii gara {{section}}"
 		}
 	},

@@ -605,7 +605,7 @@
 			"copyright": "Autortiesības",
 			"onThisPage": "Šajā lapā",
 			"effective": "Spēkā kopš: {{date}}",
-			"onlyEnglish": "Šis teksts ir pieejams tikai angļu valodā. Noteicošais ir teksts angļu valodā.",
+			"legalLanguages": "Šis teksts ir pieejams angļu un franču valodā. Ja tie atšķiras, noteicošā ir jums labvēlīgākā versija.",
 			"linkToSection": "Saite uz sadaļu {{section}}"
 		}
 	},

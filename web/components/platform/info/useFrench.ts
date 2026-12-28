@@ -5,21 +5,21 @@ type French = typeof import('./legal/fr');
 
 let loaded: French | undefined;
 
-const load = async (): Promise<French | null> => {
+const load = async (): Promise<French | undefined> => {
   try {
     loaded = loaded ?? (await import('./legal/fr'));
     return loaded;
   } catch (e) {
     console.error('unable to load the French legal documents', e);
-    return null;
+    return undefined;
   }
 };
 
 // The legal documents in French while the site is in French. Undefined for every
-// other language and until they are there, and null when they can't be fetched.
-export const useFrench = (): French | null | undefined => {
+// other language, until they are there, and when they can't be fetched.
+export const useFrench = (): French | undefined => {
   const { lang } = useSelectedLanguage();
-  const [french, setFrench] = useState<French | null | undefined>(loaded);
+  const [french, setFrench] = useState<French | undefined>(loaded);
 
   useEffect(() => {
     // The site starts in English and fetches its language. Asking for both at the

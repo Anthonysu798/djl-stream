@@ -605,7 +605,7 @@
 			"copyright": "Mafê kopîkirinê",
 			"onThisPage": "Li ser vê rûpelê",
 			"effective": "Ji {{date}} ve derbasdar e",
-			"onlyEnglish": "Ev nivîs tenê bi îngilîzî heye. Nivîsa îngilîzî ya derbasdar e.",
+			"legalLanguages": "Ev nivîs bi îngilîzî û fransî heye. Heke herdu ji hev cuda bin, guhertoya ku ji bo te çêtir e derbasdar e.",
 			"linkToSection": "Girêdana {{section}}"
 		}
 	},

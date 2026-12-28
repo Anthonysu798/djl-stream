@@ -605,7 +605,7 @@
 			"copyright": "Copyright",
 			"onThisPage": "Op dëser Säit",
 			"effective": "A Kraaft zënter dem {{date}}",
-			"onlyEnglish": "Dësen Text gëtt et nëmmen op Englesch. Den engleschen Text ass deen, deen zielt.",
+			"legalLanguages": "Dësen Text gëtt et op Englesch a Franséisch. Wann déi zwou Versiounen ënnerschiddlech sinn, zielt déi, déi fir dech besser ass.",
 			"linkToSection": "Link op {{section}}"
 		}
 	},

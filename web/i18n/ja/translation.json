@@ -1485,7 +1485,7 @@
 			"copyright": "著作権",
 			"onThisPage": "このページの内容",
 			"effective": "{{date}} から有効",
-			"onlyEnglish": "この文書は英語でのみ提供されています。英語版が正式な文書です。",
+			"legalLanguages": "この文書は英語とフランス語で提供されています。内容が異なる場合は、あなたにとって有利な方が適用されます。",
 			"linkToSection": "「{{section}}」へのリンク"
 		},
 		"Shell": {

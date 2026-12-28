@@ -605,7 +605,7 @@
 			"copyright": "Manatārua",
 			"onThisPage": "Kei tēnei whārangi",
 			"effective": "E mana ana mai i te {{date}}",
-			"onlyEnglish": "Kei te reo Pākehā anake tēnei tuhinga. Ko te tuhinga reo Pākehā te mea whai mana.",
+			"legalLanguages": "Kei te reo Pākehā me te reo Wīwī tēnei tuhinga. Ki te rerekē ngā mea e rua, ko te mea pai ake mōu te mea whai mana.",
 			"linkToSection": "Hononga ki {{section}}"
 		}
 	},

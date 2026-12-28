@@ -1409,7 +1409,7 @@
 			"copyright": "Hak cipta",
 			"onThisPage": "Pada halaman ini",
 			"effective": "Berkuat kuasa sejak {{date}}",
-			"onlyEnglish": "Teks ini hanya tersedia dalam bahasa Inggeris. Teks bahasa Inggeris ialah teks yang sah.",
+			"legalLanguages": "Teks ini tersedia dalam bahasa Inggeris dan Perancis. Jika kedua-duanya berbeza, versi yang lebih baik untuk anda ialah yang sah.",
 			"linkToSection": "Pautan ke {{section}}"
 		},
 		"Shell": {

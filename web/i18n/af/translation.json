@@ -605,7 +605,7 @@
 			"copyright": "Kopiereg",
 			"onThisPage": "Op hierdie bladsy",
 			"effective": "Van krag sedert {{date}}",
-			"onlyEnglish": "Hierdie teks is net in Engels beskikbaar. Die Engelse teks is die een wat geld.",
+			"legalLanguages": "Hierdie teks is in Engels en Frans beskikbaar. As die twee verskil, geld die weergawe wat vir jou die gunstigste is.",
 			"linkToSection": "Skakel na {{section}}"
 		}
 	},
