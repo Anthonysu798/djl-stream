@@ -150,6 +150,11 @@ export const terms: LegalDocument = {
             how serious it was, whether it happened before and whether it was on purpose.
           </p>
           <p>
+            We can also block networks and email domains, so that nobody signs up or goes live from
+            there, and keep a <Link href="/legal/privacy#records">record</Link> of an account for a
+            limited time.
+          </p>
+          <p>
             If you think that we were wrong, write to {contact} and explain why. Somebody will look
             at the decision again.
           </p>
@@ -234,10 +239,11 @@ export const terms: LegalDocument = {
           </p>
           <p>
             If a change gives you more duties or us fewer, we write to everybody with an account at
-            least 30 days before it applies. We then show the old and the new text and say from when
-            the new one counts. If you don’t agree, you can delete your account, at no cost, until
-            30 days after that day. A change that we don’t announce like this does not count against
-            you where the law asks for it.
+            least 30 days before it applies: with an email to the address that you confirmed, and
+            with a notice on the site for those who have not confirmed one. We then show the old and
+            the new text and say from when the new one counts. If you don’t agree, you can delete
+            your account, at no cost, until 30 days after that day. A change that we don’t announce
+            like this does not count against you where the law asks for it.
           </p>
         </>
       ),

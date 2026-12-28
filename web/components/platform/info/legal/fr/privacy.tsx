@@ -53,6 +53,13 @@ export const privacy: LegalDocument = {
               reste sur une liste jusqu’à ce que nous levions le blocage.
             </li>
             <li>
+              <strong>Réseaux et services de courriel bloqués.</strong> Nous pouvons tenir une
+              liste, avec une note, de réseaux et de domaines de courriel qui ont servi à enfreindre
+              les règles. Le serveur y compare votre adresse IP lorsque vous vous inscrivez ou
+              diffusez, et votre adresse courriel lorsque vous vous inscrivez ou la changez. Vous
+              pouvez quand même regarder à partir de là.
+            </li>
+            <li>
               <strong>Trouver les défauts.</strong> Le lecteur de la chaîne du site indique au
               serveur la qualité de lecture de la vidéo&nbsp;: vitesse, délai et erreurs. Le serveur
               s’en sert pour nous montrer des moyennes.
@@ -60,10 +67,11 @@ export const privacy: LegalDocument = {
             <li>
               <strong>Journal.</strong> Le serveur tient un journal des défauts, des diffusions qui
               commencent et se terminent, et des mots de passe erronés pour l’administration ou pour
-              une diffusion privée. Il contient l’adresse d’où provenait une diffusion ou un mot de
-              passe erroné, et peut contenir celle d’un visiteur lorsque le réseau placé devant le
-              serveur n’est pas bien configuré. Pendant que nous cherchons un défaut, nous pouvons y
-              faire noter chaque requête.
+              une diffusion privée. Il contient l’adresse d’où provenait une diffusion à côté du nom
+              de la chaîne, et l’adresse d’où provenait un mot de passe erroné. Il peut contenir
+              celle d’un visiteur lorsque le réseau placé devant le serveur n’est pas bien
+              configuré. Pendant que nous cherchons un défaut, nous pouvons y faire noter chaque
+              requête.
             </li>
           </ul>
         </>
@@ -108,12 +116,18 @@ export const privacy: LegalDocument = {
               quotidienne;
             </li>
             <li>les signalements que vous envoyez, avec votre nom;</li>
+            <li>
+              quels courriels envoyés à tout le monde vous étaient destinés, s’ils ont été envoyés
+              et quand, et ce que le serveur de courriel a répondu;
+            </li>
             <li>quand et pourquoi nous avons suspendu votre compte, le cas échéant.</li>
           </ul>
           <p>
-            Nous ne vous envoyons des courriels qu’au sujet de votre compte&nbsp;: des codes pour
-            confirmer votre adresse ou pour choisir un nouveau mot de passe, et un mot à votre
-            ancienne adresse lorsque quelqu’un la change. Nous n’envoyons pas de publicité.
+            Nous ne vous envoyons des courriels qu’au sujet de votre compte et du site&nbsp;: des
+            codes pour confirmer votre adresse ou pour choisir un nouveau mot de passe, un mot à
+            votre ancienne adresse lorsque quelqu’un la change et, de temps à autre, quelque chose
+            que tout le monde doit savoir, comme une modification des conditions ou un incident
+            touchant des renseignements. Nous n’envoyons pas de publicité.
           </p>
         </>
       ),
@@ -146,6 +160,56 @@ export const privacy: LegalDocument = {
             la résolution, le débit et le nom du programme. Le site les utilise pendant que vous
             êtes en direct. Le journal du programme qui convertit la vidéo peut les contenir plus
             longtemps.
+          </p>
+          <p>
+            Nous conservons aussi les adresses IP d’où provenaient vos diffusions. Elles ne servent
+            qu’aux dossiers décrits dans la section suivante.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'records',
+      title: 'Lorsque nous suspendons un compte ou avons besoin de preuves',
+      body: ({ contact }) => (
+        <>
+          <p>
+            Nous conservons un dossier sur un compte lorsque nous le suspendons, lorsqu’il est
+            supprimé alors qu’il est suspendu ou visé par des signalements ouverts, et lorsque nous
+            croyons qu’il peut servir de preuve, par exemple après un avis de droit d’auteur. Le
+            dossier indique ce qui était connu à ce moment-là&nbsp;:
+          </p>
+          <ul>
+            <li>
+              le nom d’utilisateur, l’adresse courriel, le jour de l’inscription, la langue, la
+              description et les liens;
+            </li>
+            <li>les navigateurs connectés, avec leurs adresses IP et les heures;</li>
+            <li>
+              la chaîne et ses diffusions, avec leurs heures et les adresses IP d’où elles
+              provenaient;
+            </li>
+            <li>les signalements visant la chaîne, avec le nom de leurs auteurs;</li>
+            <li>
+              les messages de clavardage qui existaient encore&nbsp;: ceux de la chaîne, y compris
+              ceux d’autres personnes, et ceux que la personne a écrits sur d’autres chaînes, avec
+              les noms d’utilisateur.
+            </li>
+          </ul>
+          <p>
+            Il ne contient ni vidéo, ni image, ni mot de passe. Nous sommes les seuls à pouvoir le
+            voir, et nous ne le transmettons qu’à quelqu’un qui y a droit, comme la police munie
+            d’une ordonnance d’un tribunal. Nous le conservons pendant 30 jours, ou pendant 6 mois
+            lorsqu’il porte sur le droit d’auteur, et plus longtemps seulement si la loi ou une
+            réclamation l’exige, chaque fois pour au plus 2 ans à compter de ce moment. Il est
+            ensuite supprimé automatiquement. Il demeure lorsque le compte est supprimé. Le site ne
+            vous dit pas qu’il en existe un. Écrivez à {contact} pour le demander, et nous vous le
+            disons, à moins que la loi l’interdise.
+          </p>
+          <p>
+            Nous tenons aussi une liste de ce que nous avons fait au sujet des comptes, des
+            signalements et des paramètres. Elle contient l’heure, le nom d’utilisateur, notre
+            raison ou notre note, et notre propre adresse IP.
           </p>
         </>
       ),
@@ -189,7 +253,9 @@ export const privacy: LegalDocument = {
             remplissant votre profil, en clavardant ou en diffusant après avoir pu lire cette page.
             Vous pouvez le retirer à tout moment&nbsp;: supprimez ce que vous avez entré, ou votre
             compte. Sans les renseignements nécessaires à un compte, nous ne pouvons pas vous en
-            offrir un.
+            offrir un. Les dossiers, les signalements et les journaux servent à examiner des
+            violations et à traiter des réclamations. Dans la mesure permise par la loi, ils sont
+            conservés pendant la durée prévue même si vous retirez votre consentement.
           </p>
           <p>
             Là où s’applique le droit de la protection des données de l’Union européenne, du
@@ -203,7 +269,7 @@ export const privacy: LegalDocument = {
             <li>
               <strong>notre intérêt légitime</strong> à avoir un site qui fonctionne et qui est sûr,
               pour les limites, les sessions, le nombre de spectateurs, les journaux, les
-              bannissements, les signalements et les sauvegardes;
+              bannissements, les blocages, les signalements, les dossiers et les sauvegardes;
             </li>
             <li>
               <strong>la loi</strong>, lorsqu’une autorité ou un tribunal peut exiger de nous des
@@ -302,8 +368,32 @@ export const privacy: LegalDocument = {
                 'Jusqu’à ce que nous les supprimions',
               ],
               [
-                'Les signalements',
-                'Jusqu’à la suppression du compte de l’auteur du signalement ou de celui de la chaîne',
+                'Les adresses IP d’où provenaient vos diffusions',
+                'Jusqu’à 90 jours après la fin de la diffusion, ou jusqu’à ce que vous supprimiez le compte',
+              ],
+              [
+                'Un signalement ouvert',
+                'Jusqu’à ce que nous l’ayons traité ou que le compte signalé soit supprimé. Si vous l’avez envoyé et supprimez votre compte, il demeure sans votre nom, mais avec ce que vous avez écrit',
+              ],
+              [
+                'Un signalement que nous avons traité, avec notre note et la diffusion en cours',
+                '1 an, ou jusqu’à la suppression de votre compte ou de celui de la chaîne',
+              ],
+              [
+                'Un dossier sur un compte',
+                '30 jours, ou 6 mois lorsqu’il porte sur le droit d’auteur. Plus longtemps seulement si la loi ou une réclamation l’exige. Même si le compte est supprimé. Le nom de l’auteur d’un signalement y reste aussi longtemps, même si son compte est supprimé',
+              ],
+              [
+                'Ce que nous avons fait au sujet des comptes, des signalements et des paramètres',
+                '1 an, même si le compte est supprimé',
+              ],
+              [
+                'Les réseaux et les domaines de courriel bloqués, avec notre note',
+                'Jusqu’à ce que nous les retirions',
+              ],
+              [
+                'Quels courriels envoyés à tout le monde vous étaient destinés, et ce qu’ils sont devenus',
+                'Jusqu’à 90 jours après la fin de l’envoi, ou jusqu’à ce que vous supprimiez le compte',
               ],
               [
                 'Les bannissements d’un clavardage',
@@ -315,24 +405,30 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Le journal',
-                'Le fichier est supprimé après 2 semaines au plus tard. Les 500 lignes les plus récentes restent en mémoire jusqu’à ce que de nouvelles les remplacent ou que le serveur redémarre. Le journal du programme qui convertit la vidéo, et une copie du journal que le système du serveur peut faire, peuvent remonter plus loin. Demandez-nous jusqu’où',
+                'Le fichier d’un jour est supprimé après environ une semaine. Les 500 lignes les plus récentes restent en mémoire jusqu’à ce que de nouvelles les remplacent ou que le serveur redémarre. Le journal du programme qui convertit la vidéo, et une copie du journal que le système du serveur peut faire, peuvent remonter plus loin. Demandez-nous jusqu’où',
               ],
               [
                 'Les copies de sauvegarde de la base de données',
                 'Environ un jour sur le serveur. Une copie faite avant une mise à jour reste jusqu’à ce que nous sachions que la mise à jour fonctionne, habituellement quelques jours. Les copies chiffrées gardées ailleurs, si nous en gardons, jusqu’à 30 jours environ. Toutes peuvent contenir des renseignements supprimés entre-temps',
               ],
               [
-                'Ce que la loi nous oblige à conserver\u00a0: à qui appartenait la chaîne visée par un avis de droit d’auteur, les preuves que nous avons signalées à la police et les registres des incidents de sécurité',
-                'Aussi longtemps que la loi le prévoit, par exemple 6 ou 12 mois pour un avis de droit d’auteur au Canada, même si vous supprimez votre compte entre-temps',
+                'Ce que la loi nous oblige à conserver\u00a0: les avis de droit d’auteur et à qui appartenait la chaîne visée, ce que nous avons signalé à la police et nos notes sur les incidents de sécurité',
+                'Aussi longtemps que la loi le prévoit, par exemple 6 ou 12 mois pour un avis de droit d’auteur au Canada. Nous le conservons dans un dossier ou dans nos propres notes, même si vous supprimez votre compte entre-temps',
               ],
             ]}
           />
           <p>
-            Lorsque vous supprimez votre compte, ce qui s’y rattache est supprimé immédiatement. Les
-            messages que vous avez écrits sur d’autres chaînes perdent votre nom et sont supprimés
-            avec les autres messages, après environ deux heures. Il reste une entrée indiquant qu’un
-            compte a existé&nbsp;: un numéro inventé, le moment de sa création et de sa suppression,
-            et une couleur. Elle ne contient ni nom ni adresse.
+            Lorsque vous supprimez votre compte, ce qui s’y rattache est supprimé immédiatement,
+            sauf ce qui est conservé plus longtemps selon ce tableau&nbsp;: les dossiers, un
+            signalement ouvert sans votre nom, ce que nous avons fait au sujet du compte, les
+            journaux et les sauvegardes. Les messages que vous avez écrits sur d’autres chaînes
+            perdent votre nom et sont supprimés avec les autres messages, après environ deux heures.
+            Il reste une entrée indiquant qu’un compte a existé&nbsp;: un numéro inventé, le moment
+            de sa création et de sa suppression, et une couleur. Elle ne contient ni nom ni adresse.
+          </p>
+          <p>
+            Pendant qu’un compte est suspendu, ses images ne sont pas affichées. Un navigateur ou un
+            réseau placé devant notre serveur peut encore en avoir une pendant une heure au plus.
           </p>
         </>
       ),
@@ -353,7 +449,8 @@ export const privacy: LegalDocument = {
             </li>
             <li>
               d’obtenir une copie de vos renseignements, y compris sous une forme que d’autres
-              programmes peuvent lire;
+              programmes peuvent lire. Pour cela, il y a «&nbsp;Télécharger vos données&nbsp;» sous
+              Sécurité, dans vos paramètres;
             </li>
             <li>de faire rectifier des renseignements erronés ou d’en faire supprimer;</li>
             <li>de retirer votre consentement;</li>
@@ -377,8 +474,18 @@ export const privacy: LegalDocument = {
             </li>
           </ul>
           <p>
+            Le téléchargement est un fichier JSON, que vous pouvez obtenir jusqu’à 3 fois par heure.
+            Il ne contient pas ce qui permettrait à d’autres d’entrer dans votre compte&nbsp;: les
+            mots de passe, les jetons et votre clé de diffusion. Il n’indique pas non plus qui a
+            décidé d’un bannissement, et ne contient ni les signalements visant votre chaîne, ni les
+            dossiers, ni notre liste de ce que nous avons fait. Écrivez-nous à ce sujet. Nous ne
+            pouvons pas toujours tout vous donner, par exemple lorsque cela exposerait quelqu’un
+            d’autre.
+          </p>
+          <p>
             Si vous ne pouvez pas vous connecter, par exemple parce que votre compte est suspendu ou
-            que vous n’avez plus accès à votre courriel, nous pouvons supprimer le compte pour vous.
+            que vous n’avez plus accès à votre courriel, nous pouvons vous donner une copie ou
+            supprimer le compte pour vous.
           </p>
           <p>
             Pour cela, écrivez à {contact}. Il se peut que nous devions vous demander une preuve que
@@ -401,8 +508,9 @@ export const privacy: LegalDocument = {
           </p>
           <p>
             Les chaînes, les profils et les clavardages sont publics pour tout le monde, quel que
-            soit l’âge, et les moteurs de recherche peuvent trouver les chaînes. Si vous avez moins
-            de 18 ans, n’utilisez pas votre vrai nom, et ne montrez ni n’écrivez où vous habitez ou
+            soit l’âge, et les moteurs de recherche peuvent trouver les chaînes. Il n’y a aucun
+            moyen de rendre les vôtres privés, et nous ne savons pas qui a moins de 18 ans. Si c’est
+            votre cas, n’utilisez pas votre vrai nom, et ne montrez ni n’écrivez où vous habitez ou
             quelle école vous fréquentez. Vos parents peuvent nous écrire au sujet de votre compte.
           </p>
         </>

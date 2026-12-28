@@ -172,6 +172,12 @@ export const terms: LegalDocument = {
             gravité des faits, de ce qui s’est déjà produit et du caractère intentionnel ou non.
           </p>
           <p>
+            Nous pouvons aussi bloquer des réseaux et des domaines de courriel, afin que personne ne
+            s’inscrive ni ne diffuse à partir de là, et conserver un{' '}
+            <Link href="/legal/privacy#records">dossier</Link> sur un compte pendant une durée
+            limitée.
+          </p>
+          <p>
             Si vous croyez que nous avons eu tort, écrivez à {contact} et expliquez pourquoi. Une
             personne réexaminera la décision.
           </p>
@@ -261,11 +267,13 @@ export const terms: LegalDocument = {
           </p>
           <p>
             Si une modification augmente vos obligations ou réduit les nôtres, nous écrivons à
-            toutes les personnes qui ont un compte au moins 30 jours avant son entrée en vigueur.
-            Nous montrons alors l’ancien et le nouveau texte et indiquons à partir de quand le
-            nouveau s’applique. Si vous n’êtes pas d’accord, vous pouvez supprimer votre compte,
-            sans frais, jusqu’à 30 jours après cette date. Une modification que nous n’annonçons pas
-            de cette façon ne peut pas vous être opposée lorsque la loi l’exige.
+            toutes les personnes qui ont un compte au moins 30 jours avant son entrée en
+            vigueur&nbsp;: par un courriel à l’adresse que vous avez confirmée, et par un avis sur
+            le site pour celles qui n’en ont pas confirmé. Nous montrons alors l’ancien et le
+            nouveau texte et indiquons à partir de quand le nouveau s’applique. Si vous n’êtes pas
+            d’accord, vous pouvez supprimer votre compte, sans frais, jusqu’à 30 jours après cette
+            date. Une modification que nous n’annonçons pas de cette façon ne peut pas vous être
+            opposée lorsque la loi l’exige.
           </p>
         </>
       ),

@@ -4,7 +4,7 @@ import { LegalDocument } from './types';
 
 export const cookies: LegalDocument = {
   slug: 'cookies',
-  effective: '2026-12-24',
+  effective: '2026-12-28',
   description: 'Everything that this site stores in your browser, and what it is for.',
   intro: ({ site }) => (
     <p>
@@ -86,7 +86,11 @@ export const cookies: LegalDocument = {
             </li>
             <li>
               how often you opened the site’s own channel, and that it offered notifications to you,
-              so that it does so only once.
+              so that it does so only once;
+            </li>
+            <li>
+              if you closed a notice of the site: the random number of that notice, so that you
+              don’t see it again. The server never gets it.
             </li>
           </ul>
           <p>

@@ -81,7 +81,7 @@ Enter an SMTP server under **Platform settings**, with the address your emails c
 
 You can also give the server these settings when you start it, as `DJL_STREAM_SMTP_HOST`, `DJL_STREAM_SMTP_FROM` and so on, see [Settings from the environment](deploy.md#settings-from-the-environment).
 
-The server sends codes: to confirm an email address, to change it, and to choose a new password. When somebody changes a confirmed address, the old one gets a note about it. It sends nothing else.
+The server sends codes: to confirm an email address, to change it, and to choose a new password. When somebody changes a confirmed address, the old one gets a note about it. You get one yourself when there is an urgent report. Beyond that it only sends what you write to everybody under **Announcements**.
 
 With email, people have to confirm their address before they can chat, stream or follow somebody. Without it nobody has to, which makes it easier for bots, and nobody can get back into an account with a forgotten password. If you add email later, accounts that did not confirm yet are asked to.
 
@@ -134,7 +134,7 @@ The texts themselves are in `web/components/platform/info/legal/`, in English, w
 
 - add plugins, custom scripts or an outside service: what they store and who gets data;
 - use [external storage](#storage): name the provider, which sees the addresses of viewers;
-- keep logs or backups for longer, for example in a proxy or a backup service: the time. The policy allows for encrypted copies away from the server for up to about 30 days, which is what the [backup container](deploy.md#9-set-up-backups) does.
+- keep logs or backups for longer, for example in a proxy or a backup service: the time. The policy allows for encrypted copies away from the server for up to about 30 days, which is what the [backup container](deploy.md#9-set-up-backups) does, and for a copy from before an update that stays a few days.
 
 ### Search engines and links
 
