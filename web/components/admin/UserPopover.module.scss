@@ -36,3 +36,13 @@
   text-underline-offset: 0.2em;
   transition: text-decoration-color var(--ui-fast) var(--ui-ease-out);
 }
+
+// Who it is, below a name that they chose for the chat.
+.username {
+  display: block;
+  overflow: hidden;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}

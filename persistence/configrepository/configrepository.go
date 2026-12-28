@@ -59,6 +59,7 @@ type ConfigRepository interface {
 	GetS3Config() models.S3
 	SetS3Config(config models.S3) error
 	GetPlatformSettings() models.PlatformSettings
+	LacksMailPassword() bool
 	SetPlatformSettings(settings models.PlatformSettings) error
 	GetSiteNotice() models.SiteNotice
 	SetSiteNotice(notice models.SiteNotice) error

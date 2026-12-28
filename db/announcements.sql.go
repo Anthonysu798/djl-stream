@@ -280,7 +280,7 @@ func (q *Queries) GetAnnouncements(ctx context.Context, limit int64) ([]Announce
 }
 
 const getAnnouncementsOfAccount = `-- name: GetAnnouncementsOfAccount :many
-SELECT announcements.subject, announcement_recipients.state, announcement_recipients.problem, announcement_recipients.changed_at
+SELECT announcements.subject, announcement_recipients.state, announcement_recipients.changed_at
 FROM announcement_recipients JOIN announcements ON announcements.id = announcement_recipients.announcement_id
 WHERE announcement_recipients.account_id = ? ORDER BY announcement_recipients.changed_at
 `
@@ -288,11 +288,11 @@ WHERE announcement_recipients.account_id = ? ORDER BY announcement_recipients.ch
 type GetAnnouncementsOfAccountRow struct {
 	Subject   string
 	State     string
-	Problem   string
 	ChangedAt time.Time
 }
 
-// For the copy that people can get of their own data.
+// For the copy that people can get of their own data. What the mail server said is
+// only for the operator.
 func (q *Queries) GetAnnouncementsOfAccount(ctx context.Context, accountID string) ([]GetAnnouncementsOfAccountRow, error) {
 	rows, err := q.db.QueryContext(ctx, getAnnouncementsOfAccount, accountID)
 	if err != nil {
@@ -302,12 +302,7 @@ func (q *Queries) GetAnnouncementsOfAccount(ctx context.Context, accountID strin
 	var items []GetAnnouncementsOfAccountRow
 	for rows.Next() {
 		var i GetAnnouncementsOfAccountRow
-		if err := rows.Scan(
-			&i.Subject,
-			&i.State,
-			&i.Problem,
-			&i.ChangedAt,
-		); err != nil {
+		if err := rows.Scan(&i.Subject, &i.State, &i.ChangedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

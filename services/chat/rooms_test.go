@@ -273,6 +273,8 @@ func TestNothingLeaksBetweenRooms(t *testing.T) {
 	red[1].waitFor(events.UserParted, redAnn.ID)
 	red = append(red, s.dial("ann in red again", "red", redAnnToken))
 	everybody = append(everybody, red[len(red)-1])
+	// The connection is open a moment before the room has it.
+	red[len(red)-1].waitFor(events.ChatRoom)
 
 	// The last word everywhere, after which nothing else can come.
 	red[1].say("red end")

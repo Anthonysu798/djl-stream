@@ -22,6 +22,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/levelrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/safetyrepository"
 	"github.com/Anthonysu798/djl-stream/services/accounts"
 	"github.com/Anthonysu798/djl-stream/services/announcements"
 	"github.com/Anthonysu798/djl-stream/services/broadcasts"
@@ -30,6 +31,8 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/levels"
 	"github.com/Anthonysu798/djl-stream/services/mailer"
+	"github.com/Anthonysu798/djl-stream/services/media"
+	"github.com/Anthonysu798/djl-stream/services/safety"
 	"github.com/Anthonysu798/djl-stream/services/stream"
 	"github.com/Anthonysu798/djl-stream/utils"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
@@ -55,16 +58,19 @@ func newChannelSite(t *testing.T, usernames ...string) *channelSite {
 	settings := configrepository.New(ds)
 	mail := mailer.New(mailer.Deps{ConfigRepository: settings})
 	site := &channelSite{t: t, ds: ds, accounts: accountrepository.New(ds)}
-	people := accounts.New(accounts.Deps{Repository: site.accounts, ConfigRepository: settings, Mailer: mail})
+	pictures := media.New(media.Deps{Directory: filepath.Join(dir, "media")})
+	keeper := safety.New(safety.Deps{Repository: safetyrepository.New(ds), Accounts: site.accounts, ConfigRepository: settings, Mailer: mail})
+	people := accounts.New(accounts.Deps{Repository: site.accounts, ConfigRepository: settings, Mailer: mail, Media: pictures, Gate: keeper})
 	level := levels.New(levels.Deps{Repository: levelrepository.New(ds)})
 	directory := channels.New(channels.Deps{
 		Repository:       channelrepository.New(ds),
 		Accounts:         people,
 		Levels:           level,
 		ConfigRepository: settings,
+		Alarm:            keeper,
 	})
 	history := broadcastrepository.New(ds)
-	live := broadcasts.New(broadcasts.Deps{Repository: history, Channels: directory, Activity: level, ConfigRepository: settings, Config: config.NewDefault()})
+	live := broadcasts.New(broadcasts.Deps{Repository: history, Channels: directory, Activity: level, ConfigRepository: settings, Config: config.NewDefault(), Gate: keeper})
 	directory.SetLive(live)
 	messages := chatmessagerepository.New(ds)
 	site.Handler = New(Deps{
@@ -73,6 +79,8 @@ func newChannelSite(t *testing.T, usernames ...string) *channelSite {
 		Broadcasts: live,
 		Levels:     level,
 		Mailer:     mail,
+		Media:      pictures,
+		Safety:     keeper,
 		Announcements: announcements.New(announcements.Deps{
 			Repository: announcementrepository.New(ds), Mailer: mail, Site: settings, SiteName: func() string { return "Site" },
 		}),

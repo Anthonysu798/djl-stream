@@ -53,7 +53,7 @@ func TestExportHasEverythingButSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 	must(s.Channels.Report(olga.AccountID, carl, "spam", "many links"))
-	must(s.BroadcastRepository.Start(models.Broadcast{ID: "b1", ChannelID: olga.ID, Title: "First show", StartedAt: now.Add(-time.Hour)}))
+	must(s.BroadcastRepository.Start(models.Broadcast{ID: "b1", ChannelID: olga.ID, Title: "First show", IPAddress: "203.0.113.5", StartedAt: now.Add(-time.Hour)}))
 	must(s.BroadcastRepository.End("b1", olga.ID, now, 7))
 	say := func(who *models.Channel, where, id, text string) {
 		s.ChatMessageRepository.SaveUserMessage(events.UserMessageEvent{
@@ -68,20 +68,22 @@ func TestExportHasEverythingButSecrets(t *testing.T) {
 	must(s.accounts.SetEmail(olga.AccountID, "Olga@example.com", "olga@example.com", true))
 	announcement, err := announcementrepository.New(s.ds).Add(announcementrepository.Draft{Subject: "New terms", Body: "b", PerHour: 1, PerDay: 1})
 	must(err)
-	must(announcementrepository.New(s.ds).SetOutcome(announcement.ID, olga.AccountID, announcementrepository.Sent, ""))
+	must(announcementrepository.New(s.ds).SetOutcome(announcement.ID, olga.AccountID, announcementrepository.Failed, "answer of the mail server"))
 	must(s.accounts.SetEmail(bob.AccountID, "bob@example.com", "bob@example.com", true))
 	_, err = s.accounts.SetAvatar(olga.AccountID, "a.png")
 	must(err)
 	suspended, err := s.accounts.ByUsername("gone")
 	must(err)
 	must(s.accounts.Suspend(suspended, "secret reason"))
+	_, err = s.Accounts.KeepRecord(olga.AccountID, models.RecordSafety, "record for the police")
+	must(err)
 	key, err := s.Channels.StreamKey(olga.ID)
 	must(err)
 
 	expectAnswer(t, "a guest", s.ask("", "", s.ExportAccount), http.StatusUnauthorized, codeSignedOut)
 	w := s.ask("Olga", "", s.ExportAccount)
 	file := w.Body.String()
-	for _, secret := range []string{key, "bob@example.com", "carl@example.com", "words of bob", "secret reason", "follow:", "gone", "null", olga.OwnerUserID, "oken\"", "assword\""} {
+	for _, secret := range []string{key, "bob@example.com", "carl@example.com", "words of bob", "secret reason", "answer of the mail server", "record for the police", "follow:", "gone", "null", olga.OwnerUserID, "oken\"", "assword\""} {
 		if strings.Contains(file, secret) {
 			t.Errorf("the file has %q in it: %s", secret, file)
 		}
@@ -97,7 +99,8 @@ func TestExportHasEverythingButSecrets(t *testing.T) {
 	own := export.Channel
 	if own.Address != "http://stream.example:8080/Olga" || own.FollowerCount != 1 || len(own.Moderators) != 1 || own.Moderators[0].Username != "bob" ||
 		len(own.Bans) != 1 || own.Bans[0].Username != "carl" || *own.Bans[0].Reason != "own ban" ||
-		len(own.Broadcasts) != 1 || own.Broadcasts[0].Title != "First show" || own.Broadcasts[0].PeakViewers != 7 {
+		len(own.Broadcasts) != 1 || own.Broadcasts[0].Title != "First show" || own.Broadcasts[0].PeakViewers != 7 ||
+		own.Broadcasts[0].IpAddress == nil || *own.Broadcasts[0].IpAddress != "203.0.113.5" {
 		t.Errorf("the channel is %+v", own)
 	}
 	channelsOf := func(links []generated.ExportedLink) (names []string) {
@@ -132,7 +135,7 @@ func TestExportHasEverythingButSecrets(t *testing.T) {
 	if want := []string{" follow bob 10", "2026-01-02 watch  30", now.Format(time.DateOnly) + " follow  10"}; !reflect.DeepEqual(gained, want) {
 		t.Errorf("the experience is %q, want %q", gained, want)
 	}
-	if len(export.Announcements) != 1 || export.Announcements[0].Subject != "New terms" || export.Announcements[0].State != generated.ExportedEmailStateSent {
+	if len(export.Announcements) != 1 || export.Announcements[0].Subject != "New terms" || export.Announcements[0].State != generated.ExportedEmailStateFailed {
 		t.Errorf("the emails are %+v", export.Announcements)
 	}
 	if len(export.Reports) != 1 || export.Reports[0].Channel != "carl" || export.Reports[0].Details != "many links" {

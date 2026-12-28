@@ -100,9 +100,9 @@ type Recipient struct {
 
 // Delivery is what became of an announcement for one account.
 type Delivery struct {
-	Subject, Problem string
-	Outcome          Outcome
-	At               time.Time
+	Subject string
+	Outcome Outcome
+	At      time.Time
 }
 
 // Repository stores announcements.
@@ -337,7 +337,7 @@ func (r *Repository) Deliveries(accountID string) ([]Delivery, error) {
 	}
 	deliveries := make([]Delivery, 0, len(rows))
 	for _, row := range rows {
-		deliveries = append(deliveries, Delivery{Subject: row.Subject, Outcome: Outcome(row.State), Problem: row.Problem, At: row.ChangedAt})
+		deliveries = append(deliveries, Delivery{Subject: row.Subject, Outcome: Outcome(row.State), At: row.ChangedAt})
 	}
 	return deliveries, nil
 }

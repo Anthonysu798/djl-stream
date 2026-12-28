@@ -54,6 +54,18 @@ describe('a timeout on a computer whose clock is fast', () => {
   });
 });
 
+it('leads from somebody with an account to it, instead of deleting them', async () => {
+  render(<UserActionsDropdown user={{ ...visitor, account: { id: 'a1', username: 'mara' } }} />, {
+    wrapper: ToastStackProvider,
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'actionsFor Visitor (mara)' }));
+  expect(await screen.findByRole('link', { name: 'manageAccount' })).toHaveAttribute(
+    'href',
+    '/admin/platform/accounts/?id=a1',
+  );
+  expect(screen.queryByText('delete')).toBeNull();
+});
+
 it('offers nothing to end without a timeout', async () => {
   render(<UserActionsDropdown user={{ ...visitor, timeoutUntil: undefined }} />, {
     wrapper: ToastStackProvider,

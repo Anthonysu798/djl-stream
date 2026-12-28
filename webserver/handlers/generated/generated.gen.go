@@ -668,12 +668,24 @@ type ServerInterface interface {
 	// DeletePlatformAccount Delete an account and its channel for good
 	// (DELETE /admin/platform/accounts/{accountId})
 	DeletePlatformAccount(w http.ResponseWriter, r *http.Request, accountId string)
+	// ClearPlatformProfile Take down the title, tags, bio, links and pictures of a channel
+	// (DELETE /admin/platform/accounts/{accountId}/profile)
+	ClearPlatformProfile(w http.ResponseWriter, r *http.Request, accountId string)
+	// KeepAccountRecord Keep a record of what is known about an account
+	// (POST /admin/platform/accounts/{accountId}/records)
+	KeepAccountRecord(w http.ResponseWriter, r *http.Request, accountId string)
+	// EndPlatformStream End the stream of a channel
+	// (POST /admin/platform/accounts/{accountId}/stream/end)
+	EndPlatformStream(w http.ResponseWriter, r *http.Request, accountId string)
 	// RestoreAccount Lift the suspension of an account
 	// (DELETE /admin/platform/accounts/{accountId}/suspend)
 	RestoreAccount(w http.ResponseWriter, r *http.Request, accountId string)
 	// SuspendAccount Suspend an account and end its stream
 	// (POST /admin/platform/accounts/{accountId}/suspend)
 	SuspendAccount(w http.ResponseWriter, r *http.Request, accountId string)
+	// GetAdminActions List what the operator did
+	// (GET /admin/platform/actions)
+	GetAdminActions(w http.ResponseWriter, r *http.Request, params GetAdminActionsParams)
 	// GetAnnouncements List the latest emails to everybody with an account
 	// (GET /admin/platform/announcements)
 	GetAnnouncements(w http.ResponseWriter, r *http.Request)
@@ -689,6 +701,15 @@ type ServerInterface interface {
 	// StopAnnouncement Stop writing to people
 	// (POST /admin/platform/announcements/{announcementId}/stop)
 	StopAnnouncement(w http.ResponseWriter, r *http.Request, announcementId string)
+	// GetBlockedSources List who cannot sign up or go live
+	// (GET /admin/platform/blocked)
+	GetBlockedSources(w http.ResponseWriter, r *http.Request)
+	// BlockSource Keep an email domain or a network from signing up and going live
+	// (POST /admin/platform/blocked)
+	BlockSource(w http.ResponseWriter, r *http.Request)
+	// UnblockSource Let an email domain or a network in again
+	// (DELETE /admin/platform/blocked/{sourceId})
+	UnblockSource(w http.ResponseWriter, r *http.Request, sourceId string)
 	// DeletePlatformCategory Delete a category
 	// (DELETE /admin/platform/categories/{slug})
 	DeletePlatformCategory(w http.ResponseWriter, r *http.Request, slug string)
@@ -701,9 +722,24 @@ type ServerInterface interface {
 	// UpdateSiteNotice Change the notice on top of every page
 	// (PUT /admin/platform/notice)
 	UpdateSiteNotice(w http.ResponseWriter, r *http.Request)
+	// GetAccountRecords List the records of accounts
+	// (GET /admin/platform/records)
+	GetAccountRecords(w http.ResponseWriter, r *http.Request, params GetAccountRecordsParams)
+	// DeleteAccountRecord Delete a record before its time
+	// (DELETE /admin/platform/records/{recordId})
+	DeleteAccountRecord(w http.ResponseWriter, r *http.Request, recordId string)
+	// ExtendAccountRecord Keep a record for longer
+	// (PUT /admin/platform/records/{recordId})
+	ExtendAccountRecord(w http.ResponseWriter, r *http.Request, recordId string)
+	// DownloadAccountRecord Download a record with everything in it
+	// (GET /admin/platform/records/{recordId}/download)
+	DownloadAccountRecord(w http.ResponseWriter, r *http.Request, recordId string)
 	// GetPlatformReports List open reports
 	// (GET /admin/platform/reports)
 	GetPlatformReports(w http.ResponseWriter, r *http.Request)
+	// CountPlatformReports Count open reports
+	// (GET /admin/platform/reports/count)
+	CountPlatformReports(w http.ResponseWriter, r *http.Request)
 	// ResolvePlatformReport Mark a report as handled
 	// (POST /admin/platform/reports/{reportId}/resolve)
 	ResolvePlatformReport(w http.ResponseWriter, r *http.Request, reportId string)
@@ -2286,6 +2322,24 @@ func (_ Unimplemented) DeletePlatformAccount(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ClearPlatformProfile Take down the title, tags, bio, links and pictures of a channel
+// (DELETE /admin/platform/accounts/{accountId}/profile)
+func (_ Unimplemented) ClearPlatformProfile(w http.ResponseWriter, r *http.Request, accountId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// KeepAccountRecord Keep a record of what is known about an account
+// (POST /admin/platform/accounts/{accountId}/records)
+func (_ Unimplemented) KeepAccountRecord(w http.ResponseWriter, r *http.Request, accountId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EndPlatformStream End the stream of a channel
+// (POST /admin/platform/accounts/{accountId}/stream/end)
+func (_ Unimplemented) EndPlatformStream(w http.ResponseWriter, r *http.Request, accountId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // RestoreAccount Lift the suspension of an account
 // (DELETE /admin/platform/accounts/{accountId}/suspend)
 func (_ Unimplemented) RestoreAccount(w http.ResponseWriter, r *http.Request, accountId string) {
@@ -2295,6 +2349,12 @@ func (_ Unimplemented) RestoreAccount(w http.ResponseWriter, r *http.Request, ac
 // SuspendAccount Suspend an account and end its stream
 // (POST /admin/platform/accounts/{accountId}/suspend)
 func (_ Unimplemented) SuspendAccount(w http.ResponseWriter, r *http.Request, accountId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAdminActions List what the operator did
+// (GET /admin/platform/actions)
+func (_ Unimplemented) GetAdminActions(w http.ResponseWriter, r *http.Request, params GetAdminActionsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2328,6 +2388,24 @@ func (_ Unimplemented) StopAnnouncement(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetBlockedSources List who cannot sign up or go live
+// (GET /admin/platform/blocked)
+func (_ Unimplemented) GetBlockedSources(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// BlockSource Keep an email domain or a network from signing up and going live
+// (POST /admin/platform/blocked)
+func (_ Unimplemented) BlockSource(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnblockSource Let an email domain or a network in again
+// (DELETE /admin/platform/blocked/{sourceId})
+func (_ Unimplemented) UnblockSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // DeletePlatformCategory Delete a category
 // (DELETE /admin/platform/categories/{slug})
 func (_ Unimplemented) DeletePlatformCategory(w http.ResponseWriter, r *http.Request, slug string) {
@@ -2352,9 +2430,39 @@ func (_ Unimplemented) UpdateSiteNotice(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetAccountRecords List the records of accounts
+// (GET /admin/platform/records)
+func (_ Unimplemented) GetAccountRecords(w http.ResponseWriter, r *http.Request, params GetAccountRecordsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteAccountRecord Delete a record before its time
+// (DELETE /admin/platform/records/{recordId})
+func (_ Unimplemented) DeleteAccountRecord(w http.ResponseWriter, r *http.Request, recordId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExtendAccountRecord Keep a record for longer
+// (PUT /admin/platform/records/{recordId})
+func (_ Unimplemented) ExtendAccountRecord(w http.ResponseWriter, r *http.Request, recordId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DownloadAccountRecord Download a record with everything in it
+// (GET /admin/platform/records/{recordId}/download)
+func (_ Unimplemented) DownloadAccountRecord(w http.ResponseWriter, r *http.Request, recordId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetPlatformReports List open reports
 // (GET /admin/platform/reports)
 func (_ Unimplemented) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CountPlatformReports Count open reports
+// (GET /admin/platform/reports/count)
+func (_ Unimplemented) CountPlatformReports(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6230,6 +6338,19 @@ func (siw *ServerInterfaceWrapper) GetPlatformAccounts(w http.ResponseWriter, r 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params GetPlatformAccountsParams
 
+	// ------------- Optional query parameter "id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "id", r.URL.Query(), &params.Id, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "q" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -6319,6 +6440,84 @@ func (siw *ServerInterfaceWrapper) DeletePlatformAccount(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// ClearPlatformProfile operation middleware
+func (siw *ServerInterfaceWrapper) ClearPlatformProfile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "accountId" -------------
+	var accountId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", chi.URLParam(r, "accountId"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accountId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClearPlatformProfile(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KeepAccountRecord operation middleware
+func (siw *ServerInterfaceWrapper) KeepAccountRecord(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "accountId" -------------
+	var accountId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", chi.URLParam(r, "accountId"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accountId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KeepAccountRecord(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EndPlatformStream operation middleware
+func (siw *ServerInterfaceWrapper) EndPlatformStream(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "accountId" -------------
+	var accountId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "accountId", chi.URLParam(r, "accountId"), &accountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "accountId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EndPlatformStream(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RestoreAccount operation middleware
 func (siw *ServerInterfaceWrapper) RestoreAccount(w http.ResponseWriter, r *http.Request) {
 
@@ -6362,6 +6561,52 @@ func (siw *ServerInterfaceWrapper) SuspendAccount(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SuspendAccount(w, r, accountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAdminActions operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminActions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAdminActionsParams
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminActions(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6465,6 +6710,60 @@ func (siw *ServerInterfaceWrapper) StopAnnouncement(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// GetBlockedSources operation middleware
+func (siw *ServerInterfaceWrapper) GetBlockedSources(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBlockedSources(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BlockSource operation middleware
+func (siw *ServerInterfaceWrapper) BlockSource(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BlockSource(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnblockSource operation middleware
+func (siw *ServerInterfaceWrapper) UnblockSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sourceId" -------------
+	var sourceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sourceId", chi.URLParam(r, "sourceId"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnblockSource(w, r, sourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeletePlatformCategory operation middleware
 func (siw *ServerInterfaceWrapper) DeletePlatformCategory(w http.ResponseWriter, r *http.Request) {
 
@@ -6545,11 +6844,149 @@ func (siw *ServerInterfaceWrapper) UpdateSiteNotice(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// GetAccountRecords operation middleware
+func (siw *ServerInterfaceWrapper) GetAccountRecords(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAccountRecordsParams
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAccountRecords(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAccountRecord operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAccountRecord(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "recordId" -------------
+	var recordId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordId", chi.URLParam(r, "recordId"), &recordId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAccountRecord(w, r, recordId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExtendAccountRecord operation middleware
+func (siw *ServerInterfaceWrapper) ExtendAccountRecord(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "recordId" -------------
+	var recordId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordId", chi.URLParam(r, "recordId"), &recordId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExtendAccountRecord(w, r, recordId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadAccountRecord operation middleware
+func (siw *ServerInterfaceWrapper) DownloadAccountRecord(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "recordId" -------------
+	var recordId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "recordId", chi.URLParam(r, "recordId"), &recordId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "recordId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadAccountRecord(w, r, recordId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPlatformReports operation middleware
 func (siw *ServerInterfaceWrapper) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetPlatformReports(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CountPlatformReports operation middleware
+func (siw *ServerInterfaceWrapper) CountPlatformReports(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CountPlatformReports(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10251,6 +10688,42 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/admin/platform/accounts/{accountId}", wrapper.DeletePlatformAccount)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/admin/platform/accounts/{accountId}/profile", wrapper.ClearPlatformProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/accounts/{accountId}/stream/end", wrapper.EndPlatformStream)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/accounts/{accountId}/records", wrapper.KeepAccountRecord)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/records", wrapper.GetAccountRecords)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/admin/platform/records/{recordId}", wrapper.DeleteAccountRecord)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/admin/platform/records/{recordId}", wrapper.ExtendAccountRecord)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/records/{recordId}/download", wrapper.DownloadAccountRecord)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/actions", wrapper.GetAdminActions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/blocked", wrapper.GetBlockedSources)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/blocked", wrapper.BlockSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/admin/platform/blocked/{sourceId}", wrapper.UnblockSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/reports/count", wrapper.CountPlatformReports)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/admin/platform/reports", wrapper.GetPlatformReports)

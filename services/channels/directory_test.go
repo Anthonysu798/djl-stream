@@ -364,12 +364,19 @@ func TestReports(t *testing.T) {
 		t.Errorf("report = %+v", first)
 	}
 
-	for range 2 {
-		if err := s.ResolveReport(reports[0].ID); err != nil {
-			t.Fatal(err)
+	for i, note := range []string{" Told\nthem ", "Later"} {
+		if name, changed, err := s.ResolveReport(reports[0].ID, note); name != "anna" || changed != (i == 0) || err != nil {
+			t.Fatalf("resolved %q: %t, %v", name, changed, err)
 		}
 	}
-	expectError(t, "an unknown report", s.ResolveReport("nothing"), ErrReportNotFound)
+	var resolution string
+	if err := s.ds.DB.QueryRow("SELECT resolution FROM channel_reports WHERE id = ?", reports[0].ID).Scan(&resolution); err != nil || resolution != "Told\nthem" {
+		t.Errorf("the note is %q, %v", resolution, err)
+	}
+	_, _, err = s.ResolveReport("nothing", "")
+	expectError(t, "an unknown report", err, ErrReportNotFound)
+	_, _, err = s.ResolveReport(reports[1].ID, strings.Repeat("x", 501))
+	expectInvalid(t, err, "note")
 	if left, err := s.OpenReports(); len(left) != 1 || left[0].Reporter != "cleo" || err != nil {
 		t.Errorf("left = %+v, %v", left, err)
 	}
@@ -386,4 +393,51 @@ func TestReports(t *testing.T) {
 		}
 	}
 	expectError(t, "an eleventh report", s.Report("bob", anna, "spam", ""), ErrTooMany)
+}
+
+type countingAlarm int
+
+func (a *countingAlarm) UrgentReport() { *a++ }
+
+func TestUrgentReportsComeFirst(t *testing.T) {
+	s := newTestChannels(t, "anna", "bob", "cleo")
+	alarm := new(countingAlarm)
+	s.alarm = alarm
+	anna, cleo := s.channel("anna"), s.channel("cleo")
+	report := func(channel *models.Channel, reason string) {
+		s.clock = s.clock.Add(time.Minute)
+		if err := s.Report("bob", channel, reason, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	report(anna, "spam")
+	report(anna, "hate")
+	s.goLive("anna", 1, 0)
+	// An open report about something else must not swallow these.
+	report(anna, "intimate")
+	report(anna, "minors")
+	report(anna, "minors")
+	report(cleo, "minors")
+	if *alarm != 3 {
+		t.Errorf("%d alarms, not 3", *alarm)
+	}
+
+	reports, err := s.OpenReports()
+	if err != nil {
+		t.Fatal(err)
+	}
+	order := ""
+	for _, report := range reports {
+		order += report.Channel + " " + report.Reason + ", "
+	}
+	if order != "anna intimate, anna minors, cleo minors, anna spam, " {
+		t.Errorf("the order is %s", order)
+	}
+	if total, urgent, err := s.CountOpenReports(); total != 4 || urgent != 3 || err != nil {
+		t.Errorf("%d reports, %d urgent, %v", total, urgent, err)
+	}
+	var broadcast string
+	if err := s.ds.DB.QueryRow("SELECT group_concat(reason || '=' || broadcast_id) FROM (SELECT * FROM channel_reports ORDER BY created_at)").Scan(&broadcast); err != nil || broadcast != "spam=,intimate=live-anna,minors=live-anna,minors=" {
+		t.Errorf("the broadcasts are %s, %v", broadcast, err)
+	}
 }

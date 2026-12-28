@@ -47,8 +47,9 @@ func Setup(logDirectory string, enableDebugOptions bool, enableVerboseLogging bo
 	writer, _ := rotatelogs.New(
 		path+".%Y%m%d%H%M",
 		rotatelogs.WithLinkName(path),
-		rotatelogs.WithMaxAge(time.Duration(86400)*time.Second),
-		rotatelogs.WithRotationTime(time.Duration(604800)*time.Second),
+		// A new file each day, so that a flood of messages is gone after a week.
+		rotatelogs.WithMaxAge(7*24*time.Hour),
+		rotatelogs.WithRotationTime(24*time.Hour),
 	)
 
 	logMapping := lfshook.WriterMap{

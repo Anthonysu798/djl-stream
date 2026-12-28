@@ -20,6 +20,7 @@ const navigation = (overrides = {}) =>
     chatDisabled: false,
     federationEnabled: true,
     pendingFeatureRequests: 0,
+    openReports: 0,
     plugins: [],
     upgradeVersion: '',
     ...overrides,

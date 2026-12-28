@@ -2,6 +2,7 @@ package platform
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -50,6 +51,10 @@ func TestSiteNotice(t *testing.T) {
 	if shown() != nil {
 		t.Error("an empty notice is shown")
 	}
+	want := []string{"notice_changed ", "notice_changed Other terms", "notice_changed New terms", "notice_changed New terms"}
+	if got := s.history(); !slices.Equal(got, want) {
+		t.Errorf("the history is %q, want %q", got, want)
+	}
 	past := time.Now().Add(-time.Second)
 	if (models.SiteNotice{Text: "a", Until: &past}).Shows(time.Now()) {
 		t.Error("a notice is shown after its end")
@@ -82,5 +87,22 @@ func TestAnnouncementsNeedAMailServer(t *testing.T) {
 	if stopped.State != generated.AnnouncementStateStopped {
 		t.Errorf("after stopping it is %s", stopped.State)
 	}
+	readAnswer[generated.Announcement](t, s.ask("", `{"perHour": 60, "perDay": 50}`, onChannel(id, s.ResumeAnnouncement)))
+	if got, want := s.history(), []string{"announcement_resumed a", "announcement_stopped a", "announcement_started a"}; !slices.Equal(got, want) {
+		t.Errorf("the history is %q, want %q", got, want)
+	}
 	expectAnswer(t, "an unknown one", s.ask("", "", onChannel("nothing", s.StopAnnouncement)), http.StatusNotFound, codeNotFound)
+}
+
+// history returns what the operator did with its notes, the latest first.
+func (s *channelSite) history() []string {
+	s.t.Helper()
+	list := readAnswer[generated.AdminActionList](s.t, s.ask("", "", func(w http.ResponseWriter, r *http.Request) {
+		s.GetAdminActions(w, r, generated.GetAdminActionsParams{})
+	}))
+	done := make([]string, 0, len(list.Actions))
+	for _, action := range list.Actions {
+		done = append(done, action.Action+" "+action.Note)
+	}
+	return done
 }

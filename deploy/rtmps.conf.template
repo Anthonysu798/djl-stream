@@ -13,6 +13,9 @@ events {
 }
 
 stream {
+	# Keeps one address from taking all connections here.
+	limit_conn_zone $binary_remote_addr zone=address:1m;
+
 	# A name with a variable is read for each connection, so a renewed certificate
 	# is used without a restart.
 	map $ssl_server_name $certificate {
@@ -26,11 +29,15 @@ stream {
 		ssl_certificate_key $certificate.key;
 		ssl_protocols TLSv1.2 TLSv1.3;
 		ssl_handshake_timeout 10s;
+		limit_conn address 5;
 
 		# Looks the server up again, since it can have another address after an upgrade.
 		resolver 127.0.0.11 valid=10s;
 		set $upstream server:1935;
 		proxy_pass $upstream;
+		# Tells the server the address of the creator. The server asks for it because
+		# DJL_STREAM_RTMP_PROXIES names this container.
+		proxy_protocol on;
 		proxy_connect_timeout 5s;
 		proxy_timeout 1m;
 	}

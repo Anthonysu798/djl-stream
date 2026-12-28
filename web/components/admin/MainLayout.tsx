@@ -22,6 +22,7 @@ import { Localization } from '../../types/localization';
 import { ServerStatusContext } from '../../utils/server-status-context';
 import { AlertMessageContext } from '../../utils/alert-message-context';
 import { usePendingFeatureRequestCount } from '../../hooks/useFeatureRequests';
+import { useOpenReportCount } from '../../hooks/useOpenReports';
 import { writeClipboard } from '../arc/lib/use-copy-feedback';
 import { useToastStack } from '../arc/toast-stack/toast-stack';
 import { FatalErrorStateModal } from '../modals/FatalErrorStateModal/FatalErrorStateModal';
@@ -59,6 +60,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
   // sidebar without a refresh.
   const { plugins } = useContext(PluginsContext);
   const pendingFeatureRequests = usePendingFeatureRequestCount(federationEnabled);
+  const openReports = useOpenReportCount();
   const { toast } = useToastStack();
   const [theme, setTheme] = useUiTheme();
   const [rail, toggleRail] = useSidebarRail();
@@ -97,6 +99,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
     chatDisabled,
     federationEnabled,
     pendingFeatureRequests,
+    openReports,
     plugins,
     upgradeVersion: `${upgradeVersion || ''}`,
   });

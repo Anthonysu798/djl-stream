@@ -6,6 +6,7 @@ import {
   MoreHorizontalIcon,
   Shield01Icon,
   UndoIcon,
+  UserAccountIcon,
   UserBlock01Icon,
   UserCheck01Icon,
 } from '@hugeicons/core-free-icons';
@@ -15,6 +16,7 @@ import { useTranslation } from '../../utils/useTranslation';
 import { User } from '../../types/chat';
 import { Localization } from '../../types/localization';
 import { Icon } from '../ui/Icon/Icon';
+import { nameOf } from './data/nameOf';
 import { RowActions } from './data/RowActions';
 import { useUserActions } from './data/useUserActions';
 
@@ -28,6 +30,7 @@ export const UserActionsDropdown: FC<UserActionsDropdownProps> = ({ user, onChan
   const { t } = useTranslation();
   const { Users } = Localization.Admin;
   const { Moderation } = Localization.Frontend;
+  const { Safety } = Localization.Platform;
   const { toggleBan, toggleModerator, timeOut, remove } = useUserActions(user, onChanged);
 
   const timeoutItems: MenuProps['items'] = [
@@ -77,19 +80,30 @@ export const UserActionsDropdown: FC<UserActionsDropdownProps> = ({ user, onChan
             },
             ...(user.isBot || user.disabledAt ? [] : timeoutItems),
             { type: 'divider' },
-            {
-              key: 'delete',
-              danger: true,
-              icon: <Icon icon={Delete02Icon} size={16} />,
-              label: t(Users.delete),
-              onClick: remove,
-            },
+            // The user of an account goes with the account, and only there.
+            user.account
+              ? {
+                  key: 'account',
+                  icon: <Icon icon={UserAccountIcon} size={16} />,
+                  label: (
+                    <a href={`/admin/platform/accounts/?id=${encodeURIComponent(user.account.id)}`}>
+                      {t(Safety.manageAccount)}
+                    </a>
+                  ),
+                }
+              : {
+                  key: 'delete',
+                  danger: true,
+                  icon: <Icon icon={Delete02Icon} size={16} />,
+                  label: t(Users.delete),
+                  onClick: remove,
+                },
           ],
         }}
       >
         <Button
           type="text"
-          aria-label={t(Users.actionsFor, { name: user.displayName })}
+          aria-label={t(Users.actionsFor, { name: nameOf(user) })}
           icon={<Icon icon={MoreHorizontalIcon} />}
         />
       </Dropdown>

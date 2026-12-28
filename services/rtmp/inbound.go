@@ -79,6 +79,7 @@ type inbound struct {
 func newInbound(c *rtmp.Conn, conn net.Conn, streamKey string) *inbound {
 	in := &inbound{conn: conn, packets: c}
 	in.broadcast.StreamKey = streamKey
+	in.broadcast.Address = hostOf(conn)
 	in.lastPacket.Store(time.Now().UnixNano())
 
 	c.LogTagEvent = func(_ bool, t flvio.Tag) {

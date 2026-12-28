@@ -55,14 +55,14 @@ jobs:
       - name: Fetch base branch for comparison
         run: git fetch origin ${{ github.event.pull_request.base.ref }}
 
+      # Paths within web/, separated by spaces.
       - name: Get changed files
         id: changed-files
-        uses: tj-actions/changed-files@v47
-        with:
-          path: 'web'
-          files_yaml: |
-            src:
-              - '**/*'
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          files=$(git diff --name-only --diff-filter=ACMR --relative "origin/$BASE...HEAD" | tr '\n' ' ')
+          echo "src_all_changed_files=$files" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v7
         with:

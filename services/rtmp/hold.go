@@ -136,7 +136,7 @@ func (s *Slot) ignore(in *inbound) {
 	if !s.startIgnoring(in) {
 		return
 	}
-	log.Infoln("The stream was ended on the server. Ignoring the video that still comes in from", in.conn.RemoteAddr().String())
+	log.Infof("The stream of the channel %s was ended on the server. Ignoring the video that still comes in from %s", s.name, in.conn.RemoteAddr())
 
 	// The software may have stopped since the hold began.
 	for !in.stopped {

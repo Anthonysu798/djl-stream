@@ -249,7 +249,7 @@ export const Offline: FC<OfflineProps> = ({ logs = [], config }) => {
               title={t(O.embedTitle)}
               action={
                 <a
-                  href="https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#embedding-your-stream"
+                  href="https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#embedding-a-stream"
                   target="_blank"
                   rel="noopener noreferrer"
                 >

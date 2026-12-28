@@ -46,6 +46,11 @@ backup() {
 		say "The server has not written a copy of its database yet. It does so every hour." >&2
 		return 1
 	fi
+	# A broken copy would only be noticed when it is needed.
+	if ! gzip -t "$database"; then
+		say "The copy of the database is not complete, or is being written right now." >&2
+		return 1
+	fi
 	prepare || return 1
 	# Only takes away what a run that was cut off left behind.
 	restic unlock >/dev/null || return 1
@@ -53,7 +58,7 @@ backup() {
 	# Without --host, every new container would be another machine to restic.
 	restic backup --host djl-stream --tag djl-stream /data \
 		--exclude '/data/*.db*' \
-		--exclude '/data/backup/djl-stream-db-*.bak' --exclude '/data/backup/*.tmp' \
+		--exclude '/data/backup/djl-stream-db-*.bak' --exclude '/data/backup/*.tmp' --exclude /data/backup/before-upgrade \
 		--exclude /data/channels --exclude /data/hls --exclude /data/tmp \
 		--exclude /data/logs --exclude /data/metrics --exclude /data/recordings || return 1
 	restic forget --host djl-stream --tag djl-stream --group-by host,tags \

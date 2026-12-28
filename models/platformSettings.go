@@ -39,6 +39,9 @@ type SMTPSettings struct {
 	Password string
 	From     string
 	Security SMTPSecurity
+	// PasswordFromEnvironment is only for the database. It stands there instead of
+	// a password that came from the environment.
+	PasswordFromEnvironment bool
 }
 
 // Invalid returns the first field that keeps these settings from working, and
@@ -137,4 +140,7 @@ type Broadcast struct {
 	EndedAt        *time.Time
 	PeakViewers    int
 	AverageViewers int
+	// IPAddress is where the stream came from. It is only for storing: nothing
+	// that reads broadcasts for people fills it in, except the owner's own export.
+	IPAddress string
 }

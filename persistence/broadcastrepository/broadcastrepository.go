@@ -33,6 +33,7 @@ func (r *Repository) Start(broadcast models.Broadcast) error {
 		Title:      broadcast.Title,
 		CategoryID: categoryID(broadcast.Category),
 		StartedAt:  broadcast.StartedAt.UTC(),
+		IpAddress:  broadcast.IPAddress,
 	})
 	return errors.Join(err, r.setLastLive(broadcast.ChannelID, broadcast.StartedAt))
 }
@@ -47,6 +48,14 @@ func (r *Repository) Describe(id, title string, category *models.Category) error
 		CategoryID: categoryID(category),
 		ID:         id,
 	})
+}
+
+// AddAddress stores that a broadcast also comes from another address.
+func (r *Repository) AddAddress(id, address string) error {
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+
+	return r.datastore.GetQueries().AddBroadcastAddress(context.Background(), db.AddBroadcastAddressParams{Address: address, ID: id})
 }
 
 // AddSample stores how many viewers there are at a time, and the most there have
@@ -124,6 +133,17 @@ func (r *Repository) Since(channelID string, start time.Time) ([]models.Broadcas
 		broadcasts = append(broadcasts, toModel(row.Broadcast, row.CategorySlug, row.CategoryName))
 	}
 	return broadcasts, nil
+}
+
+// Addresses returns where the broadcasts of a channel came from, by their id, for
+// the copy that people can get of their own data.
+func (r *Repository) Addresses(channelID string) (map[string]string, error) {
+	rows, err := r.datastore.GetQueries().GetBroadcastAddresses(context.Background(), channelID)
+	addresses := make(map[string]string, len(rows))
+	for _, row := range rows {
+		addresses[row.ID] = row.IpAddress
+	}
+	return addresses, err
 }
 
 // end needs the lock of the database, like setLastLive.

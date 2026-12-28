@@ -86,7 +86,8 @@ UPDATE announcements SET list_deleted_at = ?, total_waiting = ?, total_sent = ?,
 DELETE FROM announcement_recipients WHERE announcement_id = ?;
 
 -- name: GetAnnouncementsOfAccount :many
--- For the copy that people can get of their own data.
-SELECT announcements.subject, announcement_recipients.state, announcement_recipients.problem, announcement_recipients.changed_at
+-- For the copy that people can get of their own data. What the mail server said is
+-- only for the operator.
+SELECT announcements.subject, announcement_recipients.state, announcement_recipients.changed_at
 FROM announcement_recipients JOIN announcements ON announcements.id = announcement_recipients.announcement_id
 WHERE announcement_recipients.account_id = ? ORDER BY announcement_recipients.changed_at;

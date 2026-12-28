@@ -359,6 +359,78 @@ func (s *ServerInterfaceImpl) ResumeAnnouncement(w http.ResponseWriter, r *http.
 	})(w, r)
 }
 
+func (s *ServerInterfaceImpl) EndPlatformStream(w http.ResponseWriter, r *http.Request, accountId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.EndPlatformStream(w, r, accountId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) ClearPlatformProfile(w http.ResponseWriter, r *http.Request, accountId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.ClearPlatformProfile(w, r, accountId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) KeepAccountRecord(w http.ResponseWriter, r *http.Request, accountId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.KeepAccountRecord(w, r, accountId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) GetAccountRecords(w http.ResponseWriter, r *http.Request, params generated.GetAccountRecordsParams) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.GetAccountRecords(w, r, params)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) ExtendAccountRecord(w http.ResponseWriter, r *http.Request, recordId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.ExtendAccountRecord(w, r, recordId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) DeleteAccountRecord(w http.ResponseWriter, r *http.Request, recordId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.DeleteAccountRecord(w, r, recordId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) DownloadAccountRecord(w http.ResponseWriter, r *http.Request, recordId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.DownloadAccountRecord(w, r, recordId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) GetAdminActions(w http.ResponseWriter, r *http.Request, params generated.GetAdminActionsParams) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.GetAdminActions(w, r, params)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) GetBlockedSources(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.GetBlockedSources(w, r)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) BlockSource(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.BlockSource(w, r)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) UnblockSource(w http.ResponseWriter, r *http.Request, sourceId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.UnblockSource(w, r, sourceId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) CountPlatformReports(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.CountPlatformReports(w, r)
+	})(w, r)
+}
+
 func (s *ServerInterfaceImpl) SavePlatformCategory(w http.ResponseWriter, r *http.Request, slug string) {
 	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
 		s.h.platform.SavePlatformCategory(w, r, slug)

@@ -18,9 +18,6 @@ import (
 
 const maxNoticeRunes = 300
 
-// For a record of what the operator does: StartAnnouncement, StopAnnouncement,
-// ResumeAnnouncement and UpdateSiteNotice have worked where they write their answer.
-
 // GetAnnouncements answers GET /admin/platform/announcements.
 func (h *Handler) GetAnnouncements(w http.ResponseWriter, r *http.Request) {
 	audience, err := h.Announcements.Audience()
@@ -49,7 +46,7 @@ func (h *Handler) StartAnnouncement(w http.ResponseWriter, r *http.Request) {
 	announcement, err := h.Announcements.Begin(announcementrepository.Draft{
 		Subject: request.Subject, Body: request.Body, IncludeSuspended: request.IncludeSuspended, PerHour: request.PerHour, PerDay: request.PerDay,
 	})
-	answerAnnouncement(w, http.StatusCreated, announcement, err)
+	h.answerAnnouncement(w, r, http.StatusCreated, models.ActionAnnouncementStarted, announcement, err)
 }
 
 // TestAnnouncement answers POST /admin/platform/announcements/test.
@@ -73,7 +70,7 @@ func (h *Handler) TestAnnouncement(w http.ResponseWriter, r *http.Request) {
 // StopAnnouncement answers POST /admin/platform/announcements/{announcementId}/stop.
 func (h *Handler) StopAnnouncement(w http.ResponseWriter, r *http.Request, announcementId string) {
 	announcement, err := h.Announcements.Halt(announcementId)
-	answerAnnouncement(w, http.StatusOK, announcement, err)
+	h.answerAnnouncement(w, r, http.StatusOK, models.ActionAnnouncementStopped, announcement, err)
 }
 
 // ResumeAnnouncement answers POST /admin/platform/announcements/{announcementId}/resume.
@@ -83,14 +80,16 @@ func (h *Handler) ResumeAnnouncement(w http.ResponseWriter, r *http.Request, ann
 		return
 	}
 	announcement, err := h.Announcements.Resume(announcementId, request.PerHour, request.PerDay)
-	answerAnnouncement(w, http.StatusOK, announcement, err)
+	h.answerAnnouncement(w, r, http.StatusOK, models.ActionAnnouncementResumed, announcement, err)
 }
 
-func answerAnnouncement(w http.ResponseWriter, status int, announcement *announcementrepository.Announcement, err error) {
+// answerAnnouncement answers what changed an announcement, and writes that down.
+func (h *Handler) answerAnnouncement(w http.ResponseWriter, r *http.Request, status int, action models.AdminActionKind, announcement *announcementrepository.Announcement, err error) {
 	if err != nil {
 		writeAnnouncementError(w, err)
 		return
 	}
+	h.noteAction(r, action, "", announcement.Subject)
 	writeJSON(w, status, toAnnouncement(*announcement))
 }
 
@@ -172,6 +171,7 @@ func (h *Handler) UpdateSiteNotice(w http.ResponseWriter, r *http.Request) {
 		writeInternalError(w, err)
 		return
 	}
+	h.noteAction(r, models.ActionNoticeChanged, "", notice.Text)
 	writeJSON(w, http.StatusOK, toNoticeSettings(notice))
 }
 

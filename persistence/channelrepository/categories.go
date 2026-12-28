@@ -27,6 +27,13 @@ type Report struct {
 	Reason    string
 	Details   string
 	CreatedAt time.Time
+	// Urgent is set for a reason that can't wait.
+	Urgent bool
+	// BroadcastID is the broadcast that was live, or empty. Reports that are read
+	// have its title and start instead, unless it is gone.
+	BroadcastID        string
+	BroadcastTitle     string
+	BroadcastStartedAt *time.Time
 }
 
 // Categories returns all of them in the order the operator wants.
@@ -79,42 +86,72 @@ func (r *Repository) DeleteCategory(slug string) error {
 	})
 }
 
-// AddReport saves a report, unless the reporter has an open one about the same
-// channel. channelID and reporterID are ids, unlike the names in a Report.
-func (r *Repository) AddReport(channelID, reporterID string, report Report) error {
+// AddReport saves a report and tells whether it did. Somebody can have one open
+// report about a channel, and one more for each urgent reason. channelID and
+// reporterID are ids, unlike the names in a Report.
+func (r *Repository) AddReport(channelID, reporterID string, report Report) (added bool, err error) {
 	r.datastore.DbLock.Lock()
 	defer r.datastore.DbLock.Unlock()
-	_, err := r.datastore.GetQueries().AddChannelReport(context.Background(), db.AddChannelReportParams{
-		ID:         report.ID,
-		Reason:     report.Reason,
-		Details:    report.Details,
-		CreatedAt:  report.CreatedAt.UTC(),
-		ReporterID: reporterID,
-		ChannelID:  channelID,
+	count, err := r.datastore.GetQueries().AddChannelReport(context.Background(), db.AddChannelReportParams{
+		ID:          report.ID,
+		Reason:      report.Reason,
+		Details:     report.Details,
+		CreatedAt:   report.CreatedAt.UTC(),
+		BroadcastID: report.BroadcastID,
+		Urgent:      report.Urgent,
+		ReporterID:  reporterID,
+		ChannelID:   channelID,
 	})
-	return err
+	return count > 0, err
 }
 
-// OpenReports returns the reports nobody has handled, the oldest first.
+// OpenReports returns the reports nobody has handled: the urgent ones first, then
+// the oldest.
 func (r *Repository) OpenReports(limit int) ([]Report, error) {
 	rows, err := r.datastore.GetQueries().GetOpenChannelReports(context.Background(), int64(limit))
 	reports := make([]Report, 0, len(rows))
 	for _, row := range rows {
-		reports = append(reports, Report(row))
+		reports = append(reports, Report{
+			ID:                 row.ID,
+			Channel:            row.Channel,
+			AccountID:          row.AccountID,
+			Reporter:           row.Reporter,
+			Reason:             row.Reason,
+			Details:            row.Details,
+			CreatedAt:          row.CreatedAt,
+			Urgent:             row.Urgent,
+			BroadcastTitle:     row.BroadcastTitle,
+			BroadcastStartedAt: toTime(row.BroadcastStartedAt),
+		})
 	}
 	return reports, err
 }
 
-// ResolveReport marks a report as handled. It is fine if it was already.
-func (r *Repository) ResolveReport(id string, now time.Time) error {
-	r.datastore.DbLock.Lock()
-	defer r.datastore.DbLock.Unlock()
-	resolved, err := r.datastore.GetQueries().ResolveChannelReport(context.Background(), db.ResolveChannelReportParams{
-		ResolvedAt: toNullTime(&now),
-		ID:         id,
+// CountOpenReports returns how many reports nobody has handled, and how many of
+// them are urgent.
+func (r *Repository) CountOpenReports() (total, urgent int, err error) {
+	count, err := r.datastore.GetQueries().CountOpenChannelReports(context.Background())
+	return int(count.Total), int(count.Urgent), err
+}
+
+// ResolveReport marks a report as handled and returns the username of whom it was
+// about. It is fine if it was handled already, which changed says.
+func (r *Repository) ResolveReport(id, resolution string, now time.Time) (username string, changed bool, err error) {
+	err = r.transaction(func(queries *db.Queries) error {
+		ctx := context.Background()
+		var err error
+		if username, err = queries.GetReportedChannel(ctx, id); errors.Is(err, sql.ErrNoRows) {
+			return ErrReportNotFound
+		} else if err != nil {
+			return err
+		}
+		resolved, err := queries.ResolveChannelReport(ctx, db.ResolveChannelReportParams{
+			ResolvedAt: toNullTime(&now),
+			Resolution: resolution,
+			ID:         id,
+		})
+		changed = resolved > 0
+		return err
 	})
-	if err == nil && resolved == 0 {
-		return ErrReportNotFound
-	}
-	return err
+	return username, changed, err
 }

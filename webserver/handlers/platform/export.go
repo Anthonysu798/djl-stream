@@ -72,6 +72,13 @@ func (h *Handler) export(r *http.Request, account *models.Account, session *mode
 	if err != nil {
 		return nil, err
 	}
+	addresses, err := h.BroadcastRepository.Addresses(channel.ID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range broadcasts {
+		broadcasts[i].IPAddress = addresses[broadcasts[i].ID]
+	}
 	messages, err := h.ChatMessageRepository.GetWrittenBy(account.UserID)
 	if err != nil {
 		return nil, err
@@ -160,7 +167,7 @@ func toExportedXP(gain levelrepository.Gain) generated.ExportedXp {
 }
 
 func toExportedEmail(email announcementrepository.Delivery) generated.ExportedEmail {
-	return generated.ExportedEmail{Subject: email.Subject, State: generated.ExportedEmailState(email.Outcome), Problem: optional(email.Problem), At: email.At}
+	return generated.ExportedEmail{Subject: email.Subject, State: generated.ExportedEmailState(email.Outcome), At: email.At}
 }
 
 // optional leaves an empty text out of the file.
@@ -190,6 +197,7 @@ func toExportedBroadcast(broadcast models.Broadcast) generated.ExportedBroadcast
 		EndedAt:        broadcast.EndedAt,
 		PeakViewers:    broadcast.PeakViewers,
 		AverageViewers: broadcast.AverageViewers,
+		IpAddress:      optional(broadcast.IPAddress),
 	}
 	if broadcast.Category != nil {
 		exported.Category = broadcast.Category.Name

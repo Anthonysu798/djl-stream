@@ -201,25 +201,49 @@ UPDATE channels SET category_id = '' WHERE category_id = ?;
 DELETE FROM categories WHERE id = ?;
 
 -- name: AddChannelReport :execrows
-INSERT INTO channel_reports (id, channel_id, reporter_id, reason, details, created_at)
-SELECT sqlc.arg('id'), channels.id, accounts.id, sqlc.arg('reason'), sqlc.arg('details'), sqlc.arg('created_at') FROM accounts, channels
+-- Somebody can have one open report about a channel, and one more for each
+-- urgent reason: those must not get lost behind an earlier one about spam.
+INSERT INTO channel_reports (id, channel_id, reporter_id, reason, details, created_at, broadcast_id, urgent)
+SELECT sqlc.arg('id'), channels.id, accounts.id, sqlc.arg('reason'), sqlc.arg('details'), sqlc.arg('created_at'), sqlc.arg('broadcast_id'), sqlc.arg('urgent') FROM accounts, channels
 WHERE accounts.id = sqlc.arg('reporter_id') AND channels.id = sqlc.arg('channel_id') AND NOT EXISTS (
 	SELECT 1 FROM channel_reports
 	WHERE channel_reports.channel_id = channels.id AND channel_reports.reporter_id = accounts.id AND channel_reports.resolved_at IS NULL
+		AND (channel_reports.reason = sqlc.arg('reason') OR NOT sqlc.arg('urgent'))
 );
 
 -- name: GetOpenChannelReports :many
-SELECT channel_reports.id, owners.username AS channel, owners.id AS account_id, reporters.username AS reporter,
-	channel_reports.reason, channel_reports.details, channel_reports.created_at
+-- The urgent ones first, then the oldest. The reporter is empty once their
+-- account was deleted.
+SELECT channel_reports.id, owners.username AS channel, owners.id AS account_id, COALESCE(reporters.username, '') AS reporter,
+	channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.urgent,
+	COALESCE(broadcasts.title, '') AS broadcast_title, broadcasts.started_at AS broadcast_started_at
 FROM channel_reports
 JOIN channels ON channels.id = channel_reports.channel_id
 JOIN accounts AS owners ON owners.id = channels.account_id
-JOIN accounts AS reporters ON reporters.id = channel_reports.reporter_id
+LEFT JOIN accounts AS reporters ON reporters.id = channel_reports.reporter_id
+LEFT JOIN broadcasts ON broadcasts.id = channel_reports.broadcast_id
 WHERE channel_reports.resolved_at IS NULL
-ORDER BY channel_reports.created_at LIMIT ?;
+ORDER BY channel_reports.urgent DESC, channel_reports.created_at LIMIT ?;
+
+-- name: CountOpenChannelReports :one
+SELECT count(*) AS total, count(CASE WHEN urgent THEN 1 END) AS urgent FROM channel_reports WHERE resolved_at IS NULL;
 
 -- name: ResolveChannelReport :execrows
-UPDATE channel_reports SET resolved_at = COALESCE(resolved_at, sqlc.arg('resolved_at')) WHERE id = sqlc.arg('id');
+UPDATE channel_reports SET resolved_at = sqlc.arg('resolved_at'), resolution = sqlc.arg('resolution')
+WHERE id = sqlc.arg('id') AND resolved_at IS NULL;
+
+-- name: GetReportedChannel :one
+-- The username of the owner of the channel that a report is about.
+SELECT accounts.username FROM channel_reports
+JOIN channels ON channels.id = channel_reports.channel_id JOIN accounts ON accounts.id = channels.account_id
+WHERE channel_reports.id = ?;
+
+-- name: ClearChannelTexts :exec
+-- What the owner wrote about the channel, for an operator who takes it down.
+UPDATE channels SET title = '', tags = '[]', tags_key = '' WHERE account_id = ?;
+
+-- name: ClearBroadcastTitles :exec
+UPDATE broadcasts SET title = '' WHERE channel_id = ?;
 
 -- For the copy that people can get of their own data. Channels that nobody can
 -- see are left out, except from what the person did.
