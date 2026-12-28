@@ -596,7 +596,7 @@
 			"passwordForgot": "Hvis du har glemt din adgangskode, så vælg ”Glemt adgangskode?” på loginsiden. Vi sender en kode til din e-mailadresse.",
 			"deleteTitle": "Hvordan sletter jeg min konto?",
 			"deleteHow": "Åbn ”Sikkerhed” i dine indstillinger, vælg ”Slet konto”, og bekræft med din adgangskode. Hvis du ikke kan logge ind, kan dem, der driver websitet, slette den for dig.",
-			"deleteWhat": "Din profil, din kanal, dine følgere, dit niveau og din streamhistorik slettes med det samme. Ingen kan få dem tilbage.",
+			"deleteWhat": "Din profil, din kanal, dine følgere, dit niveau og din streamhistorik slettes med det samme. Ingen kan se dem længere, og det kan ikke fortrydes.",
 			"deleteLater": "Beskeder, du har skrevet på andre kanaler, mister dit navn med det samme og slettes efter ca. 2 timer. Sikkerhedskopier kan indeholde dine data i op til omkring 30 dage.",
 			"legal": "Juridisk",
 			"terms": "Servicevilkår",

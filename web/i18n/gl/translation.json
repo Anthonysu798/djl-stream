@@ -596,7 +596,7 @@
 			"passwordForgot": "Se esqueciches o contrasinal, escolle «Esqueciches o contrasinal?» na páxina de inicio de sesión. Enviarémosche un código ao teu enderezo de correo.",
 			"deleteTitle": "Como elimino a miña conta?",
 			"deleteHow": "Abre Seguridade nos axustes, escolle Eliminar a conta e confírmao co contrasinal. Se non podes iniciar sesión, os responsables do sitio poden eliminala por ti.",
-			"deleteWhat": "O teu perfil, a canle, os seguidores, o nivel e o historial de directos elimínanse de inmediato. Ninguén os pode recuperar.",
+			"deleteWhat": "O teu perfil, a canle, os seguidores, o nivel e o historial de directos elimínanse de inmediato. Ninguén os pode ver máis, e isto non se pode desfacer.",
 			"deleteLater": "As mensaxes que escribiches noutras canles perden o teu nome de inmediato e elimínanse ao cabo dunhas 2 horas. As copias de seguridade poden conservar os teus datos ata uns 30 días.",
 			"legal": "Aviso legal",
 			"terms": "Condicións do servizo",

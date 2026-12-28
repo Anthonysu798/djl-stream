@@ -1476,7 +1476,7 @@
 			"passwordForgot": "Si vous avez oublié votre mot de passe, choisissez « Mot de passe oublié ? » sur la page de connexion. Nous envoyons un code à votre adresse e-mail.",
 			"deleteTitle": "Comment supprimer mon compte ?",
 			"deleteHow": "Ouvrez Sécurité dans vos paramètres, choisissez Supprimer le compte et confirmez avec votre mot de passe. Si vous n'arrivez pas à vous connecter, l'équipe du site peut le supprimer pour vous.",
-			"deleteWhat": "Votre profil, votre chaîne, vos abonnés, votre niveau et l'historique de vos streams sont supprimés aussitôt. Personne ne peut les récupérer.",
+			"deleteWhat": "Votre profil, votre chaîne, vos abonnés, votre niveau et l'historique de vos streams sont supprimés aussitôt. Personne ne peut plus les voir, et cette action est irréversible.",
 			"deleteLater": "Les messages que vous avez écrits sur d'autres chaînes perdent aussitôt votre nom et sont supprimés après environ 2 heures. Les sauvegardes peuvent conserver vos données jusqu'à 30 jours environ.",
 			"legal": "Mentions légales",
 			"terms": "Conditions d'utilisation",

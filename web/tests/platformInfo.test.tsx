@@ -213,7 +213,10 @@ describe('the legal pages in French', () => {
     const app = <Provider store={createStore()}>{page('terms')}</Provider>;
     const container = document.createElement('div');
     document.body.append(container);
+    // The renderer finds a window here, and warns about effects that need one.
+    const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     container.innerHTML = renderToString(app);
+    log.mockRestore();
     expect(container).toHaveTextContent('at least 14 years old');
 
     window.localStorage.setItem('djl-language', 'fr');
@@ -291,6 +294,31 @@ describe('the legal pages in French', () => {
     });
     expect(screen.getByRole('article')).toHaveTextContent('at least 14 years old');
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  test('keep whoever followed a link to a section there', async () => {
+    const scroll = jest.fn();
+    window.HTMLElement.prototype.scrollIntoView = scroll;
+    window.history.replaceState(null, '', '/#liability');
+    // Everything after this section is further down the page.
+    const { sections } = legalBySlug('terms').document;
+    const linked = sections.findIndex(({ id }) => id === 'liability');
+    const position = jest
+      .spyOn(window.HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function top(this: HTMLElement) {
+        return {
+          top: sections.findIndex(({ id }) => id === this.id) > linked ? 900 : 0,
+        } as DOMRect;
+      });
+    show(page('terms'));
+    expect(scroll).not.toHaveBeenCalled();
+    await act(async () => {
+      await showLanguage('fr');
+    });
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
+    expect(scroll.mock.instances[0]).toHaveAttribute('id', 'liability');
+    position.mockRestore();
+    window.history.replaceState(null, '', '/');
   });
 
   test('are described in French in the list of all of them', async () => {

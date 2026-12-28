@@ -596,7 +596,7 @@
 			"passwordForgot": "Ako ste zaboravili lozinku, na stranici za prijavu odaberite „Zaboravili ste lozinku?”. Poslat ćemo kod na vašu e-mail adresu.",
 			"deleteTitle": "Kako da izbrišem nalog?",
 			"deleteHow": "U postavkama otvorite Sigurnost, odaberite Izbriši nalog i potvrdite lozinkom. Ako se ne možete prijaviti, nalog vam mogu izbrisati oni koji vode stranicu.",
-			"deleteWhat": "Vaš profil, kanal, pratioci, nivo i historija streamova se brišu odmah. Niko ih ne može vratiti.",
+			"deleteWhat": "Vaš profil, kanal, pratioci, nivo i historija streamova se brišu odmah. Niko ih više ne može vidjeti i to se ne može poništiti.",
 			"deleteLater": "S poruka koje ste napisali na drugim kanalima vaše ime nestaje odmah, a same poruke se brišu nakon otprilike 2 sata. U rezervnim kopijama vaši podaci mogu ostati do otprilike 30 dana.",
 			"legal": "Pravne informacije",
 			"terms": "Uslovi korištenja",

@@ -596,7 +596,7 @@
 			"passwordForgot": "Kui unustasid parooli, vali sisselogimise lehel „Unustasid parooli?“. Saadame koodi sinu e-posti aadressile.",
 			"deleteTitle": "Kuidas oma kontot kustutada?",
 			"deleteHow": "Ava seadetes „Turvalisus“, vali „Kustuta konto“ ja kinnita see parooliga. Kui sa ei saa sisse logida, saavad saidi haldajad selle sinu eest kustutada.",
-			"deleteWhat": "Sinu profiil, kanal, jälgijad, tase ja striimide ajalugu kustutatakse kohe. Keegi ei saa neid tagasi tuua.",
+			"deleteWhat": "Sinu profiil, kanal, jälgijad, tase ja striimide ajalugu kustutatakse kohe. Keegi ei näe neid enam ja seda ei saa tagasi võtta.",
 			"deleteLater": "Teistel kanalitel kirjutatud sõnumitelt kaob sinu nimi kohe ja need kustutatakse umbes 2 tunni pärast. Varukoopiates võivad su andmed säilida kuni umbes 30 päeva.",
 			"legal": "Õigusteave",
 			"terms": "Kasutustingimused",

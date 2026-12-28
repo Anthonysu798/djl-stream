@@ -1400,7 +1400,7 @@
 			"passwordForgot": "Hvis du har glemt passordet, velger du «Glemt passordet?» på innloggingssiden. Vi sender en kode til e-postadressen din.",
 			"deleteTitle": "Hvordan sletter jeg kontoen min?",
 			"deleteHow": "Åpne «Sikkerhet» i innstillingene, velg «Slett konto» og bekreft med passordet ditt. Hvis du ikke kan logge inn, kan de som driver nettstedet, slette den for deg.",
-			"deleteWhat": "Profilen, kanalen, følgerne, nivået og sendingshistorikken din slettes med en gang. Ingen kan få dem tilbake.",
+			"deleteWhat": "Profilen, kanalen, følgerne, nivået og sendingshistorikken din slettes med en gang. Ingen kan se dem lenger, og dette kan ikke angres.",
 			"deleteLater": "Meldinger du har skrevet på andre kanaler, mister navnet ditt med en gang og slettes etter omtrent 2 timer. Sikkerhetskopier kan inneholde dataene dine i opptil omtrent 30 dager.",
 			"legal": "Juridisk",
 			"terms": "Tjenestevilkår",

@@ -596,7 +596,7 @@
 			"passwordForgot": "Kung nakalimutan mo ang password mo, piliin ang \"Nakalimutan ang password?\" sa page ng pag-sign in. Magpapadala kami ng code sa email address mo.",
 			"deleteTitle": "Paano ko ide-delete ang account ko?",
 			"deleteHow": "Buksan ang Seguridad sa mga setting mo, piliin ang I-delete ang account at kumpirmahin ito gamit ang password mo. Kung hindi ka makapag-sign in, puwede itong i-delete para sa iyo ng mga nagpapatakbo ng site.",
-			"deleteWhat": "Agad na made-delete ang profile, channel, mga follower, level at history ng stream mo. Walang makakapagbalik ng mga ito.",
+			"deleteWhat": "Agad na made-delete ang profile, channel, mga follower, level at history ng stream mo. Wala nang makakakita sa mga ito, at hindi na ito mababawi.",
 			"deleteLater": "Agad na mawawala ang pangalan mo sa mga mensaheng isinulat mo sa ibang mga channel at made-delete ang mga ito pagkalipas ng mga 2 oras. Puwedeng manatili ang data mo sa mga backup na kopya nang hanggang mga 30 araw.",
 			"legal": "Legal",
 			"terms": "Mga tuntunin ng serbisyo",

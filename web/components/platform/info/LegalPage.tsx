@@ -1,4 +1,4 @@
-import { FC, useRef } from 'react';
+import { FC, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons';
 import { Localization } from '../../../types/localization';
@@ -6,6 +6,7 @@ import { intlLocale } from '../../../utils/format';
 import { useSelectedLanguage } from '../../../utils/i18n';
 import { useTranslation } from '../../../utils/useTranslation';
 import { Icon } from '../../ui/Icon/Icon';
+import { Button } from '../Button/Button';
 import { ChannelLink } from '../links';
 import { usePlatformInfo } from '../session';
 import { ContentsList } from './ContentsList';
@@ -16,7 +17,7 @@ import { useFrench } from './useFrench';
 import { useOperator } from './useOperator';
 import styles from './LegalPage.module.scss';
 
-const { Info } = Localization.Platform;
+const { Account, Info } = Localization.Platform;
 
 const ENGLISH: LegalWords = {
   operator: 'the operator of this site',
@@ -49,6 +50,27 @@ const useDate = (day: string) => {
   );
 };
 
+// There is nothing to lay out while the pages are exported, and React says so.
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
+// The French text is longer than the English one that it replaces. Whoever followed
+// a link to a section, and is still there, stays there.
+const useStayAtSection = (text: string, current?: string) => {
+  const reading = useRef<string>(undefined);
+  const before = useRef(text);
+  useEffect(() => {
+    reading.current = current;
+  }, [current]);
+  useIsomorphicLayoutEffect(() => {
+    if (before.current === text) return;
+    before.current = text;
+    const linked = window.location.hash.slice(1);
+    if (linked && (reading.current ?? linked) === linked) {
+      document.getElementById(linked)?.scrollIntoView();
+    }
+  }, [text]);
+};
+
 export type LegalPageProps = {
   // In English.
   document: LegalDocument;
@@ -61,13 +83,14 @@ export type LegalPageProps = {
 export const LegalPage: FC<LegalPageProps> = ({ document: english, title }) => {
   const { t } = useTranslation();
   const { lang } = useSelectedLanguage();
-  const french = useFrench();
+  const { french, hasFailed } = useFrench();
   const shown = french ? french.DOCUMENTS[english.slug] : english;
   const textLang = french ? 'fr' : 'en';
   const names = useNames(french ? french.words : ENGLISH);
   const date = useDate(shown.effective);
   const current = useCurrentSection(shown.sections.map(({ id }) => id));
   const smallContents = useRef<HTMLDetailsElement>(null);
+  useStayAtSection(textLang, current);
 
   return (
     <div className={styles.page}>
@@ -90,7 +113,18 @@ export const LegalPage: FC<LegalPageProps> = ({ document: english, title }) => {
         <article className={styles.document}>
           <h1>{title}</h1>
           <p className={styles.date}>{t(Info.effective, { date })}</p>
-          {lang !== 'en' && (
+          {/* Always there, so that screen readers read out what comes into it. */}
+          <div role="status">
+            {hasFailed && (
+              <div className={styles.note}>
+                {t(Account.languageFailed)}{' '}
+                <Button variant="primary" size="small" onClick={() => window.location.reload()}>
+                  {t(Account.tryAgain)}
+                </Button>
+              </div>
+            )}
+          </div>
+          {lang !== 'en' && !hasFailed && (
             <p role="note" className={styles.note}>
               {t(Info.legalLanguages)}
             </p>

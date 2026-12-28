@@ -26,8 +26,10 @@ export const terms: LegalDocument = {
           </p>
           <p>
             Si vous n’êtes pas majeur là où vous vivez, lisez ces conditions avec un parent ou un
-            tuteur, qui doit les accepter. Les parents qui les acceptent devraient savoir ce que
-            leur enfant fait ici&nbsp;: les chaînes et les clavardages sont publics.
+            tuteur avant de vous inscrire, et ne vous inscrivez que s’il les accepte. Nous vous
+            demandons de le faire, mais nous ne le vérifions pas, pas plus que votre âge. Les
+            parents qui les acceptent devraient savoir ce que leur enfant fait ici&nbsp;: les
+            chaînes et les clavardages sont publics.
           </p>
         </>
       ),
@@ -240,8 +242,8 @@ export const terms: LegalDocument = {
           </p>
           <p>
             Rien dans les présentes conditions ne limite la responsabilité en cas de faute
-            intentionnelle ou de faute lourde, de préjudice corporel ou d’atteinte à la vie ou à la
-            santé, ni dans aucun autre cas où la loi ne le permet pas.
+            intentionnelle ou de faute lourde, de préjudice corporel ou d’une atteinte à la vie ou à
+            la santé, ni dans aucun autre cas où la loi ne permet pas de la limiter.
           </p>
         </>
       ),

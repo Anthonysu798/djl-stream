@@ -9,7 +9,7 @@ import styles from './LegalPage.module.scss';
 // The start of the legal pages, for somebody who only has their address.
 export const LegalIndex: FC = () => {
   const { t } = useTranslation();
-  const french = useFrench();
+  const { french } = useFrench();
   return (
     <div className={styles.page}>
       <div className={styles.document}>

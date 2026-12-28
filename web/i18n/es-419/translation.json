@@ -596,7 +596,7 @@
 			"passwordForgot": "Si olvidaste tu contraseña, elige “¿Olvidaste tu contraseña?” en la página de inicio de sesión. Te enviaremos un código a tu correo electrónico.",
 			"deleteTitle": "¿Cómo elimino mi cuenta?",
 			"deleteHow": "Abre Seguridad en tu configuración, elige Eliminar cuenta y confírmalo con tu contraseña. Si no puedes iniciar sesión, el equipo del sitio puede eliminarla por ti.",
-			"deleteWhat": "Tu perfil, tu canal, tus seguidores, tu nivel y tu historial de transmisiones se eliminan al instante. Nadie puede recuperarlos.",
+			"deleteWhat": "Tu perfil, tu canal, tus seguidores, tu nivel y tu historial de transmisiones se eliminan al instante. Nadie puede verlos más, y esto no se puede deshacer.",
 			"deleteLater": "Los mensajes que escribiste en otros canales pierden tu nombre al instante y se eliminan después de unas 2 horas. Las copias de seguridad pueden conservar tus datos hasta unos 30 días.",
 			"legal": "Legal",
 			"terms": "Términos del servicio",

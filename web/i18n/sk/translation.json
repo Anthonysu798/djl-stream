@@ -596,7 +596,7 @@
 			"passwordForgot": "Ak ste zabudli heslo, vyberte na prihlasovacej stránke „Zabudli ste heslo?“. Pošleme vám kód na e-mailovú adresu.",
 			"deleteTitle": "Ako odstránim svoj účet?",
 			"deleteHow": "Otvorte v nastaveniach Zabezpečenie, vyberte Odstrániť účet a potvrďte to heslom. Ak sa nemôžete prihlásiť, účet môže odstrániť prevádzkovateľ stránky.",
-			"deleteWhat": "Váš profil, kanál, sledovatelia, úroveň a história streamov sa odstránia okamžite. Nikto ich nemôže obnoviť.",
+			"deleteWhat": "Váš profil, kanál, sledovatelia, úroveň a história streamov sa odstránia okamžite. Nikto ich už neuvidí a nedá sa to vrátiť späť.",
 			"deleteLater": "Pri správach, ktoré ste napísali na iných kanáloch, hneď zmizne vaše meno a približne po 2 hodinách sa odstránia. V záložných kópiách môžu vaše údaje zostať až približne 30 dní.",
 			"legal": "Právne informácie",
 			"terms": "Podmienky používania",

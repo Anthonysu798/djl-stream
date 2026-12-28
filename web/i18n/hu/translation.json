@@ -596,7 +596,7 @@
 			"passwordForgot": "Ha elfelejtetted a jelszavadat, válaszd az „Elfelejtetted a jelszavad?” lehetőséget a bejelentkezési oldalon. Küldünk egy kódot az e-mail-címedre.",
 			"deleteTitle": "Hogyan törölhetem a fiókomat?",
 			"deleteHow": "Nyisd meg a beállításaidban a Biztonság részt, válaszd a Fiók törlése lehetőséget, és erősítsd meg a jelszavaddal. Ha nem tudsz bejelentkezni, a webhely üzemeltetői törölhetik helyetted.",
-			"deleteWhat": "A profilod, a csatornád, a követőid, a szinted és a streamelőzményeid azonnal törlődnek. Senki sem tudja visszahozni őket.",
+			"deleteWhat": "A profilod, a csatornád, a követőid, a szinted és a streamelőzményeid azonnal törlődnek. Többé senki sem láthatja őket, és ezt nem lehet visszavonni.",
 			"deleteLater": "A más csatornákon írt üzeneteidről azonnal lekerül a neved, és nagyjából 2 óra múlva törlődnek. A biztonsági másolatokban az adataid legfeljebb körülbelül 30 napig maradhatnak meg.",
 			"legal": "Jogi információk",
 			"terms": "Szolgáltatási feltételek",

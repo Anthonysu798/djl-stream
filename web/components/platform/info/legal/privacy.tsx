@@ -290,7 +290,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Backup copies of the database',
-                'About a day on the server. Encrypted copies elsewhere, if we keep any, up to about 30 days. They can hold data that was deleted in the meantime',
+                'About a day on the server. A copy from before an update stays until we know that the update works, usually a few days. Encrypted copies elsewhere, if we keep any, up to about 30 days. All of them can hold data that was deleted in the meantime',
               ],
               [
                 'What the law tells us to keep: whose channel a copyright notice was about, evidence that we reported to the police, and records of security incidents',

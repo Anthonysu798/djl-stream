@@ -1400,7 +1400,7 @@
 			"passwordForgot": "Nếu quên mật khẩu, hãy chọn “Quên mật khẩu?” trên trang đăng nhập. Chúng tôi sẽ gửi mã đến địa chỉ email của bạn.",
 			"deleteTitle": "Làm thế nào để xóa tài khoản?",
 			"deleteHow": "Mở Bảo mật trong phần cài đặt, chọn Xóa tài khoản và xác nhận bằng mật khẩu. Nếu bạn không đăng nhập được, người vận hành trang có thể xóa giúp bạn.",
-			"deleteWhat": "Hồ sơ, kênh, người theo dõi, cấp và lịch sử phát của bạn bị xóa ngay lập tức. Không ai có thể khôi phục.",
+			"deleteWhat": "Hồ sơ, kênh, người theo dõi, cấp và lịch sử phát của bạn bị xóa ngay lập tức. Không ai còn xem được nữa, và không thể hoàn tác việc này.",
 			"deleteLater": "Tên bạn được gỡ ngay lập tức khỏi các tin nhắn bạn đã viết ở kênh khác, và các tin nhắn đó bị xóa sau khoảng 2 giờ. Các bản sao lưu có thể còn giữ dữ liệu của bạn trong tối đa khoảng 30 ngày.",
 			"legal": "Pháp lý",
 			"terms": "Điều khoản dịch vụ",

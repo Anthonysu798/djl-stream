@@ -1476,7 +1476,7 @@
 			"passwordForgot": "Ben je je wachtwoord vergeten, kies dan ‘Wachtwoord vergeten?’ op de aanmeldpagina. We sturen een code naar je e-mailadres.",
 			"deleteTitle": "Hoe verwijder ik mijn account?",
 			"deleteHow": "Open ‘Beveiliging’ in je instellingen, kies ‘Account verwijderen’ en bevestig dat met je wachtwoord. Als je je niet kunt aanmelden, kunnen de beheerders van de site het voor je verwijderen.",
-			"deleteWhat": "Je profiel, kanaal, volgers, level en streamgeschiedenis worden meteen verwijderd. Niemand kan ze terughalen.",
+			"deleteWhat": "Je profiel, kanaal, volgers, level en streamgeschiedenis worden meteen verwijderd. Niemand kan ze nog zien, en dit kan niet ongedaan worden gemaakt.",
 			"deleteLater": "Berichten die je op andere kanalen hebt geschreven, verliezen meteen je naam en worden na ongeveer 2 uur verwijderd. Back-ups kunnen je gegevens tot ongeveer 30 dagen bewaren.",
 			"legal": "Juridisch",
 			"terms": "Servicevoorwaarden",

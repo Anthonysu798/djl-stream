@@ -319,7 +319,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Les copies de sauvegarde de la base de données',
-                'Environ un jour sur le serveur. Les copies chiffrées gardées ailleurs, si nous en gardons, jusqu’à 30 jours environ. Elles peuvent contenir des renseignements supprimés entre-temps',
+                'Environ un jour sur le serveur. Une copie faite avant une mise à jour reste jusqu’à ce que nous sachions que la mise à jour fonctionne, habituellement quelques jours. Les copies chiffrées gardées ailleurs, si nous en gardons, jusqu’à 30 jours environ. Toutes peuvent contenir des renseignements supprimés entre-temps',
               ],
               [
                 'Ce que la loi nous oblige à conserver\u00a0: à qui appartenait la chaîne visée par un avis de droit d’auteur, les preuves que nous avons signalées à la police et les registres des incidents de sécurité',

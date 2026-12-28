@@ -596,7 +596,7 @@
 			"passwordForgot": "Se você esqueceu sua senha, escolha “Esqueceu sua senha?” na página de login. Enviaremos um código para o seu e-mail.",
 			"deleteTitle": "Como excluo minha conta?",
 			"deleteHow": "Abra Segurança nas suas configurações, escolha Excluir conta e confirme com sua senha. Se você não conseguir entrar, a equipe do site pode excluí-la para você.",
-			"deleteWhat": "Seu perfil, canal, seguidores, nível e histórico de transmissões são excluídos na hora. Ninguém pode recuperá-los.",
+			"deleteWhat": "Seu perfil, canal, seguidores, nível e histórico de transmissões são excluídos na hora. Ninguém mais pode vê-los, e isso não pode ser desfeito.",
 			"deleteLater": "As mensagens que você escreveu em outros canais perdem seu nome na hora e são excluídas depois de cerca de 2 horas. As cópias de backup podem manter seus dados por até cerca de 30 dias.",
 			"legal": "Informações legais",
 			"terms": "Termos de serviço",

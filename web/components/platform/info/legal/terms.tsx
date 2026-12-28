@@ -23,9 +23,10 @@ export const terms: LegalDocument = {
             for a higher age to agree to a service like this one, that age applies.
           </p>
           <p>
-            If you are not an adult where you live, read these terms with a parent or guardian, who
-            has to agree to them. Parents who agree should know what their child does here: channels
-            and chats are public.
+            If you are not an adult where you live, read these terms with a parent or guardian
+            before you sign up, and only sign up if they agree. We ask you to do this, but we don’t
+            check it, and we don’t check your age. Parents who agree should know what their child
+            does here: channels and chats are public.
           </p>
         </>
       ),

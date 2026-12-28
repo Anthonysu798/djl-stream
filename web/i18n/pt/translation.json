@@ -1476,7 +1476,7 @@
 			"passwordForgot": "Se se esqueceu da palavra-passe, escolha «Esqueceu-se da palavra-passe?» na página de início de sessão. Enviamos um código para o seu endereço de e-mail.",
 			"deleteTitle": "Como elimino a minha conta?",
 			"deleteHow": "Abra Segurança nas suas definições, escolha Eliminar conta e confirme com a sua palavra-passe. Se não conseguir iniciar sessão, a equipa que gere o site pode eliminá-la por si.",
-			"deleteWhat": "O seu perfil, canal, seguidores, nível e histórico de transmissões são eliminados de imediato. Ninguém os pode recuperar.",
+			"deleteWhat": "O seu perfil, canal, seguidores, nível e histórico de transmissões são eliminados de imediato. Ninguém mais os pode ver, e isto não pode ser anulado.",
 			"deleteLater": "As mensagens que escreveu noutros canais perdem o seu nome de imediato e são eliminadas ao fim de cerca de 2 horas. As cópias de segurança podem conservar os seus dados até cerca de 30 dias.",
 			"legal": "Informações legais",
 			"terms": "Termos de serviço",

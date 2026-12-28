@@ -596,7 +596,7 @@
 			"passwordForgot": "Ja aizmirsāt paroli, pierakstīšanās lapā izvēlieties „Aizmirsāt paroli?”. Mēs nosūtīsim kodu uz jūsu e-pasta adresi.",
 			"deleteTitle": "Kā izdzēst kontu?",
 			"deleteHow": "Iestatījumos atveriet sadaļu „Drošība”, izvēlieties „Dzēst kontu” un apstipriniet ar paroli. Ja nevarat pierakstīties, kontu jūsu vietā var izdzēst vietnes uzturētāji.",
-			"deleteWhat": "Jūsu profils, kanāls, sekotāji, līmenis un straumju vēsture tiek uzreiz izdzēsti. Neviens tos nevar atjaunot.",
+			"deleteWhat": "Jūsu profils, kanāls, sekotāji, līmenis un straumju vēsture tiek uzreiz izdzēsti. Neviens tos vairs nevar redzēt, un to nevar atsaukt.",
 			"deleteLater": "No ziņām, ko rakstījāt citos kanālos, jūsu vārds pazūd uzreiz, un pēc apmēram 2 stundām tās tiek izdzēstas. Rezerves kopijās jūsu dati var saglabāties līdz aptuveni 30 dienām.",
 			"legal": "Juridiskā informācija",
 			"terms": "Lietošanas noteikumi",

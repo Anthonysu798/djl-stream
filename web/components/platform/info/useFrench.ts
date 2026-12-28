@@ -15,11 +15,12 @@ const load = async (): Promise<French | undefined> => {
   }
 };
 
-// The legal documents in French while the site is in French. Undefined for every
-// other language, until they are there, and when they can't be fetched.
-export const useFrench = (): French | undefined => {
+// The legal documents in French while the site is in French. There are none for
+// every other language, until they are there, and when they can't be fetched.
+export const useFrench = (): { french?: French; hasFailed: boolean } => {
   const { lang } = useSelectedLanguage();
   const [french, setFrench] = useState<French | undefined>(loaded);
+  const [hasFailed, setHasFailed] = useState(false);
 
   useEffect(() => {
     // The site starts in English and fetches its language. Asking for both at the
@@ -27,12 +28,14 @@ export const useFrench = (): French | undefined => {
     if (lang !== 'fr' && preferredLanguage() !== 'fr') return undefined;
     let isShown = true;
     load().then(texts => {
-      if (isShown) setFrench(texts);
+      if (!isShown) return;
+      setFrench(texts);
+      setHasFailed(!texts);
     });
     return () => {
       isShown = false;
     };
   }, [lang]);
 
-  return lang === 'fr' ? french : undefined;
+  return lang === 'fr' ? { french, hasFailed } : { hasFailed: false };
 };

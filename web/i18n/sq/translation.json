@@ -596,7 +596,7 @@
 			"passwordForgot": "Nëse e ke harruar fjalëkalimin, zgjidh «Harrove fjalëkalimin?» në faqen e hyrjes. Të dërgojmë një kod në adresën e email-it.",
 			"deleteTitle": "Si e fshij llogarinë time?",
 			"deleteHow": "Hap «Siguria» te cilësimet, zgjidh «Fshi llogarinë» dhe konfirmoje me fjalëkalimin. Nëse nuk hyn dot, ata që e drejtojnë sajtin mund ta fshijnë për ty.",
-			"deleteWhat": "Profili, kanali, ndjekësit, niveli dhe historiku i transmetimeve fshihen menjëherë. Askush nuk mund t'i kthejë.",
+			"deleteWhat": "Profili, kanali, ndjekësit, niveli dhe historiku i transmetimeve fshihen menjëherë. Askush nuk mund t'i shohë më, dhe kjo nuk mund të zhbëhet.",
 			"deleteLater": "Nga mesazhet që ke shkruar në kanale të tjera emri yt hiqet menjëherë, dhe mesazhet fshihen pas rreth 2 orësh. Kopjet rezervë mund t'i ruajnë të dhënat e tua deri në rreth 30 ditë.",
 			"legal": "Ligjore",
 			"terms": "Kushtet e shërbimit",

@@ -596,7 +596,7 @@
 			"passwordForgot": "Dacă ai uitat parola, alege „Ai uitat parola?” pe pagina de conectare. Îți trimitem un cod la adresa de e-mail.",
 			"deleteTitle": "Cum îmi șterg contul?",
 			"deleteHow": "Deschide Securitate în setări, alege Șterge contul și confirmă cu parola. Dacă nu te poți conecta, cei care administrează site-ul îl pot șterge pentru tine.",
-			"deleteWhat": "Profilul, canalul, urmăritorii, nivelul și istoricul streamurilor tale sunt șterse imediat. Nimeni nu le poate recupera.",
+			"deleteWhat": "Profilul, canalul, urmăritorii, nivelul și istoricul streamurilor tale sunt șterse imediat. Nimeni nu le mai poate vedea, iar acțiunea nu poate fi anulată.",
 			"deleteLater": "Numele tău dispare imediat din mesajele pe care le-ai scris pe alte canale, iar mesajele sunt șterse după aproximativ 2 ore. Copiile de rezervă îți pot păstra datele până la aproximativ 30 de zile.",
 			"legal": "Informații legale",
 			"terms": "Termenii serviciului",

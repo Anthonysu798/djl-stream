@@ -1400,7 +1400,7 @@
 			"passwordForgot": "Ako ste zaboravili lozinku, na stranici za prijavu odaberite „Zaboravili ste lozinku?”. Poslat ćemo kod na vašu adresu e-pošte.",
 			"deleteTitle": "Kako mogu izbrisati račun?",
 			"deleteHow": "U postavkama otvorite Sigurnost, odaberite Izbriši račun i potvrdite lozinkom. Ako se ne možete prijaviti, račun vam mogu izbrisati oni koji vode stranicu.",
-			"deleteWhat": "Vaš profil, kanal, pratitelji, razina i povijest streamova brišu se odmah. Nitko ih ne može vratiti.",
+			"deleteWhat": "Vaš profil, kanal, pratitelji, razina i povijest streamova brišu se odmah. Nitko ih više ne može vidjeti i to se ne može poništiti.",
 			"deleteLater": "S poruka koje ste napisali na drugim kanalima vaše se ime uklanja odmah, a same se poruke brišu nakon otprilike 2 sata. U sigurnosnim kopijama vaši podaci mogu ostati do otprilike 30 dana.",
 			"legal": "Pravne informacije",
 			"terms": "Uvjeti korištenja",

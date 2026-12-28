@@ -596,7 +596,7 @@
 			"passwordForgot": "If you forgot your password, choose \"Forgot your password?\" on the sign-in page. We send a code to your email address.",
 			"deleteTitle": "How do I delete my account?",
 			"deleteHow": "Open Security in your settings, choose Delete account and confirm it with your password. If you can't sign in, the people who run the site can delete it for you.",
-			"deleteWhat": "Your profile, channel, followers, level and stream history are deleted at once. Nobody can bring them back.",
+			"deleteWhat": "Your profile, channel, followers, level and stream history are deleted at once. Nobody can see them anymore, and this can't be undone.",
 			"deleteLater": "Messages that you wrote in other channels lose your name at once and are deleted after about 2 hours. Backup copies can keep your data for up to about 30 days.",
 			"legal": "Legal",
 			"terms": "Terms of service",

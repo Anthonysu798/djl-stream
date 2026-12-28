@@ -1400,7 +1400,7 @@
 			"passwordForgot": "Om du har glömt lösenordet väljer du ”Glömt lösenordet?” på inloggningssidan. Vi skickar en kod till din e-postadress.",
 			"deleteTitle": "Hur raderar jag mitt konto?",
 			"deleteHow": "Öppna ”Säkerhet” i dina inställningar, välj ”Radera konto” och bekräfta med ditt lösenord. Om du inte kan logga in kan de som driver sajten radera det åt dig.",
-			"deleteWhat": "Din profil, din kanal, dina följare, din nivå och din sändningshistorik raderas direkt. Ingen kan få tillbaka dem.",
+			"deleteWhat": "Din profil, din kanal, dina följare, din nivå och din sändningshistorik raderas direkt. Ingen kan se dem längre, och det går inte att ångra.",
 			"deleteLater": "Meddelanden som du har skrivit på andra kanaler förlorar ditt namn direkt och raderas efter ungefär 2 timmar. Säkerhetskopior kan ha kvar dina uppgifter i upp till ungefär 30 dagar.",
 			"legal": "Juridiskt",
 			"terms": "Användarvillkor",

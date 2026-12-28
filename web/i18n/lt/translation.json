@@ -596,7 +596,7 @@
 			"passwordForgot": "Jei pamiršote slaptažodį, prisijungimo puslapyje pasirinkite „Pamiršote slaptažodį?“. Atsiųsime kodą jūsų el. pašto adresu.",
 			"deleteTitle": "Kaip ištrinti paskyrą?",
 			"deleteHow": "Nustatymuose atidarykite skiltį „Sauga“, pasirinkite „Ištrinti paskyrą“ ir patvirtinkite slaptažodžiu. Jei negalite prisijungti, svetainės valdytojai gali ją ištrinti už jus.",
-			"deleteWhat": "Jūsų profilis, kanalas, sekėjai, lygis ir transliacijų istorija ištrinami iškart. Niekas negali jų sugrąžinti.",
+			"deleteWhat": "Jūsų profilis, kanalas, sekėjai, lygis ir transliacijų istorija ištrinami iškart. Niekas nebegali jų matyti, ir to atšaukti negalima.",
 			"deleteLater": "Iš žinučių, kurias parašėte kituose kanaluose, jūsų vardas dingsta iškart, o maždaug po 2 valandų jos ištrinamos. Atsarginėse kopijose jūsų duomenys gali išlikti iki maždaug 30 dienų.",
 			"legal": "Teisinė informacija",
 			"terms": "Naudojimo sąlygos",

@@ -596,7 +596,7 @@
 			"passwordForgot": "Kalau kamu lupa kata sandi, pilih “Lupa kata sandi?” di halaman masuk. Kami akan mengirim kode ke alamat email kamu.",
 			"deleteTitle": "Bagaimana cara menghapus akun saya?",
 			"deleteHow": "Buka Keamanan di pengaturan, pilih Hapus akun, dan konfirmasi dengan kata sandi kamu. Kalau kamu tidak bisa masuk, pengelola situs bisa menghapusnya untuk kamu.",
-			"deleteWhat": "Profil, channel, pengikut, level, dan riwayat stream kamu langsung dihapus. Tidak ada yang bisa mengembalikannya.",
+			"deleteWhat": "Profil, channel, pengikut, level, dan riwayat stream kamu langsung dihapus. Tidak ada lagi yang bisa melihatnya, dan ini tidak bisa dibatalkan.",
 			"deleteLater": "Pesan yang kamu tulis di channel lain langsung kehilangan namamu dan dihapus setelah sekitar 2 jam. Salinan cadangan bisa menyimpan datamu hingga sekitar 30 hari.",
 			"legal": "Legal",
 			"terms": "Ketentuan layanan",

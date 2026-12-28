@@ -596,7 +596,7 @@
 			"passwordForgot": "Pokud jste zapomněli heslo, zvolte na přihlašovací stránce „Zapomněli jste heslo?“. Pošleme vám kód na e-mailovou adresu.",
 			"deleteTitle": "Jak smažu svůj účet?",
 			"deleteHow": "Otevřete v nastavení Zabezpečení, zvolte Smazat účet a potvrďte to heslem. Pokud se nemůžete přihlásit, může účet smazat provozovatel webu.",
-			"deleteWhat": "Váš profil, kanál, sledující, úroveň a historie streamů se smažou okamžitě. Nikdo je nemůže obnovit.",
+			"deleteWhat": "Váš profil, kanál, sledující, úroveň a historie streamů se smažou okamžitě. Nikdo je už neuvidí a nejde to vrátit zpět.",
 			"deleteLater": "U zpráv, které jste napsali na jiných kanálech, hned zmizí vaše jméno a zhruba po 2 hodinách se smažou. V záložních kopiích mohou vaše data zůstat až přibližně 30 dní.",
 			"legal": "Právní informace",
 			"terms": "Podmínky používání",

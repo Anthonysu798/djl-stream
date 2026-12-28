@@ -1476,7 +1476,7 @@
 			"passwordForgot": "Se hai dimenticato la password, scegli «Hai dimenticato la password?» nella pagina di accesso. Ti invieremo un codice al tuo indirizzo email.",
 			"deleteTitle": "Come elimino il mio account?",
 			"deleteHow": "Apri Sicurezza nelle impostazioni, scegli Elimina account e conferma con la password. Se non riesci ad accedere, chi gestisce il sito può eliminarlo per te.",
-			"deleteWhat": "Il tuo profilo, il canale, i follower, il livello e la cronologia degli stream vengono eliminati subito. Nessuno può recuperarli.",
+			"deleteWhat": "Il tuo profilo, il canale, i follower, il livello e la cronologia degli stream vengono eliminati subito. Nessuno può più vederli e l'operazione è irreversibile.",
 			"deleteLater": "I messaggi che hai scritto su altri canali perdono subito il tuo nome e vengono eliminati dopo circa 2 ore. Le copie di backup possono conservare i tuoi dati fino a circa 30 giorni.",
 			"legal": "Note legali",
 			"terms": "Termini di servizio",
