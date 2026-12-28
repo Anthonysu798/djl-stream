@@ -20,7 +20,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
 )
 
-const aboutExport = "Everything that this site stores about this account. Times are in UTC. Passwords, tokens and the stream key are left out, because whoever has this file could use them."
+const aboutExport = "A copy of the data of this account. The operator's records and notes, and who reported or banned somebody, are not in it: ask the operator for those. Passwords, tokens and the stream key are left out as well, because whoever has this file could use them. Times are in UTC."
 
 // ExportAccount answers GET /account/export with a file.
 func (h *Handler) ExportAccount(w http.ResponseWriter, r *http.Request) {

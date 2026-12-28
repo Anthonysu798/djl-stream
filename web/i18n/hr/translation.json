@@ -962,7 +962,7 @@
 			"signOutOthers": "Odjavi svugdje drugdje",
 			"signedOutThere": "Uređaj je odjavljen.",
 			"exportData": "Preuzmi svoje podatke",
-			"exportHelp": "Datoteka sa svime što je pohranjeno o vašem računu.",
+			"exportHelp": "Kopija podataka vašeg računa. U njoj nema zapisa i bilješki operatera, ni toga tko je nekoga prijavio ili banao. Za to možete pitati operatera.",
 			"deleteAccount": "Izbriši račun",
 			"deleteHelp": "Vaš račun i kanal nestaju zauvijek.",
 			"deleteTitle": "Izbrisati račun?",

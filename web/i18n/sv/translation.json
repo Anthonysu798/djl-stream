@@ -962,7 +962,7 @@
 			"signOutOthers": "Logga ut överallt annars",
 			"signedOutThere": "Utloggad där.",
 			"exportData": "Ladda ner dina data",
-			"exportHelp": "En fil med allt som är sparat om ditt konto.",
+			"exportHelp": "En kopia av ditt kontos data. Operatörens uppgifter och anteckningar, och vem som har anmält eller bannat någon, är inte med. Dem kan du be operatören om.",
 			"deleteAccount": "Radera konto",
 			"deleteHelp": "Ditt konto och din kanal försvinner för gott.",
 			"deleteTitle": "Radera ditt konto?",

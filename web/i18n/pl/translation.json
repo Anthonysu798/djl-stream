@@ -1038,7 +1038,7 @@
 			"signOutOthers": "Wyloguj wszystkie inne",
 			"signedOutThere": "Wylogowano na tamtym urządzeniu.",
 			"exportData": "Pobierz swoje dane",
-			"exportHelp": "Plik ze wszystkim, co jest zapisane o Twoim koncie.",
+			"exportHelp": "Kopia danych Twojego konta. Nie ma w niej zapisów i notatek operatora ani informacji, kto kogoś zgłosił lub zbanował. Możesz o nie poprosić operatora.",
 			"deleteAccount": "Usuń konto",
 			"deleteHelp": "Twoje konto i kanał znikną na zawsze.",
 			"deleteTitle": "Usunąć konto?",

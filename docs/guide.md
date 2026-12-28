@@ -161,7 +161,7 @@ This is not the same as **Blocked addresses** under **Users**. Those come from b
 Under **Announcements** you can reach everybody at once, for example at least 30 days before the terms change for the worse, which the terms promise, or after a breach.
 
 - **Notice on the site**: one line on top of every page, with a link if you like, until a day you choose. Everybody sees it, with or without an account. Who closes it doesn't see it again in that browser until you write something else.
-- **Email to everybody**: goes to every account with a confirmed email address. Suspended accounts only get it if you want that. Send yourself a test first, which has to be of the same text. Your name and contact from **Platform settings** are added below it, so fill them in before.
+- **Email to everybody**: goes to every account with a confirmed email address. Suspended accounts get it too unless you turn that off, because the terms promise it to everybody with a confirmed address. Send yourself a test first, which has to be of the same text. Your name and contact from **Platform settings** are added below it, so fill them in before.
 
 The emails are sent one by one, at most 60 in an hour and 50 on a day unless you choose other numbers. The codes for new accounts and passwords go through the same email provider, so leave enough of its limit for them: the free plan of Resend allows 100 emails a day. The page says how long it takes before you confirm, for example 40 days for 2000 people. For a change of the terms you have to be done 30 days before it, so a large site needs a plan with a higher limit. When the limit of a day is reached, the sending waits until midnight UTC, and the page says so.
 
@@ -171,7 +171,7 @@ Don't advertise with it. The anti-spam laws of Canada and many other places allo
 
 ### Data of the people
 
-Everybody with an account can download what the site stores about it, in the settings under **Security**, as a JSON file. It also has the reason of a ban from the chat of somebody else, but not who decided it. Privacy laws give people a right to that. If somebody who can't sign in asks for theirs, check first that the request comes from the address of the account.
+Everybody with an account can download a copy of its data, in the settings under **Security**, as a JSON file. It also has the reason of a ban from the chat of somebody else, but not who decided it. Privacy laws give people a right to that. If somebody who can't sign in asks for theirs, check first that the request comes from the address of the account.
 
 The file leaves out what only you can see: [records](#records) of the account, your **History**, reports from others about the channel, your notes on reports, and what your email provider answered. A request can be about that as well. Look under **Records** and **History** for the username and answer by hand, and ask a lawyer when the law or the safety of somebody else speaks against telling, for example who sent a report or that there is an investigation.
 

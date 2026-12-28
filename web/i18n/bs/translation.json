@@ -341,7 +341,7 @@
 			"signOutOthers": "Odjavi svugdje drugdje",
 			"signedOutThere": "Uređaj je odjavljen.",
 			"exportData": "Preuzmi svoje podatke",
-			"exportHelp": "Datoteka sa svim što je pohranjeno o vašem nalogu.",
+			"exportHelp": "Kopija podataka vašeg naloga. U njoj nema zapisa i bilješki operatera, ni toga ko je nekoga prijavio ili banovao. Za to možete pitati operatera.",
 			"deleteAccount": "Izbriši nalog",
 			"deleteHelp": "Vaš nalog i kanal nestaju zauvijek.",
 			"deleteTitle": "Izbrisati nalog?",

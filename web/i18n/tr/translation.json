@@ -341,7 +341,7 @@
 			"signOutOthers": "Diğer her yerden çıkış yap",
 			"signedOutThere": "O cihazdan çıkış yapıldı.",
 			"exportData": "Verilerini indir",
-			"exportHelp": "Hesabın hakkında saklanan her şeyi içeren bir dosya.",
+			"exportHelp": "Hesabının verilerinin bir kopyası. İşletmecinin kayıtları ve notları ile kimin birini şikâyet ettiği veya yasakladığı bunun içinde yok. Bunları işletmeciye sorabilirsin.",
 			"deleteAccount": "Hesabı sil",
 			"deleteHelp": "Hesabın ve kanalın kalıcı olarak silinir.",
 			"deleteTitle": "Hesabın silinsin mi?",

@@ -1038,7 +1038,7 @@
 			"signOutOthers": "Esci da tutti gli altri dispositivi",
 			"signedOutThere": "Dispositivo disconnesso.",
 			"exportData": "Scarica i tuoi dati",
-			"exportHelp": "Un file con tutto ciò che è salvato sul tuo account.",
+			"exportHelp": "Una copia dei dati del tuo account. Non contiene le registrazioni e le note del gestore, né chi ha segnalato o bannato qualcuno. Puoi chiederle al gestore.",
 			"deleteAccount": "Elimina account",
 			"deleteHelp": "Il tuo account e il tuo canale spariscono per sempre.",
 			"deleteTitle": "Eliminare il tuo account?",

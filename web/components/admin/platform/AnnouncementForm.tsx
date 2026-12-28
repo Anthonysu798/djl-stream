@@ -36,7 +36,8 @@ export const AnnouncementForm: FC<AnnouncementFormProps> = ({ audience, onStarte
   const id = useId();
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
-  const [includeSuspended, setIncludeSuspended] = useState(false);
+  // The terms promise it to everybody.
+  const [includeSuspended, setIncludeSuspended] = useState(true);
   const [pace, setPace] = useState(USUAL_PACE);
   const [to, setTo] = useState('');
   const [testing, setTesting] = useState(false);

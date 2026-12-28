@@ -341,7 +341,7 @@
 			"signOutOthers": "Atsijungti visur kitur",
 			"signedOutThere": "Įrenginys atjungtas.",
 			"exportData": "Atsisiųsti savo duomenis",
-			"exportHelp": "Failas su viskuo, kas saugoma apie jūsų paskyrą.",
+			"exportHelp": "Jūsų paskyros duomenų kopija. Joje nėra operatoriaus įrašų ir pastabų, taip pat to, kas apie ką nors pranešė ar ką nors užblokavo. Dėl jų galite kreiptis į operatorių.",
 			"deleteAccount": "Ištrinti paskyrą",
 			"deleteHelp": "Jūsų paskyra ir kanalas dings visam laikui.",
 			"deleteTitle": "Ištrinti jūsų paskyrą?",

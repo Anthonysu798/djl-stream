@@ -341,7 +341,7 @@
 			"signOutOthers": "Logi kõikjalt mujalt välja",
 			"signedOutThere": "Sealt välja logitud.",
 			"exportData": "Laadi oma andmed alla",
-			"exportHelp": "Fail kõigega, mis sinu konto kohta on salvestatud.",
+			"exportHelp": "Koopia sinu konto andmetest. Operaatori kirjeid ja märkmeid ning seda, kes kellestki teatas või kellelegi keelu pani, selles pole. Nende kohta saad küsida operaatorilt.",
 			"deleteAccount": "Kustuta konto",
 			"deleteHelp": "Sinu konto ja kanal kaovad jäädavalt.",
 			"deleteTitle": "Kas kustutada sinu konto?",

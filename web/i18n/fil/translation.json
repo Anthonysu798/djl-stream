@@ -341,7 +341,7 @@
 			"signOutOthers": "Mag-sign out sa lahat ng iba pang device",
 			"signedOutThere": "Na-sign out na roon.",
 			"exportData": "I-download ang data mo",
-			"exportHelp": "Isang file na may lahat ng naka-save tungkol sa account mo.",
+			"exportHelp": "Isang kopya ng data ng account mo. Wala rito ang mga rekord at tala ng operator, at kung sino ang nag-report o nag-ban sa isang tao. Puwede mong hingin ang mga iyon sa operator.",
 			"deleteAccount": "I-delete ang account",
 			"deleteHelp": "Tuluyan nang mawawala ang account at channel mo.",
 			"deleteTitle": "I-delete ang account mo?",

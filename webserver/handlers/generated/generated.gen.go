@@ -44,7 +44,7 @@ type ServerInterface interface {
 	// ChangeEmail Change the email address
 	// (PUT /account/email)
 	ChangeEmail(w http.ResponseWriter, r *http.Request)
-	// ExportAccount Get a copy of what is stored about the account
+	// ExportAccount Get a copy of the data of the account
 	// (GET /account/export)
 	ExportAccount(w http.ResponseWriter, r *http.Request)
 	// GetFollowedChannels List followed channels, live ones first
@@ -1166,7 +1166,7 @@ func (_ Unimplemented) ChangeEmail(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// ExportAccount Get a copy of what is stored about the account
+// ExportAccount Get a copy of the data of the account
 // (GET /account/export)
 func (_ Unimplemented) ExportAccount(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)

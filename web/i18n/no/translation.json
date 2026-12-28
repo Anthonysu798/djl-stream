@@ -962,7 +962,7 @@
 			"signOutOthers": "Logg ut alle andre steder",
 			"signedOutThere": "Logget ut der.",
 			"exportData": "Last ned dataene dine",
-			"exportHelp": "En fil med alt som er lagret om kontoen din.",
+			"exportHelp": "En kopi av dataene til kontoen din. Operatørens oversikter og notater, og hvem som har rapportert eller utestengt noen, er ikke med. Dem kan du be operatøren om.",
 			"deleteAccount": "Slett konto",
 			"deleteHelp": "Kontoen og kanalen din forsvinner for godt.",
 			"deleteTitle": "Slette kontoen din?",

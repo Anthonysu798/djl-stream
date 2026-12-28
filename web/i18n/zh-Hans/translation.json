@@ -341,7 +341,7 @@
 			"signOutOthers": "退出其他所有设备",
 			"signedOutThere": "已在该设备上退出登录。",
 			"exportData": "下载你的数据",
-			"exportHelp": "一个包含你账号全部已存信息的文件。",
+			"exportHelp": "你账号数据的副本。其中不包括运营者的记录和备注，以及谁举报或封禁了他人。你可以向运营者索取这些信息。",
 			"deleteAccount": "删除账号",
 			"deleteHelp": "你的账号和频道将永久消失。",
 			"deleteTitle": "要删除你的账号吗？",

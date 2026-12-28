@@ -341,7 +341,7 @@
 			"signOutOthers": "Keluar dari semua perangkat lain",
 			"signedOutThere": "Perangkat itu sudah dikeluarkan.",
 			"exportData": "Unduh data kamu",
-			"exportHelp": "File berisi semua yang tersimpan tentang akun kamu.",
+			"exportHelp": "Salinan data akun kamu. Catatan operator, dan siapa yang melaporkan atau memblokir seseorang, tidak ada di dalamnya. Kamu bisa memintanya kepada operator.",
 			"deleteAccount": "Hapus akun",
 			"deleteHelp": "Akun dan channel kamu akan hilang selamanya.",
 			"deleteTitle": "Hapus akun kamu?",

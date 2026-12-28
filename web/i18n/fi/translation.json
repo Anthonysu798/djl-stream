@@ -341,7 +341,7 @@
 			"signOutOthers": "Kirjaudu ulos kaikkialta muualta",
 			"signedOutThere": "Kirjattu ulos sieltä.",
 			"exportData": "Lataa tietosi",
-			"exportHelp": "Tiedosto, jossa on kaikki tilistäsi tallennetut tiedot.",
+			"exportHelp": "Kopio tilisi tiedoista. Siinä ei ole ylläpitäjän tallenteita ja muistiinpanoja eikä sitä, kuka on ilmoittanut jostakusta tai antanut porttikiellon. Voit kysyä niitä ylläpitäjältä.",
 			"deleteAccount": "Poista tili",
 			"deleteHelp": "Tilisi ja kanavasi katoavat lopullisesti.",
 			"deleteTitle": "Poistetaanko tilisi?",

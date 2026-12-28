@@ -341,7 +341,7 @@
 			"signOutOthers": "Odjavi povsod drugod",
 			"signedOutThere": "Naprava je odjavljena.",
 			"exportData": "Prenesi svoje podatke",
-			"exportHelp": "Datoteka z vsem, kar je shranjeno o vašem računu.",
+			"exportHelp": "Kopija podatkov vašega računa. V njej ni zapisov in opomb upravljavca niti tega, kdo je koga prijavil ali izključil. Zanje lahko vprašate upravljavca.",
 			"deleteAccount": "Izbriši račun",
 			"deleteHelp": "Vaš račun in kanal bosta za vedno izginila.",
 			"deleteTitle": "Želite izbrisati račun?",

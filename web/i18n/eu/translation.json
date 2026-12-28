@@ -962,7 +962,7 @@
 			"signOutOthers": "Itxi saioa beste toki guztietan",
 			"signedOutThere": "Saioa itxi da han.",
 			"exportData": "Deskargatu zure datuak",
-			"exportHelp": "Zure kontuari buruz gordetako guztia duen fitxategia.",
+			"exportHelp": "Zure kontuaren datuen kopia bat. Ez daude bertan operadorearen erregistroak eta oharrak, ezta nork salatu edo debekatu duen norbait ere. Operadoreari eska diezazkiokezu.",
 			"deleteAccount": "Ezabatu kontua",
 			"deleteHelp": "Zure kontua eta kanala betiko desagertuko dira.",
 			"deleteTitle": "Zure kontua ezabatu nahi duzu?",

@@ -341,7 +341,7 @@
 			"signOutOthers": "Sair de todos os outros dispositivos",
 			"signedOutThere": "Esse dispositivo foi desconectado.",
 			"exportData": "Baixar seus dados",
-			"exportHelp": "Um arquivo com tudo o que está salvo sobre a sua conta.",
+			"exportHelp": "Uma cópia dos dados da sua conta. Os registros e as notas do operador, e quem denunciou ou baniu alguém, não estão nela. Você pode pedi-los ao operador.",
 			"deleteAccount": "Excluir conta",
 			"deleteHelp": "Sua conta e seu canal somem para sempre.",
 			"deleteTitle": "Excluir sua conta?",

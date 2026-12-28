@@ -5544,7 +5544,7 @@ paths:
                 $ref: '#/components/schemas/PlatformError'
   /account/export:
     get:
-      summary: Get a copy of what is stored about the account
+      summary: Get a copy of the data of the account
       operationId: ExportAccount
       description: A JSON file to download. It has no passwords, tokens or stream key.
       tags: ['Internal', 'Platform']
@@ -8208,7 +8208,7 @@ components:
           items:
             $ref: '#/components/schemas/AdminAccount'
     AccountExport:
-      description: Everything that is stored about an account. The names of others are the ones its owner can see on the site.
+      description: The data of an account, without what only the operator sees. The names of others are the ones its owner can see on the site.
       type: object
       required:
         - about

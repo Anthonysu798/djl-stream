@@ -341,7 +341,7 @@
 			"signOutOthers": "Kijelentkezés minden más eszközről",
 			"signedOutThere": "Ott kijelentkeztél.",
 			"exportData": "Az adataid letöltése",
-			"exportHelp": "Egy fájl mindennel, amit a fiókodról tárolunk.",
+			"exportHelp": "A fiókod adatainak másolata. Az üzemeltető nyilvántartásai és jegyzetei, valamint hogy ki jelentett be vagy tiltott ki valakit, nincsenek benne. Ezeket az üzemeltetőtől kérheted.",
 			"deleteAccount": "Fiók törlése",
 			"deleteHelp": "A fiókod és a csatornád végleg elvész.",
 			"deleteTitle": "Törlöd a fiókodat?",

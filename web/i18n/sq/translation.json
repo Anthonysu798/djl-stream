@@ -341,7 +341,7 @@
 			"signOutOthers": "Dil nga të gjitha pajisjet e tjera",
 			"signedOutThere": "Dole nga llogaria atje.",
 			"exportData": "Shkarko të dhënat e tua",
-			"exportHelp": "Një skedar me gjithçka që ruhet për llogarinë tënde.",
+			"exportHelp": "Një kopje e të dhënave të llogarisë sate. Regjistrimet dhe shënimet e operatorit, dhe kush ka raportuar ose përjashtuar dikë, nuk janë në të. Mund t'ia kërkosh operatorit.",
 			"deleteAccount": "Fshi llogarinë",
 			"deleteHelp": "Llogaria dhe kanali yt zhduken përgjithmonë.",
 			"deleteTitle": "Ta fshijmë llogarinë tënde?",

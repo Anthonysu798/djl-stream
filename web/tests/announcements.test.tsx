@@ -78,10 +78,10 @@ describe('writing to everybody', () => {
     });
     show(<AnnouncementsPage />);
     const send = await screen.findByRole('button', { name: 'Send to everybody' });
-    expect(screen.getByText('120 people get it, which takes about 3 days.')).toBeTruthy();
+    expect(screen.getByText('123 people get it, which takes about 3 days.')).toBeTruthy();
     type('Emails a day at most', '1000');
     fireEvent.blur(screen.getByLabelText('Emails a day at most'));
-    expect(await screen.findByText('120 people get it, which takes about 2 hours.')).toBeTruthy();
+    expect(await screen.findByText('123 people get it, which takes about 3 hours.')).toBeTruthy();
     expect(screen.getByText(/^2 accounts have no confirmed address/)).toBeTruthy();
     expect(send).toBeDisabled();
 
@@ -96,7 +96,7 @@ describe('writing to everybody', () => {
     type('Subject', 'Newer terms');
     expect(send).toBeDisabled();
     type('Subject', 'New terms');
-    fireEvent.click(screen.getByRole('switch'));
+    expect(screen.getByRole('switch')).toBeChecked();
     fireEvent.click(send);
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getAllByText('Write to 123 people?')).not.toHaveLength(0);

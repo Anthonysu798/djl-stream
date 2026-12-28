@@ -341,7 +341,7 @@
 			"signOutOthers": "Tanca la sessió a la resta de dispositius",
 			"signedOutThere": "S'hi ha tancat la sessió.",
 			"exportData": "Baixa les teves dades",
-			"exportHelp": "Un fitxer amb tot el que es desa sobre el teu compte.",
+			"exportHelp": "Una còpia de les dades del teu compte. No hi ha els registres ni les notes de l'operador, ni qui ha denunciat o bandejat algú. Pots demanar-ho a l'operador.",
 			"deleteAccount": "Suprimeix el compte",
 			"deleteHelp": "El teu compte i el teu canal desapareixen per sempre.",
 			"deleteTitle": "Vols suprimir el teu compte?",

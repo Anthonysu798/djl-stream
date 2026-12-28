@@ -1038,7 +1038,7 @@
 			"signOutOthers": "Terminar todas as outras sessões",
 			"signedOutThere": "Essa sessão foi terminada.",
 			"exportData": "Transferir os seus dados",
-			"exportHelp": "Um ficheiro com tudo o que está guardado sobre a sua conta.",
+			"exportHelp": "Uma cópia dos dados da sua conta. Os registos e as notas do operador, e quem denunciou ou baniu alguém, não estão incluídos. Pode pedi-los ao operador.",
 			"deleteAccount": "Eliminar conta",
 			"deleteHelp": "A sua conta e o seu canal desaparecem para sempre.",
 			"deleteTitle": "Eliminar a sua conta?",

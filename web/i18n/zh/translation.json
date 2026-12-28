@@ -1038,7 +1038,7 @@
 			"signOutOthers": "登出其他所有裝置",
 			"signedOutThere": "已在該裝置上登出。",
 			"exportData": "下載您的資料",
-			"exportHelp": "一個檔案，包含您帳號的所有已儲存資料。",
+			"exportHelp": "您帳號資料的副本。其中不包括營運者的紀錄與備註，以及誰檢舉或封鎖了他人。您可以向營運者索取這些資訊。",
 			"deleteAccount": "刪除帳號",
 			"deleteHelp": "您的帳號和頻道將永久消失。",
 			"deleteTitle": "要刪除您的帳號嗎？",

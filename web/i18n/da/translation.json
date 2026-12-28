@@ -341,7 +341,7 @@
 			"signOutOthers": "Log ud alle andre steder",
 			"signedOutThere": "Logget ud der.",
 			"exportData": "Download dine data",
-			"exportHelp": "En fil med alt, hvad der er gemt om din konto.",
+			"exportHelp": "En kopi af din kontos data. Operatørens registreringer og noter, og hvem der har anmeldt eller bannet nogen, er ikke med. Dem kan du spørge operatøren om.",
 			"deleteAccount": "Slet konto",
 			"deleteHelp": "Din konto og kanal er væk for altid.",
 			"deleteTitle": "Vil du slette din konto?",

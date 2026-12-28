@@ -612,7 +612,7 @@ type Access struct {
 	SignedIn bool `json:"signedIn"`
 }
 
-// AccountExport Everything that is stored about an account. The names of others are the ones its owner can see on the site.
+// AccountExport The data of an account, without what only the operator sees. The names of others are the ones its owner can see on the site.
 type AccountExport struct {
 	// About What this file is.
 	About string `json:"about"`

@@ -341,7 +341,7 @@
 			"signOutOthers": "Allgofnodi ym mhobman arall",
 			"signedOutThere": "Wedi allgofnodi yno.",
 			"exportData": "Lawrlwytho eich data",
-			"exportHelp": "Ffeil gyda phopeth sy'n cael ei gadw am eich cyfrif.",
+			"exportHelp": "Copi o ddata eich cyfrif. Nid yw cofnodion na nodiadau'r gweithredwr ynddo, na phwy sydd wedi riportio neu wahardd rhywun. Gallwch ofyn i'r gweithredwr amdanynt.",
 			"deleteAccount": "Dileu cyfrif",
 			"deleteHelp": "Bydd eich cyfrif a'ch sianel yn diflannu am byth.",
 			"deleteTitle": "Dileu eich cyfrif?",

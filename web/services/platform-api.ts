@@ -183,7 +183,7 @@ export const platformApi = {
     request<void>('DELETE', `/account/sessions/${encodeURIComponent(sessionId)}`),
   // Delete the account and its channel for good.
   deleteAccount: (body: { password: string }) => request<void>('POST', '/account/delete', body),
-  // Get a copy of what is stored about the account.
+  // Get a copy of the data of the account.
   exportAccount: () =>
     request<Record<string, unknown>>('GET', '/account/export', undefined, undefined, {
       // Browsers send no Origin with it, and over http nothing else that tells

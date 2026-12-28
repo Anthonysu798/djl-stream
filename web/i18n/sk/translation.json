@@ -341,7 +341,7 @@
 			"signOutOthers": "Odhlásiť všade inde",
 			"signedOutThere": "Zariadenie odhlásené.",
 			"exportData": "Stiahnuť vaše údaje",
-			"exportHelp": "Súbor so všetkým, čo je o vašom účte uložené.",
+			"exportHelp": "Kópia údajov vášho účtu. Nie sú v nej záznamy a poznámky prevádzkovateľa ani to, kto niekoho nahlásil alebo zabanoval. O tie môžete požiadať prevádzkovateľa.",
 			"deleteAccount": "Odstrániť účet",
 			"deleteHelp": "Váš účet aj kanál nenávratne zmiznú.",
 			"deleteTitle": "Odstrániť účet?",

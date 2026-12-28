@@ -341,7 +341,7 @@
 			"signOutOthers": "Izrakstīties visur citur",
 			"signedOutThere": "Ierīce ir izrakstīta.",
 			"exportData": "Lejupielādēt savus datus",
-			"exportHelp": "Fails ar visu, kas glabājas par jūsu kontu.",
+			"exportHelp": "Jūsu konta datu kopija. Tajā nav operatora ierakstu un piezīmju, kā arī tā, kurš par kādu ir ziņojis vai kādu bloķējis. Par to varat jautāt operatoram.",
 			"deleteAccount": "Dzēst kontu",
 			"deleteHelp": "Jūsu konts un kanāls pazudīs uz visiem laikiem.",
 			"deleteTitle": "Vai dzēst jūsu kontu?",

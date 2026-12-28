@@ -962,7 +962,7 @@
 			"signOutOthers": "Logáil amach i ngach áit eile",
 			"signedOutThere": "Logáilte amach ansin.",
 			"exportData": "Íoslódáil do chuid sonraí",
-			"exportHelp": "Comhad le gach rud atá stóráilte faoi do chuntas.",
+			"exportHelp": "Cóip de shonraí do chuntais. Níl taifid ná nótaí an oibreora ann, ná cé a thuairiscigh nó a choisc duine. Is féidir leat iad sin a iarraidh ar an oibreoir.",
 			"deleteAccount": "Scrios an cuntas",
 			"deleteHelp": "Imeoidh do chuntas agus do chainéal go deo.",
 			"deleteTitle": "Do chuntas a scriosadh?",
