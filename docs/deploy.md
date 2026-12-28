@@ -112,19 +112,22 @@ The server sends codes to confirm an address and to choose a new password, and n
 6. Leave click and open tracking off for the domain. The site promises its visitors no tracking.
 7. Under **API Keys**, make a key that can only send, and only for this domain. It is shown once.
 
-Resend then handles the email addresses of your users for you. Name it in the [privacy policy](guide.md#legal-pages).
+Resend then handles the email addresses of your users for you. The [privacy policy](guide.md#legal-pages) says that a company does this, and that people can ask you which one.
 
 ## 6. Fill in the settings and start
 
 ```bash
-sudo git clone --depth 1 https://github.com/Anthonysu798/djl-stream /opt/djl-stream
-cd /opt/djl-stream/deploy
+sudo git clone https://github.com/Anthonysu798/djl-stream /opt/djl-stream
+cd /opt/djl-stream
+sudo git tag --sort=-version:refname | head -3
+sudo git checkout v0.7.0            # the newest one without a suffix
+cd deploy
 sudo cp .env.example .env
 sudo chmod 600 .env
 sudo nano .env
 ```
 
-Set `DOMAIN`, look at `DJL_STREAM_VERSION`, and take out the `#` in front of the email settings:
+The files in `deploy` belong to the version you check out, and `.env.example` names that version. Set `DOMAIN`, and take out the `#` in front of the email settings:
 
 ```bash
 DOMAIN=live.example.com
@@ -137,8 +140,6 @@ DJL_STREAM_SMTP_FROM='My site <hello@mail.example.com>'
 ```
 
 Some providers of servers block port 587. Resend also listens on 2587.
-
-Version 0.6.0 doesn't read the email settings and the address of the site from here. With it, enter them in the admin: email under **Platform settings**, and the server URL under **Configure, General**. Later versions do.
 
 Start everything:
 
@@ -174,7 +175,7 @@ Do this right after the start, because a new site lets anybody sign up.
 
 The server writes a complete copy of its database to `data/backup` every hour and keeps 24 of them. They are on the same disk, so they don't help when the server is gone. The container `backup` sends the latest one and the pictures, emoji and plugins to S3-compatible storage. restic encrypts everything before it leaves the server. Live video, logs and [recordings](guide.md#recordings) are not included.
 
-1. Make a private bucket at another company than the one of your server, and a key that can only read and write this bucket.
+1. Make a private bucket at another company than the one of your server, and a key that can only read and write this bucket. Leave versioning and object lock off, or have old versions deleted after a day. Otherwise backups are there for longer than you say.
 2. Fill in `.env`:
 
    ```bash
@@ -195,7 +196,7 @@ The server writes a complete copy of its database to `data/backup` every hour an
    sudo docker compose run --rm backup snapshots
    ```
 
-A backup is made every 6 hours and deleted after 30 days. `BACKUP_EVERY` and `BACKUP_KEEP` change that. A deleted account stays in the backups for as long, so the [privacy policy](guide.md#legal-pages) has to name the storage and the time.
+A backup is made every 6 hours and deleted after 30 days. `BACKUP_EVERY` and `BACKUP_KEEP` change that. A deleted account stays in the backups for as long. The [privacy policy](guide.md#legal-pages) says up to about 30 days, so don't keep them for longer without changing it.
 
 If a backup fails, only the log says so. To be told, make a check at a service that expects a regular call, such as [Healthchecks.io](https://healthchecks.io/), and put its address in `BACKUP_PING_URL`.
 
@@ -203,7 +204,7 @@ If a backup fails, only the log says so. To be told, make a check at a service t
 
 Try this once before you need it, on another server that you delete afterwards. For the test, leave out the DNS record and the certificate: it is enough to see that the commands work.
 
-1. Go through steps 1 to 4 and 6 of this page, with the `.env` you kept, but don't start anything.
+1. Go through steps 1 to 4 and 6 of this page, with the `.env` you kept, but don't start anything. **While the old server is still running, take `backup` out of `COMPOSE_PROFILES`.** Two servers would mix their backups.
 2. Create the empty volume, fill it, and restore the database from the copy in it:
 
    ```bash
@@ -251,7 +252,8 @@ Read the notes of the [release](https://github.com/Anthonysu798/djl-stream/relea
 
 ```bash
 cd /opt/djl-stream/deploy
-sudo git pull
+sudo git fetch --tags
+sudo git checkout v0.8.0            # the version you want
 sudo docker compose stop server
 sudo docker compose run --rm --entrypoint sh server -c 'rm -rf data/backup/before-upgrade && mkdir -p data/backup/before-upgrade && cp -p data/*.db* data/backup/before-upgrade/'
 sudo nano .env                      # set DJL_STREAM_VERSION
@@ -259,7 +261,13 @@ sudo docker compose pull
 sudo docker compose up -d --wait
 ```
 
-`git pull` can bring a newer Caddy, restic or nginx. Install the updates of Ubuntu as well, about once a month and whenever there is a serious one.
+A new version can bring a newer Caddy, restic or nginx. When everything works, delete the copy from before the upgrade, because it also has the data of accounts that are deleted later:
+
+```bash
+sudo docker compose run --rm --entrypoint rm server -r data/backup/before-upgrade
+```
+
+Install the updates of Ubuntu as well, about once a month and whenever there is a serious one.
 
 ### Roll back
 
@@ -332,8 +340,8 @@ RTMP on port 1935 is not encrypted. Somebody on the way between a creator and th
 
 The container `rtmps` takes streams over TLS on port 1936, with the certificate of the site:
 
-1. Set `COMPOSE_PROFILES=rtmps` in `.env`, or `backup,rtmps` for both.
+1. Set `COMPOSE_PROFILES=rtmps` in `.env`, or `backup,rtmps` for both. The certificate has to come from Let's Encrypt, as it does unless you change the Caddyfile. With another issuer, set `CERTIFICATE_ISSUER` to the name of its folder, which `sudo docker compose exec proxy ls /data/caddy/certificates` shows.
 2. Open port 1936, and run `sudo docker compose up -d`.
 3. Set **Stream server address** under **Platform settings** to `rtmps://live.example.com:1936/live`, so that the dashboards show it.
 
-OBS and ffmpeg can stream to it. Port 1935 stays open for software and devices that can't. In the log, streams that come this way have the address of the container instead of the creator's.
+OBS and ffmpeg can stream to it. Port 1935 stays open for software and devices that can't. In the log, streams that come this way have the address of the container instead of the creator's. One address can have five streams at once there.

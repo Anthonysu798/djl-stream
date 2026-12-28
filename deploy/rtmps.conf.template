@@ -13,6 +13,10 @@ events {
 }
 
 stream {
+	# The server sees one address for all streams that come this way, so its limits
+	# for each address have to be here.
+	limit_conn_zone $binary_remote_addr zone=address:1m;
+
 	# A name with a variable is read for each connection, so a renewed certificate
 	# is used without a restart.
 	map $ssl_server_name $certificate {
@@ -26,6 +30,7 @@ stream {
 		ssl_certificate_key $certificate.key;
 		ssl_protocols TLSv1.2 TLSv1.3;
 		ssl_handshake_timeout 10s;
+		limit_conn address 5;
 
 		# Looks the server up again, since it can have another address after an upgrade.
 		resolver 127.0.0.11 valid=10s;
