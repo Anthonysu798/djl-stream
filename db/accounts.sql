@@ -163,7 +163,12 @@ ORDER BY accounts.created_at DESC, accounts.id;
 SELECT account_id, last_seen_at FROM account_sessions WHERE account_id IN (sqlc.slice('account_ids'));
 
 -- name: DeleteChannelReports :exec
-DELETE FROM channel_reports WHERE channel_id = @channel_id OR reporter_id = @account_id;
+-- What an account reported and nobody has handled stays, see
+-- ForgetAccountAsReporter.
+DELETE FROM channel_reports WHERE channel_id = @channel_id OR (reporter_id = @account_id AND resolved_at IS NOT NULL);
+
+-- name: ForgetAccountAsReporter :exec
+UPDATE channel_reports SET reporter_id = '' WHERE reporter_id = ?;
 
 -- name: DeleteChannelBroadcasts :exec
 DELETE FROM broadcasts WHERE channel_id = ?;
@@ -206,5 +211,6 @@ UPDATE accounts SET bio = '', links = '[]', avatar = '', banner = '' WHERE id = 
 -- name: GetSuspendedPictures :many
 SELECT avatar, banner FROM accounts WHERE suspended_at IS NOT NULL AND (avatar <> '' OR banner <> '');
 
--- name: GetUsersWithAccount :many
-SELECT user_id FROM accounts WHERE user_id IN (sqlc.slice('user_ids'));
+-- name: GetAccountsOfUsers :many
+-- The usernames, which unlike the names in the chat are nobody else's.
+SELECT user_id, id, username FROM accounts WHERE user_id IN (sqlc.slice('user_ids'));

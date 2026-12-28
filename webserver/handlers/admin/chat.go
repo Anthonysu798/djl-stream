@@ -5,6 +5,7 @@ package admin
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net"
 	"net/http"
 	"slices"
@@ -402,12 +403,12 @@ func (a *Admin) GetChatMessages(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
 	messages := a.chatMessageRepository.GetChatModerationHistory()
-	webutils.WriteResponse(w, a.withTimeouts(messages))
+	webutils.WriteResponse(w, a.withAuthors(messages))
 }
 
-// withTimeouts adds to messages until when their author is timed out, which the
-// events themselves leave out because everybody in chat gets them.
-func (a *Admin) withTimeouts(messages []interface{}) []interface{} {
+// withAuthors adds to messages what only the admin gets to see of their author:
+// the account, and until when they are timed out.
+func (a *Admin) withAuthors(messages []interface{}) []interface{} {
 	type moderatedMessage struct {
 		events.UserMessageEvent
 		User *models.UserWithDisabledReason `json:"user"`
@@ -417,7 +418,14 @@ func (a *Admin) withTimeouts(messages []interface{}) []interface{} {
 	if err != nil {
 		log.Errorln(err)
 	}
-	if len(timeouts) == 0 {
+	authors := map[string]*models.User{}
+	for _, message := range messages {
+		if event, ok := message.(events.UserMessageEvent); ok && event.User != nil {
+			authors[event.User.ID] = event.User
+		}
+	}
+	accounts := a.accountsOf(slices.Collect(maps.Values(authors)))
+	if len(timeouts) == 0 && len(accounts) == 0 {
 		return messages
 	}
 
@@ -428,12 +436,19 @@ func (a *Admin) withTimeouts(messages []interface{}) []interface{} {
 		if !ok || event.User == nil {
 			continue
 		}
-		if until, ok := timeouts[event.User.ID]; ok {
-			result[i] = moderatedMessage{
-				UserMessageEvent: event,
-				User:             &models.UserWithDisabledReason{User: event.User, TimeoutUntil: &until},
-			}
+		until, isTimedOut := timeouts[event.User.ID]
+		account, hasAccount := accounts[event.User.ID]
+		if !isTimedOut && !hasAccount {
+			continue
 		}
+		author := &models.UserWithDisabledReason{User: event.User}
+		if isTimedOut {
+			author.TimeoutUntil = &until
+		}
+		if hasAccount {
+			author.Account = &account
+		}
+		result[i] = moderatedMessage{UserMessageEvent: event, User: author}
 	}
 	return result
 }

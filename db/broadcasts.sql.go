@@ -38,6 +38,22 @@ func (q *Queries) AddBroadcast(ctx context.Context, arg AddBroadcastParams) erro
 	return err
 }
 
+const addBroadcastAddress = `-- name: AddBroadcastAddress :exec
+UPDATE broadcasts SET ip_address = CASE ip_address WHEN '' THEN CAST(?1 AS TEXT) ELSE ip_address || ', ' || CAST(?1 AS TEXT) END
+WHERE id = ?2 AND length(ip_address) < 1000 AND instr(', ' || ip_address || ',', ', ' || CAST(?1 AS TEXT) || ',') = 0
+`
+
+type AddBroadcastAddressParams struct {
+	Address string
+	ID      string
+}
+
+// Another place that the stream comes from. A list that is long enough stays as it is.
+func (q *Queries) AddBroadcastAddress(ctx context.Context, arg AddBroadcastAddressParams) error {
+	_, err := q.db.ExecContext(ctx, addBroadcastAddress, arg.Address, arg.ID)
+	return err
+}
+
 const addBroadcastSample = `-- name: AddBroadcastSample :exec
 UPDATE broadcasts SET
 	peak_viewers = MAX(peak_viewers, CAST(?1 AS INTEGER)),

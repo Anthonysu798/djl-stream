@@ -94,6 +94,15 @@ func (q *Queries) AddBlockedSource(ctx context.Context, arg AddBlockedSourcePara
 	return result.RowsAffected()
 }
 
+const clearOldBroadcastAddresses = `-- name: ClearOldBroadcastAddresses :exec
+UPDATE broadcasts SET ip_address = '' WHERE ended_at <= ? AND ip_address <> ''
+`
+
+func (q *Queries) ClearOldBroadcastAddresses(ctx context.Context, endedAt sql.NullTime) error {
+	_, err := q.db.ExecContext(ctx, clearOldBroadcastAddresses, endedAt)
+	return err
+}
+
 const countAccountRecords = `-- name: CountAccountRecords :one
 SELECT count(*) FROM account_records
 `
@@ -192,6 +201,16 @@ DELETE FROM admin_actions WHERE created_at <= ?
 
 func (q *Queries) DeleteOldAdminActions(ctx context.Context, createdAt time.Time) error {
 	_, err := q.db.ExecContext(ctx, deleteOldAdminActions, createdAt)
+	return err
+}
+
+const deleteOldChannelReports = `-- name: DeleteOldChannelReports :exec
+DELETE FROM channel_reports WHERE resolved_at <= ?
+`
+
+// Those that were handled before a time.
+func (q *Queries) DeleteOldChannelReports(ctx context.Context, resolvedAt sql.NullTime) error {
+	_, err := q.db.ExecContext(ctx, deleteOldChannelReports, resolvedAt)
 	return err
 }
 
@@ -426,9 +445,11 @@ func (q *Queries) GetRecordBroadcasts(ctx context.Context, arg GetRecordBroadcas
 
 const getRecordMessages = `-- name: GetRecordMessages :many
 SELECT messages.id, COALESCE(messages.body, '') AS body, messages.timestamp, messages.hidden_at,
-	COALESCE(messages.user_id, '') AS user_id, COALESCE(users.display_name, '') AS author, COALESCE(owners.username, '') AS handle
+	COALESCE(messages.user_id, '') AS user_id, COALESCE(users.display_name, '') AS author,
+	COALESCE(authors.username, '') AS author_username, COALESCE(owners.username, '') AS handle
 FROM messages
 LEFT JOIN users ON users.id = messages.user_id
+LEFT JOIN accounts AS authors ON authors.user_id = messages.user_id
 LEFT JOIN channels ON channels.id = messages.channel_id
 LEFT JOIN accounts AS owners ON owners.id = channels.account_id
 WHERE messages.channel_id = ?1 OR messages.user_id = ?2
@@ -442,17 +463,19 @@ type GetRecordMessagesParams struct {
 }
 
 type GetRecordMessagesRow struct {
-	ID        string
-	Body      string
-	Timestamp sql.NullTime
-	HiddenAt  sql.NullTime
-	UserID    string
-	Author    string
-	Handle    string
+	ID             string
+	Body           string
+	Timestamp      sql.NullTime
+	HiddenAt       sql.NullTime
+	UserID         string
+	Author         string
+	AuthorUsername string
+	Handle         string
 }
 
 // What was written in the channel, and by its owner anywhere. The handle is
-// empty for the server's own chat.
+// empty for the server's own chat. People choose the name that the chat shows, and
+// it can be the username of somebody else.
 func (q *Queries) GetRecordMessages(ctx context.Context, arg GetRecordMessagesParams) ([]GetRecordMessagesRow, error) {
 	rows, err := q.db.QueryContext(ctx, getRecordMessages, arg.ChannelID, arg.UserID, arg.MaxCount)
 	if err != nil {
@@ -469,6 +492,7 @@ func (q *Queries) GetRecordMessages(ctx context.Context, arg GetRecordMessagesPa
 			&i.HiddenAt,
 			&i.UserID,
 			&i.Author,
+			&i.AuthorUsername,
 			&i.Handle,
 		); err != nil {
 			return nil, err

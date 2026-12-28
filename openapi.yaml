@@ -6579,6 +6579,12 @@ paths:
         - BasicAuth: []
       parameters:
         - in: query
+          name: id
+          description: Only this account. The other filters do not count then.
+          required: false
+          schema:
+            type: string
+        - in: query
           name: q
           required: false
           schema:
@@ -7972,6 +7978,7 @@ components:
           description: The account that the channel belongs to.
         reporter:
           type: string
+          description: Empty once the account of the reporter was deleted.
         reason:
           type: string
         details:
@@ -8278,9 +8285,17 @@ components:
               type: string
               format: date-time
               description: Until when the user can read but not write in chat. Absent without a running timeout.
-            hasAccount:
-              type: boolean
-              description: Whether this is somebody who signed up. Their account is deleted or suspended under Accounts.
+            account:
+              description: The account of somebody who signed up. Its username is theirs alone, while the display name can be that of somebody else.
+              type: object
+              required:
+                - id
+                - username
+              properties:
+                id:
+                  type: string
+                username:
+                  type: string
     Users:
       type: array
       items:

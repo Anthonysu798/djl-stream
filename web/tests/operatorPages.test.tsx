@@ -165,12 +165,16 @@ describe('accounts', () => {
   });
 
   it('starts with the account that a link asks for', async () => {
-    window.history.replaceState(null, '', '/admin/platform/accounts/?q=mara_paints');
+    window.history.replaceState(null, '', '/admin/platform/accounts/?id=a1');
     const requests = serve({
       [`GET ${ADMIN}/accounts`]: { body: { total: 1, accounts: [account] } },
     });
     show(<AccountsPage />);
-    await waitFor(() => expect(requests.at(-1)?.query).toContain('q=mara_paints'));
+    expect(await screen.findByText('mara_paints')).toBeTruthy();
+    // Nobody else was asked for, not even for a moment.
+    expect(requests.map(({ query }) => query.includes('id=a1'))).toEqual([true]);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => expect(requests.at(-1).query).not.toContain('id='));
     window.history.replaceState(null, '', '/');
   });
 
@@ -199,7 +203,10 @@ describe('reports', () => {
   };
 
   it('suspends the account behind a channel, but not the server itself', async () => {
-    let reports = [report, { ...report, id: 'r2', channel: 'main', accountId: '', details: '' }];
+    let reports = [
+      report,
+      { ...report, id: 'r2', channel: 'main', accountId: '', details: '', reporter: '' },
+    ];
     const requests = serve({
       [`GET ${ADMIN}/reports`]: () => ({ body: reports }),
       [`POST ${ADMIN}/accounts/a1/suspend`]: { status: 204 },
@@ -211,6 +218,8 @@ describe('reports', () => {
     show(<ReportsPage />);
     expect(await screen.findByText('Plays a whole film.')).toBeTruthy();
     expect(screen.getByText('main')).toBeTruthy();
+    expect(screen.getByText('Reported by somebody who deleted their account')).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Open account' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Suspend' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));

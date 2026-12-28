@@ -644,6 +644,16 @@ func TestAddressOfABroadcastIsStored(t *testing.T) {
 	if address != "127.0.0.1" {
 		t.Errorf("the address is %q", address)
 	}
+
+	p.mu.Lock()
+	c := p.open["one"]
+	p.mu.Unlock()
+	for _, next := range []string{"127.0.0.1", "127.0.0.10", "2001:db8::1", "127.0.0.1"} {
+		c.cameFrom(next)
+	}
+	if err := p.store.DB.QueryRow("SELECT ip_address FROM broadcasts").Scan(&address); err != nil || address != "127.0.0.1, 127.0.0.10, 2001:db8::1" {
+		t.Errorf("after it moved the addresses are %q, %v", address, err)
+	}
 }
 
 func TestEndAfterTheKeyWasReset(t *testing.T) {

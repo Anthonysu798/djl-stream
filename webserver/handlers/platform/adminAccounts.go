@@ -195,9 +195,12 @@ func (h *Handler) GetPlatformAccounts(w http.ResponseWriter, r *http.Request, pa
 	var listed []accountrepository.Listed
 	var total int
 	var err error
-	if state == "live" {
+	switch {
+	case params.Id != nil:
+		listed, total, err = h.oneAccount(*params.Id)
+	case state == "live":
 		listed, total, err = h.liveAccounts(search, offset, limit)
-	} else {
+	default:
 		listed, total, err = h.Accounts.List(accountrepository.Filter{
 			Search: search, OnlySuspended: state == "suspended", Offset: offset, Limit: limit,
 		})
@@ -212,6 +215,19 @@ func (h *Handler) GetPlatformAccounts(w http.ResponseWriter, r *http.Request, pa
 		answer.Accounts = append(answer.Accounts, h.toAdminAccount(&listed[i]))
 	}
 	writeJSON(w, http.StatusOK, answer)
+}
+
+// oneAccount is a list with one account, or an empty one when it is gone.
+func (h *Handler) oneAccount(id string) ([]accountrepository.Listed, int, error) {
+	channelID, err := h.Accounts.ChannelID(id)
+	if errors.Is(err, models.ErrAccountNotFound) {
+		return nil, 0, nil
+	}
+	if err != nil {
+		return nil, 0, err
+	}
+	listed, err := h.Accounts.OfChannels([]string{channelID})
+	return listed, len(listed), err
 }
 
 // liveAccounts is a page of the accounts that stream right now. There are never

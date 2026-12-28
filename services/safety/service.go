@@ -22,6 +22,9 @@ import (
 
 const (
 	cleanInterval = 24 * time.Hour
+	// broadcastAddressDays is how long the address of a stream can be of use for a
+	// record.
+	broadcastAddressDays = 90
 	// maxNoteLength is how much is kept of a note, in characters.
 	maxNoteLength = 1000
 )
@@ -70,7 +73,7 @@ func New(deps Deps) *Service {
 	}
 }
 
-// Start forgets old actions of the operator, now and every day until ctx ends.
+// Start forgets what is old, now and every day until ctx ends.
 func (s *Service) Start(ctx context.Context) error {
 	s.clean()
 	context.AfterFunc(ctx, utils.RunEvery(cleanInterval, s.clean))
@@ -78,10 +81,18 @@ func (s *Service) Start(ctx context.Context) error {
 	return nil
 }
 
-// clean keeps what the operator did for one year.
+// clean keeps what the operator did and the reports that were handled for one
+// year, and the addresses that streams came from for 90 days after their end.
 func (s *Service) clean() {
-	if err := s.repository.DeleteActionsBefore(s.now().AddDate(-1, 0, 0)); err != nil {
+	aYearAgo := s.now().AddDate(-1, 0, 0)
+	if err := s.repository.DeleteActionsBefore(aYearAgo); err != nil {
 		log.Errorln("unable to forget old actions of the operator:", err)
+	}
+	if err := s.repository.DeleteReportsHandledBefore(aYearAgo); err != nil {
+		log.Errorln("unable to delete reports that were handled long ago:", err)
+	}
+	if err := s.repository.ClearAddressesOfBroadcastsBefore(s.now().AddDate(0, 0, -broadcastAddressDays)); err != nil {
+		log.Errorln("unable to forget the addresses of old broadcasts:", err)
 	}
 }
 

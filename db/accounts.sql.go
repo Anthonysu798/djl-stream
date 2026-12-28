@@ -393,7 +393,7 @@ func (q *Queries) DeleteChannelBroadcasts(ctx context.Context, channelID string)
 }
 
 const deleteChannelReports = `-- name: DeleteChannelReports :exec
-DELETE FROM channel_reports WHERE channel_id = ?1 OR reporter_id = ?2
+DELETE FROM channel_reports WHERE channel_id = ?1 OR (reporter_id = ?2 AND resolved_at IS NOT NULL)
 `
 
 type DeleteChannelReportsParams struct {
@@ -401,6 +401,8 @@ type DeleteChannelReportsParams struct {
 	AccountID string
 }
 
+// What an account reported and nobody has handled stays, see
+// ForgetAccountAsReporter.
 func (q *Queries) DeleteChannelReports(ctx context.Context, arg DeleteChannelReportsParams) error {
 	_, err := q.db.ExecContext(ctx, deleteChannelReports, arg.ChannelID, arg.AccountID)
 	return err
@@ -532,6 +534,15 @@ UPDATE channel_bans SET created_by = '' WHERE created_by = ?
 
 func (q *Queries) ForgetAccountAsBanner(ctx context.Context, createdBy string) error {
 	_, err := q.db.ExecContext(ctx, forgetAccountAsBanner, createdBy)
+	return err
+}
+
+const forgetAccountAsReporter = `-- name: ForgetAccountAsReporter :exec
+UPDATE channel_reports SET reporter_id = '' WHERE reporter_id = ?
+`
+
+func (q *Queries) ForgetAccountAsReporter(ctx context.Context, reporterID string) error {
+	_, err := q.db.ExecContext(ctx, forgetAccountAsReporter, reporterID)
 	return err
 }
 
@@ -841,6 +852,50 @@ func (q *Queries) GetAccountsOfChannels(ctx context.Context, channelIds []string
 	return items, nil
 }
 
+const getAccountsOfUsers = `-- name: GetAccountsOfUsers :many
+SELECT user_id, id, username FROM accounts WHERE user_id IN (/*SLICE:user_ids*/?)
+`
+
+type GetAccountsOfUsersRow struct {
+	UserID   string
+	ID       string
+	Username string
+}
+
+// The usernames, which unlike the names in the chat are nobody else's.
+func (q *Queries) GetAccountsOfUsers(ctx context.Context, userIds []string) ([]GetAccountsOfUsersRow, error) {
+	query := getAccountsOfUsers
+	var queryParams []interface{}
+	if len(userIds) > 0 {
+		for _, v := range userIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(userIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAccountsOfUsersRow
+	for rows.Next() {
+		var i GetAccountsOfUsersRow
+		if err := rows.Scan(&i.UserID, &i.ID, &i.Username); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getAccountsPage = `-- name: GetAccountsPage :many
 SELECT accounts.id, accounts.user_id, accounts.username, accounts.username_key, accounts.email, accounts.email_key, accounts.email_verified_at, accounts.password_hash, accounts.bio, accounts.links, accounts.avatar, accounts.banner, accounts.language, accounts.theme, accounts.created_at, accounts.suspended_at, accounts.suspended_reason, channels.id AS channel_id,
 	(SELECT count(*) FROM channel_follows WHERE channel_follows.channel_id = channels.id) AS follower_count
@@ -978,43 +1033,6 @@ func (q *Queries) GetSuspendedPictures(ctx context.Context) ([]GetSuspendedPictu
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const getUsersWithAccount = `-- name: GetUsersWithAccount :many
-SELECT user_id FROM accounts WHERE user_id IN (/*SLICE:user_ids*/?)
-`
-
-func (q *Queries) GetUsersWithAccount(ctx context.Context, userIds []string) ([]string, error) {
-	query := getUsersWithAccount
-	var queryParams []interface{}
-	if len(userIds) > 0 {
-		for _, v := range userIds {
-			queryParams = append(queryParams, v)
-		}
-		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(userIds))[1:], 1)
-	} else {
-		query = strings.Replace(query, "/*SLICE:user_ids*/?", "NULL", 1)
-	}
-	rows, err := q.db.QueryContext(ctx, query, queryParams...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []string
-	for rows.Next() {
-		var user_id string
-		if err := rows.Scan(&user_id); err != nil {
-			return nil, err
-		}
-		items = append(items, user_id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

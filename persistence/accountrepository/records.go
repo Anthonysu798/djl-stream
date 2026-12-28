@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/Anthonysu798/djl-stream/db"
@@ -77,13 +78,15 @@ type SnapshotStream struct {
 	StartedAt   time.Time  `json:"startedAt"`
 	EndedAt     *time.Time `json:"endedAt,omitempty"`
 	PeakViewers int        `json:"peakViewers"`
-	IPAddress   string     `json:"ipAddress"`
+	// IPAddresses is empty for a stream that ended more than 90 days before.
+	IPAddresses []string `json:"ipAddresses"`
 }
 
 // SnapshotReport is a complaint about the channel.
 type SnapshotReport struct {
-	Reason      string     `json:"reason"`
-	Details     string     `json:"details"`
+	Reason  string `json:"reason"`
+	Details string `json:"details"`
+	// Reporter is empty once the account of the reporter was deleted.
 	Reporter    string     `json:"reporter"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	BroadcastID string     `json:"broadcastId,omitempty"`
@@ -94,12 +97,16 @@ type SnapshotReport struct {
 // SnapshotMessage was written in the channel, or by its owner in another.
 type SnapshotMessage struct {
 	// Channel is the handle of the channel where it was written.
-	Channel  string     `json:"channel"`
-	Author   string     `json:"author"`
-	AuthorID string     `json:"authorId"`
-	Text     string     `json:"text"`
-	SentAt   *time.Time `json:"sentAt,omitempty"`
-	HiddenAt *time.Time `json:"hiddenAt,omitempty"`
+	Channel string `json:"channel"`
+	// Author is the name that the chat showed. People choose it, and it can be the
+	// username of somebody else.
+	Author   string `json:"author"`
+	AuthorID string `json:"authorId"`
+	// AuthorUsername is who that is. It is empty for somebody without an account.
+	AuthorUsername string     `json:"authorUsername"`
+	Text           string     `json:"text"`
+	SentAt         *time.Time `json:"sentAt,omitempty"`
+	HiddenAt       *time.Time `json:"hiddenAt,omitempty"`
 }
 
 // KeepRecord stores what is known about an account now.
@@ -218,7 +225,7 @@ func (s *Snapshot) addBroadcasts(ctx context.Context, q *db.Queries, channelID s
 			StartedAt:   row.Broadcast.StartedAt.UTC(),
 			EndedAt:     utcPointer(row.Broadcast.EndedAt),
 			PeakViewers: int(row.Broadcast.PeakViewers),
-			IPAddress:   row.Broadcast.IpAddress,
+			IPAddresses: strings.FieldsFunc(row.Broadcast.IpAddress, func(r rune) bool { return r == ',' || r == ' ' }),
 		})
 	}
 	return err
@@ -259,9 +266,11 @@ func (s *Snapshot) addMessages(ctx context.Context, q *db.Queries, channelID, us
 			Channel:  handle,
 			Author:   row.Author,
 			AuthorID: row.UserID,
-			Text:     row.Body,
-			SentAt:   utcPointer(row.Timestamp),
-			HiddenAt: utcPointer(row.HiddenAt),
+
+			AuthorUsername: row.AuthorUsername,
+			Text:           row.Body,
+			SentAt:         utcPointer(row.Timestamp),
+			HiddenAt:       utcPointer(row.HiddenAt),
 		})
 	}
 	return err

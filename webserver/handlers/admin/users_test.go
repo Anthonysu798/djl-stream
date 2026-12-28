@@ -13,6 +13,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/accounts"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/chat/events"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/mailer"
 )
@@ -35,26 +36,44 @@ func TestPeopleWithAnAccountAreNotDeletedAsUsers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	message := events.UserMessageEvent{}
+	message.User = users.GetUserByID(ada.UserID)
+	shown, err := json.Marshal(a.withAuthors([]interface{}{message}))
+	if err != nil || !strings.Contains(string(shown), `"account":{"id":"`+ada.ID+`","username":"ada"}`) {
+		t.Errorf("a message of ada: %s, %v", shown, err)
+	}
+
 	post := func(handler http.HandlerFunc, body string) models.BaseAPIResponse {
 		w := httptest.NewRecorder()
 		handler(w, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body)))
 		return parseResponse(t, w)
 	}
 
+	// A name in the chat that is the username of somebody else.
+	if _, err := repository.Create(accountrepository.NewAccount{Username: "victim", Email: "v@example.org", EmailKey: "v@example.org"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := users.ChangeUsername(ada.UserID, "victim"); err != nil {
+		t.Fatal(err)
+	}
+
 	w := httptest.NewRecorder()
 	a.GetUsers(w, httptest.NewRequest(http.MethodGet, "/", nil))
 	var list struct {
 		Results []struct {
-			ID         string
-			HasAccount bool
+			ID      string
+			Account *models.UserAccount
 		}
 	}
-	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil || len(list.Results) != 2 {
+	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil || len(list.Results) != 3 {
 		t.Fatalf("users = %s, %v", w.Body, err)
 	}
 	for _, user := range list.Results {
-		if user.HasAccount != (user.ID == ada.UserID) {
-			t.Errorf("user = %+v", user)
+		switch {
+		case user.ID == visitor.ID && user.Account != nil:
+			t.Errorf("a visitor has the account %+v", user.Account)
+		case user.ID == ada.UserID && (user.Account == nil || user.Account.ID != ada.ID || user.Account.Username != "ada"):
+			t.Errorf("ada, who chats as victim, has the account %+v", user.Account)
 		}
 	}
 

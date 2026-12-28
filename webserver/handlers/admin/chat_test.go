@@ -97,11 +97,11 @@ func (a accountsOf) AccountByUserID(userID string) (*models.Account, error) {
 	return nil, models.ErrAccountNotFound
 }
 
-func (a accountsOf) WithAccount(userIDs []string) (map[string]bool, error) {
-	found := map[string]bool{}
+func (a accountsOf) OfUsers(userIDs []string) (map[string]models.UserAccount, error) {
+	found := map[string]models.UserAccount{}
 	for _, id := range userIDs {
 		if err, ok := a[id]; ok && err == nil {
-			found[id] = true
+			found[id] = models.UserAccount{ID: "account of " + id, Username: id}
 		}
 	}
 	return found, nil

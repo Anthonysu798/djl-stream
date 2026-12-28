@@ -330,6 +330,7 @@ export type ChannelReport = {
   channel: string;
   // The account that the channel belongs to.
   accountId: string;
+  // Empty once the account of the reporter was deleted.
   reporter: string;
   reason: string;
   details: string;

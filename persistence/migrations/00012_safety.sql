@@ -48,16 +48,35 @@ CREATE TABLE IF NOT EXISTS blocked_sources (
 );
 -- +goose StatementEnd
 -- +goose StatementBegin
--- Where the stream came from. Only records show it.
+-- Where the stream came from: one address, or several with ", " between them when
+-- the software came back from another. Only records show it, and it is cleared 90
+-- days after the end.
 ALTER TABLE broadcasts ADD COLUMN ip_address TEXT NOT NULL DEFAULT '';
 
--- The broadcast that was live, or empty.
-ALTER TABLE channel_reports ADD COLUMN broadcast_id TEXT NOT NULL DEFAULT '';
--- Set for reasons that can't wait. These are listed first.
-ALTER TABLE channel_reports ADD COLUMN urgent BOOLEAN NOT NULL DEFAULT 0;
-UPDATE channel_reports SET urgent = 1 WHERE reason = 'minors';
--- What the operator wrote down when it was handled.
-ALTER TABLE channel_reports ADD COLUMN resolution TEXT NOT NULL DEFAULT '';
+-- Made again rather than changed, because an open report outlives the account of
+-- the reporter, and SQLite can't take a foreign key away.
+CREATE TABLE channel_reports_new (
+	"id" TEXT NOT NULL PRIMARY KEY,
+	"channel_id" TEXT NOT NULL,
+	-- An account, or empty once it was deleted.
+	"reporter_id" TEXT NOT NULL,
+	"reason" TEXT NOT NULL,
+	"details" TEXT NOT NULL DEFAULT '',
+	"created_at" TIMESTAMP NOT NULL,
+	"resolved_at" TIMESTAMP,
+	-- The broadcast that was live, or empty.
+	"broadcast_id" TEXT NOT NULL DEFAULT '',
+	-- Set for reasons that can't wait. These are listed first.
+	"urgent" BOOLEAN NOT NULL DEFAULT 0,
+	-- What the operator wrote down when it was handled.
+	"resolution" TEXT NOT NULL DEFAULT '',
+	FOREIGN KEY(channel_id) REFERENCES channels(id)
+);
+INSERT INTO channel_reports_new (id, channel_id, reporter_id, reason, details, created_at, resolved_at, urgent)
+SELECT id, channel_id, reporter_id, reason, details, created_at, resolved_at, reason IN ('minors', 'intimate') FROM channel_reports;
+DROP TABLE channel_reports;
+ALTER TABLE channel_reports_new RENAME TO channel_reports;
+CREATE INDEX IF NOT EXISTS channel_reports_open ON channel_reports (resolved_at, created_at);
 -- +goose StatementEnd
 
 -- +goose Down

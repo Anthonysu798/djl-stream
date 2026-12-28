@@ -294,15 +294,16 @@ func (r *Repository) PicturesOfSuspended() (avatars, banners []string, err error
 	return avatars, banners, err
 }
 
-// WithAccount returns those of some chat users that belong to an account.
-func (r *Repository) WithAccount(userIDs []string) (map[string]bool, error) {
+// OfUsers returns the accounts of some chat users, by the id of the user. Those
+// without one are left out.
+func (r *Repository) OfUsers(userIDs []string) (map[string]models.UserAccount, error) {
 	if len(userIDs) == 0 {
 		return nil, nil
 	}
-	rows, err := r.datastore.GetQueries().GetUsersWithAccount(context.Background(), userIDs)
-	found := make(map[string]bool, len(rows))
-	for _, id := range rows {
-		found[id] = true
+	rows, err := r.datastore.GetQueries().GetAccountsOfUsers(context.Background(), userIDs)
+	found := make(map[string]models.UserAccount, len(rows))
+	for _, row := range rows {
+		found[row.UserID] = models.UserAccount{ID: row.ID, Username: row.Username}
 	}
 	return found, err
 }
@@ -365,6 +366,9 @@ func (r *Repository) Restore(accountID string) error {
 // the chats of others stay, without a name. It returns the account as it was at
 // the end, for the files of its pictures to be deleted.
 //
+// Its open reports about others stay as well, without who sent them, or nobody
+// would look at what they are about.
+//
 // When the account is suspended or somebody has reported its channel, a record
 // stays, whoever deletes it. Otherwise nothing does.
 func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
@@ -389,6 +393,7 @@ func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 		}
 		err = firstError(
 			q.DeleteChannelReports(ctx, db.DeleteChannelReportsParams{ChannelID: channelID, AccountID: account.ID}),
+			q.ForgetAccountAsReporter(ctx, account.ID),
 			q.DeleteChannelBroadcasts(ctx, channelID),
 			q.DeleteAccountBans(ctx, db.DeleteAccountBansParams{ChannelID: channelID, AccountID: account.ID}),
 			q.ForgetAccountAsBanner(ctx, account.ID),

@@ -6,6 +6,11 @@ INSERT INTO broadcasts (id, channel_id, title, category_id, started_at, ip_addre
 -- name: DescribeBroadcast :exec
 UPDATE broadcasts SET title = ?, category_id = ? WHERE id = ?;
 
+-- name: AddBroadcastAddress :exec
+-- Another place that the stream comes from. A list that is long enough stays as it is.
+UPDATE broadcasts SET ip_address = CASE ip_address WHEN '' THEN CAST(@address AS TEXT) ELSE ip_address || ', ' || CAST(@address AS TEXT) END
+WHERE id = @id AND length(ip_address) < 1000 AND instr(', ' || ip_address || ',', ', ' || CAST(@address AS TEXT) || ',') = 0;
+
 -- name: AddBroadcastSample :exec
 UPDATE broadcasts SET
 	peak_viewers = MAX(peak_viewers, CAST(sqlc.arg(peak_viewers) AS INTEGER)),

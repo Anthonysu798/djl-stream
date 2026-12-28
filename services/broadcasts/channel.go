@@ -138,15 +138,32 @@ func (c *channel) connect(inbound *rtmp.Broadcast) error {
 
 	opened, err := c.open()
 	if err == nil {
-		c.service.mu.Lock()
-		c.address = inbound.Address
-		c.service.mu.Unlock()
+		c.cameFrom(inbound.Address)
 		err = opened.Connect(inbound)
 	}
 	if err != nil {
 		log.Warnf("The channel %s could not go live: %s", c.handle, err)
 	}
 	return err
+}
+
+// cameFrom remembers where the software is, and stores it when a broadcast goes on
+// from another place.
+func (c *channel) cameFrom(address string) {
+	s := c.service
+	s.mu.Lock()
+	hasMoved := address != c.address
+	c.address = address
+	current := c.broadcast
+	s.mu.Unlock()
+	if current == nil || !hasMoved {
+		return
+	}
+	c.whileOn(current, func() {
+		if err := s.repository.AddAddress(current.id, address); err != nil {
+			log.Errorln("unable to store the address of a broadcast:", err)
+		}
+	})
 }
 
 // open returns the stream of the channel, which may have to be set up first. It

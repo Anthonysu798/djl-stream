@@ -1646,6 +1646,7 @@
 			"openReports_one": "{{count}} offene Meldung",
 			"duringStream": "Während des Streams „{{title}}“, der {{time}} begann",
 			"duringUntitled": "Während des Streams, der {{time}} begann",
+			"reporterGone": "Gemeldet von jemandem, dessen Konto gelöscht wurde",
 			"openAccount": "Konto öffnen",
 			"handleTitle": "Diese Meldung als erledigt markieren",
 			"handleNote": "Was hast du unternommen?",

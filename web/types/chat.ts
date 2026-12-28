@@ -17,8 +17,9 @@ export interface User {
   disabledReason?: string;
   // When they can write in chat again. Missing unless they are timed out.
   timeoutUntil?: string;
-  // For somebody who signed up. Only the account can be deleted.
-  hasAccount?: boolean;
+  // The account of somebody who signed up. People choose their displayName, also
+  // one that is the username of somebody else, so an account goes by this alone.
+  account?: { id: string; username: string };
   previousNames: [string];
   nameChangedAt: Date;
   scopes?: [string];

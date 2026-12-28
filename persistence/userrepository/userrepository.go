@@ -732,7 +732,7 @@ func (r *SqlUserRepository) DeleteUser(userID string) error {
 	q := r.datastore.GetQueries().WithTx(tx)
 	ctx := context.Background()
 
-	accounts, err := q.GetUsersWithAccount(ctx, []string{userID})
+	accounts, err := q.GetAccountsOfUsers(ctx, []string{userID})
 	if err != nil {
 		return errors.Wrap(err, "unable to look up the account of a user")
 	}

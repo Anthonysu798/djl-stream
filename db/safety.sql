@@ -45,11 +45,14 @@ WHERE channel_reports.channel_id = ? ORDER BY channel_reports.created_at DESC LI
 
 -- name: GetRecordMessages :many
 -- What was written in the channel, and by its owner anywhere. The handle is
--- empty for the server's own chat.
+-- empty for the server's own chat. People choose the name that the chat shows, and
+-- it can be the username of somebody else.
 SELECT messages.id, COALESCE(messages.body, '') AS body, messages.timestamp, messages.hidden_at,
-	COALESCE(messages.user_id, '') AS user_id, COALESCE(users.display_name, '') AS author, COALESCE(owners.username, '') AS handle
+	COALESCE(messages.user_id, '') AS user_id, COALESCE(users.display_name, '') AS author,
+	COALESCE(authors.username, '') AS author_username, COALESCE(owners.username, '') AS handle
 FROM messages
 LEFT JOIN users ON users.id = messages.user_id
+LEFT JOIN accounts AS authors ON authors.user_id = messages.user_id
 LEFT JOIN channels ON channels.id = messages.channel_id
 LEFT JOIN accounts AS owners ON owners.id = channels.account_id
 WHERE messages.channel_id = @channel_id OR messages.user_id = @user_id
@@ -66,6 +69,13 @@ SELECT count(*) FROM admin_actions;
 
 -- name: DeleteOldAdminActions :exec
 DELETE FROM admin_actions WHERE created_at <= ?;
+
+-- name: DeleteOldChannelReports :exec
+-- Those that were handled before a time.
+DELETE FROM channel_reports WHERE resolved_at <= ?;
+
+-- name: ClearOldBroadcastAddresses :exec
+UPDATE broadcasts SET ip_address = '' WHERE ended_at <= ? AND ip_address <> '';
 
 -- name: AddBlockedSource :execrows
 INSERT INTO blocked_sources (id, kind, value, note, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (value) DO NOTHING;

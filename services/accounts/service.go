@@ -159,9 +159,9 @@ func (s *Service) OfChannels(channelIDs []string) ([]accountrepository.Listed, e
 	return s.repository.OfChannels(channelIDs)
 }
 
-// WithAccount returns those of some chat users that belong to an account.
-func (s *Service) WithAccount(userIDs []string) (map[string]bool, error) {
-	return s.repository.WithAccount(userIDs)
+// OfUsers returns the accounts of some chat users, by the id of the user.
+func (s *Service) OfUsers(userIDs []string) (map[string]models.UserAccount, error) {
+	return s.repository.OfUsers(userIDs)
 }
 
 // Suspend keeps somebody out and signs them out everywhere. Their pictures are

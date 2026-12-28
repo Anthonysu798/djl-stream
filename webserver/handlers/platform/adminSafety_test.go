@@ -164,6 +164,34 @@ func TestWhatTheOperatorDoesToAnAccount(t *testing.T) {
 	}
 }
 
+func TestOneAccountOfTheList(t *testing.T) {
+	s := newChannelSite(t, "mara", "mara_fan")
+	list := func(id string) generated.AdminAccountList {
+		return readAnswer[generated.AdminAccountList](t, s.ask("", "", func(w http.ResponseWriter, r *http.Request) {
+			s.GetPlatformAccounts(w, r, generated.GetPlatformAccountsParams{Id: &id})
+		}))
+	}
+	if found := list(s.accountOf("mara").ID); found.Total != 1 || len(found.Accounts) != 1 || found.Accounts[0].Username != "mara" {
+		t.Errorf("found %+v", found)
+	}
+	if found := list("nobody"); found.Total != 0 || len(found.Accounts) != 0 {
+		t.Errorf("found %+v", found)
+	}
+}
+
+func TestReportOfSomebodyWhoIsGone(t *testing.T) {
+	s := newChannelSite(t, "anna", "bob")
+	expectAnswer(t, "a report", s.ask("bob", `{"reason": "minors"}`, onChannel("anna", s.ReportChannel)), http.StatusNoContent, "")
+	if err := s.Accounts.Remove(s.accountOf("bob")); err != nil {
+		t.Fatal(err)
+	}
+	reports := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports))
+	if len(reports) != 1 || reports[0].Reporter != "" || reports[0].Channel != "anna" {
+		t.Fatalf("reports = %+v", reports)
+	}
+	expectAnswer(t, "handled", s.ask("", "", onChannel(reports[0].Id, s.ResolvePlatformReport)), http.StatusNoContent, "")
+}
+
 func TestOperatorEndsAStream(t *testing.T) {
 	s := newChannelSite(t, "anna")
 	s.connectToEverything("anna")

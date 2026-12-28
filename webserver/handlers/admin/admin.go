@@ -61,8 +61,8 @@ type Admin struct {
 type AccountFinder interface {
 	// AccountByUserID returns models.ErrAccountNotFound for one that doesn't.
 	AccountByUserID(userID string) (*models.Account, error)
-	// WithAccount returns those of some chat users who have an account.
-	WithAccount(userIDs []string) (map[string]bool, error)
+	// OfUsers returns the accounts of some chat users, by the id of the user.
+	OfUsers(userIDs []string) (map[string]models.UserAccount, error)
 }
 
 // Deps lists every service a *Admin consumes. New deps appear here as

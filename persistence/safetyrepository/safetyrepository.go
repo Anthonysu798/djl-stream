@@ -4,6 +4,7 @@ package safetyrepository
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"time"
 
@@ -71,6 +72,21 @@ func (r *Repository) DeleteActionsBefore(before time.Time) error {
 	r.datastore.DbLock.Lock()
 	defer r.datastore.DbLock.Unlock()
 	return r.datastore.GetQueries().DeleteOldAdminActions(context.Background(), before.UTC())
+}
+
+// DeleteReportsHandledBefore forgets the reports that were handled up to a time.
+func (r *Repository) DeleteReportsHandledBefore(before time.Time) error {
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+	return r.datastore.GetQueries().DeleteOldChannelReports(context.Background(), sql.NullTime{Time: before.UTC(), Valid: true})
+}
+
+// ClearAddressesOfBroadcastsBefore forgets where the broadcasts came from that
+// ended up to a time.
+func (r *Repository) ClearAddressesOfBroadcastsBefore(before time.Time) error {
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+	return r.datastore.GetQueries().ClearOldBroadcastAddresses(context.Background(), sql.NullTime{Time: before.UTC(), Valid: true})
 }
 
 // Block adds a source, unless there are limit already. It fills in the ID.

@@ -986,7 +986,9 @@ type ChannelReport struct {
 	Details        string    `json:"details"`
 	Id             string    `json:"id"`
 	Reason         string    `json:"reason"`
-	Reporter       string    `json:"reporter"`
+
+	// Reporter Empty once the account of the reporter was deleted.
+	Reporter string `json:"reporter"`
 
 	// Urgent Whether it is about something that can't wait. These come first.
 	Urgent bool `json:"urgent"`
@@ -1912,6 +1914,12 @@ type UserTimeoutUpdateMinutes int
 
 // UserWithDisabledReason defines model for UserWithDisabledReason.
 type UserWithDisabledReason struct {
+	// Account The account of somebody who signed up. Its username is theirs alone, while the display name can be that of somebody else.
+	Account *struct {
+		Id       string `json:"id"`
+		Username string `json:"username"`
+	} `json:"account,omitempty"`
+
 	// AuthProviders Friendly names of the external auth methods this user signed in with (e.g. IndieAuth, Fediverse, or a plugin slug). Absent for anonymous users.
 	AuthProviders *[]string `json:"authProviders,omitempty"`
 	Authenticated *bool     `json:"authenticated,omitempty"`
@@ -1919,17 +1927,14 @@ type UserWithDisabledReason struct {
 	DisabledAt    *string   `json:"disabledAt,omitempty"`
 
 	// DisabledReason Reason provided when the user was disabled.
-	DisabledReason *string `json:"disabledReason,omitempty"`
-	DisplayColor   *int    `json:"displayColor,omitempty"`
-	DisplayName    *string `json:"displayName,omitempty"`
-
-	// HasAccount Whether this is somebody who signed up. Their account is deleted or suspended under Accounts.
-	HasAccount    *bool     `json:"hasAccount,omitempty"`
-	Id            *string   `json:"id,omitempty"`
-	IsBot         *bool     `json:"isBot,omitempty"`
-	NameChangedAt *string   `json:"nameChangedAt,omitempty"`
-	PreviousNames *[]string `json:"previousNames,omitempty"`
-	Scopes        *[]string `json:"scopes,omitempty"`
+	DisabledReason *string   `json:"disabledReason,omitempty"`
+	DisplayColor   *int      `json:"displayColor,omitempty"`
+	DisplayName    *string   `json:"displayName,omitempty"`
+	Id             *string   `json:"id,omitempty"`
+	IsBot          *bool     `json:"isBot,omitempty"`
+	NameChangedAt  *string   `json:"nameChangedAt,omitempty"`
+	PreviousNames  *[]string `json:"previousNames,omitempty"`
+	Scopes         *[]string `json:"scopes,omitempty"`
 
 	// TimeoutUntil Until when the user can read but not write in chat. Absent without a running timeout.
 	TimeoutUntil *time.Time `json:"timeoutUntil,omitempty"`
@@ -2320,6 +2325,8 @@ type AdminLoginJSONBody struct {
 
 // GetPlatformAccountsParams defines parameters for GetPlatformAccounts.
 type GetPlatformAccountsParams struct {
+	// Id Only this account. The other filters do not count then.
+	Id     *string                         `form:"id,omitempty" json:"id,omitempty"`
 	Q      *string                         `form:"q,omitempty" json:"q,omitempty"`
 	State  *GetPlatformAccountsParamsState `form:"state,omitempty" json:"state,omitempty"`
 	Offset *int                            `form:"offset,omitempty" json:"offset,omitempty"`

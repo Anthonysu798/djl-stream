@@ -52,6 +52,7 @@ export const Safety = {
   openReports_one: 'Platform.Safety.openReports_one',
   duringStream: 'Platform.Safety.duringStream',
   duringUntitled: 'Platform.Safety.duringUntitled',
+  reporterGone: 'Platform.Safety.reporterGone',
   openAccount: 'Platform.Safety.openAccount',
   handleTitle: 'Platform.Safety.handleTitle',
   handleNote: 'Platform.Safety.handleNote',

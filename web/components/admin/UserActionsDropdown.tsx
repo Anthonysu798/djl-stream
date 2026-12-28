@@ -16,6 +16,7 @@ import { useTranslation } from '../../utils/useTranslation';
 import { User } from '../../types/chat';
 import { Localization } from '../../types/localization';
 import { Icon } from '../ui/Icon/Icon';
+import { nameOf } from './data/nameOf';
 import { RowActions } from './data/RowActions';
 import { useUserActions } from './data/useUserActions';
 
@@ -80,12 +81,12 @@ export const UserActionsDropdown: FC<UserActionsDropdownProps> = ({ user, onChan
             ...(user.isBot || user.disabledAt ? [] : timeoutItems),
             { type: 'divider' },
             // The user of an account goes with the account, and only there.
-            user.hasAccount
+            user.account
               ? {
                   key: 'account',
                   icon: <Icon icon={UserAccountIcon} size={16} />,
                   label: (
-                    <a href={`/admin/platform/accounts/?q=${encodeURIComponent(user.displayName)}`}>
+                    <a href={`/admin/platform/accounts/?id=${encodeURIComponent(user.account.id)}`}>
                       {t(Safety.manageAccount)}
                     </a>
                   ),
@@ -102,7 +103,7 @@ export const UserActionsDropdown: FC<UserActionsDropdownProps> = ({ user, onChan
       >
         <Button
           type="text"
-          aria-label={t(Users.actionsFor, { name: user.displayName })}
+          aria-label={t(Users.actionsFor, { name: nameOf(user) })}
           icon={<Icon icon={MoreHorizontalIcon} />}
         />
       </Dropdown>

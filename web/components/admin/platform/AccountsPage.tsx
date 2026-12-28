@@ -60,10 +60,12 @@ export const AccountsPage: FC = () => {
   const [recording, setRecording] = useState<AdminAccount | null>(null);
   const search = useDebounced(query.trim());
 
-  // Reports and users link to one account.
+  // Reports and users link to one account, by its id: a search for the name would
+  // also find others. Null until the address was read, so that nobody else is in
+  // the list before.
+  const [onlyId, setOnlyId] = useState<string | null>(null);
   useEffect(() => {
-    const wanted = new URLSearchParams(window.location.search).get('q');
-    if (wanted) setQuery(wanted);
+    setOnlyId(new URLSearchParams(window.location.search).get('id') ?? '');
   }, []);
 
   // Reset while rendering, so a new search never asks for the old page first.
@@ -75,11 +77,13 @@ export const AccountsPage: FC = () => {
 
   const latest = useRef(0);
   const load = async () => {
+    if (onlyId === null) return;
     latest.current += 1;
     const mine = latest.current;
     setIsLoading(true);
     try {
       const answer = await platformApi.getPlatformAccounts({
+        id: onlyId,
         q: search,
         state,
         offset: (page - 1) * PAGE_SIZE,
@@ -103,9 +107,10 @@ export const AccountsPage: FC = () => {
 
   useEffect(() => {
     load();
-  }, [page, search, state]);
+  }, [onlyId, page, search, state]);
 
   const clearFilters = () => {
+    setOnlyId('');
     setQuery('');
     setState('all');
     setPage(1);
@@ -322,6 +327,7 @@ export const AccountsPage: FC = () => {
               label={t(Operator.state)}
               value={state}
               onValueChange={value => {
+                setOnlyId('');
                 setState(value as State);
                 setPage(1);
               }}
@@ -333,7 +339,15 @@ export const AccountsPage: FC = () => {
             />
           }
         >
-          <SearchField value={query} onChange={setQuery} label={t(Operator.searchAccounts)} />
+          <SearchField
+            value={query}
+            onChange={value => {
+              setOnlyId('');
+              setQuery(value);
+            }}
+            label={t(Operator.searchAccounts)}
+          />
+          {onlyId && <Button onClick={clearFilters}>{t(Data.clearFilters)}</Button>}
         </Toolbar>
         {failed ? (
           <LoadFailed onRetry={load} />
@@ -352,7 +366,7 @@ export const AccountsPage: FC = () => {
               onChange: setPage,
             }}
             empty={
-              search || state !== 'all' ? (
+              onlyId || search || state !== 'all' ? (
                 <NoMatches onClear={clearFilters} />
               ) : (
                 <EmptyState

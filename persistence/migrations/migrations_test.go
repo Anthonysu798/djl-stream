@@ -257,7 +257,7 @@ func TestRun_UrgentReportsOfBefore(t *testing.T) {
 	if err := goose.UpTo(db, ".", 11); err != nil {
 		t.Fatal(err)
 	}
-	for _, reason := range []string{"spam", "minors"} {
+	for _, reason := range []string{"intimate", "minors", "spam"} {
 		if _, err := db.Exec(`INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at) VALUES (?, 'c', 'r', ?, CURRENT_TIMESTAMP)`, reason, reason); err != nil {
 			t.Fatal(err)
 		}
@@ -267,9 +267,9 @@ func TestRun_UrgentReportsOfBefore(t *testing.T) {
 		t.Fatal(err)
 	}
 	var urgent, address string
-	mustScan(t, db.QueryRow(`SELECT group_concat(reason) FROM channel_reports WHERE urgent`), &urgent)
+	mustScan(t, db.QueryRow(`SELECT group_concat(reason) FROM (SELECT reason FROM channel_reports WHERE urgent ORDER BY reason)`), &urgent)
 	mustScan(t, db.QueryRow(`SELECT ip_address FROM broadcasts`), &address)
-	if urgent != "minors" || address != "" {
+	if urgent != "intimate,minors" || address != "" {
 		t.Errorf("urgent = %q, address = %q", urgent, address)
 	}
 	if err := goose.DownTo(db, ".", 11); err != nil {

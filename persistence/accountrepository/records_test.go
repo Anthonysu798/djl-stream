@@ -25,11 +25,13 @@ func reported(t *testing.T, r *Repository) (alice *models.Account, channelID str
 		t.Fatal(err)
 	}
 	r.mustExec(t, `UPDATE channels SET title = 'My title', tags = '["one"]', category_id = 'music' WHERE id = ?`, channelID)
-	r.mustExec(t, "INSERT INTO broadcasts (id, channel_id, title, started_at, ip_address) VALUES ('b1', ?, 'A broadcast', ?, '203.0.113.8')", channelID, now)
+	r.mustExec(t, "INSERT INTO broadcasts (id, channel_id, title, started_at, ip_address) VALUES ('b1', ?, 'A broadcast', ?, '203.0.113.8, 2001:db8::1')", channelID, now)
 	r.mustExec(t, "INSERT INTO channel_reports (id, channel_id, reporter_id, reason, details, created_at, broadcast_id) VALUES ('r1', ?, ?, 'minors', 'Look', ?, 'b1')", channelID, bob.ID, now)
 	r.mustExec(t, "INSERT INTO messages (id, user_id, body, eventType, channel_id, timestamp) VALUES ('m1', ?, 'in the channel', 'CHAT', ?, ?)", bob.UserID, channelID, now)
 	r.mustExec(t, "INSERT INTO messages (id, user_id, body, eventType, channel_id, timestamp) VALUES ('m2', ?, 'on main', 'CHAT', '', ?)", alice.UserID, now.Add(-time.Minute))
 	r.mustExec(t, "INSERT INTO messages (id, user_id, body, eventType, channel_id, timestamp) VALUES ('m3', ?, 'not about alice', 'CHAT', '', ?)", bob.UserID, now)
+	// Bob chats under the name of Alice.
+	r.mustExec(t, "UPDATE users SET display_name = 'alice' WHERE id = ?", bob.UserID)
 	return alice, channelID
 }
 
@@ -73,13 +75,13 @@ func TestSuspensionLeavesARecord(t *testing.T) {
 	if len(snapshot.Sessions) != 1 || snapshot.Sessions[0].IPAddress != "203.0.113.7" || snapshot.Sessions[0].Browser != "a browser" || snapshot.Sessions[0].LastSeenAt.IsZero() {
 		t.Errorf("sessions = %+v", snapshot.Sessions)
 	}
-	if len(snapshot.Broadcasts) != 1 || snapshot.Broadcasts[0].Title != "A broadcast" || snapshot.Broadcasts[0].IPAddress != "203.0.113.8" {
+	if len(snapshot.Broadcasts) != 1 || snapshot.Broadcasts[0].Title != "A broadcast" || strings.Join(snapshot.Broadcasts[0].IPAddresses, "+") != "203.0.113.8+2001:db8::1" {
 		t.Errorf("broadcasts = %+v", snapshot.Broadcasts)
 	}
 	if len(snapshot.Reports) != 1 || snapshot.Reports[0].Reporter != "bob" || snapshot.Reports[0].BroadcastID != "b1" {
 		t.Errorf("reports = %+v", snapshot.Reports)
 	}
-	if len(snapshot.Messages) != 2 || snapshot.Messages[0].Text != "in the channel" || snapshot.Messages[0].Channel != "alice" || snapshot.Messages[0].Author != "bob" || snapshot.Messages[1].Channel != "main" {
+	if len(snapshot.Messages) != 2 || snapshot.Messages[0].Text != "in the channel" || snapshot.Messages[0].Channel != "alice" || snapshot.Messages[0].Author != "alice" || snapshot.Messages[0].AuthorUsername != "bob" || snapshot.Messages[1].Channel != "main" {
 		t.Errorf("messages = %+v", snapshot.Messages)
 	}
 
@@ -194,5 +196,25 @@ func TestClearProfile(t *testing.T) {
 	var texts string
 	if err := r.datastore.DB.QueryRow("SELECT title || tags || tags_key || (SELECT group_concat(title) FROM broadcasts WHERE channel_id = channels.id) FROM channels WHERE id = ?", channelID).Scan(&texts); err != nil || texts != "[]" {
 		t.Errorf("the channel still says %q, %v", texts, err)
+	}
+}
+
+func TestOpenReportsOutliveTheReporter(t *testing.T) {
+	r := newRepository(t)
+	_, channelID := reported(t, r)
+	bob, err := r.ByUsername("bob")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.mustExec(t, "INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at, resolved_at) VALUES ('r2', ?, ?, 'spam', ?, ?)", channelID, bob.ID, time.Now().UTC(), time.Now().UTC())
+	if _, err := r.Delete(bob); err != nil {
+		t.Fatal(err)
+	}
+	var left string
+	if err := r.datastore.DB.QueryRow("SELECT group_concat(id || '=' || reporter_id || '=' || details) FROM channel_reports").Scan(&left); err != nil || left != "r1==Look" {
+		t.Errorf("the reports are %q, %v", left, err)
+	}
+	if places := r.placesOf(t, bob.ID); len(places) != 0 {
+		t.Errorf("bob is still in %v", places)
 	}
 }

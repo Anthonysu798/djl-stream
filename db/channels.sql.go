@@ -1055,13 +1055,13 @@ func (q *Queries) GetMemberIDByUsername(ctx context.Context, usernameKey string)
 }
 
 const getOpenChannelReports = `-- name: GetOpenChannelReports :many
-SELECT channel_reports.id, owners.username AS channel, owners.id AS account_id, reporters.username AS reporter,
+SELECT channel_reports.id, owners.username AS channel, owners.id AS account_id, COALESCE(reporters.username, '') AS reporter,
 	channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.urgent,
 	COALESCE(broadcasts.title, '') AS broadcast_title, broadcasts.started_at AS broadcast_started_at
 FROM channel_reports
 JOIN channels ON channels.id = channel_reports.channel_id
 JOIN accounts AS owners ON owners.id = channels.account_id
-JOIN accounts AS reporters ON reporters.id = channel_reports.reporter_id
+LEFT JOIN accounts AS reporters ON reporters.id = channel_reports.reporter_id
 LEFT JOIN broadcasts ON broadcasts.id = channel_reports.broadcast_id
 WHERE channel_reports.resolved_at IS NULL
 ORDER BY channel_reports.urgent DESC, channel_reports.created_at LIMIT ?
@@ -1080,7 +1080,8 @@ type GetOpenChannelReportsRow struct {
 	BroadcastStartedAt sql.NullTime
 }
 
-// The urgent ones first, then the oldest.
+// The urgent ones first, then the oldest. The reporter is empty once their
+// account was deleted.
 func (q *Queries) GetOpenChannelReports(ctx context.Context, limit int64) ([]GetOpenChannelReportsRow, error) {
 	rows, err := q.db.QueryContext(ctx, getOpenChannelReports, limit)
 	if err != nil {

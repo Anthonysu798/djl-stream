@@ -63,23 +63,32 @@ func (a *Admin) GetUsers(w http.ResponseWriter, r *http.Request) {
 // withModerationDetails adds what only the admin gets to see of some users.
 func (a *Admin) withModerationDetails(users []*models.User) []*models.UserWithDisabledReason {
 	detailed := models.UsersWithDisabledReasonsFrom(users)
-	ids := make([]string, 0, len(detailed))
+	accounts := a.accountsOf(users)
 	for _, user := range detailed {
+		if user == nil {
+			continue
+		}
+		if account, ok := accounts[user.ID]; ok {
+			user.Account = &account
+		}
+	}
+	return detailed
+}
+
+// accountsOf looks up who some chat users are, by the id of the user.
+func (a *Admin) accountsOf(users []*models.User) map[string]models.UserAccount {
+	ids := make([]string, 0, len(users))
+	for _, user := range users {
 		if user != nil {
 			ids = append(ids, user.ID)
 		}
 	}
-	withAccount, err := a.accounts.WithAccount(ids)
+	accounts, err := a.accounts.OfUsers(ids)
 	if err != nil {
 		// The list is still of use, and deleting somebody checks it again.
 		log.Errorln("unable to look up the accounts of chat users:", err)
 	}
-	for _, user := range detailed {
-		if user != nil {
-			user.HasAccount = withAccount[user.ID]
-		}
-	}
-	return detailed
+	return accounts
 }
 
 // errorCodeHasAccount is for what can only be done to the account of a user.

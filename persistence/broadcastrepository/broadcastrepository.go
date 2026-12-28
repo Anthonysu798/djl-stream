@@ -50,6 +50,14 @@ func (r *Repository) Describe(id, title string, category *models.Category) error
 	})
 }
 
+// AddAddress stores that a broadcast also comes from another address.
+func (r *Repository) AddAddress(id, address string) error {
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+
+	return r.datastore.GetQueries().AddBroadcastAddress(context.Background(), db.AddBroadcastAddressParams{Address: address, ID: id})
+}
+
 // AddSample stores how many viewers there are at a time, and the most there have
 // been. When the server can't record the end of the broadcast, the latest sample
 // counts as that.

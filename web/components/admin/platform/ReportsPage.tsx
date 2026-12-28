@@ -111,7 +111,9 @@ export const ReportsPage: FC = () => {
           {report.details && <span>{report.details}</span>}
           {report.broadcastStartedAt && <span className={styles.reporter}>{duringOf(report)}</span>}
           <span className={styles.reporter}>
-            {t(Operator.reportedBy, { name: report.reporter })}
+            {report.reporter
+              ? t(Operator.reportedBy, { name: report.reporter })
+              : t(Safety.reporterGone)}
           </span>
         </span>
       ),
@@ -133,7 +135,7 @@ export const ReportsPage: FC = () => {
               <RowAction
                 icon={UserAccountIcon}
                 label={t(Safety.openAccount)}
-                href={`/admin/platform/accounts/?q=${encodeURIComponent(report.channel)}`}
+                href={`/admin/platform/accounts/?id=${encodeURIComponent(report.accountId)}`}
               />
             )}
           </RowActions>

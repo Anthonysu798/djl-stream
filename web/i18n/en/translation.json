@@ -731,6 +731,7 @@
 			"openReports_one": "{{count}} open report",
 			"duringStream": "During the stream \"{{title}}\", which began {{time}}",
 			"duringUntitled": "During the stream that began {{time}}",
+			"reporterGone": "Reported by somebody who deleted their account",
 			"openAccount": "Open account",
 			"handleTitle": "Mark this report as handled",
 			"handleNote": "What did you do about it?",

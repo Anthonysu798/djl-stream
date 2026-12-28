@@ -1646,6 +1646,7 @@
 			"openReports_one": "{{count}} signalement en attente",
 			"duringStream": "Pendant le stream « {{title}} », commencé {{time}}",
 			"duringUntitled": "Pendant le stream commencé {{time}}",
+			"reporterGone": "Signalé par quelqu'un dont le compte a été supprimé",
 			"openAccount": "Ouvrir le compte",
 			"handleTitle": "Marquer ce signalement comme traité",
 			"handleNote": "Qu'avez-vous fait ?",

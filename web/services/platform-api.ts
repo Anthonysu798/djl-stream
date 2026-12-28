@@ -312,6 +312,8 @@ export const platformApi = {
   // List accounts.
   getPlatformAccounts: (
     query: {
+      // Only this account.
+      id?: string;
       q?: string;
       state?: 'all' | 'suspended' | 'live';
       offset?: number;

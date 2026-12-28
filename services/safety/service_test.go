@@ -20,6 +20,7 @@ import (
 
 type site struct {
 	*Service
+	ds       *datastore.Datastore
 	config   configrepository.ConfigRepository
 	accounts *accountrepository.Repository
 }
@@ -33,7 +34,7 @@ func newSite(t *testing.T) *site {
 	// Each connection to a database in memory gets one of its own.
 	ds.DB.SetMaxOpenConns(1)
 	config, accounts := configrepository.New(ds), accountrepository.New(ds)
-	return &site{config: config, accounts: accounts, Service: New(Deps{
+	return &site{ds: ds, config: config, accounts: accounts, Service: New(Deps{
 		Repository:       safetyrepository.New(ds),
 		Accounts:         accounts,
 		ConfigRepository: config,
@@ -144,6 +145,37 @@ func TestActionsAreKeptForAYear(t *testing.T) {
 	s.clean()
 	if actions, total, _ := s.Actions(0, 10); total != 2 || actions[0].Target != "c" {
 		t.Errorf("after a year: %+v", actions)
+	}
+}
+
+func TestOldReportsAndAddressesAreForgotten(t *testing.T) {
+	s := newSite(t)
+	now := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
+	s.now = func() time.Time { return now }
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := s.ds.DB.Exec(query, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const report = "INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at, resolved_at) VALUES (?, 'c', '', 'spam', ?, ?)"
+	exec(report, "open", now.AddDate(-3, 0, 0), nil)
+	exec(report, "handled", now.AddDate(-3, 0, 0), now.AddDate(0, -11, 0))
+	exec(report, "handled long ago", now.AddDate(-3, 0, 0), now.AddDate(-1, 0, -1))
+	const broadcast = "INSERT INTO broadcasts (id, channel_id, started_at, ended_at, ip_address) VALUES (?, 'c', ?, ?, '203.0.113.7')"
+	exec(broadcast, "live", now.AddDate(0, 0, -100), nil)
+	exec(broadcast, "recent", now.AddDate(0, 0, -100), now.AddDate(0, 0, -89))
+	exec(broadcast, "old", now.AddDate(0, 0, -100), now.AddDate(0, 0, -91))
+	s.clean()
+	for query, want := range map[string]string{
+		"SELECT group_concat(id) FROM (SELECT id FROM channel_reports ORDER BY id)":                   "handled,open",
+		"SELECT group_concat(id) FROM (SELECT id FROM broadcasts WHERE ip_address <> '' ORDER BY id)": "live,recent",
+		"SELECT count(*) FROM broadcasts": "3",
+	} {
+		var got string
+		if err := s.ds.DB.QueryRow(query).Scan(&got); err != nil || got != want {
+			t.Errorf("%s: %q, not %q, %v", query, got, want, err)
+		}
 	}
 }
 

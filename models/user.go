@@ -33,9 +33,17 @@ type UserWithDisabledReason struct {
 	*User
 	TimeoutUntil   *time.Time `json:"timeoutUntil,omitempty"`
 	DisabledReason string     `json:"disabledReason,omitempty"`
-	// HasAccount is for somebody who signed up. They are deleted together with
-	// the account, and only there.
-	HasAccount bool `json:"hasAccount,omitempty"`
+	// Account is for somebody who signed up. They are deleted together with the
+	// account, and only there.
+	Account *UserAccount `json:"account,omitempty"`
+}
+
+// UserAccount says whose account a chat user belongs to. People choose the name
+// that the chat shows, also one that is the username of somebody else, so nothing
+// must be done to an account because of that name.
+type UserAccount struct {
+	ID       string `json:"id"`
+	Username string `json:"username"`
 }
 
 // UserWithDisabledReasonFrom exposes the moderation-only details to
