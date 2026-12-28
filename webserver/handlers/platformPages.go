@@ -57,10 +57,16 @@ func serveWebPage(w http.ResponseWriter, r *http.Request, name string, status in
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if status != http.StatusOK {
 		w.Header().Set("Cache-Control", "no-cache")
+		if serveCompressedWebFile(w, r, name, status) {
+			return
+		}
 		w.WriteHeader(status)
 		_, _ = w.Write(page)
 		return
 	}
 	setWebCaching(w, "/"+strings.TrimSuffix(name, path.Base(name)))
+	if serveCompressedWebFile(w, r, name, status) {
+		return
+	}
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(page))
 }

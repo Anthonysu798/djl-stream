@@ -37,7 +37,22 @@ func serveWeb(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setWebCaching(w, r.URL.Path)
+	// The file server sends people from other addresses of a page to the right one.
+	name := webFileName(r.URL.Path)
+	isPage := path.Base(name) == "index.html"
+	if isPage == strings.HasSuffix(r.URL.Path, "/") && serveCompressedWebFile(w, r, name, http.StatusOK) {
+		return
+	}
 	staticServer.ServeHTTP(w, r)
+}
+
+// webFileName returns the name of the embedded file that an address stands for.
+func webFileName(urlPath string) string {
+	name := strings.TrimPrefix(path.Clean("/"+urlPath), "/")
+	if strings.HasSuffix(urlPath, "/") {
+		name = path.Join(name, "index.html")
+	}
+	return name
 }
 
 // notFound answers without a page. Nobody keeps that answer, because an upgrade
@@ -68,11 +83,7 @@ func webFileExists(urlPath string) bool {
 // setWebCaching lets browsers keep a hashed file for good and has them ask
 // about every other file, so an upgrade is never hidden by an old copy.
 func setWebCaching(w http.ResponseWriter, urlPath string) {
-	name := strings.TrimPrefix(path.Clean("/"+urlPath), "/")
-	if strings.HasSuffix(urlPath, "/") {
-		name = path.Join(name, "index.html")
-	}
-
+	name := webFileName(urlPath)
 	etag := webETag(name)
 	if etag == "" {
 		return
