@@ -23,6 +23,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/federatedserversrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/notificationsrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/safetyrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
 
@@ -53,6 +54,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/privatestream"
 	"github.com/Anthonysu798/djl-stream/services/recordings"
 	"github.com/Anthonysu798/djl-stream/services/rtmp"
+	"github.com/Anthonysu798/djl-stream/services/safety"
 	"github.com/Anthonysu798/djl-stream/services/stalefeaturedcheckservice"
 	"github.com/Anthonysu798/djl-stream/services/stream"
 	"github.com/Anthonysu798/djl-stream/services/webhooks"
@@ -212,6 +214,7 @@ func main() {
 	channelRepository := channelrepository.New(dataStore)
 	broadcastRepository := broadcastrepository.New(dataStore)
 	levelRepository := levelrepository.New(dataStore)
+	safetyRepository := safetyrepository.New(dataStore)
 
 	// Expose globals for helper code that still uses package-level
 	// Get accessors (the featured-streams ActivityPub paths). Long term
@@ -275,6 +278,15 @@ func main() {
 		log.Fatalln("failed to set up the protection against bots", err)
 	}
 	mediaSvc := media.New(media.Deps{Directory: filepath.Join(config.DataDirectory, "media")})
+	safetySvc := safety.New(safety.Deps{
+		Repository:       safetyRepository,
+		Accounts:         accountRepository,
+		ConfigRepository: configRepository,
+		Mailer:           mailerSvc,
+	})
+	if err := safetySvc.Start(ctx); err != nil {
+		log.Fatalln("failed to start the safety service", err)
+	}
 	accountsSvc := accounts.New(accounts.Deps{
 		Repository:       accountRepository,
 		UserRepository:   userRepository,
@@ -282,6 +294,7 @@ func main() {
 		Guard:            botguardSvc,
 		Mailer:           mailerSvc,
 		Media:            mediaSvc,
+		Gate:             safetySvc,
 	})
 	levelsSvc := levels.New(levels.Deps{Repository: levelRepository})
 	channelsSvc := channels.New(channels.Deps{
@@ -289,6 +302,7 @@ func main() {
 		Accounts:         accountsSvc,
 		Levels:           levelsSvc,
 		ConfigRepository: configRepository,
+		Alarm:            safetySvc,
 	})
 
 	// Keeps streams as files. Started before the stream service, so that what a
@@ -360,6 +374,7 @@ func main() {
 		Activity:         levelsSvc,
 		ConfigRepository: configRepository,
 		Config:           cfg,
+		Gate:             safetySvc,
 	})
 
 	// Stage 7: resolve the stream-status cycle. webhooks/chat/yp each
@@ -507,6 +522,7 @@ func main() {
 		Guard:                 botguardSvc,
 		Mailer:                mailerSvc,
 		Media:                 mediaSvc,
+		Safety:                safetySvc,
 		Chat:                  chatSvc,
 		ChatMessageRepository: chatMessageRepository,
 		BroadcastRepository:   broadcastRepository,

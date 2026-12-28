@@ -33,6 +33,7 @@ func (r *Repository) Start(broadcast models.Broadcast) error {
 		Title:      broadcast.Title,
 		CategoryID: categoryID(broadcast.Category),
 		StartedAt:  broadcast.StartedAt.UTC(),
+		IpAddress:  broadcast.IPAddress,
 	})
 	return errors.Join(err, r.setLastLive(broadcast.ChannelID, broadcast.StartedAt))
 }

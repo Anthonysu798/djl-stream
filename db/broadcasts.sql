@@ -1,7 +1,7 @@
 -- When channels were live. Used by persistence/broadcastrepository.
 
 -- name: AddBroadcast :exec
-INSERT INTO broadcasts (id, channel_id, title, category_id, started_at) VALUES (?, ?, ?, ?, ?);
+INSERT INTO broadcasts (id, channel_id, title, category_id, started_at, ip_address) VALUES (?, ?, ?, ?, ?, ?);
 
 -- name: DescribeBroadcast :exec
 UPDATE broadcasts SET title = ?, category_id = ? WHERE id = ?;

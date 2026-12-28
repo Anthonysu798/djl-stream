@@ -25,6 +25,9 @@ const (
 	// maxHiddenAtOnce is how many of the latest messages of somebody are taken off
 	// the screens. Nobody has older ones open.
 	maxHiddenAtOnce = 500
+
+	fieldStreamServer = "streamServerUrl"
+	fieldContact      = "operator.contact"
 )
 
 // GetPlatformSettings answers GET /admin/platform/settings.
@@ -70,7 +73,11 @@ func (h *Handler) UpdatePlatformSettings(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	// Without a mail server of its own the site has the one of the environment.
-	writeJSON(w, http.StatusOK, toPlatformSettings(h.ConfigRepository.GetPlatformSettings()))
+	after := h.ConfigRepository.GetPlatformSettings()
+	if changed := changedSettings(before, after); len(changed) > 0 {
+		h.noteAction(r, models.ActionSettingsChanged, "", strings.Join(changed, ", "))
+	}
+	writeJSON(w, http.StatusOK, toPlatformSettings(after))
 }
 
 // toSMTPSettings leaves the password out, because it depends on the one before.
@@ -111,14 +118,14 @@ func toOperator(operator models.PlatformOperator) generated.PlatformOperator {
 // invalidSetting returns the first field that can't be saved, and why.
 func invalidSetting(request generated.PlatformSettings) (field, message string) {
 	for name, value := range map[string]string{
-		"streamServerUrl":  request.StreamServerUrl,
+		fieldStreamServer:  request.StreamServerUrl,
 		"smtpHost":         request.SmtpHost,
 		"smtpUsername":     request.SmtpUsername,
 		"smtpPassword":     valueOf(request.SmtpPassword),
 		"smtpFrom":         request.SmtpFrom,
 		"operator.name":    request.Operator.Name,
 		"operator.address": request.Operator.Address,
-		"operator.contact": request.Operator.Contact,
+		fieldContact:       request.Operator.Contact,
 		"operator.law":     request.Operator.Law,
 	} {
 		if len(value) > maxSettingLength || strings.ContainsFunc(value, isControl) {
@@ -131,11 +138,11 @@ func invalidSetting(request generated.PlatformSettings) (field, message string) 
 	if request.StreamServerUrl != "" {
 		address, err := url.Parse(request.StreamServerUrl)
 		if err != nil || (address.Scheme != "rtmp" && address.Scheme != "rtmps") || address.Host == "" {
-			return "streamServerUrl", "The address has to begin with rtmp:// or rtmps://."
+			return fieldStreamServer, "The address has to begin with rtmp:// or rtmps://."
 		}
 	}
 	if contact := strings.TrimSpace(request.Operator.Contact); contact != "" && !isContact(contact) {
-		return "operator.contact", "Enter an email address or an address that begins with https://."
+		return fieldContact, "Enter an email address or an address that begins with https://."
 	}
 	if field, message := toSMTPSettings(request).Invalid(); field != "" {
 		return "smtp" + field, message
@@ -279,6 +286,7 @@ func (h *Handler) SuspendAccount(w http.ResponseWriter, r *http.Request, account
 	if err != nil {
 		log.Errorln("unable to hide the messages of a suspended account:", err)
 	}
+	h.noteAction(r, models.ActionSuspended, account.Username, request.Reason)
 	writeDone(w)
 }
 
@@ -301,10 +309,21 @@ func (h *Handler) DeletePlatformAccount(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	h.leaveTheAir(channelID, account)
+	h.noteAction(r, models.ActionDeleted, account.Username, "")
 	writeDone(w)
 }
 
 // RestoreAccount answers DELETE /admin/platform/accounts/{accountId}/suspend.
 func (h *Handler) RestoreAccount(w http.ResponseWriter, r *http.Request, accountId string) {
-	answerAccountDone(w, h.Accounts.Restore(accountId))
+	account, err := h.Accounts.AccountByID(accountId)
+	if err != nil {
+		writeAccountError(w, err)
+		return
+	}
+	if err := h.Accounts.Restore(account.ID); err != nil {
+		writeAccountError(w, err)
+		return
+	}
+	h.noteAction(r, models.ActionRestored, account.Username, "")
+	writeDone(w)
 }

@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -40,6 +41,8 @@ type Deps struct {
 	Guard            *botguard.Service
 	Mailer           *mailer.Service
 	Media            *media.Service
+	// Gate knows whom the operator keeps out. Without one that is nobody.
+	Gate models.Gate
 }
 
 // Service knows who has an account.
@@ -49,6 +52,7 @@ type Service struct {
 	guard            *botguard.Service
 	mailer           *mailer.Service
 	media            *media.Service
+	gate             models.Gate
 	chat             Chat
 
 	limiters
@@ -92,6 +96,7 @@ func New(deps Deps) *Service {
 		guard:            deps.Guard,
 		mailer:           deps.Mailer,
 		media:            deps.Media,
+		gate:             deps.Gate,
 
 		limiters:     newLimiters(),
 		lanes:        lanes{busy: map[string]map[string]struct{}{}},
@@ -154,15 +159,65 @@ func (s *Service) OfChannels(channelIDs []string) ([]accountrepository.Listed, e
 	return s.repository.OfChannels(channelIDs)
 }
 
-// Suspend keeps somebody out and signs them out everywhere. Ending their stream
+// WithAccount returns those of some chat users that belong to an account.
+func (s *Service) WithAccount(userIDs []string) (map[string]bool, error) {
+	return s.repository.WithAccount(userIDs)
+}
+
+// Suspend keeps somebody out and signs them out everywhere. Their pictures are
+// not served anymore, and what was known goes into a record. Ending their stream
 // and chat is up to the caller.
 func (s *Service) Suspend(account *models.Account, reason string) error {
-	return s.repository.Suspend(account, shorten(cleanText(reason, false), maxReasonRunes))
+	if err := s.repository.Suspend(account, shorten(cleanText(reason, false), maxReasonRunes)); err != nil {
+		return err
+	}
+	// As they are now, not as they were when the caller looked.
+	return s.withPictures(account.ID, s.media.Hide)
 }
 
 // Restore lifts a suspension.
 func (s *Service) Restore(accountID string) error {
-	return s.repository.Restore(accountID)
+	if err := s.repository.Restore(accountID); err != nil {
+		return err
+	}
+	return s.withPictures(accountID, s.media.Show)
+}
+
+func (s *Service) withPictures(accountID string, do func(media.Kind, string)) error {
+	account, err := s.repository.ByID(accountID)
+	if err != nil {
+		return err
+	}
+	do(media.Avatars, account.Avatar)
+	do(media.Banners, account.Banner)
+	return nil
+}
+
+// hidePictures hides those of everybody who is suspended. Suspending does that
+// too, but earlier versions did not, and a crash can come in between.
+func (s *Service) hidePictures() {
+	avatars, banners, err := s.repository.PicturesOfSuspended()
+	if err != nil {
+		log.Errorln("unable to look up the pictures of suspended accounts:", err)
+	}
+	for _, file := range avatars {
+		s.media.Hide(media.Avatars, file)
+	}
+	for _, file := range banners {
+		s.media.Hide(media.Banners, file)
+	}
+}
+
+// maySignUp asks the gate about an email address and where a request is from.
+func (s *Service) maySignUp(r *http.Request, email emailAddress) error {
+	if s.gate == nil {
+		return nil
+	}
+	allowed, err := s.gate.MaySignUp(email.key, utils.GetIPAddressFromRequest(r))
+	if err == nil && !allowed {
+		err = ErrBlocked
+	}
+	return err
 }
 
 // background does something that nobody waits for.

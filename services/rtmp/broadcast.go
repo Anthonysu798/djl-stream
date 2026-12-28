@@ -30,6 +30,9 @@ type Broadcast struct {
 	// StreamKey is the key the broadcasting software connected with.
 	StreamKey string
 
+	// Address is where the software is, without the port.
+	Address string
+
 	// HasAudio tells whether audio comes in next to the video.
 	HasAudio bool
 

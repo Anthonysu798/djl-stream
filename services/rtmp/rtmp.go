@@ -167,7 +167,7 @@ func (s *Service) handleConn(c *rtmp.Conn, nc net.Conn) {
 	}
 
 	streamKey := streamKeyOf(c.URL.Path)
-	slot, leave, err := s.admit(streamKey)
+	slot, leave, err := s.admit(streamKey, hostOf(nc))
 	if err != nil {
 		if errors.Is(err, ErrUnknownStreamKey) {
 			s.refuseStreamKey(nc)
@@ -215,11 +215,11 @@ func (s *Service) awaitVideo(in *inbound) bool {
 }
 
 // admit finds the slot of a channel by its stream key.
-func (s *Service) admit(streamKey string) (*Slot, func(), error) {
+func (s *Service) admit(streamKey, address string) (*Slot, func(), error) {
 	if s.channels == nil || streamKey == "" || len(streamKey) > maxStreamKeyLength {
 		return nil, nil, ErrUnknownStreamKey
 	}
-	return s.channels.Admit(streamKey)
+	return s.channels.Admit(streamKey, address)
 }
 
 // matchStreamKey returns the stream key that the path ends in, if it is one of

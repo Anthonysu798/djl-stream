@@ -12,6 +12,15 @@ import (
 	"time"
 )
 
+const clearAccountProfile = `-- name: ClearAccountProfile :exec
+UPDATE accounts SET bio = '', links = '[]', avatar = '', banner = '' WHERE id = ?
+`
+
+func (q *Queries) ClearAccountProfile(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, clearAccountProfile, id)
+	return err
+}
+
 const countAccountCodeAttempt = `-- name: CountAccountCodeAttempt :execrows
 UPDATE account_codes SET attempts = attempts + 1 WHERE account_id = ?1 AND purpose = ?2 AND code_hash = ?3 AND attempts < ?4
 `
@@ -937,6 +946,75 @@ func (q *Queries) GetLastSeenOfAccounts(ctx context.Context, accountIds []string
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getSuspendedPictures = `-- name: GetSuspendedPictures :many
+SELECT avatar, banner FROM accounts WHERE suspended_at IS NOT NULL AND (avatar <> '' OR banner <> '')
+`
+
+type GetSuspendedPicturesRow struct {
+	Avatar string
+	Banner string
+}
+
+func (q *Queries) GetSuspendedPictures(ctx context.Context) ([]GetSuspendedPicturesRow, error) {
+	rows, err := q.db.QueryContext(ctx, getSuspendedPictures)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetSuspendedPicturesRow
+	for rows.Next() {
+		var i GetSuspendedPicturesRow
+		if err := rows.Scan(&i.Avatar, &i.Banner); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getUsersWithAccount = `-- name: GetUsersWithAccount :many
+SELECT user_id FROM accounts WHERE user_id IN (/*SLICE:user_ids*/?)
+`
+
+func (q *Queries) GetUsersWithAccount(ctx context.Context, userIds []string) ([]string, error) {
+	query := getUsersWithAccount
+	var queryParams []interface{}
+	if len(userIds) > 0 {
+		for _, v := range userIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(userIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var user_id string
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err

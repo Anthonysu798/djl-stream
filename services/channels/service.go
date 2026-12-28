@@ -55,6 +55,13 @@ type Deps struct {
 	Accounts         *accounts.Service
 	Levels           *levels.Service
 	ConfigRepository configrepository.ConfigRepository
+	// Alarm hears about urgent reports. Without one nobody does.
+	Alarm Alarm
+}
+
+// Alarm tells the operator that something can't wait.
+type Alarm interface {
+	UrgentReport()
 }
 
 // Service knows the channels.
@@ -64,6 +71,7 @@ type Service struct {
 	levels           *levels.Service
 	configRepository configrepository.ConfigRepository
 	live             models.LiveChannels
+	alarm            Alarm
 
 	directory directoryCache
 	// offline has lists of channels that are not live, known the channels that
@@ -92,6 +100,7 @@ func New(deps Deps) *Service {
 		accounts:         deps.Accounts,
 		levels:           deps.Levels,
 		configRepository: deps.ConfigRepository,
+		alarm:            deps.Alarm,
 		follows:          utils.NewRateLimiter(followsPerHour, 0, time.Hour),
 		reports:          utils.NewRateLimiter(reportsPerHour, 0, time.Hour),
 		keyResets:        utils.NewRateLimiter(keyResetsPerHour, 0, time.Hour),
@@ -104,6 +113,12 @@ func New(deps Deps) *Service {
 	s.known = utils.NewRecentCache[string, []match](maxKnownSearches, searchAge, clock)
 	s.searchable = utils.NewRecentCache[struct{}, []channelrepository.Searchable](1, searchableAge, clock)
 	return s
+}
+
+// ProfileCleared forgets what lists still have of the texts of a channel.
+func (s *Service) ProfileCleared() {
+	s.categoriesChanged()
+	s.searchable.Clear()
 }
 
 // AllowSearch reports whether a visitor may search now. keys are those of

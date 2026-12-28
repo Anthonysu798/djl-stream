@@ -57,11 +57,12 @@ var ErrUnknownStreamKey = errors.New("there is no such stream key")
 
 // Channels are the streams next to the server's own.
 type Channels interface {
-	// Admit returns where a connection with this stream key goes on the air. It
+	// Admit returns where a connection with this stream key from an address goes
+	// on the air. It
 	// returns ErrUnknownStreamKey for a key that nobody has, and another error
 	// when the channel can't go live now. leave has to be called once the
 	// connection is off the air, however far it got.
-	Admit(streamKey string) (slot *Slot, leave func(), err error)
+	Admit(streamKey, address string) (slot *Slot, leave func(), err error)
 }
 
 // SetChannels lets channels go live too. It has to be called before Start.
@@ -78,5 +79,5 @@ type Deps struct {
 // New constructs an idle RTMP service. Call Start(...) to bind the
 // listener and begin accepting connections.
 func New(deps Deps) *Service {
-	return &Service{configRepository: deps.ConfigRepository, cfg: deps.Config}
+	return &Service{Slot: Slot{name: models.MainChannelHandle}, configRepository: deps.ConfigRepository, cfg: deps.Config}
 }

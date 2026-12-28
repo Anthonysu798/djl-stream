@@ -13,7 +13,7 @@ import (
 
 const addBroadcast = `-- name: AddBroadcast :exec
 
-INSERT INTO broadcasts (id, channel_id, title, category_id, started_at) VALUES (?, ?, ?, ?, ?)
+INSERT INTO broadcasts (id, channel_id, title, category_id, started_at, ip_address) VALUES (?, ?, ?, ?, ?, ?)
 `
 
 type AddBroadcastParams struct {
@@ -22,6 +22,7 @@ type AddBroadcastParams struct {
 	Title      string
 	CategoryID string
 	StartedAt  time.Time
+	IpAddress  string
 }
 
 // When channels were live. Used by persistence/broadcastrepository.
@@ -32,6 +33,7 @@ func (q *Queries) AddBroadcast(ctx context.Context, arg AddBroadcastParams) erro
 		arg.Title,
 		arg.CategoryID,
 		arg.StartedAt,
+		arg.IpAddress,
 	)
 	return err
 }
@@ -94,7 +96,7 @@ func (q *Queries) EndBroadcast(ctx context.Context, arg EndBroadcastParams) erro
 }
 
 const getBroadcastsSince = `-- name: GetBroadcastsSince :many
-SELECT broadcasts.id, broadcasts.channel_id, broadcasts.title, broadcasts.category_id, broadcasts.started_at, broadcasts.ended_at, broadcasts.peak_viewers, broadcasts.viewer_total, broadcasts.viewer_samples, broadcasts.last_sample_at, COALESCE(categories.slug, '') AS category_slug, COALESCE(categories.name, '') AS category_name
+SELECT broadcasts.id, broadcasts.channel_id, broadcasts.title, broadcasts.category_id, broadcasts.started_at, broadcasts.ended_at, broadcasts.peak_viewers, broadcasts.viewer_total, broadcasts.viewer_samples, broadcasts.last_sample_at, broadcasts.ip_address, COALESCE(categories.slug, '') AS category_slug, COALESCE(categories.name, '') AS category_name
 FROM broadcasts LEFT JOIN categories ON categories.id = broadcasts.category_id
 WHERE broadcasts.channel_id = ?1 AND broadcasts.started_at >= ?2
 ORDER BY broadcasts.started_at DESC
@@ -131,6 +133,7 @@ func (q *Queries) GetBroadcastsSince(ctx context.Context, arg GetBroadcastsSince
 			&i.Broadcast.ViewerTotal,
 			&i.Broadcast.ViewerSamples,
 			&i.Broadcast.LastSampleAt,
+			&i.Broadcast.IpAddress,
 			&i.CategorySlug,
 			&i.CategoryName,
 		); err != nil {
@@ -148,7 +151,7 @@ func (q *Queries) GetBroadcastsSince(ctx context.Context, arg GetBroadcastsSince
 }
 
 const getEndedBroadcasts = `-- name: GetEndedBroadcasts :many
-SELECT broadcasts.id, broadcasts.channel_id, broadcasts.title, broadcasts.category_id, broadcasts.started_at, broadcasts.ended_at, broadcasts.peak_viewers, broadcasts.viewer_total, broadcasts.viewer_samples, broadcasts.last_sample_at, COALESCE(categories.slug, '') AS category_slug, COALESCE(categories.name, '') AS category_name
+SELECT broadcasts.id, broadcasts.channel_id, broadcasts.title, broadcasts.category_id, broadcasts.started_at, broadcasts.ended_at, broadcasts.peak_viewers, broadcasts.viewer_total, broadcasts.viewer_samples, broadcasts.last_sample_at, broadcasts.ip_address, COALESCE(categories.slug, '') AS category_slug, COALESCE(categories.name, '') AS category_name
 FROM broadcasts LEFT JOIN categories ON categories.id = broadcasts.category_id
 WHERE broadcasts.channel_id = ?1 AND broadcasts.ended_at IS NOT NULL
 ORDER BY broadcasts.started_at DESC LIMIT ?2
@@ -185,6 +188,7 @@ func (q *Queries) GetEndedBroadcasts(ctx context.Context, arg GetEndedBroadcasts
 			&i.Broadcast.ViewerTotal,
 			&i.Broadcast.ViewerSamples,
 			&i.Broadcast.LastSampleAt,
+			&i.Broadcast.IpAddress,
 			&i.CategorySlug,
 			&i.CategoryName,
 		); err != nil {
@@ -202,7 +206,7 @@ func (q *Queries) GetEndedBroadcasts(ctx context.Context, arg GetEndedBroadcasts
 }
 
 const getOpenBroadcasts = `-- name: GetOpenBroadcasts :many
-SELECT id, channel_id, title, category_id, started_at, ended_at, peak_viewers, viewer_total, viewer_samples, last_sample_at FROM broadcasts WHERE ended_at IS NULL
+SELECT id, channel_id, title, category_id, started_at, ended_at, peak_viewers, viewer_total, viewer_samples, last_sample_at, ip_address FROM broadcasts WHERE ended_at IS NULL
 `
 
 func (q *Queries) GetOpenBroadcasts(ctx context.Context) ([]Broadcast, error) {
@@ -225,6 +229,7 @@ func (q *Queries) GetOpenBroadcasts(ctx context.Context) ([]Broadcast, error) {
 			&i.ViewerTotal,
 			&i.ViewerSamples,
 			&i.LastSampleAt,
+			&i.IpAddress,
 		); err != nil {
 			return nil, err
 		}

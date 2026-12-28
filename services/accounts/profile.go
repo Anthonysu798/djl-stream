@@ -71,7 +71,24 @@ func (s *Service) SetPicture(ctx context.Context, account *models.Account, kind 
 		return nil, err
 	}
 	s.media.Remove(kind, before)
-	return s.repository.ByID(account.ID)
+	changed, err := s.repository.ByID(account.ID)
+	if err == nil && changed.SuspendedAt != nil {
+		// That happened while the picture was on its way.
+		s.media.Hide(kind, file)
+	}
+	return changed, err
+}
+
+// ClearProfile takes down the texts, links and pictures of an account and its
+// channel, on behalf of the operator.
+func (s *Service) ClearProfile(accountID string) error {
+	before, err := s.repository.ClearProfile(accountID)
+	if err != nil {
+		return err
+	}
+	s.media.Remove(media.Avatars, before.Avatar)
+	s.media.Remove(media.Banners, before.Banner)
+	return nil
 }
 
 // Delete removes an account and everything that belongs to it, once its owner

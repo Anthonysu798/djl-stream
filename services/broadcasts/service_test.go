@@ -152,6 +152,7 @@ type platform struct {
 	directory *directory
 	activity  *activity
 	settings  configrepository.ConfigRepository
+	store     *datastore.Datastore
 	address   string
 }
 
@@ -205,6 +206,7 @@ func newPlatform(t *testing.T) *platform {
 		}},
 		activity: &activity{},
 		settings: settings,
+		store:    ds,
 		address:  net.JoinHostPort("127.0.0.1", strconv.Itoa(port)),
 	}
 	p.Service = New(Deps{
@@ -608,6 +610,39 @@ func TestCreatorsWhoMayNotStream(t *testing.T) {
 	p.End("one")
 	if got := p.Status("one").Refused; got != "" {
 		t.Errorf("still refused because of %q although the stream has ended", got)
+	}
+}
+
+// gate keeps out the accounts and addresses in it.
+type gate map[string]bool
+
+func (g gate) MaySignUp(string, string) (bool, error) { return true, nil }
+
+func (g gate) MayGoLive(accountID, ipAddress string) (bool, error) {
+	return !g[accountID] && !g[ipAddress], nil
+}
+
+func TestCreatorsWhoAreKeptOut(t *testing.T) {
+	p := newPlatform(t)
+	p.gate = gate{"ada": true}
+	p.start(t)
+	p.broadcast("key-one").waitUntilClosed(t)
+	if got := p.Status("one").Refused; got != RefusedBlocked {
+		t.Errorf("refused because of %q", got)
+	}
+	p.goLive(t, "two")
+}
+
+func TestAddressOfABroadcastIsStored(t *testing.T) {
+	p := newPlatform(t)
+	p.start(t)
+	p.goLive(t, "one")
+	var address string
+	eventually(t, "the broadcast is stored", func() bool {
+		return p.store.DB.QueryRow("SELECT ip_address FROM broadcasts").Scan(&address) == nil
+	})
+	if address != "127.0.0.1" {
+		t.Errorf("the address is %q", address)
 	}
 }
 

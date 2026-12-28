@@ -199,3 +199,12 @@ DELETE FROM accounts WHERE id = ?;
 -- name: RetireAccountUser :exec
 -- Messages in other channels keep their author, who has no name anymore.
 UPDATE users SET display_name = ?, previous_names = '', namechanged_at = NULL, scopes = NULL, timeout_until = NULL, disabled_at = ?, disabled_reason = ? WHERE id = ?;
+
+-- name: ClearAccountProfile :exec
+UPDATE accounts SET bio = '', links = '[]', avatar = '', banner = '' WHERE id = ?;
+
+-- name: GetSuspendedPictures :many
+SELECT avatar, banner FROM accounts WHERE suspended_at IS NOT NULL AND (avatar <> '' OR banner <> '');
+
+-- name: GetUsersWithAccount :many
+SELECT user_id FROM accounts WHERE user_id IN (sqlc.slice('user_ids'));
