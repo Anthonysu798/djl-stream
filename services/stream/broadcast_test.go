@@ -119,7 +119,11 @@ func newTestStream(t *testing.T) *testStream {
 
 func installFfmpeg(t *testing.T, script string) {
 	t.Helper()
-	if err := os.WriteFile("ffmpeg", []byte(script), 0o700); err != nil {
+	// The one before can still be running, and a running file can't be written to.
+	if err := os.WriteFile("ffmpeg.new", []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename("ffmpeg.new", "ffmpeg"); err != nil {
 		t.Fatal(err)
 	}
 }
