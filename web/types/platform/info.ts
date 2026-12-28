@@ -1,5 +1,5 @@
 // Help and legal pages. The legal documents themselves are in
-// components/platform/info/legal, in English only.
+// components/platform/info/legal, in English and French.
 export const Info = {
   // The start page of the help.
   helpTitle: 'Platform.Info.helpTitle',
@@ -91,6 +91,6 @@ export const Info = {
   copyright: 'Platform.Info.copyright',
   onThisPage: 'Platform.Info.onThisPage',
   effective: 'Platform.Info.effective',
-  onlyEnglish: 'Platform.Info.onlyEnglish',
+  legalLanguages: 'Platform.Info.legalLanguages',
   linkToSection: 'Platform.Info.linkToSection',
 } as const;

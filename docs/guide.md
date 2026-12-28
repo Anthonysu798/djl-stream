@@ -82,7 +82,7 @@ Enter an SMTP server under **Platform settings**, with the address your emails c
 
 You can also give the server these settings when you start it, as `DJL_STREAM_SMTP_HOST`, `DJL_STREAM_SMTP_FROM` and so on, see [Settings from the environment](deploy.md#settings-from-the-environment).
 
-The server sends codes: to confirm an email address, to change it, and to choose a new password. It sends nothing else.
+The server sends codes: to confirm an email address, to change it, and to choose a new password. When somebody changes a confirmed address, the old one gets a note about it. You get one yourself when there is an urgent report. Beyond that it only sends what you write to everybody under **Announcements**.
 
 With email, people have to confirm their address before they can chat, stream or follow somebody. Without it nobody has to, which makes it easier for bots, and nobody can get back into an account with a forgotten password. If you add email later, accounts that did not confirm yet are asked to.
 
@@ -179,15 +179,15 @@ The file leaves out what only you can see: [records](#records) of the account, y
 
 The site comes with terms, a privacy policy, community guidelines, and pages about cookies and copyright, at `/legal`. They describe exactly what this software does: what it stores, for how long, and who sees it. They can't know who you are, where you are and which laws apply to you.
 
-**Have a lawyer review them before you open the site.** Things to ask about: the age limit, which is 13 or higher where the law says so; the legal basis and the contact for data protection; an imprint; a registered agent for copyright notices, which US law asks for; and duties of online platforms, such as those of the Digital Services Act in the EU.
+**Have a lawyer review them before you open the site.** Things to ask about: the age limit, which is 14, or higher where the law says so; the legal basis and the contact for data protection; an imprint; a registered agent for copyright notices, which US law asks for; and duties of online platforms, such as those of the Digital Services Act in the EU. For a site run from Canada there is a [checklist by law, with templates](legal/canada.md).
 
 Then fill in your legal name, address, contact and the law that applies under **Platform settings**. The legal pages and the help show it at once. The contact is an email address or the address of a contact page that begins with `https://`. As long as a field is empty, the pages speak of "the operator of this site" and send people to the links on the channel `/main`. So always fill in a contact if `/main` is a [private stream](#private-stream), because its links are then closed too.
 
-The texts themselves are in `web/components/platform/info/legal/`, in English only, and changing them takes a [build from source](../README.md#build-from-source). In other languages the pages say that the English text counts. When you change one, change its date as well. What to change if you:
+The texts themselves are in `web/components/platform/info/legal/`, in English, with the French versions in `fr/`, and changing them takes a [build from source](../README.md#build-from-source). Visitors who use the site in French get the French text, everybody else the English one. The pages promise that the version that is better for the user counts if the two differ. So change both together, with their date. What to change if you:
 
 - add plugins, custom scripts or an outside service: what they store and who gets data;
 - use [external storage](#storage): name the provider, which sees the addresses of viewers;
-- keep logs or backups for longer, for example in a proxy or a backup service: the time.
+- keep logs or backups for longer, for example in a proxy or a backup service: the time. The policy allows for encrypted copies away from the server for up to about 30 days, which is what the [backup container](deploy.md#9-set-up-backups) does, and for a copy from before an update that stays a few days.
 
 ### Search engines and links
 

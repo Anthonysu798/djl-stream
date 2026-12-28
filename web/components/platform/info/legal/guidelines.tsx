@@ -3,7 +3,7 @@ import { LegalDocument } from './types';
 
 export const guidelines: LegalDocument = {
   slug: 'guidelines',
-  effective: '2026-12-24',
+  effective: '2026-12-28',
   description: 'What is welcome in streams, chats and profiles, and what is not.',
   intro: ({ site }) => (
     <p>
@@ -22,10 +22,11 @@ export const guidelines: LegalDocument = {
           <ul>
             <li>
               attacks on people because of their origin, skin color, religion, disability, sex,
-              gender, sexual orientation, age or illness;
+              gender, sexual orientation, age or illness, and denying or playing down the Holocaust;
             </li>
             <li>
-              symbols and slogans of groups that spread hate or terror, when they are promoted;
+              symbols and slogans of groups that spread hate or terror, when they are promoted. To
+              show them in order to report, teach or warn is fine when the context is clear;
             </li>
             <li>
               harassment: insults without end, sending others to somebody’s channel to disturb it,
@@ -45,9 +46,9 @@ export const guidelines: LegalDocument = {
       body: () => (
         <>
           <p>
-            Don’t threaten people, call for violence or praise it. Don’t stream real cruelty to
-            people or animals, or injuries shown to shock. News, documentaries, martial arts and
-            games are fine when the context is clear.
+            Don’t threaten people, call for violence or terror, or praise them. Don’t stream real
+            cruelty to people or animals, or injuries shown to shock. News, documentaries, martial
+            arts and games are fine when the context is clear.
           </p>
           <p>
             Don’t explain how to make weapons or drugs, and don’t do things in a stream that can
@@ -78,6 +79,12 @@ export const guidelines: LegalDocument = {
             report it to the authorities where the law asks for it or allows it.
           </p>
           <p>
+            If you see something like this, report the channel and say where and when it was. Don’t
+            save it and don’t send it to us or to anybody else, because that can be a crime in
+            itself. You can also tell the hotline or the police in your country. In Canada the
+            hotline is <a href="https://www.cybertip.ca">Cybertip.ca</a>.
+          </p>
+          <p>
             Adults may not try to get into private contact with children they met here. Report it
             with the reason “Children in danger”, or write to {contact}.
           </p>
@@ -88,11 +95,18 @@ export const guidelines: LegalDocument = {
       id: 'sexual',
       title: 'Nudity and sexual content',
       body: () => (
-        <p>
-          Pornography, sexual acts and offers of sexual services are not allowed. Nudity is allowed
-          where it is not sexual, for example in art, when breastfeeding or in education. Mark the
-          channel as for adults only in that case.
-        </p>
+        <>
+          <p>
+            Pornography, sexual acts and offers of sexual services are not allowed. Nudity is
+            allowed where it is not sexual, for example in art, when breastfeeding or in education.
+            Mark the channel as for adults only in that case.
+          </p>
+          <p>
+            Never show naked or sexual pictures of somebody who did not agree to that, and don’t
+            threaten to. This also goes for pictures that a program made to look like a real person.
+            If it happens to you, report it or write to us. We deal with that before anything else.
+          </p>
+        </>
       ),
     },
     {
@@ -150,8 +164,9 @@ export const guidelines: LegalDocument = {
         <>
           <p>
             Open the channel and choose Report channel. You need an account for that. Without one,
-            write to {contact}. Say what happened and when, because streams are not recorded and we
-            may not have seen it. More is in the <Link href="/help/report-channel">help</Link>.
+            and about the site’s own channel, write to {contact}. Say what happened and when,
+            because streams are not recorded and we may not have seen it. More is in the{' '}
+            <Link href="/help/report-channel">help</Link>.
           </p>
           <p>
             For messages in a chat, the moderators of the channel are the fastest way. Please don’t

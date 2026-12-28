@@ -14,6 +14,14 @@ export type LegalNames = {
   address: string;
 };
 
+// What a language calls an operator who has not filled in everything.
+export type LegalWords = {
+  operator: string;
+  contact: ReactNode;
+  // Gets what the operator wrote, or an empty string.
+  law: (law: string) => string;
+};
+
 export type LegalSection = {
   // Part of the address of the section. Don't change it: people link to it.
   id: string;
@@ -21,8 +29,8 @@ export type LegalSection = {
   body: (names: LegalNames) => ReactNode;
 };
 
-// A document in English. It is not in the translation files, because the English
-// text is the one that counts.
+// A document. It is not in the translation files, because there is no more than
+// English and French. Change both together: tests compare their sections and dates.
 export type LegalDocument = {
   slug: string;
   // YYYY-MM-DD. Change it together with the text.

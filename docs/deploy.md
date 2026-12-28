@@ -100,7 +100,7 @@ sudo docker run --rm hello-world
 
 ## 5. Set up email with Resend
 
-The server sends codes to confirm an address and to choose a new password, and nothing else. Any provider with SMTP works. This is for [Resend](https://resend.com/).
+The server sends codes to confirm an address and to choose a new password, and what you write to everybody. Any provider with SMTP works. This is for [Resend](https://resend.com/).
 
 1. Make an account. The free plan has a limit for each day, 100 emails when this was written, and every sign-up takes at least one. Compare the [limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits) with what you expect.
 2. Under **Domains**, add a subdomain that is only for email, such as `mail.example.com`, and choose a region.

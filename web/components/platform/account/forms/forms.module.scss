@@ -53,6 +53,27 @@
   }
 }
 
+// Below the text of the checkbox, which is 1.25rem wide with a gap of 0.75rem.
+.privacy {
+  margin: 0;
+  padding-inline-start: 2rem;
+  font-size: 0.875rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    color: var(--ui-text);
+    text-decoration: underline;
+    text-decoration-color: var(--ui-line-strong);
+    text-underline-offset: 0.2em;
+
+    &:hover {
+      text-decoration-color: currentcolor;
+    }
+  }
+}
+
 .checkProblem {
   margin: 0.25rem 0 0;
   color: var(--ui-error);
@@ -152,6 +173,7 @@
 
 @media (pointer: coarse) {
   .again,
+  .privacy a,
   .ways a,
   .ways button {
     min-height: 2.75rem;

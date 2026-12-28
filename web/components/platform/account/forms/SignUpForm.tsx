@@ -22,7 +22,7 @@ import { useFormErrors } from '../useFormErrors';
 import { useUsernameCheck } from '../useUsernameCheck';
 import styles from './forms.module.scss';
 
-const { Account, Errors, Shell } = Localization.Platform;
+const { Account, Errors, Info, Shell } = Localization.Platform;
 
 export const SignUpForm: FC = () => {
   const { t } = useTranslation();
@@ -206,6 +206,11 @@ export const SignUpForm: FC = () => {
             />
           </span>
         </label>
+        <p className={styles.privacy}>
+          <a href="/legal/privacy" target="_blank" rel="noopener noreferrer">
+            {t(Info.privacyPolicy)}
+          </a>
+        </p>
         {errors.acceptTerms && (
           <p id="terms-problem" role="alert" className={styles.checkProblem}>
             {errors.acceptTerms}
