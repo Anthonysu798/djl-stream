@@ -15,6 +15,7 @@ import {
   HelpCircleIcon,
   Home01Icon,
   Key01Icon,
+  Megaphone01Icon,
   Notification03Icon,
   PuzzleIcon,
   ScrollIcon,
@@ -167,6 +168,14 @@ export const buildNavigation = ({
           keywords: ['log', 'audit', 'actions'],
         }),
         page('/admin/platform/categories', Operator.categories, GridViewIcon),
+        page(
+          '/admin/platform/announcements',
+          Localization.Admin.Announcements.title,
+          Megaphone01Icon,
+          {
+            keywords: ['notice', 'email', 'terms', 'breach'],
+          },
+        ),
         page('/admin/platform/settings', Operator.settings, SlidersHorizontalIcon, {
           keywords: ['email', 'smtp', 'sign up', 'limit'],
         }),

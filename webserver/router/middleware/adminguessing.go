@@ -12,6 +12,7 @@ import (
 
 	log "github.com/sirupsen/logrus"
 
+	"github.com/Anthonysu798/djl-stream/auth/credentials"
 	"github.com/Anthonysu798/djl-stream/utils"
 )
 
@@ -47,6 +48,9 @@ type passwordGuard struct {
 	digestKey []byte
 	mu        sync.Mutex
 	right     map[string][]byte
+	// short is whether that password would be refused as a new one. Nobody can
+	// tell from the hash.
+	short bool
 }
 
 func newPasswordGuard() *passwordGuard {
@@ -128,4 +132,14 @@ func (g *passwordGuard) remember(hash, password string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.right = map[string][]byte{hash: digest}
+	g.short = credentials.CheckPassword(password) != nil
+}
+
+// HasShortAdminPassword reports whether the admin password is shorter than a new
+// one has to be. That is known as soon as somebody has signed in with it.
+func (m *Middleware) HasShortAdminPassword() bool {
+	hash := m.configRepository.GetAdminPassword()
+	m.guesses.mu.Lock()
+	defer m.guesses.mu.Unlock()
+	return m.guesses.right[hash] != nil && m.guesses.short
 }

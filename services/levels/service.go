@@ -126,6 +126,11 @@ func (s *Service) Details(accountID string) (Details, error) {
 	return s.details(accountID, level)
 }
 
+// Gains returns everything that is stored about what an account earned.
+func (s *Service) Gains(accountID string) ([]levelrepository.Gain, error) {
+	return s.repository.Gains(accountID)
+}
+
 // ClaimDaily gives the reward of today, once.
 func (s *Service) ClaimDaily(accountID string) (Details, error) {
 	now := s.now().UTC()

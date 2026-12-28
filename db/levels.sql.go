@@ -66,6 +66,50 @@ func (q *Queries) GetAccountLevel(ctx context.Context, accountID string) (Accoun
 	return i, err
 }
 
+const getAllXPDays = `-- name: GetAllXPDays :many
+SELECT account_xp_days.day, account_xp_days.source, account_xp_days.xp, COALESCE(channel_details.username, '') AS channel
+FROM account_xp_days
+LEFT JOIN channel_details ON account_xp_days.source = 'follow:' || channel_details.id AND channel_details.suspended_at IS NULL
+WHERE account_xp_days.account_id = ? ORDER BY account_xp_days.day, account_xp_days.source
+`
+
+type GetAllXPDaysRow struct {
+	Day     string
+	Source  string
+	Xp      int64
+	Channel string
+}
+
+// For the copy that people can get of their own data. What is earned once for
+// each channel has the channel in its source, "follow:<id>", and no day.
+func (q *Queries) GetAllXPDays(ctx context.Context, accountID string) ([]GetAllXPDaysRow, error) {
+	rows, err := q.db.QueryContext(ctx, getAllXPDays, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAllXPDaysRow
+	for rows.Next() {
+		var i GetAllXPDaysRow
+		if err := rows.Scan(
+			&i.Day,
+			&i.Source,
+			&i.Xp,
+			&i.Channel,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getDaysWithXP = `-- name: GetDaysWithXP :many
 SELECT day FROM account_xp_days WHERE account_id = ? AND day >= ? AND source = ? ORDER BY day
 `

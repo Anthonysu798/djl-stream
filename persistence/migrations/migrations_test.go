@@ -70,6 +70,7 @@ func TestRun_FreshDatabase(t *testing.T) {
 		"channel_moderators", "channel_bans", "broadcasts",
 		"channel_reports",
 		"account_records", "admin_actions", "blocked_sources",
+		"announcements", "announcement_recipients",
 		"goose_db_version",
 	}
 	for _, name := range expectedTables {
@@ -90,8 +91,8 @@ func TestRun_FreshDatabase(t *testing.T) {
 		t.Error("fresh install should not have legacy config table")
 	}
 
-	if v := gooseVersion(t, db); v != 12 {
-		t.Errorf("goose version = %d, want 12", v)
+	if v := gooseVersion(t, db); v != 13 {
+		t.Errorf("goose version = %d, want 13", v)
 	}
 
 	if !columnExists(t, db, "federated_servers", "priority") {
@@ -135,8 +136,8 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// Goose should record the latest migration.
-	if v := gooseVersion(t, db); v != 12 {
-		t.Errorf("goose version = %d, want 12", v)
+	if v := gooseVersion(t, db); v != 13 {
+		t.Errorf("goose version = %d, want 13", v)
 	}
 
 	// Config version should still be 9, the legacy bridge was not invoked.
@@ -147,11 +148,12 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// goose_db_version, federated_servers, the durable ActivityPub delivery
-	// queue, the 12 tables of the platform and the 3 for its safety are added to a legacy schema.
+	// queue, the 12 tables of the platform, the 3 for its safety and the 2 of the
+	// announcements are added to a legacy schema.
 	var newTableCount int
 	mustScan(t, db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table'`), &newTableCount)
-	if newTableCount != tableCount+18 {
-		t.Errorf("table count changed from %d to %d (expected +18)", tableCount, newTableCount)
+	if newTableCount != tableCount+20 {
+		t.Errorf("table count changed from %d to %d (expected +20)", tableCount, newTableCount)
 	}
 
 	if !columnExists(t, db, "users", "disabled_reason") {
@@ -189,8 +191,8 @@ func TestRun_LegacyDatabasePreV9(t *testing.T) {
 	}
 
 	// Goose should have recorded the latest migration.
-	if v := gooseVersion(t, db); v != 12 {
-		t.Errorf("goose version = %d, want 12", v)
+	if v := gooseVersion(t, db); v != 13 {
+		t.Errorf("goose version = %d, want 13", v)
 	}
 }
 

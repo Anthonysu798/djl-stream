@@ -8,6 +8,7 @@ package datastore
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -76,10 +77,11 @@ func SetupPersistence(file, backupDirectory string) (*Datastore, error) {
 	dataStore := &Datastore{}
 	dataStore.Setup(db)
 
+	backup := &hourlyBackup{db: db, directory: backupDirectory}
 	dbBackupTicker := time.NewTicker(time.Hour)
 	go func() {
 		for backupTime := range dbBackupTicker.C {
-			backupDatabaseAt(db, backupDirectory, backupTime)
+			backup.run(backupTime)
 		}
 	}()
 
@@ -93,30 +95,65 @@ const (
 	maxDatabaseBackups          = 24
 )
 
-func backupDatabaseAt(db *sql.DB, backupDirectory string, backupTime time.Time) {
-	if err := os.MkdirAll(backupDirectory, 0o700); err != nil {
-		log.Errorln("unable to create backup directory", backupDirectory, err)
-		return
-	}
+// hourlyBackup keeps the latest backup and the ones of the hours before.
+type hourlyBackup struct {
+	db        *sql.DB
+	directory string
+	failed    bool
+}
 
-	backupFile := filepath.Join(backupDirectory, databaseBackupFileName)
-	if utils.DoesFileExists(backupFile) {
-		historyFile := filepath.Join(
-			backupDirectory,
-			fmt.Sprintf("%s%s%s", databaseBackupHistoryPrefix, backupTime.UTC().Format("20060102T150405Z"), databaseBackupHistorySuffix),
-		)
-		if err := utils.Copy(backupFile, historyFile); err != nil {
-			log.Errorln("unable to preserve previous database backup", err)
-			return
+func (b *hourlyBackup) run(now time.Time) {
+	err := b.make(now)
+	switch {
+	case err != nil:
+		log.Errorln("The hourly backup of the database failed. The backups from before are still there:", err)
+	case b.failed:
+		log.Infoln("The hourly backup of the database works again.")
+	}
+	b.failed = err != nil
+}
+
+// make writes the new backup before it touches the others. So a backup that fails
+// again and again never pushes out the good ones.
+func (b *hourlyBackup) make(now time.Time) error {
+	latest := filepath.Join(b.directory, databaseBackupFileName)
+	next := latest + ".next.tmp"
+	if err := utils.WriteBackup(b.db, next); err != nil {
+		return err
+	}
+	defer os.Remove(next)
+
+	if utils.DoesFileExists(latest) {
+		history := filepath.Join(b.directory,
+			databaseBackupHistoryPrefix+now.UTC().Format("20060102T150405Z")+databaseBackupHistorySuffix)
+		if err := keepAs(latest, history); err != nil {
+			return fmt.Errorf("keeping the backup from before: %w", err)
 		}
 	}
+	if err := os.Rename(next, latest); err != nil {
+		return err
+	}
+	return b.prune()
+}
 
-	utils.Backup(db, backupFile)
+// keepAs gives a file a second name, or copies it where the file system can't do
+// that.
+func keepAs(file, name string) error {
+	if err := os.Link(file, name); err == nil || errors.Is(err, os.ErrExist) {
+		return err
+	}
+	if err := utils.Copy(file, name); err != nil {
+		_ = os.Remove(name)
+		return err
+	}
+	return nil
+}
 
-	entries, err := os.ReadDir(backupDirectory)
+// prune removes the oldest backups.
+func (b *hourlyBackup) prune() error {
+	entries, err := os.ReadDir(b.directory)
 	if err != nil {
-		log.Errorln("unable to read database backup directory", err)
-		return
+		return err
 	}
 
 	var historyFiles []string
@@ -129,11 +166,10 @@ func backupDatabaseAt(db *sql.DB, backupDirectory string, backupTime time.Time) 
 	sort.Strings(historyFiles)
 
 	for len(historyFiles) > maxDatabaseBackups-1 {
-		oldest := filepath.Join(backupDirectory, historyFiles[0])
-		if err := os.Remove(oldest); err != nil {
-			log.Errorln("unable to remove old database backup", oldest, err)
-			return
+		if err := os.Remove(filepath.Join(b.directory, historyFiles[0])); err != nil {
+			return fmt.Errorf("removing an old backup: %w", err)
 		}
 		historyFiles = historyFiles[1:]
 	}
+	return nil
 }

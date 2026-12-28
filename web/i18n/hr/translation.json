@@ -961,6 +961,8 @@
 			"unknownDevice": "Nepoznat uređaj",
 			"signOutOthers": "Odjavi svugdje drugdje",
 			"signedOutThere": "Uređaj je odjavljen.",
+			"exportData": "Preuzmi svoje podatke",
+			"exportHelp": "Kopija podataka vašeg računa. U njoj nema zapisa i bilješki operatera, ni toga tko je nekoga prijavio ili banao. Za to možete pitati operatera.",
 			"deleteAccount": "Izbriši račun",
 			"deleteHelp": "Vaš račun i kanal nestaju zauvijek.",
 			"deleteTitle": "Izbrisati račun?",
@@ -1402,6 +1404,7 @@
 			"passwordForgot": "Ako ste zaboravili lozinku, na stranici za prijavu odaberite „Zaboravili ste lozinku?”. Poslat ćemo kod na vašu adresu e-pošte.",
 			"deleteTitle": "Kako mogu izbrisati račun?",
 			"deleteHow": "U postavkama otvorite Sigurnost, odaberite Izbriši račun i potvrdite lozinkom. Ako se ne možete prijaviti, račun vam mogu izbrisati oni koji vode stranicu.",
+			"deleteCopy": "Prije toga u postavkama možete preuzeti kopiju svojih podataka.",
 			"deleteWhat": "Vaš profil, kanal, pratitelji, razina i povijest streamova brišu se odmah. Nitko ih ne može vratiti.",
 			"deleteLater": "S poruka koje ste napisali na drugim kanalima vaše se ime uklanja odmah, a same se poruke brišu nakon otprilike 2 sata. Sigurnosne kopije stranice zamjenjuju se u roku od otprilike jednog dana.",
 			"deleteRecord": "Ako je račun suspendiran ili prijavljen, operater može ograničeno vrijeme čuvati zapis o njemu. Više piše u pravilima o privatnosti.",
@@ -1448,6 +1451,7 @@
 			"terms": "Uvjeti",
 			"privacy": "Privatnost",
 			"guidelines": "Smjernice zajednice",
+			"learnMore": "Saznajte više",
 			"footer": "O ovoj stranici"
 		},
 		"Operator": {

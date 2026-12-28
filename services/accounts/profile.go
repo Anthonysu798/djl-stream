@@ -91,6 +91,15 @@ func (s *Service) ClearProfile(accountID string) error {
 	return nil
 }
 
+// MayExport returns ErrTooManyAttempts when somebody asks for a copy of their data
+// too often.
+func (s *Service) MayExport(account *models.Account) error {
+	if !s.exports.Allow(account.ID) {
+		return ErrTooManyAttempts
+	}
+	return nil
+}
+
 // Delete removes an account and everything that belongs to it, once its owner
 // has confirmed that with the password. Ending the stream and the chat is up to
 // the caller.

@@ -1,7 +1,9 @@
 var request = require('supertest');
 request = request('http://127.0.0.1:8080');
 
-const defaultAdminPassword = 'abc123';
+// run.sh starts the server with it. The one of the other suites is too short to
+// be set again through the API.
+const defaultAdminPassword = 'api-test-password';
 
 async function getAdminResponse(endpoint, adminPassword = defaultAdminPassword) {
 	const url = '/api/admin/' + endpoint;
@@ -68,3 +70,4 @@ module.exports.sendAdminRequest = sendAdminRequest;
 module.exports.sendAdminPayload = sendAdminPayload;
 module.exports.failAdminRequest = failAdminRequest;
 
+module.exports.defaultAdminPassword = defaultAdminPassword;

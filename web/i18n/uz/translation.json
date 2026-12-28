@@ -33,6 +33,7 @@
 			"terms": "Shartlar",
 			"privacy": "Maxfiylik",
 			"guidelines": "Hamjamiyat qoidalari",
+			"learnMore": "Batafsil",
 			"footer": "Bu sayt haqida"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Nomaʼlum qurilma",
 			"signOutOthers": "Boshqa hamma joydan chiqish",
 			"signedOutThere": "U qurilmada hisobdan chiqildi.",
+			"exportData": "Maʼlumotlaringizni yuklab olish",
+			"exportHelp": "Hisobingiz maʼlumotlarining nusxasi. Unda operatorning yozuvlari va qaydlari hamda kim birov ustidan shikoyat qilgani yoki birovni bloklagani yoʻq. Ularni operatordan soʻrashingiz mumkin.",
 			"deleteAccount": "Hisobni oʻchirish",
 			"deleteHelp": "Hisobingiz va kanalingiz butunlay oʻchib ketadi.",
 			"deleteTitle": "Hisobingiz oʻchirilsinmi?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Parolingizni unutgan boʻlsangiz, kirish sahifasida “Parolni unutdingizmi?”ni tanlang. Email manzilingizga kod yuboramiz.",
 			"deleteTitle": "Hisobimni qanday oʻchiraman?",
 			"deleteHow": "Sozlamalarda “Xavfsizlik” boʻlimini oching, “Hisobni oʻchirish”ni tanlang va parolingiz bilan tasdiqlang. Hisobga kira olmasangiz, saytni yurituvchilar uni siz uchun oʻchirib berishi mumkin.",
+			"deleteCopy": "Undan oldin sozlamalardan maʼlumotlaringiz nusxasini yuklab olishingiz mumkin.",
 			"deleteWhat": "Profilingiz, kanalingiz, obunachilaringiz, darajangiz va efirlar tarixi darhol oʻchiriladi. Ularni hech kim qaytara olmaydi.",
 			"deleteLater": "Boshqa kanallarda yozgan xabarlaringizdan nomingiz darhol olib tashlanadi, xabarlar esa taxminan 2 soatdan keyin oʻchiriladi. Saytning zaxira nusxalari taxminan bir kun ichida yangilanadi.",
 			"deleteRecord": "Agar hisob to‘xtatilgan yoki u ustidan shikoyat qilingan bo‘lsa, operator u haqidagi yozuvni cheklangan muddat saqlashi mumkin. Batafsil maxfiylik siyosatida.",

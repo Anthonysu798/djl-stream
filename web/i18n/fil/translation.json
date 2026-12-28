@@ -33,6 +33,7 @@
 			"terms": "Mga tuntunin",
 			"privacy": "Privacy",
 			"guidelines": "Mga alituntunin ng komunidad",
+			"learnMore": "Matuto pa",
 			"footer": "Tungkol sa site na ito"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Hindi kilalang device",
 			"signOutOthers": "Mag-sign out sa lahat ng iba pang device",
 			"signedOutThere": "Na-sign out na roon.",
+			"exportData": "I-download ang data mo",
+			"exportHelp": "Isang kopya ng data ng account mo. Wala rito ang mga rekord at tala ng operator, at kung sino ang nag-report o nag-ban sa isang tao. Puwede mong hingin ang mga iyon sa operator.",
 			"deleteAccount": "I-delete ang account",
 			"deleteHelp": "Tuluyan nang mawawala ang account at channel mo.",
 			"deleteTitle": "I-delete ang account mo?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Kung nakalimutan mo ang password mo, piliin ang \"Nakalimutan ang password?\" sa page ng pag-sign in. Magpapadala kami ng code sa email address mo.",
 			"deleteTitle": "Paano ko ide-delete ang account ko?",
 			"deleteHow": "Buksan ang Seguridad sa mga setting mo, piliin ang I-delete ang account at kumpirmahin ito gamit ang password mo. Kung hindi ka makapag-sign in, puwede itong i-delete para sa iyo ng mga nagpapatakbo ng site.",
+			"deleteCopy": "Bago iyon, puwede kang mag-download ng kopya ng data mo sa mga setting mo.",
 			"deleteWhat": "Agad na made-delete ang profile, channel, mga follower, level at history ng stream mo. Walang makakapagbalik ng mga ito.",
 			"deleteLater": "Agad na mawawala ang pangalan mo sa mga mensaheng isinulat mo sa ibang mga channel at made-delete ang mga ito pagkalipas ng mga 2 oras. Napapalitan ang mga backup na kopya ng site sa loob ng mga isang araw.",
 			"deleteRecord": "Kung sinuspinde o na-report ang account, puwedeng magtago ang operator ng rekord nito sa limitadong panahon. Nasa patakaran sa privacy ang mga detalye.",

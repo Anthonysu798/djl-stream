@@ -87,6 +87,35 @@ type AdminAction struct {
 	IpAddress string
 }
 
+type Announcement struct {
+	ID               string
+	Subject          string
+	Body             string
+	IncludeSuspended bool
+	PerHour          int64
+	PerDay           int64
+	State            string
+	Problem          string
+	CreatedAt        time.Time
+	LastAttemptAt    sql.NullTime
+	Day              string
+	SentOnDay        int64
+	EndedAt          sql.NullTime
+	ListDeletedAt    sql.NullTime
+	TotalWaiting     int64
+	TotalSent        int64
+	TotalFailed      int64
+	TotalUnsure      int64
+}
+
+type AnnouncementRecipient struct {
+	AnnouncementID string
+	AccountID      string
+	State          string
+	Problem        string
+	ChangedAt      time.Time
+}
+
 type ApAcceptedActivity struct {
 	ID        int64
 	Iri       string

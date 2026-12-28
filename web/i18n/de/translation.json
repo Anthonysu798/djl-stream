@@ -1,5 +1,54 @@
 {
 	"Admin": {
+		"Announcements": {
+			"title": "Ankündigungen",
+			"description": "Sag allen, was sie wissen müssen: dass sich die Bedingungen ändern oder dass Daten in falsche Hände geraten sind.",
+			"notice": "Hinweis auf der Website",
+			"noticeHint": "Eine Zeile oben auf jeder Seite, bis jemand sie schließt. Lass den Text leer, um nichts anzuzeigen.",
+			"noticeText": "Text",
+			"noticeLink": "Link",
+			"noticeLinkHint": "Eine Adresse, die mit https:// beginnt, oder ein Pfad wie /legal/terms/.",
+			"noticeUntil": "Letzter Tag",
+			"noticeUntilHint": "Ohne Tag bleibt er, bis du ihn entfernst.",
+			"email": "E-Mail an alle",
+			"emailHint": "Nur für das, was die Website oder die Konten betrifft. Keine Werbung: Das kanadische Anti-Spam-Gesetz und andere verbieten sie ohne Einwilligung.",
+			"noMailServer": "Dieser Server kann noch keine E-Mails senden. Trage unter „Plattform-Einstellungen“ einen Mailserver ein.",
+			"subject": "Betreff",
+			"body": "Text",
+			"bodyHint": "Reiner Text. Darunter stehen dein Name und dein Kontakt aus den Plattform-Einstellungen und warum die Leute die E-Mail bekommen.",
+			"suspended": "Auch gesperrte Konten",
+			"suspendedHint": "Die Bedingungen versprechen diese E-Mails allen mit bestätigter Adresse, und eine Datenpanne betrifft sie genauso.",
+			"perHour": "E-Mails pro Stunde",
+			"perDay": "E-Mails pro Tag höchstens",
+			"perDayHint": "Bleib deutlich unter dem Limit deines E-Mail-Anbieters. Die Codes für neue Konten und Passwörter zählen mit, und ohne sie kann sich niemand registrieren.",
+			"paused": "Das war das Limit für heute. Es geht weiter: {{time}}.",
+			"recipients": "{{count}} Personen bekommen sie, das dauert etwa {{time}}.",
+			"recipients_one": "{{count}} Person bekommt sie.",
+			"nobody": "Noch niemand hat eine bestätigte E-Mail-Adresse.",
+			"unreachable": "{{count}} Konten haben keine bestätigte Adresse und bekommen nichts. Der Hinweis erreicht sie.",
+			"unreachable_one": "{{count}} Konto hat keine bestätigte Adresse und bekommt nichts. Der Hinweis erreicht es.",
+			"testFirst": "Schick dir zuerst einen Test dieses Textes.",
+			"send": "An alle senden",
+			"confirmTitle": "An {{count}} Personen schreiben?",
+			"confirmTitle_one": "An {{count}} Person schreiben?",
+			"confirmBody": "„{{subject}}“ geht nacheinander an alle. Du kannst zwischendurch anhalten, aber eine gesendete E-Mail kann niemand zurückholen.",
+			"started": "Die E-Mails sind unterwegs",
+			"history": "Bisher gesendet",
+			"stateSending": "Wird gesendet",
+			"stateStopped": "Angehalten",
+			"stateDone": "Fertig",
+			"progress": "{{sent}} von {{total}} gesendet",
+			"failed": "{{count}} fehlgeschlagen",
+			"failed_one": "{{count}} fehlgeschlagen",
+			"unsure": "{{count}} vielleicht nicht angekommen",
+			"unsure_one": "{{count}} vielleicht nicht angekommen",
+			"stoppedBecause": "Es hat von selbst angehalten: {{reason}}",
+			"failures": "Wer sie nicht bekommen hat",
+			"stop": "Senden anhalten",
+			"stopDone": "Es werden keine E-Mails mehr gesendet",
+			"goOn": "Weiter senden",
+			"tryAgain": "Fehlgeschlagene noch einmal versuchen"
+		},
 		"AccessTokens": {
 			"createNewAccessToken": "Neues Zugriffstoken erstellen",
 			"nameDescription": "Der Name wird als Chat-Benutzer angezeigt, wenn Nachrichten mit diesem Zugangs-Token gesendet werden.",
@@ -202,6 +251,8 @@
 			"warning": "Warnung"
 		},
 		"Offline": {
+			"checkPasswordShort": "Wähle ein längeres Admin-Passwort",
+			"checkPasswordShortHint": "Es hat weniger als 8 Zeichen und ist leicht zu erraten.",
 			"checkPassword": "Ersetze das Standard-Admin-Passwort",
 			"checkPasswordHint": "Wer das Standardpasswort kennt, kann sich hier anmelden und alles ändern."
 		},
@@ -1037,6 +1088,8 @@
 			"unknownDevice": "Unbekanntes Gerät",
 			"signOutOthers": "Überall sonst abmelden",
 			"signedOutThere": "Dort abgemeldet.",
+			"exportData": "Deine Daten herunterladen",
+			"exportHelp": "Eine Kopie der Daten deines Kontos. Nachweise und Notizen des Betreibers und wer jemanden gemeldet oder gebannt hat, sind nicht dabei. Danach kannst du den Betreiber fragen.",
 			"deleteAccount": "Konto löschen",
 			"deleteHelp": "Dein Konto und dein Kanal sind dann endgültig weg.",
 			"deleteTitle": "Dein Konto löschen?",
@@ -1478,6 +1531,7 @@
 			"passwordForgot": "Wenn du dein Passwort vergessen hast, wähle auf der Anmeldeseite „Passwort vergessen?“. Wir schicken einen Code an deine E-Mail-Adresse.",
 			"deleteTitle": "Wie lösche ich mein Konto?",
 			"deleteHow": "Öffne in deinen Einstellungen „Sicherheit“, wähle „Konto löschen“ und bestätige mit deinem Passwort. Wenn du dich nicht anmelden kannst, können die Betreiber der Website das Konto für dich löschen.",
+			"deleteCopy": "Vorher kannst du in deinen Einstellungen eine Kopie deiner Daten herunterladen.",
 			"deleteWhat": "Dein Profil, dein Kanal, deine Follower, dein Level und dein Streamverlauf werden sofort gelöscht. Niemand kann sie wiederherstellen.",
 			"deleteLater": "Nachrichten, die du auf anderen Kanälen geschrieben hast, verlieren sofort deinen Namen und werden nach etwa 2 Stunden gelöscht. Sicherungskopien der Website werden innerhalb von etwa einem Tag ersetzt.",
 			"deleteRecord": "Wenn ein Konto gesperrt ist oder gemeldet wurde, kann der Betreiber für begrenzte Zeit einen Nachweis darüber aufbewahren. Mehr dazu steht in der Datenschutzerklärung.",
@@ -1524,6 +1578,7 @@
 			"terms": "Nutzungsbedingungen",
 			"privacy": "Datenschutz",
 			"guidelines": "Community-Richtlinien",
+			"learnMore": "Mehr erfahren",
 			"footer": "Über diese Website"
 		},
 		"Operator": {
@@ -1690,7 +1745,11 @@
 				"record_downloaded": "Nachweis heruntergeladen",
 				"settings_changed": "Einstellungen geändert",
 				"source_blocked": "Blockiert",
-				"source_unblocked": "Nicht mehr blockiert"
+				"source_unblocked": "Nicht mehr blockiert",
+				"announcement_started": "E-Mail an alle gestartet",
+				"announcement_stopped": "E-Mail an alle angehalten",
+				"announcement_resumed": "E-Mail an alle fortgesetzt",
+				"notice_changed": "Hinweis auf der Website geändert"
 			},
 			"manageAccount": "Konto öffnen"
 		}

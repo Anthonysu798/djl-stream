@@ -10,6 +10,8 @@ npm install --quiet --no-progress
 
 install_ffmpeg
 
+# The same as in lib/admin.js.
+export ADMIN_PASSWORD='api-test-password'
 start_djl_stream
 
 start_stream

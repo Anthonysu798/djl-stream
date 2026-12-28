@@ -2,7 +2,7 @@ var request = require('supertest');
 
 request = request('http://127.0.0.1:8080');
 
-const defaultAdminPassword = 'abc123';
+const { defaultAdminPassword } = require('./lib/admin');
 
 // Create base64 data URLs for test images.
 // Minimal valid PNG (1x1 pixel).

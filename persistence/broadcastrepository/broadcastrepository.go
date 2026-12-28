@@ -135,6 +135,17 @@ func (r *Repository) Since(channelID string, start time.Time) ([]models.Broadcas
 	return broadcasts, nil
 }
 
+// Addresses returns where the broadcasts of a channel came from, by their id, for
+// the copy that people can get of their own data.
+func (r *Repository) Addresses(channelID string) (map[string]string, error) {
+	rows, err := r.datastore.GetQueries().GetBroadcastAddresses(context.Background(), channelID)
+	addresses := make(map[string]string, len(rows))
+	for _, row := range rows {
+		addresses[row.ID] = row.IpAddress
+	}
+	return addresses, err
+}
+
 // end needs the lock of the database, like setLastLive.
 func (r *Repository) end(id, channelID string, endedAt time.Time, peakViewers int) error {
 	err := r.datastore.GetQueries().EndBroadcast(context.Background(), db.EndBroadcastParams{

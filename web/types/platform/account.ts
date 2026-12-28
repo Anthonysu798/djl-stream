@@ -121,6 +121,8 @@ export const Account = {
   unknownDevice: 'Platform.Account.unknownDevice',
   signOutOthers: 'Platform.Account.signOutOthers',
   signedOutThere: 'Platform.Account.signedOutThere',
+  exportData: 'Platform.Account.exportData',
+  exportHelp: 'Platform.Account.exportHelp',
   deleteAccount: 'Platform.Account.deleteAccount',
   deleteHelp: 'Platform.Account.deleteHelp',
   deleteTitle: 'Platform.Account.deleteTitle',

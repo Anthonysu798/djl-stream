@@ -33,6 +33,7 @@
 			"terms": "Katemtuan",
 			"privacy": "Privasi",
 			"guidelines": "Pedoman komunitas",
+			"learnMore": "Sinau luwih lanjut",
 			"footer": "Babagan situs iki"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Piranti ora dikenal",
 			"signOutOthers": "Metu saka kabeh piranti liyane",
 			"signedOutThere": "Piranti kuwi wis dimetokake.",
+			"exportData": "Undhuh data sampeyan",
+			"exportHelp": "Salinan data akun sampeyan. Cathetan operator, lan sapa sing nglaporake utawa mblokir wong, ora ana ing njerone. Sampeyan bisa njaluk marang operator.",
 			"deleteAccount": "Busak akun",
 			"deleteHelp": "Akun lan channel sampeyan bakal ilang saklawase.",
 			"deleteTitle": "Busak akun sampeyan?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Yen sampeyan lali sandhi, pilih “Lali sandhi?” ing kaca mlebu. Kode bakal dikirim menyang alamat email sampeyan.",
 			"deleteTitle": "Kepiye carane mbusak akunku?",
 			"deleteHow": "Bukak Keamanan ing setelan sampeyan, pilih Busak akun, lan konfirmasi nganggo sandhi sampeyan. Yen sampeyan ora bisa mlebu, pengelola situs bisa mbusakake kanggo sampeyan.",
+			"deleteCopy": "Sadurunge iku, sampeyan bisa ngundhuh salinan data sampeyan ing setelan.",
 			"deleteWhat": "Profil, channel, pengikut, level, lan riwayat stream sampeyan langsung dibusak. Ora ana sing bisa mbalekake.",
 			"deleteLater": "Pesen sing sampeyan tulis ing channel liya langsung ora ana jenenge sampeyan lan dibusak sawise udakara 2 jam. Salinan cadangan situs diganti sajrone udakara sedina.",
 			"deleteRecord": "Yen akun ditangguhake utawa dilaporake, operator bisa nyimpen cathetane sajrone wektu winates. Katrangane ana ing kabijakan privasi.",

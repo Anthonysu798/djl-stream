@@ -245,6 +245,96 @@ func (q *Queries) DeleteCategory(ctx context.Context, id string) error {
 	return err
 }
 
+const getBansMadeElsewhere = `-- name: GetBansMadeElsewhere :many
+SELECT channel_details.username AS channel, accounts.username, channel_bans.created_at, channel_bans.expires_at, channel_bans.reason
+FROM channel_bans
+JOIN channel_details ON channel_details.id = channel_bans.channel_id
+JOIN accounts ON accounts.id = channel_bans.account_id
+JOIN channel_moderators ON channel_moderators.channel_id = channel_bans.channel_id AND channel_moderators.account_id = channel_bans.created_by
+WHERE channel_bans.created_by = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_bans.created_at
+`
+
+type GetBansMadeElsewhereRow struct {
+	Channel   string
+	Username  string
+	CreatedAt time.Time
+	ExpiresAt sql.NullTime
+	Reason    string
+}
+
+// Only where the person moderates now, as others can't see the list of bans.
+func (q *Queries) GetBansMadeElsewhere(ctx context.Context, createdBy string) ([]GetBansMadeElsewhereRow, error) {
+	rows, err := q.db.QueryContext(ctx, getBansMadeElsewhere, createdBy)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetBansMadeElsewhereRow
+	for rows.Next() {
+		var i GetBansMadeElsewhereRow
+		if err := rows.Scan(
+			&i.Channel,
+			&i.Username,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.Reason,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getBansOfAccount = `-- name: GetBansOfAccount :many
+SELECT channel_details.username, channel_bans.created_at, channel_bans.expires_at, channel_bans.reason FROM channel_bans
+JOIN channel_details ON channel_details.id = channel_bans.channel_id
+WHERE channel_bans.account_id = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_bans.created_at
+`
+
+type GetBansOfAccountRow struct {
+	Username  string
+	CreatedAt time.Time
+	ExpiresAt sql.NullTime
+	Reason    string
+}
+
+func (q *Queries) GetBansOfAccount(ctx context.Context, accountID string) ([]GetBansOfAccountRow, error) {
+	rows, err := q.db.QueryContext(ctx, getBansOfAccount, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetBansOfAccountRow
+	for rows.Next() {
+		var i GetBansOfAccountRow
+		if err := rows.Scan(
+			&i.Username,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.Reason,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getCategories = `-- name: GetCategories :many
 SELECT id, slug, name, position FROM categories ORDER BY position, name
 `
@@ -834,6 +924,44 @@ func (q *Queries) GetFollowedChannels(ctx context.Context, arg GetFollowedChanne
 	return items, nil
 }
 
+const getFollowsOfAccount = `-- name: GetFollowsOfAccount :many
+
+SELECT channel_details.username, channel_follows.created_at FROM channel_follows
+JOIN channel_details ON channel_details.id = channel_follows.channel_id
+WHERE channel_follows.account_id = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_follows.created_at
+`
+
+type GetFollowsOfAccountRow struct {
+	Username  string
+	CreatedAt time.Time
+}
+
+// For the copy that people can get of their own data. Channels that nobody can
+// see are left out, except from what the person did.
+func (q *Queries) GetFollowsOfAccount(ctx context.Context, accountID string) ([]GetFollowsOfAccountRow, error) {
+	rows, err := q.db.QueryContext(ctx, getFollowsOfAccount, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetFollowsOfAccountRow
+	for rows.Next() {
+		var i GetFollowsOfAccountRow
+		if err := rows.Scan(&i.Username, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getListedChannels = `-- name: GetListedChannels :many
 SELECT id FROM channels WHERE suspended = 0
 ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?
@@ -1054,6 +1182,41 @@ func (q *Queries) GetMemberIDByUsername(ctx context.Context, usernameKey string)
 	return id, err
 }
 
+const getModeratorRolesOfAccount = `-- name: GetModeratorRolesOfAccount :many
+SELECT channel_details.username, channel_moderators.created_at FROM channel_moderators
+JOIN channel_details ON channel_details.id = channel_moderators.channel_id
+WHERE channel_moderators.account_id = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_moderators.created_at
+`
+
+type GetModeratorRolesOfAccountRow struct {
+	Username  string
+	CreatedAt time.Time
+}
+
+func (q *Queries) GetModeratorRolesOfAccount(ctx context.Context, accountID string) ([]GetModeratorRolesOfAccountRow, error) {
+	rows, err := q.db.QueryContext(ctx, getModeratorRolesOfAccount, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetModeratorRolesOfAccountRow
+	for rows.Next() {
+		var i GetModeratorRolesOfAccountRow
+		if err := rows.Scan(&i.Username, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getOpenChannelReports = `-- name: GetOpenChannelReports :many
 SELECT channel_reports.id, owners.username AS channel, owners.id AS account_id, COALESCE(reporters.username, '') AS reporter,
 	channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.urgent,
@@ -1128,6 +1291,49 @@ func (q *Queries) GetReportedChannel(ctx context.Context, id string) (string, er
 	var username string
 	err := row.Scan(&username)
 	return username, err
+}
+
+const getReportsOfAccount = `-- name: GetReportsOfAccount :many
+SELECT channel_details.username AS channel, channel_reports.reason, channel_reports.details, channel_reports.created_at
+FROM channel_reports
+JOIN channel_details ON channel_details.id = channel_reports.channel_id
+WHERE channel_reports.reporter_id = ?
+ORDER BY channel_reports.created_at
+`
+
+type GetReportsOfAccountRow struct {
+	Channel   string
+	Reason    string
+	Details   string
+	CreatedAt time.Time
+}
+
+func (q *Queries) GetReportsOfAccount(ctx context.Context, reporterID string) ([]GetReportsOfAccountRow, error) {
+	rows, err := q.db.QueryContext(ctx, getReportsOfAccount, reporterID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetReportsOfAccountRow
+	for rows.Next() {
+		var i GetReportsOfAccountRow
+		if err := rows.Scan(
+			&i.Channel,
+			&i.Reason,
+			&i.Details,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getSearchableChannels = `-- name: GetSearchableChannels :many

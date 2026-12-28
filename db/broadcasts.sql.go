@@ -111,6 +111,39 @@ func (q *Queries) EndBroadcast(ctx context.Context, arg EndBroadcastParams) erro
 	return err
 }
 
+const getBroadcastAddresses = `-- name: GetBroadcastAddresses :many
+SELECT id, ip_address FROM broadcasts WHERE channel_id = ? AND ip_address <> ''
+`
+
+type GetBroadcastAddressesRow struct {
+	ID        string
+	IpAddress string
+}
+
+// For the copy that people can get of their own data.
+func (q *Queries) GetBroadcastAddresses(ctx context.Context, channelID string) ([]GetBroadcastAddressesRow, error) {
+	rows, err := q.db.QueryContext(ctx, getBroadcastAddresses, channelID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetBroadcastAddressesRow
+	for rows.Next() {
+		var i GetBroadcastAddressesRow
+		if err := rows.Scan(&i.ID, &i.IpAddress); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getBroadcastsSince = `-- name: GetBroadcastsSince :many
 SELECT broadcasts.id, broadcasts.channel_id, broadcasts.title, broadcasts.category_id, broadcasts.started_at, broadcasts.ended_at, broadcasts.peak_viewers, broadcasts.viewer_total, broadcasts.viewer_samples, broadcasts.last_sample_at, broadcasts.ip_address, COALESCE(categories.slug, '') AS category_slug, COALESCE(categories.name, '') AS category_name
 FROM broadcasts LEFT JOIN categories ON categories.id = broadcasts.category_id

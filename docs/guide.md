@@ -26,7 +26,7 @@ How to set up a DJL Stream server, open it to other people, go live and make it 
 
 1. Install and start the server as described in the [README](../README.md#run-it).
 2. The first start makes up an admin password and a stream key and prints them once, so save them. In a container they are in the output of `docker logs djl-stream`.
-3. Open `http://localhost:8080/admin` and sign in with that password. You can change it under **Configure, Server**, on the **General** tab, and the stream key on the **Stream keys** tab.
+3. Open `http://localhost:8080/admin` and sign in with that password. You can change it under **Configure, Server**, on the **General** tab, to one with at least 8 characters, and the stream key on the **Stream keys** tab.
 4. Under **Configure, General**, set the server's name, logo and page content.
 5. [Go live](#going-live) on the site's own channel, which is at `/main`.
 6. If other people are to have channels, read [Running a platform](#running-a-platform).
@@ -60,6 +60,7 @@ The settings are under **Platform** in the admin:
 | **Accounts**          | Find people, suspend an account and restore it, or delete it                                                 |
 | **Reports**           | What people reported about channels                                                                          |
 | **Categories**        | What a stream can be about                                                                                   |
+| **Announcements**     | Tell everybody something, with a notice on the site or by email                                              |
 | **Platform settings** | Who can sign up, how many channels can be live, the address creators stream to, email, and who runs the site |
 
 If nobody else is to have a channel, turn off **Let people sign up**.
@@ -122,7 +123,7 @@ Channels look after their own chats: the owner and the moderators they choose ca
 - **Suspending** an account signs the person out, ends the stream at once, hides the channel, and takes its pictures off the web. Write down the reason. **Restore** takes it back, and nothing is lost. A browser or a cache in front of your server can still have a picture for up to an hour.
 - **Deleting** an account is something people do themselves, in the settings of the account. Under **Accounts** you can do it for somebody who can't sign in, for example because the account is suspended. Check first that the request comes from the owner, best with an email from the address of the account. It can't be undone: channel, followers, level and past streams are gone. The chat user of an account can't be deleted under **Users**, because the account could never chat again. People choose the name that the chat shows, and it can be the username of somebody else. Where it is not the username of the account, that is shown below it.
 
-**History** lists what you did about accounts, reports, records and settings, for one year. Of settings it has only the names, never the values.
+**History** lists what you did about accounts, reports, records, announcements and settings, for one year. Of settings it has only the names, never the values.
 
 #### Records
 
@@ -154,6 +155,25 @@ Somebody whom you suspended can sign up again. Under **Blocked** you can keep an
 - This only works when your server sees the real addresses of visitors. Behind a proxy, set [`DJL_STREAM_TRUSTED_PROXIES`](#visitors-addresses) first, and `DJL_STREAM_RTMP_PROXIES` for one that streams come through. Otherwise you block the proxy, and with it everybody. The addresses that you name there can't be blocked.
 
 This is not the same as **Blocked addresses** under **Users**. Those come from bans in the chat, and only keep people from chatting.
+
+### Telling everybody
+
+Under **Announcements** you can reach everybody at once, for example at least 30 days before the terms change for the worse, which the terms promise, or after a breach.
+
+- **Notice on the site**: one line on top of every page, with a link if you like, until a day you choose. Everybody sees it, with or without an account. Who closes it doesn't see it again in that browser until you write something else.
+- **Email to everybody**: goes to every account with a confirmed email address. Suspended accounts get it too unless you turn that off, because the terms promise it to everybody with a confirmed address. Send yourself a test first, which has to be of the same text. Your name and contact from **Platform settings** are added below it, so fill them in before.
+
+The emails are sent one by one, at most 60 in an hour and 50 on a day unless you choose other numbers. The codes for new accounts and passwords go through the same email provider, so leave enough of its limit for them: the free plan of Resend allows 100 emails a day. The page says how long it takes before you confirm, for example 40 days for 2000 people. For a change of the terms you have to be done 30 days before it, so a large site needs a plan with a higher limit. When the limit of a day is reached, the sending waits until midnight UTC, and the page says so.
+
+It goes on after a restart, you can stop it at any time, and nobody gets the same email twice. After five failures in a row it stops by itself and says why. If the server is cut off in the middle of an email, nobody knows whether it arrived. It is listed as such and not sent again. Who got an email is deleted 90 days after the sending ended, and only the numbers stay.
+
+Don't advertise with it. The anti-spam laws of Canada and many other places allow that only with the consent of each person, and with a way to opt out, which these emails don't have.
+
+### Data of the people
+
+Everybody with an account can download a copy of its data, in the settings under **Security**, as a JSON file. It also has the reason of a ban from the chat of somebody else, but not who decided it. Privacy laws give people a right to that. If somebody who can't sign in asks for theirs, check first that the request comes from the address of the account.
+
+The file leaves out what only you can see: [records](#records) of the account, your **History**, reports from others about the channel, your notes on reports, and what your email provider answered. A request can be about that as well. Look under **Records** and **History** for the username and answer by hand, and ask a lawyer when the law or the safety of somebody else speaks against telling, for example who sent a report or that there is an investigation.
 
 ### Legal pages
 
@@ -376,17 +396,8 @@ Players such as VLC can open `https://your-server/hls/stream.m3u8` directly. For
 Put the player or the chat on another website with an iframe:
 
 ```html
-<iframe
-	src="https://your-server/embed/video"
-	width="720"
-	height="405"
-	allowfullscreen
-></iframe>
-<iframe
-	src="https://your-server/embed/chat/readwrite"
-	width="360"
-	height="600"
-></iframe>
+<iframe src="https://your-server/embed/video" width="720" height="405" allowfullscreen></iframe>
+<iframe src="https://your-server/embed/chat/readwrite" width="360" height="600"></iframe>
 ```
 
 `/embed/chat/readonly` shows the messages without a way to write, which suits an overlay in your broadcast.
@@ -472,7 +483,7 @@ The catalog and the plugin format come from the wider ecosystem of compatible se
 
 ## Backups and upgrades
 
-Everything about your server is in the `data` directory, including the accounts, their pictures and their channels. Stop the server and copy the directory to back it up. That includes your [recordings](#recordings), which can be large. Leave out `data/recordings` if you keep them elsewhere. The server also writes a copy of the database, without recordings, to `data/backup` every hour and keeps the most recent older copies beside it. To restore one, stop the server and run:
+Everything about your server is in the `data` directory, including the accounts, their pictures and their channels. Stop the server and copy the directory to back it up. That includes your [recordings](#recordings), which can be large. Leave out `data/recordings` if you keep them elsewhere. The server also writes a copy of the database, without recordings, to `data/backup` every hour and keeps the most recent older copies beside it. For a moment this takes as much space again as the database. If it fails, for example because the disk is full, the copies from before stay, and the log says so. To restore one, stop the server and run:
 
 ```bash
 ./djl-stream -restoreDatabase data/backup/djl-stream-db.bak

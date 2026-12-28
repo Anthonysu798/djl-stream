@@ -35,6 +35,10 @@ FROM broadcasts LEFT JOIN categories ON categories.id = broadcasts.category_id
 WHERE broadcasts.channel_id = sqlc.arg(channel_id) AND broadcasts.ended_at IS NOT NULL
 ORDER BY broadcasts.started_at DESC LIMIT sqlc.arg(max_count);
 
+-- name: GetBroadcastAddresses :many
+-- For the copy that people can get of their own data.
+SELECT id, ip_address FROM broadcasts WHERE channel_id = ? AND ip_address <> '';
+
 -- name: GetBroadcastsSince :many
 SELECT sqlc.embed(broadcasts), COALESCE(categories.slug, '') AS category_slug, COALESCE(categories.name, '') AS category_name
 FROM broadcasts LEFT JOIN categories ON categories.id = broadcasts.category_id

@@ -1,6 +1,8 @@
 var request = require('supertest');
 request = request('http://127.0.0.1:8080');
 
+const { defaultAdminPassword } = require('./lib/admin');
+
 test('main page requires no auth', async () => {
 	await request.get('/').expect(200);
 });
@@ -42,7 +44,7 @@ const post = (path, body) =>
 	request.post(path).set('X-DJL-Stream-CSRF-Protection', '1').send(body);
 
 const signIn = async () => {
-	const r = await post('/api/admin/login', { password: 'abc123' });
+	const r = await post('/api/admin/login', { password: defaultAdminPassword });
 	expect(r.status).toBe(200);
 	return r.headers['set-cookie'][0].split(';')[0];
 };
@@ -121,7 +123,7 @@ paths.forEach((path) => {
 // Allow redirects.
 paths.forEach((path) => {
 	test(`admin path ${path} requires auth and should pass`, async () => {
-		const r = await request.get(path).auth('admin', 'abc123');
+		const r = await request.get(path).auth('admin', defaultAdminPassword);
 		expect([200, 301]).toContain(r.status);
 	});
 });

@@ -83,6 +83,8 @@ const (
 	// emailChangesPerHour is for one account.
 	emailChangesPerHour = 5
 	picturesPerPeriod   = 20
+	// exportsPerHour is for the copy of one's own data, which reads a lot.
+	exportsPerHour = 3
 	// questionsPerMinute is for what the sign-up form asks while somebody types.
 	questionsPerMinute       = 90
 	sharedQuestionsPerMinute = 3000
@@ -103,6 +105,7 @@ type limiters struct {
 	emailChanges  *utils.RateLimiter
 	emails        *utils.RateLimiter
 	pictures      *utils.RateLimiter
+	exports       *utils.RateLimiter
 	questions     *utils.RateLimiter
 }
 
@@ -122,6 +125,7 @@ func newLimiters() limiters {
 		emailChanges:  utils.NewRateLimiter(emailChangesPerHour, 0, time.Hour),
 		emails:        utils.NewRateLimiter(emailsPerDay, 0, 24*time.Hour),
 		pictures:      utils.NewRateLimiter(picturesPerPeriod, 0, guessPeriod),
+		exports:       utils.NewRateLimiter(exportsPerHour, 0, time.Hour),
 		questions:     utils.NewRateLimiter(questionsPerMinute, sharedQuestionsPerMinute, time.Minute),
 	}
 }

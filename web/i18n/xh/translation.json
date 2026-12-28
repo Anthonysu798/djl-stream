@@ -33,6 +33,7 @@
 			"terms": "Imiqathango",
 			"privacy": "Ubucala",
 			"guidelines": "Imigaqo yoluntu",
+			"learnMore": "Funda ngakumbi",
 			"footer": "Malunga nale sayithi"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Isixhobo esingaziwayo",
 			"signOutOthers": "Phuma kuzo zonke ezinye iindawo",
 			"signedOutThere": "Uphumile apho.",
+			"exportData": "Khuphela idatha yakho",
+			"exportHelp": "Ikopi yedatha yeakhawunti yakho. Iirekhodi namanqaku omqhubi, nokuba ngubani oxele okanye ovale umntu, azikho kuyo. Ungazicela kumqhubi.",
 			"deleteAccount": "Cima iakhawunti",
 			"deleteHelp": "Iakhawunti netshaneli yakho zicinywa ngonaphakade.",
 			"deleteTitle": "Ucima iakhawunti yakho?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Ukuba uyilibele iphasiwedi yakho, khetha \"Uyilibele iphasiwedi yakho?\" kwiphepha lokungena. Siya kuthumela ikhowudi kwidilesi yakho ye-imeyile.",
 			"deleteTitle": "Ndiyicima njani iakhawunti yam?",
 			"deleteHow": "Vula \"Ukhuseleko\" kwiisetingi zakho, khetha \"Cima iakhawunti\" uze uqinisekise ngephasiwedi yakho. Ukuba awukwazi ukungena, abantu abaqhuba isayithi bangakucimela yona.",
+			"deleteCopy": "Ngaphambi koko, ungakhuphela ikopi yedatha yakho kwiisetingi zakho.",
 			"deleteWhat": "Iprofayile yakho, itshaneli, abalandeli, inqanaba nembali yosasazo zicinywa ngoko nangoko. Akukho mntu unokuzibuyisa.",
 			"deleteLater": "Imiyalezo oyibhale kwezinye iitshaneli iphulukana negama lakho ngoko nangoko kwaye icinywa emva kweeyure ezimalunga ne-2. Iikopi zogcino zesayithi zitshintshwa kwisithuba esimalunga nosuku.",
 			"deleteRecord": "Ukuba iakhawunti inqunyanyisiwe okanye ixeliwe, umqhubi angagcina irekhodi yayo ixesha elilinganiselweyo. Umgaqo-nkqubo wabucala uchaza ngakumbi.",

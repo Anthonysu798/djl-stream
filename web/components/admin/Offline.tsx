@@ -93,10 +93,13 @@ export const Offline: FC<OfflineProps> = ({ logs = [], config }) => {
     streamKeys,
     instanceDetails,
     adminPasswordIsDefault,
+    adminPasswordIsShort,
     logoIsDefault,
   } = serverConfig;
   const url = streamUrl(rtmpServerPort);
   const key = streamKeys?.[0]?.key;
+
+  const isOnlyShort = adminPasswordIsShort && !adminPasswordIsDefault;
 
   // Compared with the defaults a new server starts with, in config/defaults.go.
   const checks: CheckProps[] = [
@@ -115,9 +118,9 @@ export const Offline: FC<OfflineProps> = ({ logs = [], config }) => {
       href: '/admin/config/general',
     },
     adminPasswordIsDefault !== undefined && {
-      done: !adminPasswordIsDefault,
-      title: t(O.checkPassword),
-      hint: t(O.checkPasswordHint),
+      done: !adminPasswordIsDefault && !adminPasswordIsShort,
+      title: t(isOnlyShort ? O.checkPasswordShort : O.checkPassword),
+      hint: t(isOnlyShort ? O.checkPasswordShortHint : O.checkPasswordHint),
       href: '/admin/config/server',
     },
     {

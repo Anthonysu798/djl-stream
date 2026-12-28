@@ -71,4 +71,5 @@ const (
 	faviconPathKey                       = "favicon_path"
 	privateStreamKey                     = "private_stream"
 	platformSettingsKey                  = "platform_settings"
+	siteNoticeKey                        = "site_notice"
 )

@@ -33,6 +33,7 @@
 			"terms": "Şartlar",
 			"privacy": "Gizlilik",
 			"guidelines": "Topluluk kuralları",
+			"learnMore": "Daha fazla bilgi",
 			"footer": "Bu site hakkında"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Bilinmeyen cihaz",
 			"signOutOthers": "Diğer her yerden çıkış yap",
 			"signedOutThere": "O cihazdan çıkış yapıldı.",
+			"exportData": "Verilerini indir",
+			"exportHelp": "Hesabının verilerinin bir kopyası. İşletmecinin kayıtları ve notları ile kimin birini şikâyet ettiği veya yasakladığı bunun içinde yok. Bunları işletmeciye sorabilirsin.",
 			"deleteAccount": "Hesabı sil",
 			"deleteHelp": "Hesabın ve kanalın kalıcı olarak silinir.",
 			"deleteTitle": "Hesabın silinsin mi?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Şifreni unuttuysan giriş sayfasında “Şifreni mi unuttun?” seçeneğini seç. E-posta adresine bir kod göndeririz.",
 			"deleteTitle": "Hesabımı nasıl silerim?",
 			"deleteHow": "Ayarlarında Güvenlik'i aç, Hesabı sil'i seç ve şifrenle onayla. Giriş yapamıyorsan siteyi yönetenler hesabını senin için silebilir.",
+			"deleteCopy": "Bundan önce ayarlarından verilerinin bir kopyasını indirebilirsin.",
 			"deleteWhat": "Profilin, kanalın, takipçilerin, seviyen ve yayın geçmişin hemen silinir. Bunları kimse geri getiremez.",
 			"deleteLater": "Diğer kanallarda yazdığın mesajlardan adın hemen kaldırılır, mesajlar da yaklaşık 2 saat sonra silinir. Sitenin yedekleri yaklaşık bir gün içinde yenilenir.",
 			"deleteRecord": "Bir hesap askıya alındıysa veya şikâyet edildiyse, işletmeci onunla ilgili bir kaydı sınırlı bir süre saklayabilir. Ayrıntılar gizlilik politikasında.",

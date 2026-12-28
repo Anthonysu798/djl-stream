@@ -232,6 +232,10 @@ func (h *Handler) GetAccountSessions(w http.ResponseWriter, r *http.Request) {
 		writeInternalError(w, err)
 		return
 	}
+	writeJSON(w, http.StatusOK, toSessions(sessions, current))
+}
+
+func toSessions(sessions []models.AccountSession, current *models.AccountSession) []generated.AccountSession {
 	answer := make([]generated.AccountSession, 0, len(sessions))
 	for _, session := range sessions {
 		answer = append(answer, generated.AccountSession{
@@ -243,7 +247,7 @@ func (h *Handler) GetAccountSessions(w http.ResponseWriter, r *http.Request) {
 			UserAgent:  session.UserAgent,
 		})
 	}
-	writeJSON(w, http.StatusOK, answer)
+	return answer
 }
 
 // EndOtherSessions answers DELETE /account/sessions.

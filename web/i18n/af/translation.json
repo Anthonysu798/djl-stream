@@ -33,6 +33,7 @@
 			"terms": "Bepalings",
 			"privacy": "Privaatheid",
 			"guidelines": "Gemeenskapsriglyne",
+			"learnMore": "Meer inligting",
 			"footer": "Oor hierdie werf"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Onbekende toestel",
 			"signOutOthers": "Meld oral elders af",
 			"signedOutThere": "Daar afgemeld.",
+			"exportData": "Laai jou data af",
+			"exportHelp": "’n Kopie van jou rekening se data. Die operateur se rekords en notas, en wie iemand aangemeld of verban het, is nie daarin nie. Jy kan die operateur daarvoor vra.",
 			"deleteAccount": "Vee rekening uit",
 			"deleteHelp": "Jou rekening en kanaal is dan vir goed weg.",
 			"deleteTitle": "Vee jou rekening uit?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "As jy jou wagwoord vergeet het, kies “Wagwoord vergeet?” op die aanmeldbladsy. Ons stuur 'n kode na jou e-posadres.",
 			"deleteTitle": "Hoe vee ek my rekening uit?",
 			"deleteHow": "Maak “Sekuriteit” in jou instellings oop, kies “Vee rekening uit” en bevestig dit met jou wagwoord. As jy nie kan aanmeld nie, kan die mense wat die werf bestuur dit vir jou uitvee.",
+			"deleteCopy": "Voor dit kan jy ’n kopie van jou data in jou instellings aflaai.",
 			"deleteWhat": "Jou profiel, kanaal, volgers, vlak en stroomgeskiedenis word dadelik uitgevee. Niemand kan dit terugbring nie.",
 			"deleteLater": "Boodskappe wat jy in ander kanale geskryf het, verloor dadelik jou naam en word ná omtrent 2 uur uitgevee. Rugsteunkopieë van die werf word binne omtrent 'n dag vervang.",
 			"deleteRecord": "As 'n rekening opgeskort is of aangemeld is, kan die operateur vir 'n beperkte tyd 'n rekord daarvan hou. Die privaatheidsbeleid sê meer.",

@@ -33,6 +33,7 @@
 			"terms": "Condicións",
 			"privacy": "Privacidade",
 			"guidelines": "Normas da comunidade",
+			"learnMore": "Máis información",
 			"footer": "Sobre este sitio"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Dispositivo descoñecido",
 			"signOutOthers": "Pechar sesión en todos os demais sitios",
 			"signedOutThere": "Pechouse a sesión alí.",
+			"exportData": "Descargar os teus datos",
+			"exportHelp": "Unha copia dos datos da túa conta. Non inclúe os rexistros nin as notas do operador, nin quen denunciou ou vetou a alguén. Podes pedirllos ao operador.",
 			"deleteAccount": "Eliminar a conta",
 			"deleteHelp": "A túa conta e a túa canle desaparecen para sempre.",
 			"deleteTitle": "Queres eliminar a túa conta?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Se esqueciches o contrasinal, escolle «Esqueciches o contrasinal?» na páxina de inicio de sesión. Enviarémosche un código ao teu enderezo de correo.",
 			"deleteTitle": "Como elimino a miña conta?",
 			"deleteHow": "Abre Seguridade nos axustes, escolle Eliminar a conta e confírmao co contrasinal. Se non podes iniciar sesión, os responsables do sitio poden eliminala por ti.",
+			"deleteCopy": "Antes podes descargar unha copia dos teus datos nos axustes.",
 			"deleteWhat": "O teu perfil, a canle, os seguidores, o nivel e o historial de directos elimínanse de inmediato. Ninguén os pode recuperar.",
 			"deleteLater": "As mensaxes que escribiches noutras canles perden o teu nome de inmediato e elimínanse ao cabo dunhas 2 horas. As copias de seguridade do sitio substitúense nun día, máis ou menos.",
 			"deleteRecord": "Se unha conta está suspendida ou foi denunciada, o operador pode conservar un rexistro dela durante un tempo limitado. A política de privacidade explícao.",

@@ -178,9 +178,14 @@ func (h *Handler) SendTestEmail(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, mailer.ErrAddress):
 		writeError(w, http.StatusBadRequest, "email_invalid", "This is not an email address.", "to")
 	default:
-		// The admin needs to know what the SMTP server said.
-		writeError(w, http.StatusBadRequest, "email_failed", "The email could not be sent: "+err.Error(), "")
+		writeEmailFailed(w, err)
 	}
+}
+
+// writeEmailFailed answers a test. The admin needs to know what the SMTP server
+// said.
+func writeEmailFailed(w http.ResponseWriter, err error) {
+	writeError(w, http.StatusBadRequest, "email_failed", "The email could not be sent: "+err.Error(), "")
 }
 
 // GetPlatformAccounts answers GET /admin/platform/accounts.

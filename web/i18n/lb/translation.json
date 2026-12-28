@@ -33,6 +33,7 @@
 			"terms": "Notzungsbedéngungen",
 			"privacy": "Dateschutz",
 			"guidelines": "Community-Richtlinnen",
+			"learnMore": "Méi gewuer ginn",
 			"footer": "Iwwer dëse Site"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Onbekannten Apparat",
 			"signOutOthers": "Iwwerall soss ausloggen",
 			"signedOutThere": "Do ausgeloggt.",
+			"exportData": "Deng Donnéeën eroflueden",
+			"exportHelp": "Eng Kopie vun den Donnéeë vun dengem Kont. Nowäiser an Notize vum Bedreiwer, a wien ee gemellt oder gebannt huet, sinn net dran. Dono kanns du de Bedreiwer froen.",
 			"deleteAccount": "Kont läschen",
 			"deleteHelp": "Däi Kont an däi Kanal sinn dann definitiv fort.",
 			"deleteTitle": "Däi Kont läschen?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Wann s du däi Passwuert vergiess hues, wiel „Passwuert vergiess?“ op der Login-Säit. Mir schécken e Code un deng E-Mail-Adress.",
 			"deleteTitle": "Wéi läschen ech mäi Kont?",
 			"deleteHow": "Maach an dengen Astellungen „Sécherheet“ op, wiel „Kont läschen“ a bestäteg et mat dengem Passwuert. Wann s du dech net alogge kanns, kënnen d'Bedreiwer vum Site de Kont fir dech läschen.",
+			"deleteCopy": "Virdru kanns du an dengen Astellungen eng Kopie vun dengen Donnéeën eroflueden.",
 			"deleteWhat": "Däi Profil, däi Kanal, deng Followeren, däi Level an deng Streamgeschicht ginn direkt geläscht. Kee ka se zeréckbréngen.",
 			"deleteLater": "Messagen, déi s du op anere Kanäl geschriwwen hues, verléieren direkt däin Numm a ginn no ongeféier 2 Stonne geläscht. Sécherheetskopië vum Site gi bannent ongeféier engem Dag ersat.",
 			"deleteRecord": "Wann e Kont gespaart ass oder gemellt gouf, kann de Bedreiwer fir eng limitéiert Zäit en Nowäis doriwwer behalen. Méi dozou steet an der Dateschutzerklärung.",

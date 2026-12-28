@@ -139,7 +139,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: 'delete-account',
     topic: 'account',
     title: Info.deleteTitle,
-    body: [Info.deleteHow, Info.deleteWhat, Info.deleteLater, Info.deleteRecord],
+    body: [Info.deleteHow, Info.deleteCopy, Info.deleteWhat, Info.deleteLater, Info.deleteRecord],
     action: { href: '/settings/security', label: Account.security },
     related: ['change-password', 'create-account'],
   },

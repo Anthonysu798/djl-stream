@@ -33,6 +33,8 @@ type fakeServer struct {
 	from, to, data string
 	// refusal is the answer to a recipient, if there can't be one.
 	refusal string
+	// hangsUp is whether it is gone before it confirms an email.
+	hangsUp bool
 	// login is what came with AUTH PLAIN, and loginEncrypted how it came.
 	login          string
 	loginEncrypted bool
@@ -117,6 +119,9 @@ func (s *fakeServer) converse(conn net.Conn, encrypted bool) {
 					break
 				}
 				data.WriteString(line)
+			}
+			if s.hangsUp {
+				return
 			}
 			s.data = data.String()
 			say("250 ok")
@@ -300,5 +305,22 @@ func TestErrorsDoNotNameTheRecipient(t *testing.T) {
 		if !errors.As(err, &reply) {
 			t.Errorf("the answer to %q is lost", refusal)
 		}
+	}
+}
+
+func TestAnEmailWithoutConfirmationMayHaveArrived(t *testing.T) {
+	server, _ := startServer(t, false, false)
+	server.hangsUp = true
+	settings := settingsFor(server.port, models.SMTPSecurityNone)
+	if err := newService(t, settings, nil).Send("dj@example.org", "Hello", "Text\n"); !errors.Is(err, ErrMayHaveArrived) {
+		t.Errorf("without a confirmation: %v", err)
+	}
+	<-server.done
+
+	server, _ = startServer(t, false, false)
+	server.refusal = "452 too many today"
+	settings.Port = server.port
+	if err := newService(t, settings, nil).Send("dj@example.org", "Hello", "Text\n"); err == nil || errors.Is(err, ErrMayHaveArrived) {
+		t.Errorf("after a refusal: %v", err)
 	}
 }

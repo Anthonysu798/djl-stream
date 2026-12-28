@@ -16,6 +16,7 @@ func newServerConfigAdmin() *Admin {
 		configRepository: testAdmin.configRepository,
 		privateStream:    privatestream.New(privatestream.Deps{ConfigRepository: testAdmin.configRepository}),
 		cfg:              config.NewDefault(),
+		hasShortPassword: func() bool { return false },
 	}
 }
 

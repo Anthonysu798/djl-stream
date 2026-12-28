@@ -74,7 +74,7 @@
   top: var(--site-bar);
   flex: none;
   max-width: 45vw;
-  height: calc(100dvh - var(--site-bar) - var(--site-bottom));
+  height: calc(100dvh - var(--site-notice, 0px) - var(--site-bar) - var(--site-bottom));
   margin: 0;
 
   // A chat that was made wider in a larger window stays within its column.
@@ -208,7 +208,12 @@
 
     flex-direction: column;
     align-items: stretch;
-    height: calc(100dvh - var(--site-bar) - max(var(--site-bottom), var(--djl-keyboard, 0px)));
+    height: calc(
+      100dvh - var(--site-notice, 0px) - var(--site-bar) - max(
+          var(--site-bottom),
+          var(--djl-keyboard, 0px)
+        )
+    );
     overflow: hidden;
   }
 

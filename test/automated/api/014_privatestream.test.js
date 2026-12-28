@@ -5,7 +5,7 @@ var request = require('supertest');
 request = request('http://127.0.0.1:8080');
 
 const { loadRoutes } = require('./lib/openapi');
-const { getAdminResponse, sendAdminPayload } = require('./lib/admin');
+const { defaultAdminPassword, getAdminResponse, sendAdminPayload } = require('./lib/admin');
 
 const PASSWORD = 'a family password';
 const BROWSER = 'Mozilla/5.0 (X11; Linux x86_64)';
@@ -81,7 +81,7 @@ test('a stream is public until it has a password', async () => {
 	]) {
 		const res = await request
 			.post('/api/admin/config/privatestream')
-			.auth('admin', 'abc123')
+			.auth('admin', defaultAdminPassword)
 			.send({ value })
 			.expect(400);
 		expect(res.body.success).toBe(false);
@@ -422,7 +422,7 @@ describe('with the password', () => {
 		const res = await request
 			.post('/api/admin/login')
 			.set('X-DJL-Stream-CSRF-Protection', '1')
-			.send({ password: 'abc123' })
+			.send({ password: defaultAdminPassword })
 			.expect(200);
 		await request
 			.get('/')
@@ -430,7 +430,7 @@ describe('with the password', () => {
 			.set(PAGE)
 			.redirects(0)
 			.expect(200);
-		await request.get('/api/status').auth('admin', 'abc123').expect(200);
+		await request.get('/api/status').auth('admin', defaultAdminPassword).expect(200);
 	});
 });
 
@@ -458,7 +458,7 @@ test('the guest link opens the stream until it is removed', async () => {
 
 	await request
 		.delete('/api/admin/config/privatestream/guestlink')
-		.auth('admin', 'abc123')
+		.auth('admin', defaultAdminPassword)
 		.expect(200);
 	expect((await signIn({ guestKey: second })).status).toBe(401);
 	await request.get('/api/status').set(family).expect(200);

@@ -961,6 +961,8 @@
 			"unknownDevice": "Gailu ezezaguna",
 			"signOutOthers": "Itxi saioa beste toki guztietan",
 			"signedOutThere": "Saioa itxi da han.",
+			"exportData": "Deskargatu zure datuak",
+			"exportHelp": "Zure kontuaren datuen kopia bat. Ez daude bertan operadorearen erregistroak eta oharrak, ezta nork salatu edo debekatu duen norbait ere. Operadoreari eska diezazkiokezu.",
 			"deleteAccount": "Ezabatu kontua",
 			"deleteHelp": "Zure kontua eta kanala betiko desagertuko dira.",
 			"deleteTitle": "Zure kontua ezabatu nahi duzu?",
@@ -1402,6 +1404,7 @@
 			"passwordForgot": "Pasahitza ahaztu baduzu, aukeratu «Pasahitza ahaztu duzu?» saio-hasierako orrian. Kode bat bidaliko dugu zure helbide elektronikora.",
 			"deleteTitle": "Nola ezabatzen dut nire kontua?",
 			"deleteHow": "Ireki Segurtasuna ezarpenetan, aukeratu Ezabatu kontua, eta berretsi pasahitzarekin. Ezin baduzu saioa hasi, guneko arduradunek ezaba dezakete zure ordez.",
+			"deleteCopy": "Horren aurretik, zure datuen kopia bat deskarga dezakezu ezarpenetan.",
 			"deleteWhat": "Zure profila, kanala, jarraitzaileak, maila eta zuzenekoen historia berehala ezabatzen dira. Inork ezin ditu berreskuratu.",
 			"deleteLater": "Beste kanaletan idatzitako mezuek berehala galtzen dute zure izena, eta 2 ordu ingururen buruan ezabatzen dira. Gunearen babeskopiak egun bat ingururen buruan ordezkatzen dira.",
 			"deleteRecord": "Kontu bat etenda badago edo salatu badute, operadoreak haren erregistro bat gorde dezake denbora mugatu batez. Pribatutasun-politikak azaltzen du.",
@@ -1448,6 +1451,7 @@
 			"terms": "Baldintzak",
 			"privacy": "Pribatutasuna",
 			"guidelines": "Komunitatearen arauak",
+			"learnMore": "Informazio gehiago",
 			"footer": "Gune honi buruz"
 		},
 		"Operator": {

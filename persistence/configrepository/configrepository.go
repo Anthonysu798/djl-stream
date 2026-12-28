@@ -61,6 +61,8 @@ type ConfigRepository interface {
 	GetPlatformSettings() models.PlatformSettings
 	LacksMailPassword() bool
 	SetPlatformSettings(settings models.PlatformSettings) error
+	GetSiteNotice() models.SiteNotice
+	SetSiteNotice(notice models.SiteNotice) error
 	GetStreamLatencyLevel() models.LatencyLevel
 	SetStreamLatencyLevel(level float64) error
 	GetReconnectWait() time.Duration

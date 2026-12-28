@@ -76,6 +76,11 @@ const (
 	ActionSettingsChanged  AdminActionKind = "settings_changed"
 	ActionBlocked          AdminActionKind = "source_blocked"
 	ActionUnblocked        AdminActionKind = "source_unblocked"
+
+	ActionAnnouncementStarted AdminActionKind = "announcement_started"
+	ActionAnnouncementStopped AdminActionKind = "announcement_stopped"
+	ActionAnnouncementResumed AdminActionKind = "announcement_resumed"
+	ActionNoticeChanged       AdminActionKind = "notice_changed"
 )
 
 // AdminAction is one thing that the operator did.

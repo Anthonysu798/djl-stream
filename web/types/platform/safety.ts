@@ -101,6 +101,10 @@ export const Safety = {
     settings_changed: 'Platform.Safety.Actions.settings_changed',
     source_blocked: 'Platform.Safety.Actions.source_blocked',
     source_unblocked: 'Platform.Safety.Actions.source_unblocked',
+    announcement_started: 'Platform.Safety.Actions.announcement_started',
+    announcement_stopped: 'Platform.Safety.Actions.announcement_stopped',
+    announcement_resumed: 'Platform.Safety.Actions.announcement_resumed',
+    notice_changed: 'Platform.Safety.Actions.notice_changed',
   },
 
   // On the page with everybody who used the chat.

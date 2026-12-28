@@ -33,6 +33,7 @@
 			"terms": "Kushtet",
 			"privacy": "Privatësia",
 			"guidelines": "Rregullat e komunitetit",
+			"learnMore": "Mëso më shumë",
 			"footer": "Rreth këtij sajti"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Pajisje e panjohur",
 			"signOutOthers": "Dil nga të gjitha pajisjet e tjera",
 			"signedOutThere": "Dole nga llogaria atje.",
+			"exportData": "Shkarko të dhënat e tua",
+			"exportHelp": "Një kopje e të dhënave të llogarisë sate. Regjistrimet dhe shënimet e operatorit, dhe kush ka raportuar ose përjashtuar dikë, nuk janë në të. Mund t'ia kërkosh operatorit.",
 			"deleteAccount": "Fshi llogarinë",
 			"deleteHelp": "Llogaria dhe kanali yt zhduken përgjithmonë.",
 			"deleteTitle": "Ta fshijmë llogarinë tënde?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Nëse e ke harruar fjalëkalimin, zgjidh «Harrove fjalëkalimin?» në faqen e hyrjes. Të dërgojmë një kod në adresën e email-it.",
 			"deleteTitle": "Si e fshij llogarinë time?",
 			"deleteHow": "Hap «Siguria» te cilësimet, zgjidh «Fshi llogarinë» dhe konfirmoje me fjalëkalimin. Nëse nuk hyn dot, ata që e drejtojnë sajtin mund ta fshijnë për ty.",
+			"deleteCopy": "Para kësaj, mund të shkarkosh një kopje të të dhënave të tua te cilësimet.",
 			"deleteWhat": "Profili, kanali, ndjekësit, niveli dhe historiku i transmetimeve fshihen menjëherë. Askush nuk mund t'i kthejë.",
 			"deleteLater": "Nga mesazhet që ke shkruar në kanale të tjera emri yt hiqet menjëherë, dhe mesazhet fshihen pas rreth 2 orësh. Kopjet rezervë të sajtit zëvendësohen brenda rreth një dite.",
 			"deleteRecord": "Nëse një llogari është pezulluar ose raportuar, operatori mund të ruajë një regjistrim të saj për një kohë të kufizuar. Politika e privatësisë thotë më shumë.",

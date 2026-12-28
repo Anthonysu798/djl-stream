@@ -16,6 +16,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/config"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/accountrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/announcementrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/broadcastrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/channelrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
@@ -23,6 +24,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/levelrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/safetyrepository"
 	"github.com/Anthonysu798/djl-stream/services/accounts"
+	"github.com/Anthonysu798/djl-stream/services/announcements"
 	"github.com/Anthonysu798/djl-stream/services/broadcasts"
 	"github.com/Anthonysu798/djl-stream/services/channels"
 	"github.com/Anthonysu798/djl-stream/services/chat"
@@ -72,13 +74,16 @@ func newChannelSite(t *testing.T, usernames ...string) *channelSite {
 	directory.SetLive(live)
 	messages := chatmessagerepository.New(ds)
 	site.Handler = New(Deps{
-		Accounts:              people,
-		Channels:              directory,
-		Broadcasts:            live,
-		Levels:                level,
-		Mailer:                mail,
-		Media:                 pictures,
-		Safety:                keeper,
+		Accounts:   people,
+		Channels:   directory,
+		Broadcasts: live,
+		Levels:     level,
+		Mailer:     mail,
+		Media:      pictures,
+		Safety:     keeper,
+		Announcements: announcements.New(announcements.Deps{
+			Repository: announcementrepository.New(ds), Mailer: mail, Site: settings, SiteName: func() string { return "Site" },
+		}),
 		Chat:                  chat.New(chat.Deps{ConfigRepository: settings, ChatMessageRepository: messages, Rooms: directory, Activity: level}),
 		ChatMessageRepository: messages,
 		BroadcastRepository:   history,

@@ -90,6 +90,13 @@ func (s *ServerInterfaceImpl) UpdatePreferences(w http.ResponseWriter, r *http.R
 	}
 }
 
+func (s *ServerInterfaceImpl) ExportAccount(w http.ResponseWriter, r *http.Request) {
+	// A link on another site could otherwise use up how often somebody may ask.
+	if s.h.platform.FromThisSite(w, r) {
+		s.h.platform.ExportAccount(w, r)
+	}
+}
+
 func (s *ServerInterfaceImpl) GetAccountSessions(w http.ResponseWriter, r *http.Request) {
 	s.h.platform.GetAccountSessions(w, r)
 }
@@ -307,6 +314,48 @@ func (s *ServerInterfaceImpl) GetPlatformReports(w http.ResponseWriter, r *http.
 func (s *ServerInterfaceImpl) ResolvePlatformReport(w http.ResponseWriter, r *http.Request, reportId string) {
 	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
 		s.h.platform.ResolvePlatformReport(w, r, reportId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) GetSiteNotice(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.GetSiteNotice(w, r)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) UpdateSiteNotice(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.UpdateSiteNotice(w, r)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) GetAnnouncements(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.GetAnnouncements(w, r)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) StartAnnouncement(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.StartAnnouncement(w, r)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) TestAnnouncement(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.TestAnnouncement(w, r)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) StopAnnouncement(w http.ResponseWriter, r *http.Request, announcementId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.StopAnnouncement(w, r, announcementId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) ResumeAnnouncement(w http.ResponseWriter, r *http.Request, announcementId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.ResumeAnnouncement(w, r, announcementId)
 	})(w, r)
 }
 

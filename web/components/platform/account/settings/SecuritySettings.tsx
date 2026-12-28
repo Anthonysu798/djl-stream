@@ -5,6 +5,7 @@ import { useTranslation } from '../../../../utils/useTranslation';
 import { Button } from '../../Button/Button';
 import { DeleteDialog } from './DeleteDialog';
 import { EmailSetting } from './EmailSetting';
+import { ExportSetting } from './ExportSetting';
 import { PasswordForm } from './PasswordForm';
 import { SessionList } from './SessionList';
 import { SettingsRow } from './SettingsFrame';
@@ -49,6 +50,7 @@ export const SecuritySettings: FC = () => {
       <SettingsRow wide title={t(Account.sessions)} help={t(Account.sessionsHelp)}>
         <SessionList key={changes} />
       </SettingsRow>
+      <ExportSetting />
       <SettingsRow title={t(Account.deleteAccount)} help={t(Account.deleteHelp)}>
         <div className={styles.end}>
           <Button size="small" variant="danger" onClick={() => setIsDeleting(true)}>

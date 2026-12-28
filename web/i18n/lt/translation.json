@@ -33,6 +33,7 @@
 			"terms": "Sąlygos",
 			"privacy": "Privatumas",
 			"guidelines": "Bendruomenės gairės",
+			"learnMore": "Sužinoti daugiau",
 			"footer": "Apie šią svetainę"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Nežinomas įrenginys",
 			"signOutOthers": "Atsijungti visur kitur",
 			"signedOutThere": "Įrenginys atjungtas.",
+			"exportData": "Atsisiųsti savo duomenis",
+			"exportHelp": "Jūsų paskyros duomenų kopija. Joje nėra operatoriaus įrašų ir pastabų, taip pat to, kas apie ką nors pranešė ar ką nors užblokavo. Dėl jų galite kreiptis į operatorių.",
 			"deleteAccount": "Ištrinti paskyrą",
 			"deleteHelp": "Jūsų paskyra ir kanalas dings visam laikui.",
 			"deleteTitle": "Ištrinti jūsų paskyrą?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Jei pamiršote slaptažodį, prisijungimo puslapyje pasirinkite „Pamiršote slaptažodį?“. Atsiųsime kodą jūsų el. pašto adresu.",
 			"deleteTitle": "Kaip ištrinti paskyrą?",
 			"deleteHow": "Nustatymuose atidarykite skiltį „Sauga“, pasirinkite „Ištrinti paskyrą“ ir patvirtinkite slaptažodžiu. Jei negalite prisijungti, svetainės valdytojai gali ją ištrinti už jus.",
+			"deleteCopy": "Prieš tai nustatymuose galite atsisiųsti savo duomenų kopiją.",
 			"deleteWhat": "Jūsų profilis, kanalas, sekėjai, lygis ir transliacijų istorija ištrinami iškart. Niekas negali jų sugrąžinti.",
 			"deleteLater": "Iš žinučių, kurias parašėte kituose kanaluose, jūsų vardas dingsta iškart, o maždaug po 2 valandų jos ištrinamos. Svetainės atsarginės kopijos pakeičiamos maždaug per parą.",
 			"deleteRecord": "Jei paskyra sustabdyta arba apie ją pranešta, operatorius gali ribotą laiką saugoti jos įrašą. Daugiau – privatumo politikoje.",

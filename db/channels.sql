@@ -244,3 +244,41 @@ UPDATE channels SET title = '', tags = '[]', tags_key = '' WHERE account_id = ?;
 
 -- name: ClearBroadcastTitles :exec
 UPDATE broadcasts SET title = '' WHERE channel_id = ?;
+
+-- For the copy that people can get of their own data. Channels that nobody can
+-- see are left out, except from what the person did.
+
+-- name: GetFollowsOfAccount :many
+SELECT channel_details.username, channel_follows.created_at FROM channel_follows
+JOIN channel_details ON channel_details.id = channel_follows.channel_id
+WHERE channel_follows.account_id = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_follows.created_at;
+
+-- name: GetModeratorRolesOfAccount :many
+SELECT channel_details.username, channel_moderators.created_at FROM channel_moderators
+JOIN channel_details ON channel_details.id = channel_moderators.channel_id
+WHERE channel_moderators.account_id = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_moderators.created_at;
+
+-- name: GetBansOfAccount :many
+SELECT channel_details.username, channel_bans.created_at, channel_bans.expires_at, channel_bans.reason FROM channel_bans
+JOIN channel_details ON channel_details.id = channel_bans.channel_id
+WHERE channel_bans.account_id = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_bans.created_at;
+
+-- name: GetBansMadeElsewhere :many
+-- Only where the person moderates now, as others can't see the list of bans.
+SELECT channel_details.username AS channel, accounts.username, channel_bans.created_at, channel_bans.expires_at, channel_bans.reason
+FROM channel_bans
+JOIN channel_details ON channel_details.id = channel_bans.channel_id
+JOIN accounts ON accounts.id = channel_bans.account_id
+JOIN channel_moderators ON channel_moderators.channel_id = channel_bans.channel_id AND channel_moderators.account_id = channel_bans.created_by
+WHERE channel_bans.created_by = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_bans.created_at;
+
+-- name: GetReportsOfAccount :many
+SELECT channel_details.username AS channel, channel_reports.reason, channel_reports.details, channel_reports.created_at
+FROM channel_reports
+JOIN channel_details ON channel_details.id = channel_reports.channel_id
+WHERE channel_reports.reporter_id = ?
+ORDER BY channel_reports.created_at;

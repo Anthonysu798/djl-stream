@@ -1037,6 +1037,8 @@
 			"unknownDevice": "Dispositivo desconocido",
 			"signOutOthers": "Cerrar todas las demás sesiones",
 			"signedOutThere": "Se ha cerrado esa sesión.",
+			"exportData": "Descargar tus datos",
+			"exportHelp": "Una copia de los datos de tu cuenta. No incluye los registros ni las notas del operador, ni quién ha denunciado o baneado a alguien. Puedes pedírselos al operador.",
 			"deleteAccount": "Eliminar cuenta",
 			"deleteHelp": "Tu cuenta y tu canal desaparecen para siempre.",
 			"deleteTitle": "¿Eliminar tu cuenta?",
@@ -1478,6 +1480,7 @@
 			"passwordForgot": "Si has olvidado tu contraseña, elige «¿Has olvidado tu contraseña?» en la página de inicio de sesión. Te enviaremos un código a tu correo electrónico.",
 			"deleteTitle": "¿Cómo elimino mi cuenta?",
 			"deleteHow": "Abre Seguridad en tus ajustes, elige Eliminar cuenta y confírmalo con tu contraseña. Si no puedes iniciar sesión, el equipo del sitio puede eliminarla por ti.",
+			"deleteCopy": "Antes puedes descargar una copia de tus datos en tus ajustes.",
 			"deleteWhat": "Tu perfil, tu canal, tus seguidores, tu nivel y tu historial de streams se eliminan al instante. Nadie puede recuperarlos.",
 			"deleteLater": "Los mensajes que escribiste en otros canales pierden tu nombre al instante y se eliminan al cabo de unas 2 horas. Las copias de seguridad del sitio se sustituyen en un día, más o menos.",
 			"deleteRecord": "Si una cuenta está suspendida o ha sido denunciada, el operador puede conservar un registro de ella durante un tiempo limitado. La política de privacidad lo explica.",
@@ -1524,6 +1527,7 @@
 			"terms": "Condiciones",
 			"privacy": "Privacidad",
 			"guidelines": "Normas de la comunidad",
+			"learnMore": "Más información",
 			"footer": "Acerca de este sitio"
 		},
 		"Operator": {

@@ -1037,6 +1037,8 @@
 			"unknownDevice": "Nieznane urządzenie",
 			"signOutOthers": "Wyloguj wszystkie inne",
 			"signedOutThere": "Wylogowano na tamtym urządzeniu.",
+			"exportData": "Pobierz swoje dane",
+			"exportHelp": "Kopia danych Twojego konta. Nie ma w niej zapisów i notatek operatora ani informacji, kto kogoś zgłosił lub zbanował. Możesz o nie poprosić operatora.",
 			"deleteAccount": "Usuń konto",
 			"deleteHelp": "Twoje konto i kanał znikną na zawsze.",
 			"deleteTitle": "Usunąć konto?",
@@ -1478,6 +1480,7 @@
 			"passwordForgot": "Jeśli nie pamiętasz hasła, wybierz „Nie pamiętasz hasła?” na stronie logowania. Wyślemy kod na Twój adres e-mail.",
 			"deleteTitle": "Jak usunąć konto?",
 			"deleteHow": "Otwórz Bezpieczeństwo w ustawieniach, wybierz Usuń konto i potwierdź hasłem. Jeśli nie możesz się zalogować, konto mogą usunąć za Ciebie osoby prowadzące stronę.",
+			"deleteCopy": "Wcześniej możesz pobrać kopię swoich danych w ustawieniach.",
 			"deleteWhat": "Twój profil, kanał, obserwujący, poziom i historia streamów są usuwane od razu. Nikt nie może ich przywrócić.",
 			"deleteLater": "Z wiadomości napisanych na innych kanałach od razu znika Twoja nazwa, a po około 2 godzinach są usuwane. Kopie zapasowe strony są zastępowane w ciągu mniej więcej jednego dnia.",
 			"deleteRecord": "Jeśli konto jest zawieszone lub zostało zgłoszone, operator może przez ograniczony czas przechowywać zapis na jego temat. Więcej mówi polityka prywatności.",
@@ -1524,6 +1527,7 @@
 			"terms": "Regulamin",
 			"privacy": "Prywatność",
 			"guidelines": "Zasady społeczności",
+			"learnMore": "Dowiedz się więcej",
 			"footer": "O tej stronie"
 		},
 		"Operator": {

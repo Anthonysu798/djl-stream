@@ -33,6 +33,7 @@
 			"terms": "Usoro ojiji",
 			"privacy": "Nzuzo",
 			"guidelines": "Ụkpụrụ obodo",
+			"learnMore": "Mụtakwuo",
 			"footer": "Banyere saịtị a"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Ngwaọrụ a na-amaghị",
 			"signOutOthers": "Pụọ n'ebe ndị ọzọ niile",
 			"signedOutThere": "Ị pụọla ebe ahụ.",
+			"exportData": "Budata data gị",
+			"exportHelp": "Nnomi nke data akaụntụ gị. Ndekọ na ihe ndetu nke onye na-ahụ maka saịtị, na onye kpesara ma ọ bụ machibidoro mmadụ, anọghị na ya. Ị nwere ike ịrịọ onye na-ahụ maka saịtị ha.",
 			"deleteAccount": "Hichapụ akaụntụ",
 			"deleteHelp": "Akaụntụ gị na ọwa gị ga-apụ kpamkpam.",
 			"deleteTitle": "Hichapụ akaụntụ gị?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Ọ bụrụ na i chefuru paswọọdụ gị, họrọ “I chefuru paswọọdụ gị?” n'ibe mbanye. Anyị ga-ezigara adreesị email gị koodu.",
 			"deleteTitle": "Kedu ka m ga-esi hichapụ akaụntụ m?",
 			"deleteHow": "Mepee Nchekwa na ntọala gị, họrọ Hichapụ akaụntụ wee jiri paswọọdụ gị kwado ya. Ọ bụrụ na ị nweghị ike ịbanye, ndị na-elekọta saịtị a nwere ike ihichapụrụ gị ya.",
+			"deleteCopy": "Tupu nke ahụ, ị nwere ike ibudata otu nnomi data gị na ntọala gị.",
 			"deleteWhat": "A na-ehichapụ profaịlụ gị, ọwa gị, ndị na-eso gị, ogo gị na akụkọ mgbasa gị ozugbo. Ọ dịghị onye nwere ike iweghachi ha.",
 			"deleteLater": "A na-ewepụ aha gị ozugbo n'ozi ndị i dere n'ọwa ndị ọzọ, a na-ehichapụkwa ha mgbe ihe dị ka awa 2 gachara. A na-edochi nnomi ndabere nke saịtị a n'ime ihe dị ka otu ụbọchị.",
 			"deleteRecord": "Ọ bụrụ na akwụsịtụrụ akaụntụ ma ọ bụ kpesaa ya, onye na-ahụ maka saịtị nwere ike idobe ndekọ ya ruo oge nwere oke. Iwu nzuzo na-akọwa ya.",

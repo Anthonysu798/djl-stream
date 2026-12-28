@@ -6,6 +6,9 @@ import {
   AccountSession,
   AdminAccountList,
   AdminActionList,
+  Announcement,
+  AnnouncementDraft,
+  AnnouncementList,
   BlockedSource,
   Category,
   ChannelList,
@@ -26,6 +29,7 @@ import {
   PlatformSettings,
   ProofChallenge,
   ProofSolution,
+  SiteNoticeSettings,
   SocialLink,
   StreamKeyDetails,
 } from '../interfaces/platform';
@@ -71,6 +75,7 @@ const request = async <T>(
   path: string,
   body?: unknown,
   query: Record<string, string | number | undefined> = {},
+  headers: Record<string, string> = {},
 ): Promise<T> => {
   const search = new URLSearchParams();
   Object.entries(query).forEach(([name, value]) => {
@@ -83,7 +88,7 @@ const request = async <T>(
     response = await fetch(`/api${path}${parameters && `?${parameters}`}`, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: body === undefined ? headers : { ...headers, 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -178,6 +183,13 @@ export const platformApi = {
     request<void>('DELETE', `/account/sessions/${encodeURIComponent(sessionId)}`),
   // Delete the account and its channel for good.
   deleteAccount: (body: { password: string }) => request<void>('POST', '/account/delete', body),
+  // Get a copy of the data of the account.
+  exportAccount: () =>
+    request<Record<string, unknown>>('GET', '/account/export', undefined, undefined, {
+      // Browsers send no Origin with it, and over http nothing else that tells
+      // where it comes from.
+      'X-DJL-Stream-CSRF-Protection': '1',
+    }),
   // List followed channels, live ones first.
   getFollowedChannels: () => request<ChannelList>('GET', '/account/following'),
   // Get level, streak and what was earned today.
@@ -373,6 +385,29 @@ export const platformApi = {
   // Mark a report as handled.
   resolvePlatformReport: (reportId: string, body: { note?: string } = {}) =>
     request<void>('POST', `/admin/platform/reports/${encodeURIComponent(reportId)}/resolve`, body),
+  // Get the notice on top of every page.
+  getSiteNotice: () => request<SiteNoticeSettings>('GET', '/admin/platform/notice'),
+  // Change the notice on top of every page.
+  updateSiteNotice: (body: SiteNoticeSettings) =>
+    request<SiteNoticeSettings>('PUT', '/admin/platform/notice', body),
+  // List the latest emails to everybody with an account.
+  getAnnouncements: () => request<AnnouncementList>('GET', '/admin/platform/announcements'),
+  // Write to everybody with an account.
+  startAnnouncement: (body: AnnouncementDraft) =>
+    request<Announcement>('POST', '/admin/platform/announcements', body),
+  // Send such an email to one address.
+  testAnnouncement: (body: { to: string; subject: string; body: string }) =>
+    request<void>('POST', '/admin/platform/announcements/test', body),
+  // Stop writing to people.
+  stopAnnouncement: (id: string) =>
+    request<Announcement>('POST', `/admin/platform/announcements/${encodeURIComponent(id)}/stop`),
+  // Go on writing to people, and try again where it failed.
+  resumeAnnouncement: (id: string, body: { perHour: number; perDay: number }) =>
+    request<Announcement>(
+      'POST',
+      `/admin/platform/announcements/${encodeURIComponent(id)}/resume`,
+      body,
+    ),
   // Add or rename a category.
   savePlatformCategory: (slug: string, body: { name: string }) =>
     request<Category>('PUT', `/admin/platform/categories/${encodeURIComponent(slug)}`, body),

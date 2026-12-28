@@ -33,6 +33,7 @@
 			"terms": "Imigomo",
 			"privacy": "Ubumfihlo",
 			"guidelines": "Imihlahlandlela yomphakathi",
+			"learnMore": "Funda kabanzi",
 			"footer": "Mayelana nale sayithi"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Idivayisi engaziwa",
 			"signOutOthers": "Phuma ngemvume kuzo zonke ezinye izindawo",
 			"signedOutThere": "Uphumile lapho.",
+			"exportData": "Landa idatha yakho",
+			"exportHelp": "Ikhophi yedatha ye-akhawunti yakho. Amarekhodi namanothi omqhubi, nokuthi ubani obike noma ovimbele umuntu, akukho kuyo. Ungakucela kumqhubi.",
 			"deleteAccount": "Sula i-akhawunti",
 			"deleteHelp": "I-akhawunti nesiteshi sakho kususwa unomphela.",
 			"deleteTitle": "Sula i-akhawunti yakho?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Uma ukhohlwe iphasiwedi yakho, khetha okuthi \"Ukhohlwe iphasiwedi yakho?\" ekhasini lokungena ngemvume. Sizothumela ikhodi ekhelini lakho le-imeyili.",
 			"deleteTitle": "Ngiyisula kanjani i-akhawunti yami?",
 			"deleteHow": "Vula okuthi Ukuvikeleka ezilungiselelweni zakho, khetha okuthi Sula i-akhawunti bese uqinisekisa ngephasiwedi yakho. Uma ungakwazi ukungena ngemvume, abantu abaphethe isayithi bangakusulela yona.",
+			"deleteCopy": "Ngaphambi kwalokho, ungalanda ikhophi yedatha yakho ezilungiselelweni zakho.",
 			"deleteWhat": "Iphrofayela yakho, isiteshi, abalandeli, izinga nomlando wokusakaza kusulwa ngokushesha. Akekho ongakubuyisa.",
 			"deleteLater": "Imilayezo oyibhale kwezinye iziteshi ilahlekelwa igama lakho ngokushesha futhi isulwa ngemva kwamahora acishe abe ngu-2. Amakhophi ayisipele esayithi ashintshwa phakathi nosuku olulodwa.",
 			"deleteRecord": "Uma i-akhawunti imisiwe noma ibikiwe, umqhubi angagcina irekhodi layo isikhathi esilinganiselwe. Inqubomgomo yobumfihlo ichaza kabanzi.",

@@ -33,6 +33,15 @@ export type PlatformInfo = {
   // Viewers on all of them.
   watching: number;
   operator: PlatformOperator;
+  notice?: SiteNotice;
+};
+
+// A short text of the operator for every page.
+export type SiteNotice = {
+  // Another one for every new text.
+  id: string;
+  text: string;
+  linkUrl?: string;
 };
 
 // A link on a profile.
@@ -391,6 +400,70 @@ export type BlockedSource = {
   value: string;
   note: string;
   createdAt: string;
+};
+
+// The notice on top of every page. Without a text there is none.
+export type SiteNoticeSettings = {
+  text: string;
+  // An https address or a path of this site. Empty for none.
+  linkUrl: string;
+  // When it goes away by itself.
+  until?: string;
+};
+
+// An email to everybody with an account.
+export type AnnouncementDraft = {
+  subject: string;
+  // Plain text.
+  body: string;
+  includeSuspended: boolean;
+  // How many emails are sent in an hour.
+  perHour: number;
+  // How many emails are sent on a UTC day at most.
+  perDay: number;
+};
+
+// Somebody who did not get the email.
+export type AnnouncementFailure = {
+  username: string;
+  reason: string;
+  // Whether it may have arrived. Such an email is never sent again.
+  unsure: boolean;
+};
+
+// An email to everybody with an account, and how far it is.
+export type Announcement = AnnouncementDraft & {
+  id: string;
+  state: 'sending' | 'stopped' | 'done';
+  // Why it stopped by itself.
+  problem: string;
+  createdAt: string;
+  // When it was done or last stopped.
+  endedAt?: string;
+  // When it goes on, once the limit of the day is reached.
+  pausedUntil?: string;
+  // Whether the list of people was deleted, so that it can't go on.
+  isOver: boolean;
+  waiting: number;
+  sent: number;
+  failed: number;
+  unsure: number;
+  // The first of them.
+  failures: AnnouncementFailure[];
+};
+
+// The latest emails to everybody.
+export type AnnouncementList = {
+  audience: {
+    // Accounts with a confirmed address.
+    active: number;
+    // Suspended accounts with a confirmed address.
+    suspended: number;
+    // Accounts that nobody can write to.
+    unconfirmed: number;
+  };
+  emailEnabled: boolean;
+  announcements: Announcement[];
 };
 
 // How the operator runs the platform.

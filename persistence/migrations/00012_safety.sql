@@ -49,8 +49,8 @@ CREATE TABLE IF NOT EXISTS blocked_sources (
 -- +goose StatementEnd
 -- +goose StatementBegin
 -- Where the stream came from: one address, or several with ", " between them when
--- the software came back from another. Only records show it, and it is cleared 90
--- days after the end.
+-- the software came back from another. Only records and the export of the owner
+-- show it, and it is cleared 90 days after the end.
 ALTER TABLE broadcasts ADD COLUMN ip_address TEXT NOT NULL DEFAULT '';
 
 -- Made again rather than changed, because an open report outlives the account of

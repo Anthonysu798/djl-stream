@@ -33,6 +33,7 @@
 			"terms": "Shuruudaha",
 			"privacy": "Asturnaanta",
 			"guidelines": "Tilmaamaha bulshada",
+			"learnMore": "Wax badan ka ogow",
 			"footer": "Ku saabsan boggan"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Qalab aan la aqoon",
 			"signOutOthers": "Ka bax meel kasta oo kale",
 			"signedOutThere": "Halkaas waa laga baxay.",
+			"exportData": "Soo deji xogtaada",
+			"exportHelp": "Nuqul ka mid ah xogta akoonkaaga. Diiwaannada iyo qoraallada maamulaha, iyo cidda qof ka cawatay ama mamnuucday, kuma jiraan. Waxaad weydiin kartaa maamulaha.",
 			"deleteAccount": "Tirtir akoonka",
 			"deleteHelp": "Akoonkaaga iyo kanaalkaaga gebi ahaanba waa la tirtirayaa.",
 			"deleteTitle": "Ma tirtiraysaa akoonkaaga?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Haddii aad ilowday erayga sirta ah, bogga galitaanka ka dooro \"Ma ilowday erayga sirta ah?\". Kood ayaan u soo diraynaa ciwaankaaga iimaylka.",
 			"deleteTitle": "Sideen u tirtiraa akoonkayga?",
 			"deleteHow": "Dejintaada ka fur Amniga, dooro Tirtir akoonka oo ku xaqiiji eraygaaga sirta ah. Haddii aadan geli karin, dadka bogga maamula ayaa kuu tirtiri kara.",
+			"deleteCopy": "Ka hor intaas, waxaad dejintaada ka soo dejisan kartaa nuqul xogtaada ah.",
 			"deleteWhat": "Astaantaada guud, kanaalka, raacayaasha, heerka iyo taariikhda baahintu isla markiiba waa la tirtiraa. Cidina ma soo celin karto.",
 			"deleteLater": "Fariimaha aad ku qortay kanaallo kale magacaaga isla markiiba waa laga saaraa, waxaana la tirtiraa ilaa 2 saacadood ka dib. Nuqullada kaydka ah ee bogga waxaa lagu beddelaa qiyaastii hal maalin gudaheed.",
 			"deleteRecord": "Haddii akoon la hakiyay ama laga soo cawday, maamulaha wuxuu hayn karaa diiwaankiisa muddo xaddidan. Siyaasadda asturnaanta ayaa faahfaahin bixisa.",

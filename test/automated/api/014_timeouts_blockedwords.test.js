@@ -2,6 +2,8 @@ const { test } = require('@jest/globals');
 var request = require('supertest');
 request = request('http://127.0.0.1:8080');
 
+const { defaultAdminPassword } = require('./lib/admin');
+
 const { registerChat, connectChat } = require('./lib/chat');
 const {
 	getAdminResponse,
@@ -175,7 +177,7 @@ test('bots cannot be timed out', async () => {
 	);
 	await request
 		.post('/api/admin/chat/users/settimeout')
-		.auth('admin', 'abc123')
+		.auth('admin', defaultAdminPassword)
 		.send({ userId: bot.id, minutes: 1 })
 		.expect(400);
 });

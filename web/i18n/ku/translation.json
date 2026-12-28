@@ -33,6 +33,7 @@
 			"terms": "Merc",
 			"privacy": "Taybetî",
 			"guidelines": "Rêbernameya civakê",
+			"learnMore": "Zêdetir bizane",
 			"footer": "Derbarê vê malperê de"
 		},
 		"Errors": {
@@ -339,6 +340,8 @@
 			"unknownDevice": "Cîhaza nenas",
 			"signOutOthers": "Ji hemû cihên din derkeve",
 			"signedOutThere": "Ji wir hat derketin.",
+			"exportData": "Daneyên xwe daxe",
+			"exportHelp": "Kopiyeke daneyên hesabê te. Tomar û notên operator, û kê kesek ragihandiye an qedexe kiriye, tê de nînin. Tu dikarî wan ji operator bixwazî.",
 			"deleteAccount": "Hesabê jê bibe",
 			"deleteHelp": "Hesab û kanala te ji bo her tim diçin.",
 			"deleteTitle": "Tu dixwazî hesabê xwe jê bibî?",
@@ -598,6 +601,7 @@
 			"passwordForgot": "Heke te şîfreya xwe ji bîr kiribe, li rûpela têketinê “Te şîfreya xwe ji bîr kir?” hilbijêre. Em kodekê dişînin navnîşana e-nameya te.",
 			"deleteTitle": "Ez çawa hesabê xwe jê bibim?",
 			"deleteHow": "Di sazkariyên xwe de “Ewlehî” veke, “Hesabê jê bibe” hilbijêre û bi şîfreya xwe piştrast bike. Heke tu nikaribî têkevî, kesên ku malperê bi rê ve dibin dikarin wî ji bo te jê bibin.",
+			"deleteCopy": "Berî wê, tu dikarî di sazkariyên xwe de kopiyeke daneyên xwe daxî.",
 			"deleteWhat": "Profîl, kanal, şopîner, ast û dîroka weşanên te di cih de tên jêbirin. Kes nikare wan vegerîne.",
 			"deleteLater": "Navê te di cih de ji peyamên ku te di kanalên din de nivîsandine tê rakirin, û ew piştî nêzî 2 saetan tên jêbirin. Kopiyên parastinê yên malperê di nav nêzî rojekê de tên guhertin.",
 			"deleteRecord": "Heke hesabek hatibe rawestandin an ragihandin, operator dikare ji bo demeke bisînor tomareke wê biparêze. Siyaseta nepeniyê bêtir dibêje.",
