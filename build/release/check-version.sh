@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Fails unless a release tag names the version in config/constants.go. A suffix
-# such as -rc1 is allowed.
+# such as -rc1 is allowed. deploy/.env.example has to name it as well.
 #
 #   build/release/check-version.sh v0.5.0-rc1
 
@@ -16,5 +16,11 @@ VERSION="$(sed -n 's/.*StaticVersionNumber = "\([^"]*\)".*/\1/p' config/constant
 
 if [[ "$TAG" != "v$VERSION" && "$TAG" != "v$VERSION-"* ]]; then
 	echo "The tag is $TAG, but config/constants.go says $VERSION." >&2
+	exit 1
+fi
+
+# People who follow docs/deploy.md run the version that this file names.
+if ! grep -qx "DJL_STREAM_VERSION=$VERSION" deploy/.env.example; then
+	echo "deploy/.env.example does not name version $VERSION." >&2
 	exit 1
 fi

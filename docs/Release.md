@@ -6,7 +6,7 @@ The archives and the binary inside them are named `djl-stream`. The licence file
 
 ## Publish a release
 
-1. Set `StaticVersionNumber` in [`config/constants.go`](../config/constants.go) and the version in `openapi.yaml` to the new version, and merge that to `develop`.
+1. Set `StaticVersionNumber` in [`config/constants.go`](../config/constants.go) the version in `openapi.yaml` and `DJL_STREAM_VERSION` in [`deploy/.env.example`](../deploy/.env.example) to the new version, and merge that to `develop`.
 2. Wait until the checks on that commit of `develop` have passed. The release workflow does not run the tests again.
 3. Tag the commit and push the tag:
 
