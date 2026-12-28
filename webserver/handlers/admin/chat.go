@@ -167,6 +167,12 @@ func (a *Admin) UpdateUserEnabled(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Their messages would be back while they are kept out.
+	if *request.Enabled && a.isSuspended(user.ID) {
+		webutils.WriteSimpleResponseWithCode(w, false, "The account of this person is suspended. Restore it on the Accounts page.", errorCodeHasAccount)
+		return
+	}
+
 	if err := a.updateUserStatus(request, moderator); err != nil {
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return
@@ -177,6 +183,11 @@ func (a *Admin) UpdateUserEnabled(w http.ResponseWriter, r *http.Request) {
 	}
 
 	webutils.WriteSimpleResponse(w, true, fmt.Sprintf("%s enabled: %t", *request.UserId, *request.Enabled))
+}
+
+func (a *Admin) isSuspended(userID string) bool {
+	account, err := a.accounts.AccountByUserID(userID)
+	return err == nil && account.SuspendedAt != nil
 }
 
 // mayModeratorsBlock reports whether blocking somebody is not only up to the
@@ -336,7 +347,7 @@ func (a *Admin) handleUserDisabling(disabledUser, moderator *models.User) {
 func (a *Admin) GetDisabledUsers(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	users := models.UsersWithDisabledReasonsFrom(a.userRepository.GetDisabledUsers())
+	users := a.withModerationDetails(a.userRepository.GetDisabledUsers())
 	webutils.WriteResponse(w, users)
 }
 
@@ -382,7 +393,7 @@ func (a *Admin) UpdateUserModerator(w http.ResponseWriter, r *http.Request) {
 func (a *Admin) GetModerators(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 
-	users := models.UsersWithDisabledReasonsFrom(a.userRepository.GetModeratorUsers())
+	users := a.withModerationDetails(a.userRepository.GetModeratorUsers())
 	webutils.WriteResponse(w, users)
 }
 

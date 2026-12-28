@@ -27,6 +27,9 @@ import (
 // alone. Anything else would outlast a new password, and sessions that were ended.
 var ErrHasAccount = errors.New("this belongs to an account, which is only entered with its password")
 
+// ErrUserHasAccount is returned instead of deleting the chat user of an account.
+var ErrUserHasAccount = errors.New("this person has an account, which has to be deleted instead")
+
 type UserRepository interface {
 	ChangeUserColor(userID string, color int) error
 	ChangeUsername(userID string, username string) error
@@ -713,6 +716,9 @@ func authProviderLabel(authType, provider string) string {
 // Unlike SetEnabled(false) (a reversible ban), this cannot be undone. All
 // removals run on a single transaction (via the sqlc Queries.WithTx) so a user
 // is never left half-deleted.
+//
+// Somebody with an account is refused with ErrUserHasAccount: the account would
+// be left without anybody to chat as, for good.
 func (r *SqlUserRepository) DeleteUser(userID string) error {
 	r.datastore.DbLock.Lock()
 	defer r.datastore.DbLock.Unlock()
@@ -725,6 +731,14 @@ func (r *SqlUserRepository) DeleteUser(userID string) error {
 
 	q := r.datastore.GetQueries().WithTx(tx)
 	ctx := context.Background()
+
+	accounts, err := q.GetUsersWithAccount(ctx, []string{userID})
+	if err != nil {
+		return errors.Wrap(err, "unable to look up the account of a user")
+	}
+	if len(accounts) > 0 {
+		return ErrUserHasAccount
+	}
 
 	// Remove rows that reference the user before the user row itself.
 	if err := q.DeleteUserAccessTokens(ctx, userID); err != nil {

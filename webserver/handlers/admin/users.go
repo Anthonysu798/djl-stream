@@ -4,12 +4,14 @@ package admin
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
 	webutils "github.com/Anthonysu798/djl-stream/webserver/utils"
 )
@@ -52,15 +54,43 @@ func (a *Admin) GetUsers(w http.ResponseWriter, r *http.Request) {
 		Results []*models.UserWithDisabledReason `json:"results"`
 	}{
 		Total:   total,
-		Results: models.UsersWithDisabledReasonsFrom(users),
+		Results: a.withModerationDetails(users),
 	}
 
 	webutils.WriteResponse(w, response)
 }
 
+// withModerationDetails adds what only the admin gets to see of some users.
+func (a *Admin) withModerationDetails(users []*models.User) []*models.UserWithDisabledReason {
+	detailed := models.UsersWithDisabledReasonsFrom(users)
+	ids := make([]string, 0, len(detailed))
+	for _, user := range detailed {
+		if user != nil {
+			ids = append(ids, user.ID)
+		}
+	}
+	withAccount, err := a.accounts.WithAccount(ids)
+	if err != nil {
+		// The list is still of use, and deleting somebody checks it again.
+		log.Errorln("unable to look up the accounts of chat users:", err)
+	}
+	for _, user := range detailed {
+		if user != nil {
+			user.HasAccount = withAccount[user.ID]
+		}
+	}
+	return detailed
+}
+
+// errorCodeHasAccount is for what can only be done to the account of a user.
+const errorCodeHasAccount = "has_account"
+
 // DeleteUser permanently removes a user and all of their data. This is
 // irreversible, unlike disabling a user (a reversible ban). Any live chat
 // connections for the user are dropped first.
+//
+// Somebody with an account can't be deleted here, because the account would never
+// be able to chat again.
 func (a *Admin) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	if !requirePOST(w, r) {
 		return
@@ -78,12 +108,27 @@ func (a *Admin) DeleteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	refuse := func() {
+		webutils.WriteSimpleResponseWithCode(w, false, "This person has an account. Suspend or delete it on the Accounts page.", errorCodeHasAccount)
+	}
+	if _, err := a.accounts.AccountByUserID(*request.UserId); err == nil {
+		refuse()
+		return
+	} else if !errors.Is(err, models.ErrAccountNotFound) {
+		log.Errorln("unable to look up the account of a chat user:", err)
+		webutils.WriteSimpleResponse(w, false, "unable to look up the account of this user")
+		return
+	}
+
 	// Drop any live connections before removing the identity.
 	if clients, err := a.chat.GetClientsForUser(*request.UserId); err == nil && len(clients) > 0 {
 		a.chat.DisconnectClients(clients)
 	}
 
-	if err := a.userRepository.DeleteUser(*request.UserId); err != nil {
+	if err := a.userRepository.DeleteUser(*request.UserId); errors.Is(err, userrepository.ErrUserHasAccount) {
+		refuse()
+		return
+	} else if err != nil {
 		log.Errorln("error deleting user", err)
 		webutils.WriteSimpleResponse(w, false, err.Error())
 		return

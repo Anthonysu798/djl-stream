@@ -33,6 +33,9 @@ type UserWithDisabledReason struct {
 	*User
 	TimeoutUntil   *time.Time `json:"timeoutUntil,omitempty"`
 	DisabledReason string     `json:"disabledReason,omitempty"`
+	// HasAccount is for somebody who signed up. They are deleted together with
+	// the account, and only there.
+	HasAccount bool `json:"hasAccount,omitempty"`
 }
 
 // UserWithDisabledReasonFrom exposes the moderation-only details to
