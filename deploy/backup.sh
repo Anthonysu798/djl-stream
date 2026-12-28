@@ -53,7 +53,7 @@ backup() {
 	# Without --host, every new container would be another machine to restic.
 	restic backup --host djl-stream --tag djl-stream /data \
 		--exclude '/data/*.db*' \
-		--exclude '/data/backup/djl-stream-db-*.bak' \
+		--exclude '/data/backup/djl-stream-db-*.bak' --exclude '/data/backup/*.tmp' \
 		--exclude /data/channels --exclude /data/hls --exclude /data/tmp \
 		--exclude /data/logs --exclude /data/metrics --exclude /data/recordings || return 1
 	restic forget --host djl-stream --tag djl-stream --group-by host,tags \

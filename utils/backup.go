@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -76,11 +77,7 @@ func readBackup(backupFile string) (string, error) {
 // createDatabase creates a new database by executing the raw SQL, and checks it.
 func createDatabase(databaseFile string, rawSQL string) error {
 	// The database holds secrets, so nobody else may read it.
-	f, err := os.OpenFile(databaseFile, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // nolint:gosec
-	if err != nil {
-		return err
-	}
-	if err := f.Close(); err != nil {
+	if err := createPrivate(databaseFile); err != nil {
 		return err
 	}
 
@@ -246,56 +243,116 @@ func removeDatabase(databaseFile string) {
 	}
 }
 
-// Backup will backup the provided instance of the database to the specified file.
+// Backup writes a backup of the database to a file, and logs it when that fails.
 func Backup(db *sql.DB, backupFile string) {
-	log.Traceln("Backing up database to", backupFile)
-
-	backupDirectory := filepath.Dir(backupFile)
-
-	if !DoesFileExists(backupDirectory) {
-		err := os.MkdirAll(backupDirectory, 0o700)
-		if err != nil {
-			log.Errorln("unable to create backup directory. check permissions and ownership.", backupDirectory, err)
-			return
-		}
-	}
-
-	// Dump the entire database as plain text sql
-	var b bytes.Buffer
-	out := bufio.NewWriter(&b)
-	if err := sqlite3dump.DumpDB(db, out); err != nil {
-		handleError(err)
-		return
-	}
-	_ = out.Flush()
-
-	// Create a new backup file
-	f, err := os.OpenFile(backupFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600) // nolint
-	if err != nil {
-		handleError(err)
-		return
-	}
-	defer f.Close()
-
-	// Create a gzip compression writer
-	w, err := gzip.NewWriterLevel(f, gzip.BestCompression)
-	if err != nil {
-		handleError(err)
-		return
-	}
-
-	// Write compressed data
-	if _, err := w.Write(b.Bytes()); err != nil {
-		handleError(err)
-		return
-	}
-
-	if err := w.Close(); err != nil {
-		handleError(err)
-		return
+	if err := WriteBackup(db, backupFile); err != nil {
+		log.Errorln("unable to back up the database to file", err)
 	}
 }
 
-func handleError(err error) {
-	log.Errorln("unable to back up the database to file", err)
+// Files that are on their way end like this. One that is left behind by a crash is
+// removed by the next backup.
+const (
+	copySuffix    = ".copy.tmp"
+	writingSuffix = ".writing.tmp"
+)
+
+// throughDisk is replaced in tests.
+var throughDisk = func(file *os.File) io.Writer { return file }
+
+// WriteBackup writes a backup of the database to a file, as gzipped SQL. The file
+// is replaced only by a complete one, so on an error the one before is still there.
+//
+// Reading table after table takes a while, and others write in the meantime. So
+// the SQL is made from a copy of the database as it was at one moment.
+func WriteBackup(db *sql.DB, backupFile string) error {
+	log.Traceln("Backing up database to", backupFile)
+	if err := os.MkdirAll(filepath.Dir(backupFile), 0o700); err != nil {
+		return fmt.Errorf("the backup directory: %w", err)
+	}
+
+	databaseCopy := backupFile + copySuffix
+	removeDatabase(databaseCopy)
+	defer removeDatabase(databaseCopy)
+	if err := copyDatabase(db, databaseCopy); err != nil {
+		return fmt.Errorf("copying the database: %w", err)
+	}
+
+	writing := backupFile + writingSuffix
+	_ = os.Remove(writing)
+	defer os.Remove(writing)
+	if err := writeSQL(databaseCopy, writing); err != nil {
+		return fmt.Errorf("writing the backup: %w", err)
+	}
+	return os.Rename(writing, backupFile)
+}
+
+// copyDatabase makes a copy of the database as it is now.
+func copyDatabase(db *sql.DB, destination string) error {
+	var sequence int
+	var name, databaseFile string
+	if err := db.QueryRow("SELECT seq, name, file FROM pragma_database_list WHERE name = 'main'").Scan(&sequence, &name, &databaseFile); err != nil {
+		return err
+	}
+	// The server has a single connection, and everybody would wait for the copy. A
+	// database in memory can only be read through its own.
+	if databaseFile != "" {
+		own, err := sql.Open("sqlite3", (&url.URL{Scheme: "file", Path: databaseFile}).String())
+		if err != nil {
+			return err
+		}
+		defer own.Close()
+		db = own
+	}
+
+	// SQLite fills an empty file, and would let everybody read one that it creates.
+	if err := createPrivate(destination); err != nil {
+		return err
+	}
+	_, err := db.Exec("VACUUM INTO ?", destination)
+	return err
+}
+
+func createPrivate(name string) error {
+	file, err := os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) //nolint:gosec // G304: always beside the database or its backup
+	if err != nil {
+		return err
+	}
+	return file.Close()
+}
+
+// writeSQL writes a database as gzipped SQL, and waits until it is on the disk.
+func writeSQL(databaseFile, destination string) error {
+	db, err := sql.Open("sqlite3", databaseFile)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+
+	file, err := os.OpenFile(destination, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) //nolint:gosec // G304: always beside the backup
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	compressed, err := gzip.NewWriterLevel(throughDisk(file), gzip.BestCompression)
+	if err != nil {
+		return err
+	}
+	// The dump does not look at every error of what it writes to. This keeps the
+	// first one until the end.
+	out := bufio.NewWriter(compressed)
+	if err := sqlite3dump.DumpDB(db, out); err != nil {
+		return err
+	}
+	if err := out.Flush(); err != nil {
+		return err
+	}
+	if err := compressed.Close(); err != nil {
+		return err
+	}
+	if err := file.Sync(); err != nil {
+		return err
+	}
+	return file.Close()
 }

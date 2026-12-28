@@ -25,13 +25,14 @@ func TestBackupDatabaseAtKeepsCurrentAndHistory(t *testing.T) {
 
 	backupDirectory := t.TempDir()
 	firstBackupTime := time.Date(2026, 8, 17, 18, 0, 0, 0, time.UTC)
-	backupDatabaseAt(db, backupDirectory, firstBackupTime)
+	backup := &hourlyBackup{db: db, directory: backupDirectory}
+	backup.run(firstBackupTime)
 
 	if _, err := db.Exec("UPDATE values_table SET value = 'new'"); err != nil {
 		t.Fatal(err)
 	}
 	secondBackupTime := firstBackupTime.Add(time.Hour)
-	backupDatabaseAt(db, backupDirectory, secondBackupTime)
+	backup.run(secondBackupTime)
 
 	historyFile := filepath.Join(backupDirectory, "djl-stream-db-20260817T190000Z.bak")
 	if _, err := os.Stat(historyFile); err != nil {
@@ -64,6 +65,7 @@ func TestBackupDatabaseAtPrunesOldHistory(t *testing.T) {
 
 	backupDirectory := t.TempDir()
 	firstBackupTime := time.Date(2026, 8, 17, 0, 0, 0, 0, time.UTC)
+	backup := &hourlyBackup{db: db, directory: backupDirectory}
 	for i := range 25 {
 		if _, err := db.Exec("DELETE FROM values_table"); err != nil {
 			t.Fatal(err)
@@ -71,7 +73,7 @@ func TestBackupDatabaseAtPrunesOldHistory(t *testing.T) {
 		if _, err := db.Exec("INSERT INTO values_table VALUES (?)", fmt.Sprintf("backup-%d", i)); err != nil {
 			t.Fatal(err)
 		}
-		backupDatabaseAt(db, backupDirectory, firstBackupTime.Add(time.Duration(i)*time.Hour))
+		backup.run(firstBackupTime.Add(time.Duration(i) * time.Hour))
 	}
 
 	entries, err := os.ReadDir(backupDirectory)
@@ -87,6 +89,45 @@ func TestBackupDatabaseAtPrunesOldHistory(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(backupDirectory, "djl-stream-db-20260817T020000Z.bak")); err != nil {
 		t.Fatalf("newest retained history backup missing: %v", err)
 	}
+}
+
+func TestFailingBackupsLeaveTheOthersAlone(t *testing.T) {
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(1)
+	if _, err := db.Exec("CREATE TABLE datastore (key TEXT); CREATE TABLE messages (id TEXT); CREATE TABLE values_table (value TEXT); INSERT INTO values_table VALUES ('good');"); err != nil {
+		t.Fatal(err)
+	}
+	backup := &hourlyBackup{db: db, directory: t.TempDir()}
+	start := time.Date(2026, 8, 17, 0, 0, 0, 0, time.UTC)
+	backup.run(start)
+	backup.run(start.Add(time.Hour))
+	names := func() string {
+		entries, err := os.ReadDir(backup.directory)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprint(entries)
+	}
+	before := names()
+
+	// Nothing can be read from a database that is closed.
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 30 {
+		backup.run(start.Add(time.Duration(i+2) * time.Hour))
+	}
+	if !backup.failed || names() != before {
+		t.Errorf("failed is %v, and there is %s instead of %s", backup.failed, names(), before)
+	}
+	restored := filepath.Join(t.TempDir(), "restored.db")
+	if err := utils.Restore(filepath.Join(backup.directory, databaseBackupFileName), restored); err != nil {
+		t.Fatal(err)
+	}
+	assertBackupValue(t, restored, "good")
 }
 
 func assertBackupValue(t *testing.T, databaseFile, want string) {
