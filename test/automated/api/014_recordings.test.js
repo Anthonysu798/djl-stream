@@ -1,6 +1,8 @@
 var request = require('supertest');
 request = request('http://127.0.0.1:8080');
 
+const { defaultAdminPassword } = require('./lib/admin');
+
 const sendAdminRequest = require('./lib/admin').sendAdminRequest;
 const failAdminRequest = require('./lib/admin').failAdminRequest;
 const getAdminResponse = require('./lib/admin').getAdminResponse;
@@ -22,7 +24,7 @@ const waitForState = async (state) => {
 };
 
 const asAdmin = (method, path) =>
-	request[method]('/api/admin/' + path).auth('admin', 'abc123');
+	request[method]('/api/admin/' + path).auth('admin', defaultAdminPassword);
 
 // supertest reads a video as nothing at all without this.
 const asBuffer = (res, done) => {

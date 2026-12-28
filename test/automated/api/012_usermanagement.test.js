@@ -2,6 +2,8 @@ const { test, expect } = require('@jest/globals');
 var request = require('supertest');
 request = request('http://127.0.0.1:8080');
 
+const { defaultAdminPassword } = require('./lib/admin');
+
 const registerChat = require('./lib/chat').registerChat;
 const sendAdminPayload = require('./lib/admin').sendAdminPayload;
 const getAdminResponse = require('./lib/admin').getAdminResponse;
@@ -132,7 +134,7 @@ test('deleted user no longer appears in the user list', async () => {
 test('deleting an unknown user fails', async () => {
 	const res = await request
 		.post('/api/admin/users/delete')
-		.auth('admin', 'abc123')
+		.auth('admin', defaultAdminPassword)
 		.send({ userId: 'this-user-does-not-exist' })
 		.expect(400);
 	expect(res.body.success).toBe(false);
@@ -141,7 +143,7 @@ test('deleting an unknown user fails', async () => {
 test('deleting with no userId fails', async () => {
 	const res = await request
 		.post('/api/admin/users/delete')
-		.auth('admin', 'abc123')
+		.auth('admin', defaultAdminPassword)
 		.send({})
 		.expect(400);
 	expect(res.body.success).toBe(false);
