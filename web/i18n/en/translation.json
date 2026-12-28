@@ -892,11 +892,11 @@
 			"title": "Post to your followers"
 		},
 		"CustomScript": {
-			"description": "Runs on your viewer page. Write plain JavaScript, without HTML or script tags. See the <a href='https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#your-page' target='_blank' rel='noopener noreferrer'>web page documentation</a>.",
+			"description": "Runs on your viewer page. Write plain JavaScript, without HTML or script tags. See the <a href='https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#your-channel' target='_blank' rel='noopener noreferrer'>web page documentation</a>.",
 			"title": "Custom JavaScript"
 		},
 		"CustomStyles": {
-			"description": "Loaded after the page's own styles, as plain CSS. See the <a href='https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#your-page' target='_blank' rel='noopener noreferrer'>CSS and components guide</a>.",
+			"description": "Loaded after the page's own styles, as plain CSS. See the <a href='https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#your-channel' target='_blank' rel='noopener noreferrer'>CSS and components guide</a>.",
 			"title": "Custom CSS"
 		},
 		"Data": {
@@ -1129,7 +1129,7 @@
 			"unsaved": "Unsaved change"
 		},
 		"General": {
-			"description": "What people see on your page. <a href='https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#your-page' target='_blank' rel='noopener noreferrer'>Read the guide</a>.",
+			"description": "What people see on your page. <a href='https://github.com/Anthonysu798/djl-stream/blob/develop/docs/guide.md#your-channel' target='_blank' rel='noopener noreferrer'>Read the guide</a>.",
 			"tabAppearance": "Appearance",
 			"tabGeneral": "General",
 			"tabScripting": "Custom scripting",
