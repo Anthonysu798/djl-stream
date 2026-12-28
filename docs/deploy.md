@@ -301,18 +301,20 @@ sudo docker compose up -d
 
 These work with or without Docker. The server reads them when it starts.
 
-| Variable                        | What it is                                                                                         |
-| ------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `DJL_STREAM_SERVER_URL`         | The address of the site, such as `https://live.example.com`. `compose.yaml` makes it from `DOMAIN` |
-| `DJL_STREAM_SMTP_HOST`          | The mail server. The other mail settings only count with it                                        |
-| `DJL_STREAM_SMTP_PORT`          | 587 if you leave it out, or 465 with `tls`                                                         |
-| `DJL_STREAM_SMTP_SECURITY`      | `starttls`, `tls` or `none`. If you leave it out, `tls` on port 465 and otherwise `starttls`       |
-| `DJL_STREAM_SMTP_USERNAME`      | Together with a password, or neither                                                               |
-| `DJL_STREAM_SMTP_PASSWORD`      | The password or API key                                                                            |
-| `DJL_STREAM_SMTP_PASSWORD_FILE` | A file that has the password, instead of the variable                                              |
-| `DJL_STREAM_SMTP_FROM`          | The sender, such as `My site <hello@mail.example.com>`                                             |
+| Variable                        | What it is                                                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DJL_STREAM_SERVER_URL`         | The address of the site, such as `https://live.example.com`. `compose.yaml` makes it from `DOMAIN`                                           |
+| `DJL_STREAM_TRUSTED_PROXIES`    | The [proxies](guide.md#visitors-addresses) in front of the site, whose word counts for the addresses of visitors. `compose.yaml` names Caddy |
+| `DJL_STREAM_RTMP_PROXIES`       | The same for streams: these have to send the PROXY protocol. `compose.yaml` names `rtmps`                                                    |
+| `DJL_STREAM_SMTP_HOST`          | The mail server. The other mail settings only count with it                                                                                  |
+| `DJL_STREAM_SMTP_PORT`          | 587 if you leave it out, or 465 with `tls`                                                                                                   |
+| `DJL_STREAM_SMTP_SECURITY`      | `starttls`, `tls` or `none`. If you leave it out, `tls` on port 465 and otherwise `starttls`                                                 |
+| `DJL_STREAM_SMTP_USERNAME`      | Together with a password, or neither                                                                                                         |
+| `DJL_STREAM_SMTP_PASSWORD`      | The password or API key                                                                                                                      |
+| `DJL_STREAM_SMTP_PASSWORD_FILE` | A file that has the password, instead of the variable                                                                                        |
+| `DJL_STREAM_SMTP_FROM`          | The sender, such as `My site <hello@mail.example.com>`                                                                                       |
 
-- They count as long as the admin has not saved something else. The admin shows what is in use, but never the password.
+- The two about proxies always count. The others count as long as the admin has not saved something else. The admin shows what is in use, but never the password.
 - If you change the mail server in the admin, all mail settings there count, and those of the environment no longer do. Empty the server and the sender in the admin to go back. It is the same with the server URL.
 - Saving other settings in the admin doesn't copy these to the database. A new password in the environment is used after a restart.
 - If a mail setting is invalid, none of them is used, and the log says which one it is. The values are never in the log. **Without email, new accounts don't have to confirm their address**, so look at the log after you changed something.
@@ -347,4 +349,4 @@ The container `rtmps` takes streams over TLS on port 1936, with the certificate 
 2. Open port 1936, and run `sudo docker compose up -d`.
 3. Set **Stream server address** under **Platform settings** to `rtmps://live.example.com:1936/live`, so that the dashboards show it.
 
-OBS and ffmpeg can stream to it. Port 1935 stays open for software and devices that can't. In the log, streams that come this way have the address of the container instead of the creator's. One address can have five streams at once there.
+OBS and ffmpeg can stream to it. Port 1935 stays open for software and devices that can't. The container passes the address of the creator on, so the log, [records and blocked addresses](guide.md#moderation) are right for these streams too. One address can have five streams at once there.

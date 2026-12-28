@@ -89,7 +89,7 @@ func (s *Service) Start(setStreamAsConnected func(*Broadcast) error, setBroadcas
 
 // receive looks after one connection until it ends.
 func (s *Service) receive(srv *rtmp.Server, nc net.Conn) {
-	leave, ok := s.greet(nc)
+	nc, leave, ok := s.identify(nc)
 	if !ok {
 		_ = nc.Close()
 		return
@@ -106,11 +106,38 @@ func (s *Service) receive(srv *rtmp.Server, nc net.Conn) {
 	srv.HandleNetConn(newGuard(nc, leave))
 }
 
-// greet counts a connection until leave is called. Visitors on a private address
-// can be all there are, for example with Docker Desktop, so they only have the
-// limit of all together.
-func (s *Service) greet(nc net.Conn) (leave func(), ok bool) {
-	address := networkOf(nc)
+// identify finds out where a connection is from and counts it, see greet. The
+// connection that it returns is never nil and has the address of who is behind a
+// proxy.
+func (s *Service) identify(nc net.Conn) (from net.Conn, leave func(), ok bool) {
+	if s.isProxy == nil || !s.isProxy(net.ParseIP(hostOf(nc))) {
+		leave, ok = s.greet(nc, networkOf(nc))
+		return nc, leave, ok
+	}
+
+	// Until the proxy has said who it is, it only counts for all together.
+	leave, ok = s.greet(nc, "")
+	if !ok {
+		return nc, nil, false
+	}
+	from, err := throughProxy(nc)
+	leave()
+	if err != nil {
+		proxyHeaderWarning.Do(func() {
+			log.Warnf("Refused a stream from the proxy %s: %s. It has to send the PROXY protocol, version 1, as nginx does with \"proxy_protocol on;\".", hostOf(nc), err)
+		})
+		return nc, nil, false
+	}
+	leave, ok = s.greet(from, networkOf(from))
+	return from, leave, ok
+}
+
+var proxyHeaderWarning sync.Once
+
+// greet counts a connection from an address until leave is called. Visitors on a
+// private address can be all there are, for example with Docker Desktop, so they
+// only have the limit of all together.
+func (s *Service) greet(nc net.Conn, address string) (leave func(), ok bool) {
 	if ip := net.ParseIP(hostOf(nc)); ip == nil || ip.IsLoopback() || ip.IsPrivate() {
 		address = ""
 	}

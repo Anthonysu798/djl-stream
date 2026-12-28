@@ -5,6 +5,7 @@ package safety
 import (
 	"context"
 	"errors"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -38,6 +39,9 @@ var (
 	ErrSource = errors.New("this is not a domain, an address or a range")
 	// ErrSourceTooLarge is for a range that would keep out much of the world.
 	ErrSourceTooLarge = errors.New("this range is too large")
+	// ErrSourceIsProxy is for the operator's own proxy. Everybody behind it whose
+	// address did not get through would be kept out.
+	ErrSourceIsProxy = errors.New("this has the address of a proxy of this site")
 )
 
 // Deps are what the service needs.
@@ -46,6 +50,9 @@ type Deps struct {
 	Accounts         *accountrepository.Repository
 	ConfigRepository configrepository.ConfigRepository
 	Mailer           *mailer.Service
+	// HasProxy tells whether a range has an address of the operator's own proxies.
+	// Without it there are none.
+	HasProxy func(netip.Prefix) bool
 }
 
 // Service helps the operator to keep the site safe.
@@ -54,6 +61,7 @@ type Service struct {
 	accounts         *accountrepository.Repository
 	configRepository configrepository.ConfigRepository
 	mailer           *mailer.Service
+	hasProxy         func(netip.Prefix) bool
 	now              func() time.Time
 
 	alarm alarm
@@ -68,6 +76,7 @@ func New(deps Deps) *Service {
 		accounts:         deps.Accounts,
 		configRepository: deps.ConfigRepository,
 		mailer:           deps.Mailer,
+		hasProxy:         deps.HasProxy,
 		now:              time.Now,
 		alarm:            alarm{pause: alarmPause},
 	}

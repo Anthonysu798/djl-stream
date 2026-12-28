@@ -251,6 +251,8 @@ func writeBlockError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadRequest, codeInvalid, "Enter a domain such as example.com, an address such as 203.0.113.7 or a range such as 203.0.113.0/24.", field)
 	case errors.Is(err, safety.ErrSourceTooLarge):
 		writeError(w, http.StatusBadRequest, codeInvalid, "This range is too large. A range can have up to a /8, or a /16 of IPv6.", field)
+	case errors.Is(err, safety.ErrSourceIsProxy):
+		writeError(w, http.StatusBadRequest, codeInvalid, "This is the address of your own proxy, or has it in it. Everybody who comes through the proxy could be kept out.", field)
 	case errors.Is(err, safety.ErrTooManyBlocked):
 		writeError(w, http.StatusBadRequest, codeInvalid, "The list is full. Remove something first.", "")
 	case errors.Is(err, safety.ErrAlreadyBlocked):

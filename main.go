@@ -271,6 +271,7 @@ func main() {
 	rtmpSvc := rtmp.New(rtmp.Deps{
 		ConfigRepository: configRepository,
 		Config:           cfg,
+		IsProxy:          utils.IsRTMPProxy,
 	})
 
 	// The platform: accounts, their levels and their channels. The channels and
@@ -286,6 +287,7 @@ func main() {
 		Accounts:         accountRepository,
 		ConfigRepository: configRepository,
 		Mailer:           mailerSvc,
+		HasProxy:         utils.HasNamedProxy,
 	})
 	if err := safetySvc.Start(ctx); err != nil {
 		log.Fatalln("failed to start the safety service", err)

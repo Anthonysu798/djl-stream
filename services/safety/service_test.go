@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net"
+	"net/netip"
 	"strings"
 	"sync"
 	"testing"
@@ -78,6 +79,10 @@ func TestWhoIsKeptOut(t *testing.T) {
 		if _, err := s.Block(value, "a note"); err != nil {
 			t.Fatal(err)
 		}
+	}
+	s.hasProxy = func(network netip.Prefix) bool { return network.Contains(netip.MustParseAddr("172.30.99.3")) }
+	if _, err := s.Block("172.30.99.0/24", ""); !errors.Is(err, ErrSourceIsProxy) {
+		t.Errorf("blocked the proxy: %v", err)
 	}
 	if _, err := s.Block("SPAM.example", ""); !errors.Is(err, ErrAlreadyBlocked) {
 		t.Errorf("blocked twice: %v", err)

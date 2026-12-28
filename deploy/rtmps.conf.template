@@ -13,8 +13,7 @@ events {
 }
 
 stream {
-	# The server sees one address for all streams that come this way, so its limits
-	# for each address have to be here.
+	# Keeps one address from taking all connections here.
 	limit_conn_zone $binary_remote_addr zone=address:1m;
 
 	# A name with a variable is read for each connection, so a renewed certificate
@@ -36,6 +35,9 @@ stream {
 		resolver 127.0.0.11 valid=10s;
 		set $upstream server:1935;
 		proxy_pass $upstream;
+		# Tells the server the address of the creator. The server asks for it because
+		# DJL_STREAM_RTMP_PROXIES names this container.
+		proxy_protocol on;
 		proxy_connect_timeout 5s;
 		proxy_timeout 1m;
 	}

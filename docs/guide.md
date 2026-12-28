@@ -151,7 +151,7 @@ Somebody whom you suspended can sign up again. Under **Blocked** you can keep an
 - A domain includes everything within it: `example.com` also blocks `mail.example.com`. Block a domain that somebody owns or a throwaway service, not a large provider such as the one that half of your visitors use.
 - A single IPv6 address stands for its /64, because a customer has all of that and changes the address within it at will.
 - Many people can share an address: a school, a company, a mobile network. Block a range for as long as you need it, and note why.
-- This only works when your server sees the real addresses of visitors. Behind a proxy, set `DJL_STREAM_TRUSTED_PROXIES` first. Otherwise you block the proxy, and with it everybody.
+- This only works when your server sees the real addresses of visitors. Behind a proxy, set [`DJL_STREAM_TRUSTED_PROXIES`](#visitors-addresses) first, and `DJL_STREAM_RTMP_PROXIES` for one that streams come through. Otherwise you block the proxy, and with it everybody. The addresses that you name there can't be blocked.
 
 This is not the same as **Blocked addresses** under **Users**. Those come from bans in the chat, and only keep people from chatting.
 
@@ -437,6 +437,8 @@ Loopback and private addresses are trusted without being named, but name your pr
 Set `none` in particular when the server runs in Docker, another container system or Kubernetes with its port open to visitors. Their connections can then seem to come from a private address, and a visitor could make up any other. If you do have a proxy in another container, you can name its address, such as `172.18.0.5`. As soon as you name a private address, other private addresses are no longer trusted.
 
 If a proxy is missing from the list, everyone behind it appears to have its address, and banning one of them bans them all. The server logs a warning when it gets a forwarded address from a proxy it doesn't trust, or when a request seems to have come through Cloudflare or a similar network that you have not named. Not every setup can be recognized, so check once while several people are watching: open `/api/admin/viewers` as the admin and see that the addresses differ.
+
+Streams on port 1935 are not HTTP and have no such header. If they come through a proxy for TCP, for example nginx that takes RTMPS, name its address in `DJL_STREAM_RTMP_PROXIES` and turn on the PROXY protocol, version 1, there: `proxy_protocol on;` in nginx. The value is a list of addresses and ranges as above, without `cloudflare`. The server then refuses streams from that proxy that don't say whom they are from, and never believes anybody else who says so. The [setup with Docker Compose](deploy.md#streaming-over-tls) does this for you.
 
 ## Storage
 

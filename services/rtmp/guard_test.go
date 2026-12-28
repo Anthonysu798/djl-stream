@@ -284,7 +284,7 @@ func TestGreetingsHaveAnEnd(t *testing.T) {
 	var leaves []func()
 	greet := func(address string, want bool) {
 		t.Helper()
-		leave, ok := s.greet(from(address))
+		leave, ok := s.greet(from(address), networkOf(from(address)))
 		if ok != want {
 			t.Fatalf("%s, with %d there: %v", address, len(leaves), ok)
 		}

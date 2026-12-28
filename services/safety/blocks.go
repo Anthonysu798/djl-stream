@@ -36,6 +36,9 @@ func (s *Service) Block(value, note string) (*models.BlockedSource, error) {
 	if err != nil {
 		return nil, err
 	}
+	if blocked, err := parseRange(value); err == nil && s.hasProxy != nil && s.hasProxy(blocked) {
+		return nil, ErrSourceIsProxy
+	}
 	return s.repository.Block(models.BlockedSource{
 		Kind:      kind,
 		Value:     value,
