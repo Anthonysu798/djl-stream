@@ -172,7 +172,8 @@ func (s *Service) Suspend(account *models.Account, reason string) error {
 		return err
 	}
 	// As they are now, not as they were when the caller looked.
-	return s.withPictures(account.ID, s.media.Hide)
+	s.withPictures(account.ID, s.media.Hide)
+	return nil
 }
 
 // Restore lifts a suspension.
@@ -180,17 +181,20 @@ func (s *Service) Restore(accountID string) error {
 	if err := s.repository.Restore(accountID); err != nil {
 		return err
 	}
-	return s.withPictures(accountID, s.media.Show)
+	s.withPictures(accountID, s.media.Show)
+	return nil
 }
 
-func (s *Service) withPictures(accountID string, do func(media.Kind, string)) error {
+// withPictures does something to the pictures of an account. What came before it
+// has happened, so a failure must not keep the caller from finishing.
+func (s *Service) withPictures(accountID string, do func(media.Kind, string)) {
 	account, err := s.repository.ByID(accountID)
 	if err != nil {
-		return err
+		log.Errorln("unable to look up the pictures of an account:", err)
+		return
 	}
 	do(media.Avatars, account.Avatar)
 	do(media.Banners, account.Banner)
-	return nil
 }
 
 // hidePictures hides those of everybody who is suspended. Suspending does that
