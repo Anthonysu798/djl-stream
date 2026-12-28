@@ -495,6 +495,15 @@ A backup also brings back the passwords of its time, and whether your stream was
 
 To upgrade, stop the server, replace the `djl-stream` program and start it again. The database is updated on its own.
 
+**From 0.6.0 to 0.7.0.** Know that:
+
+- The database changes, and going back to 0.6.0 takes the backup from before. Make one first.
+- **The terms and the privacy policy are new**, and the minimum age is 14 instead of 13. If people already have accounts on your site, tell them: [Announcements](#telling-everybody) does that.
+- A server that never saved its **Platform settings** now allows one live channel for each processor core, and 10 at most, instead of 10. Look at **Channels live at once**.
+- An admin password that is shorter than 8 characters still works, and the admin asks you for a longer one.
+- New are [records](#records), the history, blocked email domains and networks, and a copy of the data for everybody with an account.
+- [Deploy DJL Stream](deploy.md) describes a setup with Docker Compose, HTTPS and backups on other storage. You don't have to change a setup that works.
+
 **From 0.5.0 or earlier to 0.6.0.** The server becomes a platform. Before you open it again, know that:
 
 - Your stream moves from `/` to `/main`. The start page now lists the channels that are live. Embeds, the public API and the address of the video stay as they are.

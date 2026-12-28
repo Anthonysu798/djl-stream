@@ -43,18 +43,7 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 
 ### Code
 
-- [ ] Compose setup with HTTPS, email from the environment and encrypted backups (written and tried locally, in review)
-- [ ] Legal pages for Canada and Quebec, in English and French, and a minimum age of 14 (written, in review)
-- [ ] Keep a record when an account is suspended or a reported one is deleted, so that evidence can't be erased
-- [ ] Stop **Delete user** in the admin from breaking people who have an account
-- [ ] End a single stream, clear a profile, and block email domains and addresses from signing up
-- [ ] A list of what the operator did
-- [ ] Show open reports in the admin, put urgent ones first and send an email about them
-- [ ] A consistent copy of the database for backups
-- [ ] A copy of one's own data for everybody with an account (Law 25 in Quebec)
-- [ ] Write to everybody with an account, and a notice on the site, for new terms or a breach
-- [ ] Refuse short admin passwords
-- [ ] Try all of it together on one server, and release the next version
+- [ ] Publish version 0.7.0. The guide needs it, because 0.6.0 has neither the `deploy` directory nor the settings for email
 
 ## Should follow soon
 
@@ -64,6 +53,7 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 - [ ] A form and a list for copyright notices. Until then they are handled by email with the templates
 - [ ] A choice to keep a channel out of search engines, on by default for people under 18
 - [ ] A setting for the privacy contact, apart from the general one
+- [ ] Reports for the site's own channel and for single messages
 - [ ] Store stream keys only as a hash, so that a backup doesn't hold them
 - [ ] Delete guests of the chat and unconfirmed accounts that nobody uses
 - [ ] Own admin accounts for each person, if more than one runs the site
@@ -93,6 +83,12 @@ Bills that can change what the site has to do. The table in [docs/legal/canada.m
 - [x] End-to-end test in Chrome: 72 checks pass on the 0.6.0 image and on the build with the load test fixes
 - [x] Upgrade from 0.5.0 with its data
 - [x] Load test: 4 live channels with 2,000 people without an error, 5,000 people in one chat, a crash while live
+- [x] Compose setup with HTTPS, email from the environment, encrypted backups and a guide from an empty server to an open site. Tried on a Mac with a mail catcher and local storage, not yet with Let's Encrypt, Resend or a real server
+- [x] Legal pages for Canada and Quebec, in English and French, and a minimum age of 14. No lawyer has read them yet
+- [x] Records that keep evidence, blocked email domains and networks, a history of what the operator did, urgent reports first with an email
+- [x] End a single stream, clear a profile, and no more broken accounts after **Delete user**
+- [x] Backups of one moment, a copy of one's own data, emails and a notice to everybody, longer admin passwords
+- [x] An independent review of every change since 0.6.0, by a language model that did not write it
 - [x] Audit of the code: 340 operations have the right guard, and no way in was found (2026-12-28)
 - [x] Audit against Canadian law, from official sources where they could be read (2026-12-28)
 - [x] No known vulnerability in the dependencies that the server uses, checked every day from now on
