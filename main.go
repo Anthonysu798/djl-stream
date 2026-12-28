@@ -30,6 +30,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/metrics"
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/accountrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/announcementrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/broadcastrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/channelrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/levelrepository"
@@ -40,6 +41,7 @@ import (
 	apcrypto "github.com/Anthonysu798/djl-stream/services/activitypub/crypto"
 	"github.com/Anthonysu798/djl-stream/services/activitypub/persistence/followersrepository"
 	apresolvers "github.com/Anthonysu798/djl-stream/services/activitypub/resolvers"
+	"github.com/Anthonysu798/djl-stream/services/announcements"
 	"github.com/Anthonysu798/djl-stream/services/botguard"
 	"github.com/Anthonysu798/djl-stream/services/broadcasts"
 	"github.com/Anthonysu798/djl-stream/services/cache"
@@ -283,6 +285,12 @@ func main() {
 		Mailer:           mailerSvc,
 		Media:            mediaSvc,
 	})
+	announcementsSvc := announcements.New(announcements.Deps{
+		Repository: announcementrepository.New(dataStore),
+		Mailer:     mailerSvc,
+		Site:       configRepository,
+		SiteName:   func() string { return configrepository.PublicName(configRepository) },
+	})
 	levelsSvc := levels.New(levels.Deps{Repository: levelRepository})
 	channelsSvc := channels.New(channels.Deps{
 		Repository:       channelRepository,
@@ -369,6 +377,9 @@ func main() {
 	accountsSvc.SetChat(chatSvc)
 	if err := accountsSvc.Start(ctx); err != nil {
 		log.Fatalln("failed to start the accounts", err)
+	}
+	if err := announcementsSvc.Start(ctx); err != nil {
+		log.Fatalln("failed to start the announcements", err)
 	}
 	ypSvc.SetGetStatus(streamSvc.GetStatus)
 	channelsSvc.SetLive(broadcastsSvc)
@@ -507,6 +518,7 @@ func main() {
 		Guard:                 botguardSvc,
 		Mailer:                mailerSvc,
 		Media:                 mediaSvc,
+		Announcements:         announcementsSvc,
 		Chat:                  chatSvc,
 		ChatMessageRepository: chatMessageRepository,
 		BroadcastRepository:   broadcastRepository,
@@ -552,7 +564,7 @@ func main() {
 	// caused and finish the recording. The deferred calls above stop the rest.
 	finish(ctx, endBroadcastLimit, streamSvc.Stop, broadcastsSvc.Stop)
 
-	finish(ctx, finishLimit, webhooksSvc.Stop, recordingsSvc.Stop)
+	finish(ctx, finishLimit, webhooksSvc.Stop, recordingsSvc.Stop, announcementsSvc.Stop)
 }
 
 // finish stops services at the same time, each within the limit.

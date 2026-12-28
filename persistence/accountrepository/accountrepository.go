@@ -331,6 +331,7 @@ func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 			q.DeleteAccountChannel(ctx, account.ID),
 			q.DeleteAccountXPDays(ctx, account.ID),
 			q.DeleteAccountLevel(ctx, account.ID),
+			q.DeleteAnnouncementRecipient(ctx, account.ID),
 			q.DeleteAccountCodes(ctx, account.ID),
 			endAccess(ctx, q, account),
 			q.RetireAccountUser(ctx, db.RetireAccountUserParams{

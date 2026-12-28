@@ -9,6 +9,7 @@ sql:
       - "db/channels.sql"
       - "db/broadcasts.sql"
       - "db/levels.sql"
+      - "db/announcements.sql"
     gen:
       go:
         package: "db"

@@ -66,6 +66,27 @@ type AccountXpDay struct {
 	Xp        int64
 }
 
+type Announcement struct {
+	ID               string
+	Subject          string
+	Body             string
+	IncludeSuspended bool
+	PerHour          int64
+	State            string
+	Problem          string
+	CreatedAt        time.Time
+	LastAttemptAt    sql.NullTime
+	FinishedAt       sql.NullTime
+}
+
+type AnnouncementRecipient struct {
+	AnnouncementID string
+	AccountID      string
+	State          string
+	Problem        string
+	ChangedAt      time.Time
+}
+
 type ApAcceptedActivity struct {
 	ID        int64
 	Iri       string

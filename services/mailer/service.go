@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"strconv"
 	"strings"
 	"time"
@@ -38,6 +39,9 @@ var (
 	// ErrPasswordUnprotected is returned instead of sending the password in a
 	// way that others on the network can read.
 	ErrPasswordUnprotected = errors.New("without encryption the password is only sent to this machine itself")
+	// ErrMayHaveArrived is returned when the server got the whole email and then
+	// never said whether it takes it.
+	ErrMayHaveArrived = errors.New("the SMTP server did not confirm the email, which may have arrived")
 )
 
 // Deps are what the service needs.
@@ -179,7 +183,11 @@ func (s *Service) deliver(settings models.SMTPSettings, from, to string, message
 		return err
 	}
 	if err := data.Close(); err != nil {
-		return err
+		var reply *textproto.Error
+		if errors.As(err, &reply) {
+			return err
+		}
+		return fmt.Errorf("%w: %w", ErrMayHaveArrived, err)
 	}
 	// The server has the message. How it says goodbye does not matter.
 	_ = client.Quit()

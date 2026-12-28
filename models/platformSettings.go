@@ -90,6 +90,22 @@ type PlatformOperator struct {
 	Law string
 }
 
+// SiteNotice is a short text of the operator on top of every page.
+type SiteNotice struct {
+	// ID is another one for every text, so that who closed one sees the next.
+	ID   string
+	Text string
+	// LinkURL is an https address or a path of this site, or empty.
+	LinkURL string
+	// Until is when it goes away by itself, or nil.
+	Until *time.Time
+}
+
+// Shows reports whether visitors see the notice.
+func (n SiteNotice) Shows(now time.Time) bool {
+	return n.Text != "" && (n.Until == nil || now.Before(*n.Until))
+}
+
 // DefaultPlatformSettings are those of a new server.
 func DefaultPlatformSettings() PlatformSettings {
 	return PlatformSettings{

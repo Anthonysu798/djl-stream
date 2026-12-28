@@ -220,3 +220,39 @@ ORDER BY channel_reports.created_at LIMIT ?;
 
 -- name: ResolveChannelReport :execrows
 UPDATE channel_reports SET resolved_at = COALESCE(resolved_at, sqlc.arg('resolved_at')) WHERE id = sqlc.arg('id');
+
+-- For the copy that people can get of their own data. Channels that nobody can
+-- see are left out, except from what the person did.
+
+-- name: GetFollowsOfAccount :many
+SELECT channel_details.username, channel_follows.created_at FROM channel_follows
+JOIN channel_details ON channel_details.id = channel_follows.channel_id
+WHERE channel_follows.account_id = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_follows.created_at;
+
+-- name: GetModeratorRolesOfAccount :many
+SELECT channel_details.username, channel_moderators.created_at FROM channel_moderators
+JOIN channel_details ON channel_details.id = channel_moderators.channel_id
+WHERE channel_moderators.account_id = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_moderators.created_at;
+
+-- name: GetBansOfAccount :many
+SELECT channel_details.username, channel_bans.created_at, channel_bans.expires_at FROM channel_bans
+JOIN channel_details ON channel_details.id = channel_bans.channel_id
+WHERE channel_bans.account_id = ? AND channel_details.suspended_at IS NULL
+ORDER BY channel_bans.created_at;
+
+-- name: GetBansMadeElsewhere :many
+SELECT channel_details.username AS channel, accounts.username, channel_bans.created_at, channel_bans.expires_at, channel_bans.reason
+FROM channel_bans
+JOIN channel_details ON channel_details.id = channel_bans.channel_id
+JOIN accounts ON accounts.id = channel_bans.account_id
+WHERE channel_bans.created_by = ?1 AND channel_details.account_id <> ?1
+ORDER BY channel_bans.created_at;
+
+-- name: GetReportsOfAccount :many
+SELECT channel_details.username AS channel, channel_reports.reason, channel_reports.details, channel_reports.created_at
+FROM channel_reports
+JOIN channel_details ON channel_details.id = channel_reports.channel_id
+WHERE channel_reports.reporter_id = ?
+ORDER BY channel_reports.created_at;

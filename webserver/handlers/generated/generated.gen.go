@@ -44,6 +44,9 @@ type ServerInterface interface {
 	// ChangeEmail Change the email address
 	// (PUT /account/email)
 	ChangeEmail(w http.ResponseWriter, r *http.Request)
+	// ExportAccount Get a copy of what is stored about the account
+	// (GET /account/export)
+	ExportAccount(w http.ResponseWriter, r *http.Request)
 	// GetFollowedChannels List followed channels, live ones first
 	// (GET /account/following)
 	GetFollowedChannels(w http.ResponseWriter, r *http.Request)
@@ -671,12 +674,33 @@ type ServerInterface interface {
 	// SuspendAccount Suspend an account and end its stream
 	// (POST /admin/platform/accounts/{accountId}/suspend)
 	SuspendAccount(w http.ResponseWriter, r *http.Request, accountId string)
+	// GetAnnouncements List the latest emails to everybody with an account
+	// (GET /admin/platform/announcements)
+	GetAnnouncements(w http.ResponseWriter, r *http.Request)
+	// StartAnnouncement Write to everybody with an account
+	// (POST /admin/platform/announcements)
+	StartAnnouncement(w http.ResponseWriter, r *http.Request)
+	// TestAnnouncement Send such an email to one address
+	// (POST /admin/platform/announcements/test)
+	TestAnnouncement(w http.ResponseWriter, r *http.Request)
+	// ResumeAnnouncement Go on writing to people, and try again where it failed
+	// (POST /admin/platform/announcements/{announcementId}/resume)
+	ResumeAnnouncement(w http.ResponseWriter, r *http.Request, announcementId string)
+	// StopAnnouncement Stop writing to people
+	// (POST /admin/platform/announcements/{announcementId}/stop)
+	StopAnnouncement(w http.ResponseWriter, r *http.Request, announcementId string)
 	// DeletePlatformCategory Delete a category
 	// (DELETE /admin/platform/categories/{slug})
 	DeletePlatformCategory(w http.ResponseWriter, r *http.Request, slug string)
 	// SavePlatformCategory Add or rename a category
 	// (PUT /admin/platform/categories/{slug})
 	SavePlatformCategory(w http.ResponseWriter, r *http.Request, slug string)
+	// GetSiteNotice Get the notice on top of every page
+	// (GET /admin/platform/notice)
+	GetSiteNotice(w http.ResponseWriter, r *http.Request)
+	// UpdateSiteNotice Change the notice on top of every page
+	// (PUT /admin/platform/notice)
+	UpdateSiteNotice(w http.ResponseWriter, r *http.Request)
 	// GetPlatformReports List open reports
 	// (GET /admin/platform/reports)
 	GetPlatformReports(w http.ResponseWriter, r *http.Request)
@@ -1103,6 +1127,12 @@ func (_ Unimplemented) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 // ChangeEmail Change the email address
 // (PUT /account/email)
 func (_ Unimplemented) ChangeEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExportAccount Get a copy of what is stored about the account
+// (GET /account/export)
+func (_ Unimplemented) ExportAccount(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2268,6 +2298,36 @@ func (_ Unimplemented) SuspendAccount(w http.ResponseWriter, r *http.Request, ac
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetAnnouncements List the latest emails to everybody with an account
+// (GET /admin/platform/announcements)
+func (_ Unimplemented) GetAnnouncements(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartAnnouncement Write to everybody with an account
+// (POST /admin/platform/announcements)
+func (_ Unimplemented) StartAnnouncement(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestAnnouncement Send such an email to one address
+// (POST /admin/platform/announcements/test)
+func (_ Unimplemented) TestAnnouncement(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResumeAnnouncement Go on writing to people, and try again where it failed
+// (POST /admin/platform/announcements/{announcementId}/resume)
+func (_ Unimplemented) ResumeAnnouncement(w http.ResponseWriter, r *http.Request, announcementId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StopAnnouncement Stop writing to people
+// (POST /admin/platform/announcements/{announcementId}/stop)
+func (_ Unimplemented) StopAnnouncement(w http.ResponseWriter, r *http.Request, announcementId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // DeletePlatformCategory Delete a category
 // (DELETE /admin/platform/categories/{slug})
 func (_ Unimplemented) DeletePlatformCategory(w http.ResponseWriter, r *http.Request, slug string) {
@@ -2277,6 +2337,18 @@ func (_ Unimplemented) DeletePlatformCategory(w http.ResponseWriter, r *http.Req
 // SavePlatformCategory Add or rename a category
 // (PUT /admin/platform/categories/{slug})
 func (_ Unimplemented) SavePlatformCategory(w http.ResponseWriter, r *http.Request, slug string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSiteNotice Get the notice on top of every page
+// (GET /admin/platform/notice)
+func (_ Unimplemented) GetSiteNotice(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateSiteNotice Change the notice on top of every page
+// (PUT /admin/platform/notice)
+func (_ Unimplemented) UpdateSiteNotice(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3132,6 +3204,20 @@ func (siw *ServerInterfaceWrapper) ChangeEmail(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChangeEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportAccount operation middleware
+func (siw *ServerInterfaceWrapper) ExportAccount(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportAccount(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6285,6 +6371,100 @@ func (siw *ServerInterfaceWrapper) SuspendAccount(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetAnnouncements operation middleware
+func (siw *ServerInterfaceWrapper) GetAnnouncements(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAnnouncements(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartAnnouncement operation middleware
+func (siw *ServerInterfaceWrapper) StartAnnouncement(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartAnnouncement(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestAnnouncement operation middleware
+func (siw *ServerInterfaceWrapper) TestAnnouncement(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestAnnouncement(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResumeAnnouncement operation middleware
+func (siw *ServerInterfaceWrapper) ResumeAnnouncement(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "announcementId" -------------
+	var announcementId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "announcementId", chi.URLParam(r, "announcementId"), &announcementId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "announcementId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResumeAnnouncement(w, r, announcementId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StopAnnouncement operation middleware
+func (siw *ServerInterfaceWrapper) StopAnnouncement(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "announcementId" -------------
+	var announcementId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "announcementId", chi.URLParam(r, "announcementId"), &announcementId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "announcementId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StopAnnouncement(w, r, announcementId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeletePlatformCategory operation middleware
 func (siw *ServerInterfaceWrapper) DeletePlatformCategory(w http.ResponseWriter, r *http.Request) {
 
@@ -6328,6 +6508,34 @@ func (siw *ServerInterfaceWrapper) SavePlatformCategory(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SavePlatformCategory(w, r, slug)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSiteNotice operation middleware
+func (siw *ServerInterfaceWrapper) GetSiteNotice(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSiteNotice(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateSiteNotice operation middleware
+func (siw *ServerInterfaceWrapper) UpdateSiteNotice(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateSiteNotice(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9934,6 +10142,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/account/delete", wrapper.DeleteAccount)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/account/export", wrapper.ExportAccount)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/account/following", wrapper.GetFollowedChannels)
 	})
 	r.Group(func(r chi.Router) {
@@ -10046,6 +10257,27 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/admin/platform/reports/{reportId}/resolve", wrapper.ResolvePlatformReport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/notice", wrapper.GetSiteNotice)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/admin/platform/notice", wrapper.UpdateSiteNotice)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/announcements", wrapper.GetAnnouncements)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/announcements", wrapper.StartAnnouncement)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/announcements/test", wrapper.TestAnnouncement)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/announcements/{announcementId}/stop", wrapper.StopAnnouncement)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/announcements/{announcementId}/resume", wrapper.ResumeAnnouncement)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/admin/platform/categories/{slug}", wrapper.DeletePlatformCategory)

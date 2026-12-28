@@ -11,6 +11,27 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for AnnouncementState.
+const (
+	Done    AnnouncementState = "done"
+	Sending AnnouncementState = "sending"
+	Stopped AnnouncementState = "stopped"
+)
+
+// Valid indicates whether the value is a known member of the AnnouncementState enum.
+func (e AnnouncementState) Valid() bool {
+	switch e {
+	case Done:
+		return true
+	case Sending:
+		return true
+	case Stopped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AutoplayMode.
 const (
 	AutoplayModeAlways    AutoplayMode = "always"
@@ -498,6 +519,30 @@ type Access struct {
 	SignedIn bool `json:"signedIn"`
 }
 
+// AccountExport Everything that is stored about an account. The names of others are the ones its owner can see on the site.
+type AccountExport struct {
+	// About What this file is.
+	About string `json:"about"`
+
+	// Account The signed-in person.
+	Account           PlatformAccount `json:"account"`
+	BannedFrom        []ExportedLink  `json:"bannedFrom"`
+	BansMadeElsewhere []ExportedBan   `json:"bansMadeElsewhere"`
+
+	// Channel The own channel in an export.
+	Channel   ExportedChannel `json:"channel"`
+	CreatedAt time.Time       `json:"createdAt"`
+	Following []ExportedLink  `json:"following"`
+
+	// Level Everything on the level page.
+	Level       LevelDetails      `json:"level"`
+	Messages    []ExportedMessage `json:"messages"`
+	ModeratorOf []ExportedLink    `json:"moderatorOf"`
+	Reports     []ExportedReport  `json:"reports"`
+	Sessions    []AccountSession  `json:"sessions"`
+	Site        string            `json:"site"`
+}
+
 // AccountSession A browser that is signed in.
 type AccountSession struct {
 	CreatedAt  time.Time `json:"createdAt"`
@@ -702,6 +747,84 @@ type AdminWebConfig struct {
 type AdminYPInfo struct {
 	Enabled     *bool   `json:"enabled,omitempty"`
 	InstanceUrl *string `json:"instanceUrl,omitempty"`
+}
+
+// Announcement An email to everybody with an account, and how far it is.
+type Announcement struct {
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"createdAt"`
+	Failed    int       `json:"failed"`
+
+	// Failures The first of them.
+	Failures         []AnnouncementFailure `json:"failures"`
+	FinishedAt       *time.Time            `json:"finishedAt,omitempty"`
+	Id               string                `json:"id"`
+	IncludeSuspended bool                  `json:"includeSuspended"`
+	PerHour          int                   `json:"perHour"`
+
+	// Problem Why it stopped by itself.
+	Problem string            `json:"problem"`
+	Sent    int               `json:"sent"`
+	State   AnnouncementState `json:"state"`
+	Subject string            `json:"subject"`
+	Unsure  int               `json:"unsure"`
+	Waiting int               `json:"waiting"`
+}
+
+// AnnouncementState defines model for Announcement.State.
+type AnnouncementState string
+
+// AnnouncementAudience How many people there are to write to.
+type AnnouncementAudience struct {
+	// Active Accounts with a confirmed address.
+	Active int `json:"active"`
+
+	// Suspended Suspended accounts with a confirmed address.
+	Suspended int `json:"suspended"`
+
+	// Unconfirmed Accounts that nobody can write to.
+	Unconfirmed int `json:"unconfirmed"`
+}
+
+// AnnouncementDraft An email to everybody with an account.
+type AnnouncementDraft struct {
+	// Body Plain text.
+	Body             string `json:"body"`
+	IncludeSuspended bool   `json:"includeSuspended"`
+
+	// PerHour How many emails are sent in an hour.
+	PerHour int    `json:"perHour"`
+	Subject string `json:"subject"`
+}
+
+// AnnouncementFailure Somebody who did not get the email.
+type AnnouncementFailure struct {
+	Reason string `json:"reason"`
+
+	// Unsure Whether it may have arrived. Such an email is never sent again.
+	Unsure   bool   `json:"unsure"`
+	Username string `json:"username"`
+}
+
+// AnnouncementList The latest emails to everybody.
+type AnnouncementList struct {
+	Announcements []Announcement `json:"announcements"`
+
+	// Audience How many people there are to write to.
+	Audience     AnnouncementAudience `json:"audience"`
+	EmailEnabled bool                 `json:"emailEnabled"`
+}
+
+// AnnouncementPace How fast emails are sent.
+type AnnouncementPace struct {
+	PerHour int `json:"perHour"`
+}
+
+// AnnouncementTest An email as everybody would get it.
+type AnnouncementTest struct {
+	Body    string `json:"body"`
+	Subject string `json:"subject"`
+	To      string `json:"to"`
 }
 
 // AnonymousUser defines model for AnonymousUser.
@@ -1068,6 +1191,78 @@ type Event struct {
 	Type      *string `json:"type,omitempty"`
 }
 
+// ExportedBan A ban that the person made as a moderator.
+type ExportedBan struct {
+	Channel  string     `json:"channel"`
+	Reason   string     `json:"reason"`
+	Since    time.Time  `json:"since"`
+	Until    *time.Time `json:"until,omitempty"`
+	Username string     `json:"username"`
+}
+
+// ExportedBroadcast A time that the channel was live.
+type ExportedBroadcast struct {
+	AverageViewers int        `json:"averageViewers"`
+	Category       string     `json:"category"`
+	EndedAt        *time.Time `json:"endedAt,omitempty"`
+	PeakViewers    int        `json:"peakViewers"`
+	StartedAt      time.Time  `json:"startedAt"`
+	Title          string     `json:"title"`
+}
+
+// ExportedChannel The own channel in an export.
+type ExportedChannel struct {
+	Address    string              `json:"address"`
+	Bans       []ExportedPerson    `json:"bans"`
+	Broadcasts []ExportedBroadcast `json:"broadcasts"`
+
+	// Chat The chat rules with what only the owner and moderators see.
+	Chat      ChatSettings `json:"chat"`
+	CreatedAt time.Time    `json:"createdAt"`
+
+	// Details What the owner says about the channel.
+	Details       CreatorChannel   `json:"details"`
+	FollowerCount int              `json:"followerCount"`
+	LastLiveAt    *time.Time       `json:"lastLiveAt,omitempty"`
+	Moderators    []ExportedPerson `json:"moderators"`
+}
+
+// ExportedLink What the account is to the channel of somebody else.
+type ExportedLink struct {
+	Channel string     `json:"channel"`
+	Since   time.Time  `json:"since"`
+	Until   *time.Time `json:"until,omitempty"`
+}
+
+// ExportedMessage A chat message that is still stored.
+type ExportedMessage struct {
+	// Channel The address of the channel. Empty when it is gone.
+	Channel string `json:"channel"`
+
+	// Hidden Whether a moderator took it out of the chat.
+	Hidden bool `json:"hidden"`
+
+	// Html The message as the chat shows it.
+	Html   string    `json:"html"`
+	SentAt time.Time `json:"sentAt"`
+}
+
+// ExportedPerson Somebody with a role or a ban in the own channel.
+type ExportedPerson struct {
+	Reason   *string    `json:"reason,omitempty"`
+	Since    time.Time  `json:"since"`
+	Until    *time.Time `json:"until,omitempty"`
+	Username string     `json:"username"`
+}
+
+// ExportedReport A report that the person sent.
+type ExportedReport struct {
+	Channel   string    `json:"channel"`
+	CreatedAt time.Time `json:"createdAt"`
+	Details   string    `json:"details"`
+	Reason    string    `json:"reason"`
+}
+
 // ExternalAPIUser defines model for ExternalAPIUser.
 type ExternalAPIUser struct {
 	AccessToken  *string    `json:"accessToken,omitempty"`
@@ -1377,6 +1572,9 @@ type PlatformInfo struct {
 	EmailEnabled bool   `json:"emailEnabled"`
 	Name         string `json:"name"`
 
+	// Notice A short text of the operator for every page.
+	Notice *SiteNotice `json:"notice,omitempty"`
+
 	// Operator Who runs the site, for the legal pages. What is not filled in is empty.
 	Operator    PlatformOperator `json:"operator"`
 	SignupsOpen bool             `json:"signupsOpen"`
@@ -1647,6 +1845,24 @@ type ServerWarning struct {
 	FreeBytes *int64  `json:"freeBytes,omitempty"`
 	Percent   *int    `json:"percent,omitempty"`
 	Time      *string `json:"time,omitempty"`
+}
+
+// SiteNotice A short text of the operator for every page.
+type SiteNotice struct {
+	// Id Another one for every new text.
+	Id      string  `json:"id"`
+	LinkUrl *string `json:"linkUrl,omitempty"`
+	Text    string  `json:"text"`
+}
+
+// SiteNoticeSettings The notice on top of every page. Without a text there is none.
+type SiteNoticeSettings struct {
+	// LinkUrl An https address or a path of this site. Empty for none.
+	LinkUrl string `json:"linkUrl"`
+	Text    string `json:"text"`
+
+	// Until When it goes away by itself.
+	Until *time.Time `json:"until,omitempty"`
 }
 
 // SocialHandle defines model for SocialHandle.
@@ -2691,8 +2907,20 @@ type AdminLoginJSONRequestBody AdminLoginJSONBody
 // SuspendAccountJSONRequestBody defines body for SuspendAccount for application/json ContentType.
 type SuspendAccountJSONRequestBody SuspendAccountJSONBody
 
+// StartAnnouncementJSONRequestBody defines body for StartAnnouncement for application/json ContentType.
+type StartAnnouncementJSONRequestBody = AnnouncementDraft
+
+// TestAnnouncementJSONRequestBody defines body for TestAnnouncement for application/json ContentType.
+type TestAnnouncementJSONRequestBody = AnnouncementTest
+
+// ResumeAnnouncementJSONRequestBody defines body for ResumeAnnouncement for application/json ContentType.
+type ResumeAnnouncementJSONRequestBody = AnnouncementPace
+
 // SavePlatformCategoryJSONRequestBody defines body for SavePlatformCategory for application/json ContentType.
 type SavePlatformCategoryJSONRequestBody SavePlatformCategoryJSONBody
+
+// UpdateSiteNoticeJSONRequestBody defines body for UpdateSiteNotice for application/json ContentType.
+type UpdateSiteNoticeJSONRequestBody = SiteNoticeSettings
 
 // UpdatePlatformSettingsJSONRequestBody defines body for UpdatePlatformSettings for application/json ContentType.
 type UpdatePlatformSettingsJSONRequestBody = PlatformSettings

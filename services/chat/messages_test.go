@@ -46,6 +46,10 @@ func (moderationTestChatRepository) GetChannelsOfMessages([]string) (map[string]
 	return nil, nil
 }
 
+func (moderationTestChatRepository) GetWrittenBy(string) ([]chatmessagerepository.WrittenMessage, error) {
+	return nil, nil
+}
+
 var _ chatmessagerepository.ChatMessageRepository = moderationTestChatRepository{}
 
 type moderationTestConfig struct {
