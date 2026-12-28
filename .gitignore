@@ -31,6 +31,10 @@ hls/
 !test/automated/hls/
 dist/
 data/
+# Passwords and keys of a server that is set up with deploy/compose.yaml.
+/deploy/.env
+/deploy/compose.override.yaml
+/deploy/secrets/
 # Part of the web app, which a build of the server from this repository embeds.
 !static/web/_next/data/
 !web/components/admin/data/

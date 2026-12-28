@@ -1,8 +1,12 @@
 package models
 
 import (
+	"net"
+	"net/mail"
 	"runtime"
+	"strings"
 	"time"
+	"unicode"
 )
 
 // mostLiveByDefault is what no server goes above until its operator says so.
@@ -35,6 +39,36 @@ type SMTPSettings struct {
 	Password string
 	From     string
 	Security SMTPSecurity
+	// PasswordFromEnvironment is only for the database. It stands there instead of
+	// a password that came from the environment.
+	PasswordFromEnvironment bool
+}
+
+// Invalid returns the first field that keeps these settings from working, and
+// why. Without a host and a sender only the rest has to make sense.
+func (s SMTPSettings) Invalid() (field, reason string) {
+	switch s.Security {
+	case SMTPSecurityStartTLS, SMTPSecurityTLS, SMTPSecurityNone:
+	default:
+		return "Security", "Choose starttls, tls or none."
+	}
+	if s.Port < 1 || s.Port > 65535 {
+		return "Port", "Choose a port from 1 to 65535."
+	}
+	if strings.ContainsAny(s.Host, "/@ ") || (strings.Contains(s.Host, ":") && net.ParseIP(s.Host) == nil) {
+		return "Host", "Enter a name such as smtp.example.com."
+	}
+	if s.From != "" || s.Host != "" {
+		if _, err := mail.ParseAddress(s.From); err != nil {
+			return "From", "Enter the address that emails come from."
+		}
+	}
+	for name, value := range map[string]string{"Host": s.Host, "Username": s.Username, "Password": s.Password, "From": s.From} {
+		if strings.ContainsFunc(value, unicode.IsControl) {
+			return name, "This has characters that don't belong there."
+		}
+	}
+	return "", ""
 }
 
 // PlatformSettings are what the operator decides about the platform.

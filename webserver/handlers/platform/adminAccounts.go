@@ -48,13 +48,7 @@ func (h *Handler) UpdatePlatformSettings(w http.ResponseWriter, r *http.Request)
 		SignupsOpen:     request.SignupsOpen,
 		MaxLiveChannels: request.MaxLiveChannels,
 		StreamServerURL: request.StreamServerUrl,
-		SMTP: models.SMTPSettings{
-			Host:     request.SmtpHost,
-			Port:     request.SmtpPort,
-			Username: request.SmtpUsername,
-			From:     request.SmtpFrom,
-			Security: models.SMTPSecurity(request.SmtpSecurity),
-		},
+		SMTP:            toSMTPSettings(request),
 		Operator: models.PlatformOperator{
 			Name:    strings.TrimSpace(request.Operator.Name),
 			Address: strings.TrimSpace(request.Operator.Address),
@@ -75,7 +69,19 @@ func (h *Handler) UpdatePlatformSettings(w http.ResponseWriter, r *http.Request)
 		writeInternalError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toPlatformSettings(settings))
+	// Without a mail server of its own the site has the one of the environment.
+	writeJSON(w, http.StatusOK, toPlatformSettings(h.ConfigRepository.GetPlatformSettings()))
+}
+
+// toSMTPSettings leaves the password out, because it depends on the one before.
+func toSMTPSettings(request generated.PlatformSettings) models.SMTPSettings {
+	return models.SMTPSettings{
+		Host:     request.SmtpHost,
+		Port:     request.SmtpPort,
+		Username: request.SmtpUsername,
+		From:     request.SmtpFrom,
+		Security: models.SMTPSecurity(request.SmtpSecurity),
+	}
 }
 
 func toPlatformSettings(settings models.PlatformSettings) generated.PlatformSettings {
@@ -131,7 +137,10 @@ func invalidSetting(request generated.PlatformSettings) (field, message string) 
 	if contact := strings.TrimSpace(request.Operator.Contact); contact != "" && !isContact(contact) {
 		return "operator.contact", "Enter an email address or an address that begins with https://."
 	}
-	return invalidMailSetting(request)
+	if field, message := toSMTPSettings(request).Invalid(); field != "" {
+		return "smtp" + field, message
+	}
+	return "", ""
 }
 
 // isContact reports whether the legal pages can link to a contact.
@@ -141,24 +150,6 @@ func isContact(contact string) bool {
 	}
 	address, err := mail.ParseAddress(contact)
 	return err == nil && address.Address == contact
-}
-
-func invalidMailSetting(request generated.PlatformSettings) (field, message string) {
-	if !request.SmtpSecurity.Valid() {
-		return "smtpSecurity", "Choose starttls, tls or none."
-	}
-	if request.SmtpPort < 1 || request.SmtpPort > 65535 {
-		return "smtpPort", "Choose a port from 1 to 65535."
-	}
-	if strings.ContainsAny(request.SmtpHost, "/@ ") {
-		return "smtpHost", "Enter a name such as smtp.example.com."
-	}
-	if request.SmtpFrom != "" || request.SmtpHost != "" {
-		if _, err := mail.ParseAddress(request.SmtpFrom); err != nil {
-			return "smtpFrom", "Enter the address that emails come from."
-		}
-	}
-	return "", ""
 }
 
 func isControl(r rune) bool {

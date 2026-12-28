@@ -3,6 +3,7 @@
 .github
 bin
 data
+deploy
 dist
 djl-stream
 docs

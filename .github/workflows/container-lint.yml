@@ -31,3 +31,24 @@ jobs:
 
       - name: Check non-critical issues
         run: trivy config --severity "LOW,MEDIUM" ./Dockerfile
+
+  deploy:
+    name: Deployment files
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check compose.yaml with the example settings
+        run: |
+          cp .env.example .env
+          docker compose --profile '*' config --quiet
+
+      - name: Check the Caddyfile
+        run: |
+          image="$(docker compose config --images | grep '^caddy:')"
+          docker run --rm -e DOMAIN=live.example.com -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" "$image" \
+            caddy validate --config /etc/caddy/Caddyfile

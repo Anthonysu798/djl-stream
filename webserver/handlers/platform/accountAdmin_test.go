@@ -31,14 +31,14 @@ import (
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
 )
 
-func newSettingsHandler(t *testing.T) *Handler {
+func newSettingsHandler(t *testing.T, options ...configrepository.Option) *Handler {
 	t.Helper()
 	ds, err := datastore.SetupPersistence(":memory:", t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	ds.DB.SetMaxOpenConns(1)
-	repository := configrepository.New(ds)
+	repository := configrepository.New(ds, options...)
 	return New(Deps{ConfigRepository: repository, Mailer: mailer.New(mailer.Deps{ConfigRepository: repository})})
 }
 
@@ -92,6 +92,38 @@ func TestPasswordOfTheMailServerStaysHere(t *testing.T) {
 	}
 }
 
+func TestMailServerOfTheEnvironment(t *testing.T) {
+	const secret = "smtp secret"
+	environment := configrepository.Environment{SMTP: models.SMTPSettings{
+		Host: "smtp.example.com", Port: 465, Username: "mailbox", Password: secret,
+		From: "DJL <hello@example.com>", Security: models.SMTPSecurityTLS,
+	}}
+	h := newSettingsHandler(t, configrepository.WithEnvironment(environment))
+	if !h.Mailer.Enabled() {
+		t.Error("a new server does not use the mail server of the environment")
+	}
+
+	for _, step := range []struct {
+		name, changes, wantHost, wantPassword string
+	}{
+		{"closing the site to sign-ups", `{}`, "smtp.example.com", secret},
+		{"another server", `{"smtpHost": "smtp.other.example"}`, "smtp.other.example", ""},
+		{"no server", `{"smtpHost": "", "smtpFrom": ""}`, "smtp.example.com", secret},
+	} {
+		w := send(h.UpdatePlatformSettings, settingsBody(step.changes))
+		var shown generated.PlatformSettings
+		if err := json.Unmarshal(w.Body.Bytes(), &shown); err != nil || w.Code != http.StatusOK {
+			t.Fatalf("after %s: %d %s", step.name, w.Code, w.Body)
+		}
+		if shown.SmtpHost != step.wantHost || shown.SmtpPasswordSet != (step.wantPassword != "") || strings.Contains(w.Body.String(), secret) {
+			t.Errorf("after %s the answer is %s", step.name, w.Body)
+		}
+		if got := h.ConfigRepository.GetPlatformSettings().SMTP.Password; got != step.wantPassword {
+			t.Errorf("after %s the password is %q", step.name, got)
+		}
+	}
+}
+
 func TestBadPlatformSettingsAreRefused(t *testing.T) {
 	h := newSettingsHandler(t)
 	for field, changes := range map[string]string{
@@ -102,6 +134,7 @@ func TestBadPlatformSettingsAreRefused(t *testing.T) {
 		"smtpSecurity":    `{"smtpSecurity": "maybe"}`,
 		"smtpFrom":        `{"smtpFrom": ""}`,
 		"smtpUsername":    `{"smtpUsername": "a\r\nb"}`,
+		"smtpPassword":    `{"smtpPassword": "a\r\nb"}`,
 	} {
 		w := send(h.UpdatePlatformSettings, settingsBody(changes))
 		var problem generated.PlatformError

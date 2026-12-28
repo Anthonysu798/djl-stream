@@ -1,0 +1,169 @@
+# DJL Stream with HTTPS on a server of its own. docs/deploy.md goes through it.
+#
+#   cp .env.example .env     fill in at least DOMAIN
+#   docker compose up -d
+#
+# There is no database container. The server keeps everything in a SQLite file in
+# the volume "data", and supports nothing else. One server is the design, and a
+# load test with 2000 people on one was fine with it.
+
+name: djl-stream
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+x-backup: &backup
+  <<: *hardening
+  image: restic/restic:0.20.0
+  # The user that the files belong to, so that no other rights are needed.
+  user: '101:101'
+  entrypoint: ['/bin/sh', '/backup.sh']
+  tmpfs: [/tmp]
+  networks: [web]
+  environment:
+    RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-}
+    RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}
+    RESTIC_CACHE_DIR: /tmp/restic
+    AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+    AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+    BACKUP_EVERY: ${BACKUP_EVERY:-6h}
+    BACKUP_KEEP: ${BACKUP_KEEP:-30d}
+    BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+
+services:
+  server:
+    <<: *hardening
+    image: ${DJL_STREAM_IMAGE:-ghcr.io/anthonysu798/djl-stream}:${DJL_STREAM_VERSION:?Set DJL_STREAM_VERSION in .env}
+    # Port 8080 is not published. It is plain HTTP, and whoever got there past the
+    # proxy could make up an address.
+    ports:
+      - '1935:1935'
+    volumes:
+      - data:/app/data
+    tmpfs: [/tmp]
+    networks: [web]
+    environment:
+      DJL_STREAM_SERVER_URL: ${DJL_STREAM_SERVER_URL:-https://${DOMAIN}}
+      # Exactly the addresses of the proxy below.
+      DJL_STREAM_TRUSTED_PROXIES: ${NETWORK_V4:-172.30.99}.2, ${NETWORK_V6:-fd44:4a4c:5354}::2
+      DJL_STREAM_SMTP_HOST: ${DJL_STREAM_SMTP_HOST:-}
+      DJL_STREAM_SMTP_PORT: ${DJL_STREAM_SMTP_PORT:-}
+      DJL_STREAM_SMTP_SECURITY: ${DJL_STREAM_SMTP_SECURITY:-}
+      DJL_STREAM_SMTP_USERNAME: ${DJL_STREAM_SMTP_USERNAME:-}
+      DJL_STREAM_SMTP_PASSWORD: ${DJL_STREAM_SMTP_PASSWORD:-}
+      DJL_STREAM_SMTP_PASSWORD_FILE: ${DJL_STREAM_SMTP_PASSWORD_FILE:-}
+      DJL_STREAM_SMTP_FROM: ${DJL_STREAM_SMTP_FROM:-}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'wget',
+          '-q',
+          '-O',
+          '/dev/null',
+          'http://127.0.0.1:8080/api/status',
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      # An upgrade can have a large database to change.
+      start_period: 2m
+      start_interval: 2s
+    # The server ends the streams and closes the database within 10 seconds.
+    stop_grace_period: 20s
+
+  proxy:
+    <<: *hardening
+    image: caddy:2.11.9-alpine
+    cap_add: [NET_BIND_SERVICE]
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    tmpfs: [/config, /tmp]
+    networks:
+      web:
+        ipv4_address: ${NETWORK_V4:-172.30.99}.2
+        ipv6_address: ${NETWORK_V6:-fd44:4a4c:5354}::2
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    healthcheck:
+      test: ['CMD', 'nc', '-z', '127.0.0.1', '443']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    stop_grace_period: 20s
+
+  # Optional: takes streams over TLS on port 1936. COMPOSE_PROFILES in .env.
+  rtmps:
+    <<: *hardening
+    profiles: [rtmps]
+    image: nginx:1.30.9-alpine
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - >-
+        envsubst '$$DOMAIN $$CERTIFICATE_ISSUER' < /etc/nginx/rtmps.conf.template > /tmp/nginx.conf
+        && exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+    cap_add: [SETGID, SETUID]
+    ports:
+      - '1936:1936'
+    volumes:
+      - ./rtmps.conf.template:/etc/nginx/rtmps.conf.template:ro
+      - certificates:/certificates:ro
+    tmpfs: [/tmp]
+    networks: [web]
+    environment:
+      DOMAIN: ${DOMAIN}
+      CERTIFICATE_ISSUER: ${CERTIFICATE_ISSUER:-acme-v02.api.letsencrypt.org-directory}
+    depends_on: [server]
+
+  # Optional: encrypted copies on S3-compatible storage. COMPOSE_PROFILES in .env.
+  backup:
+    <<: *backup
+    profiles: [backup]
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - data:/data:ro
+
+  # Only by hand: docker compose run --rm restore
+  restore:
+    <<: *backup
+    profiles: [restore]
+    restart: 'no'
+    command: [restore]
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - data:/data
+
+volumes:
+  data:
+  certificates:
+
+networks:
+  web:
+    # Without IPv6 here, everybody who comes over IPv6 would seem to have the
+    # address of the network, and share the limits that are meant for one person.
+    enable_ipv6: true
+    ipam:
+      config:
+        # Other containers get their addresses from ip_range, never the proxy's.
+        - subnet: ${NETWORK_V4:-172.30.99}.0/24
+          gateway: ${NETWORK_V4:-172.30.99}.1
+          ip_range: ${NETWORK_V4:-172.30.99}.128/25
+        - subnet: ${NETWORK_V6:-fd44:4a4c:5354}::/64
+          gateway: ${NETWORK_V6:-fd44:4a4c:5354}::1
+          ip_range: ${NETWORK_V6:-fd44:4a4c:5354}::1:0/112

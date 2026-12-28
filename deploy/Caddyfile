@@ -1,0 +1,10 @@
+# Caddy gets the certificate for DOMAIN on its own, renews it, and sends visitors
+# from http to https.
+{$DOMAIN} {
+	# WebSocket and X-Forwarded-For work without more. What a visitor sends as
+	# X-Forwarded-For is thrown away. Text is compressed by the server already.
+	reverse_proxy server:8080 {
+		# Has requests wait while the server restarts, instead of failing.
+		lb_try_duration 15s
+	}
+}
