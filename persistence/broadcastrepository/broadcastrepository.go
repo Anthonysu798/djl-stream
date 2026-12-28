@@ -33,6 +33,7 @@ func (r *Repository) Start(broadcast models.Broadcast) error {
 		Title:      broadcast.Title,
 		CategoryID: categoryID(broadcast.Category),
 		StartedAt:  broadcast.StartedAt.UTC(),
+		IpAddress:  broadcast.IPAddress,
 	})
 	return errors.Join(err, r.setLastLive(broadcast.ChannelID, broadcast.StartedAt))
 }
@@ -47,6 +48,14 @@ func (r *Repository) Describe(id, title string, category *models.Category) error
 		CategoryID: categoryID(category),
 		ID:         id,
 	})
+}
+
+// AddAddress stores that a broadcast also comes from another address.
+func (r *Repository) AddAddress(id, address string) error {
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+
+	return r.datastore.GetQueries().AddBroadcastAddress(context.Background(), db.AddBroadcastAddressParams{Address: address, ID: id})
 }
 
 // AddSample stores how many viewers there are at a time, and the most there have

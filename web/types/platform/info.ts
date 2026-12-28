@@ -81,6 +81,7 @@ export const Info = {
   deleteHow: 'Platform.Info.deleteHow',
   deleteWhat: 'Platform.Info.deleteWhat',
   deleteLater: 'Platform.Info.deleteLater',
+  deleteRecord: 'Platform.Info.deleteRecord',
   // Legal pages.
   legal: 'Platform.Info.legal',
   terms: 'Platform.Info.terms',

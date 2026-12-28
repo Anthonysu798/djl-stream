@@ -1,6 +1,7 @@
 import { FC, useCallback, useEffect, useState } from 'react';
 import { Button } from 'antd';
-import { ArrowUpRight01Icon, Flag02Icon } from '@hugeicons/core-free-icons';
+import { ArrowUpRight01Icon, Flag02Icon, UserAccountIcon } from '@hugeicons/core-free-icons';
+import { REPORTS_CHANGED_EVENT } from '../../../hooks/useOpenReports';
 import { ChannelReport } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
@@ -9,13 +10,15 @@ import { Icon } from '../../ui/Icon/Icon';
 import { DataColumn, DataTable } from '../data/DataTable';
 import { formatWhen } from '../data/formatWhen';
 import { LoadFailed } from '../data/LoadFailed';
+import { Pill } from '../data/Pill';
 import { RowAction, RowActions } from '../data/RowActions';
 import { EmptyState, PageHeader, Panel } from '../ui/AdminPage';
+import { HandleReportDialog } from './HandleReportDialog';
 import { SuspendDialog } from './SuspendDialog';
 import { noticeSignedOut, usePlatformRequest } from './usePlatformRequest';
 import styles from './platform.module.scss';
 
-const { Channel, Operator } = Localization.Platform;
+const { Channel, Operator, Safety } = Localization.Platform;
 const { Reasons } = Channel;
 
 // What people reported and nobody has looked at yet.
@@ -26,12 +29,14 @@ export const ReportsPage: FC = () => {
   const [reports, setReports] = useState<ChannelReport[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [suspending, setSuspending] = useState<ChannelReport | null>(null);
-  const [busyId, setBusyId] = useState('');
+  const [handling, setHandling] = useState<ChannelReport | null>(null);
 
   const load = useCallback(async () => {
     try {
       setReports(await platformApi.getPlatformReports());
       setFailed(false);
+      // The sidebar has their number.
+      window.dispatchEvent(new Event(REPORTS_CHANGED_EVENT));
     } catch (error) {
       noticeSignedOut(error);
       setFailed(true);
@@ -45,11 +50,19 @@ export const ReportsPage: FC = () => {
   const reasonOf = ({ reason }: ChannelReport) =>
     t(Reasons[reason as keyof typeof Reasons] ?? Reasons.other);
 
-  const resolve = async ({ id }: ChannelReport) => {
-    setBusyId(id);
-    await run(() => platformApi.resolvePlatformReport(id), t(Operator.handledDone));
-    await load();
-    setBusyId('');
+  const duringOf = ({ broadcastTitle: title, broadcastStartedAt }: ChannelReport) => {
+    if (!broadcastStartedAt) return undefined;
+    const time = formatWhen(broadcastStartedAt);
+    return title ? t(Safety.duringStream, { title, time }) : t(Safety.duringUntitled, { time });
+  };
+
+  const handle = async ({ id }: ChannelReport, note: string) => {
+    const worked = await run(
+      () => platformApi.resolvePlatformReport(id, { note }),
+      t(Operator.handledDone),
+    );
+    if (worked) load();
+    return worked;
   };
 
   const suspend = async ({ id, accountId, channel }: ChannelReport, reason: string) => {
@@ -59,7 +72,7 @@ export const ReportsPage: FC = () => {
     );
     if (worked) {
       // That is what the report asked for. If this fails, it stays in the list.
-      await platformApi.resolvePlatformReport(id).catch(() => undefined);
+      await platformApi.resolvePlatformReport(id, { note: reason }).catch(() => undefined);
       await load();
     }
     return worked;
@@ -91,17 +104,23 @@ export const ReportsPage: FC = () => {
       narrow: 'block',
       render: (_, report) => (
         <span className={styles.stack}>
-          <strong>{reasonOf(report)}</strong>
+          <span className={styles.states}>
+            <strong>{reasonOf(report)}</strong>
+            {report.urgent && <Pill tone="error">{t(Safety.urgent)}</Pill>}
+          </span>
           {report.details && <span>{report.details}</span>}
+          {report.broadcastStartedAt && <span className={styles.reporter}>{duringOf(report)}</span>}
           <span className={styles.reporter}>
-            {t(Operator.reportedBy, { name: report.reporter })}
+            {report.reporter
+              ? t(Operator.reportedBy, { name: report.reporter })
+              : t(Safety.reporterGone)}
           </span>
         </span>
       ),
     },
     {
       key: 'actions',
-      width: '19rem',
+      width: '21.5rem',
       narrow: 'block',
       render: (_, report) => (
         <span className={styles.rowActions}>
@@ -112,6 +131,13 @@ export const ReportsPage: FC = () => {
               href={`/${encodeURIComponent(report.channel)}/`}
               target="_blank"
             />
+            {report.accountId && (
+              <RowAction
+                icon={UserAccountIcon}
+                label={t(Safety.openAccount)}
+                href={`/admin/platform/accounts/?id=${encodeURIComponent(report.accountId)}`}
+              />
+            )}
           </RowActions>
           {/* The server's own channel has no account. */}
           {report.accountId && (
@@ -119,9 +145,7 @@ export const ReportsPage: FC = () => {
               {t(Operator.suspend)}
             </Button>
           )}
-          <Button loading={busyId === report.id} onClick={() => resolve(report)}>
-            {t(Operator.markHandled)}
-          </Button>
+          <Button onClick={() => setHandling(report)}>{t(Operator.markHandled)}</Button>
         </span>
       ),
     },
@@ -147,6 +171,12 @@ export const ReportsPage: FC = () => {
           />
         )}
       </Panel>
+      {handling && (
+        <HandleReportDialog
+          onClose={() => setHandling(null)}
+          onHandle={note => handle(handling, note)}
+        />
+      )}
       {suspending && (
         <SuspendDialog
           name={suspending.channel}

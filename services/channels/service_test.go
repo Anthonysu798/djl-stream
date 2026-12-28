@@ -135,9 +135,10 @@ func (s *testChannels) channel(handle string) *models.Channel {
 
 func (s *testChannels) goLive(username string, viewers int, minutesAgo int) {
 	s.live.channels = append(s.live.channels, models.LiveChannel{
-		ChannelID: "c-" + strings.ToLower(username),
-		StartedAt: s.clock.Add(-time.Duration(minutesAgo) * time.Minute),
-		Viewers:   viewers,
+		ChannelID:   "c-" + strings.ToLower(username),
+		BroadcastID: "live-" + username,
+		StartedAt:   s.clock.Add(-time.Duration(minutesAgo) * time.Minute),
+		Viewers:     viewers,
 	})
 	s.directory.forget()
 }

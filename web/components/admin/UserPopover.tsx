@@ -2,6 +2,7 @@ import { useState, ReactNode, FC } from 'react';
 import { useTranslation } from '../../utils/useTranslation';
 import { User, UserConnectionInfo } from '../../types/chat';
 import { Localization } from '../../types/localization';
+import { nameOf, otherUsernameOf } from './data/nameOf';
 import { UserAvatar } from './data/UserAvatar';
 import { UserDetailsModal } from './UserDetailsModal';
 import styles from './UserPopover.module.scss';
@@ -29,12 +30,17 @@ export const UserPopover: FC<UserPopoverProps> = ({
     <>
       <button
         type="button"
-        title={t(Localization.Admin.Users.openDetails, { name: user.displayName })}
+        title={t(Localization.Admin.Users.openDetails, { name: nameOf(user) })}
         className={styles.trigger}
         onClick={() => setOpen(true)}
       >
         <UserAvatar name={user.displayName} color={user.displayColor} />
-        <span className={styles.name}>{children}</span>
+        <span className={styles.name}>
+          {children}
+          {otherUsernameOf(user) && (
+            <span className={styles.username}>{otherUsernameOf(user)}</span>
+          )}
+        </span>
       </button>
       <UserDetailsModal
         user={user}

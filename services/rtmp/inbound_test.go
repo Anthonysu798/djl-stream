@@ -156,8 +156,13 @@ type software struct {
 
 func (s *testServer) broadcast(t *testing.T, key string) software {
 	t.Helper()
+	return broadcastTo(t, s.listener.Addr().String(), key)
+}
+
+func broadcastTo(t *testing.T, address, key string) software {
+	t.Helper()
 	client := rtmp.NewClient()
-	c, nc, err := client.Dial("rtmp://"+s.listener.Addr().String()+"/live/"+key, rtmp.PrepareWriting)
+	c, nc, err := client.Dial("rtmp://"+address+"/live/"+key, rtmp.PrepareWriting)
 	if err != nil {
 		t.Fatal(err)
 	}

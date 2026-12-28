@@ -3,6 +3,7 @@ package utils
 import (
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"strings"
 	"sync"
@@ -15,6 +16,11 @@ import (
 // "none" ignores forwarded addresses altogether, for a server that is reached
 // without a proxy.
 const trustedProxiesEnv = "DJL_STREAM_TRUSTED_PROXIES"
+
+// rtmpProxiesEnv names the proxies that streams come through, in the same way but
+// without that word. They have to say whom each connection is for, see
+// services/rtmp/proxyheader.go. No other address is asked or believed.
+const rtmpProxiesEnv = "DJL_STREAM_RTMP_PROXIES"
 
 const forwardedForHeader = "X-Forwarded-For"
 
@@ -51,6 +57,17 @@ func (r ipRanges) contain(ip net.IP) bool {
 	return false
 }
 
+func (r ipRanges) overlap(other netip.Prefix) bool {
+	for _, network := range r {
+		address, isValid := netip.AddrFromSlice(network.IP)
+		bits, _ := network.Mask.Size()
+		if isValid && netip.PrefixFrom(address, bits).Overlaps(other) {
+			return true
+		}
+	}
+	return false
+}
+
 // trustedProxies decides whose X-Forwarded-For is believed.
 type trustedProxies struct {
 	none       bool
@@ -63,6 +80,10 @@ type trustedProxies struct {
 
 var configuredProxies = sync.OnceValue(func() trustedProxies {
 	return parseTrustedProxies(os.Getenv(trustedProxiesEnv))
+})
+
+var rtmpProxies = sync.OnceValue(func() ipRanges {
+	return parseRTMPProxies(os.Getenv(rtmpProxiesEnv))
 })
 
 var untrustedProxyWarning, unnamedProxyWarning, hiddenVisitorsWarning sync.Once
@@ -117,24 +138,57 @@ func parseTrustedProxies(value string) trustedProxies {
 	}
 
 	var proxies trustedProxies
+	addresses := []string{}
 	for _, entry := range strings.Split(value, ",") {
+		if strings.EqualFold(strings.TrimSpace(entry), "cloudflare") {
+			proxies.cloudflare = true
+			continue
+		}
+		addresses = append(addresses, entry)
+	}
+	proxies.ranges = parseNamedRanges(trustedProxiesEnv, addresses)
+	for _, network := range proxies.ranges {
+		proxies.namesPrivate = proxies.namesPrivate || network.IP.IsPrivate()
+	}
+	return proxies
+}
+
+// parseNamedRanges reads the entries of a variable and warns about those that make
+// no sense.
+func parseNamedRanges(variable string, entries []string) ipRanges {
+	var ranges ipRanges
+	for _, entry := range entries {
 		entry = strings.TrimSpace(entry)
 		if entry == "" {
 			continue
 		}
-		if strings.EqualFold(entry, "cloudflare") {
-			proxies.cloudflare = true
-			continue
-		}
 		network := parseRange(entry)
 		if network == nil {
-			log.Warnf("%s: %q is neither an IP address nor a range, ignoring it", trustedProxiesEnv, entry)
+			log.Warnf("%s: %q is neither an IP address nor a range, ignoring it", variable, entry)
 			continue
 		}
-		proxies.ranges = append(proxies.ranges, network)
-		proxies.namesPrivate = proxies.namesPrivate || network.IP.IsPrivate()
+		ranges = append(ranges, network)
 	}
-	return proxies
+	return ranges
+}
+
+func parseRTMPProxies(value string) ipRanges {
+	if strings.EqualFold(strings.TrimSpace(value), "none") {
+		return nil
+	}
+	return parseNamedRanges(rtmpProxiesEnv, strings.Split(value, ","))
+}
+
+// IsRTMPProxy reports whether an address is that of a proxy for streams that the
+// owner named.
+func IsRTMPProxy(address net.IP) bool {
+	return rtmpProxies().contain(address)
+}
+
+// HasNamedProxy reports whether a range has an address of a proxy that the owner
+// named, for the web or for streams.
+func HasNamedProxy(network netip.Prefix) bool {
+	return configuredProxies().ranges.overlap(network) || rtmpProxies().overlap(network)
 }
 
 // parseRange reads a CIDR range or a single address. It returns nil for

@@ -57,6 +57,8 @@ const (
 	RefusedAlreadyLive     Refusal = "already_live"
 	// RefusedNoVideo is for software that sends no H.264 video.
 	RefusedNoVideo Refusal = "no_video"
+	// RefusedBlocked is for somebody whom the operator keeps out.
+	RefusedBlocked Refusal = "blocked"
 )
 
 // Deps are what the service needs.
@@ -66,6 +68,8 @@ type Deps struct {
 	Activity         models.Activity
 	ConfigRepository configrepository.ConfigRepository
 	Config           *config.Config
+	// Gate knows whom the operator keeps out. Without one that is nobody.
+	Gate models.Gate
 }
 
 // Service runs the live channels.
@@ -75,6 +79,7 @@ type Service struct {
 	activity         models.Activity
 	configRepository configrepository.ConfigRepository
 	cfg              *config.Config
+	gate             models.Gate
 	closeAfter       time.Duration
 	pictures         pictureMaker
 
@@ -114,6 +119,7 @@ func New(deps Deps) *Service {
 		activity:         deps.Activity,
 		configRepository: deps.ConfigRepository,
 		cfg:              deps.Config,
+		gate:             deps.Gate,
 		closeAfter:       closeAfter,
 		pictures:         newPictureMaker(),
 		open:             make(map[string]*channel),
@@ -188,7 +194,7 @@ func (s *Service) Stop(ctx context.Context) {
 
 // Admit implements rtmp.Channels. Whether there is a place for the channel is
 // only decided once its video comes in, see takePlace.
-func (s *Service) Admit(streamKey string) (*rtmp.Slot, func(), error) {
+func (s *Service) Admit(streamKey, address string) (*rtmp.Slot, func(), error) {
 	owner, err := s.channels.ChannelByStreamKey(streamKey)
 	switch {
 	case errors.Is(err, models.ErrChannelNotFound):
@@ -200,6 +206,16 @@ func (s *Service) Admit(streamKey string) (*rtmp.Slot, func(), error) {
 		return nil, nil, s.refuse(owner.ID, RefusedSuspended)
 	case !owner.EmailVerified:
 		return nil, nil, s.refuse(owner.ID, RefusedEmailUnverified)
+	}
+	if s.gate != nil {
+		allowed, err := s.gate.MayGoLive(owner.AccountID, address)
+		if err != nil {
+			log.Errorln("unable to look up whom the operator keeps out:", err)
+			return nil, nil, err
+		}
+		if !allowed {
+			return nil, nil, s.refuse(owner.ID, RefusedBlocked)
+		}
 	}
 
 	s.mu.Lock()

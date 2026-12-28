@@ -399,7 +399,7 @@ func statusOf(problem *accounts.Problem) int {
 	switch problem.Code {
 	case "wrong_password", "wrong_credentials":
 		return http.StatusUnauthorized
-	case "signups_closed", "proof_required", "proof_invalid", "suspended", codeForbidden:
+	case "signups_closed", "blocked", "proof_required", "proof_invalid", "suspended", codeForbidden:
 		return http.StatusForbidden
 	case codeNotFound:
 		return http.StatusNotFound

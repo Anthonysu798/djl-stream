@@ -47,6 +47,18 @@ type AccountLevel struct {
 	LastClaimDay  string
 }
 
+type AccountRecord struct {
+	ID        string
+	AccountID string
+	Username  string
+	Kind      string
+	Cause     string
+	Note      string
+	Content   string
+	CreatedAt time.Time
+	KeepUntil time.Time
+}
+
 type AccountSession struct {
 	ID         string
 	TokenHash  string
@@ -64,6 +76,15 @@ type AccountXpDay struct {
 	Day       string
 	Source    string
 	Xp        int64
+}
+
+type AdminAction struct {
+	ID        int64
+	CreatedAt time.Time
+	Action    string
+	Target    string
+	Note      string
+	IpAddress string
 }
 
 type ApAcceptedActivity struct {
@@ -127,6 +148,14 @@ type Auth struct {
 	IsPublic   bool
 }
 
+type BlockedSource struct {
+	ID        string
+	Kind      string
+	Value     string
+	Note      string
+	CreatedAt time.Time
+}
+
 type Broadcast struct {
 	ID            string
 	ChannelID     string
@@ -138,6 +167,7 @@ type Broadcast struct {
 	ViewerTotal   int64
 	ViewerSamples int64
 	LastSampleAt  sql.NullTime
+	IpAddress     string
 }
 
 type Category struct {
@@ -212,13 +242,16 @@ type ChannelModerator struct {
 }
 
 type ChannelReport struct {
-	ID         string
-	ChannelID  string
-	ReporterID string
-	Reason     string
-	Details    string
-	CreatedAt  time.Time
-	ResolvedAt sql.NullTime
+	ID          string
+	ChannelID   string
+	ReporterID  string
+	Reason      string
+	Details     string
+	CreatedAt   time.Time
+	ResolvedAt  sql.NullTime
+	BroadcastID string
+	Urgent      bool
+	Resolution  string
 }
 
 type Datastore struct {

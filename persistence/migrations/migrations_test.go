@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/pressly/goose/v3"
 )
 
 func openTestDB(t *testing.T) *sql.DB {
@@ -68,6 +69,7 @@ func TestRun_FreshDatabase(t *testing.T) {
 		"categories", "channels", "channel_follows",
 		"channel_moderators", "channel_bans", "broadcasts",
 		"channel_reports",
+		"account_records", "admin_actions", "blocked_sources",
 		"goose_db_version",
 	}
 	for _, name := range expectedTables {
@@ -88,8 +90,8 @@ func TestRun_FreshDatabase(t *testing.T) {
 		t.Error("fresh install should not have legacy config table")
 	}
 
-	if v := gooseVersion(t, db); v != 11 {
-		t.Errorf("goose version = %d, want 11", v)
+	if v := gooseVersion(t, db); v != 12 {
+		t.Errorf("goose version = %d, want 12", v)
 	}
 
 	if !columnExists(t, db, "federated_servers", "priority") {
@@ -102,6 +104,14 @@ func TestRun_FreshDatabase(t *testing.T) {
 
 	if !columnExists(t, db, "messages", "channel_id") {
 		t.Error("messages table is missing channel_id column")
+	}
+	if !columnExists(t, db, "broadcasts", "ip_address") {
+		t.Error("broadcasts table is missing ip_address column")
+	}
+	for _, column := range []string{"broadcast_id", "urgent", "resolution"} {
+		if !columnExists(t, db, "channel_reports", column) {
+			t.Errorf("channel_reports table is missing %s column", column)
+		}
 	}
 
 	// Calling Run a second time should be a no-op (idempotent).
@@ -125,8 +135,8 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// Goose should record the latest migration.
-	if v := gooseVersion(t, db); v != 11 {
-		t.Errorf("goose version = %d, want 11", v)
+	if v := gooseVersion(t, db); v != 12 {
+		t.Errorf("goose version = %d, want 12", v)
 	}
 
 	// Config version should still be 9, the legacy bridge was not invoked.
@@ -137,11 +147,11 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// goose_db_version, federated_servers, the durable ActivityPub delivery
-	// queue, and the 12 tables of the platform are added to a legacy schema.
+	// queue, the 12 tables of the platform and the 3 for its safety are added to a legacy schema.
 	var newTableCount int
 	mustScan(t, db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table'`), &newTableCount)
-	if newTableCount != tableCount+15 {
-		t.Errorf("table count changed from %d to %d (expected +15)", tableCount, newTableCount)
+	if newTableCount != tableCount+18 {
+		t.Errorf("table count changed from %d to %d (expected +18)", tableCount, newTableCount)
 	}
 
 	if !columnExists(t, db, "users", "disabled_reason") {
@@ -179,8 +189,8 @@ func TestRun_LegacyDatabasePreV9(t *testing.T) {
 	}
 
 	// Goose should have recorded the latest migration.
-	if v := gooseVersion(t, db); v != 11 {
-		t.Errorf("goose version = %d, want 11", v)
+	if v := gooseVersion(t, db); v != 12 {
+		t.Errorf("goose version = %d, want 12", v)
 	}
 }
 
@@ -231,6 +241,42 @@ func TestRun_BackfillsLinkedIdentities(t *testing.T) {
 	}
 	if !handle.Valid || handle.String != "@me@host.example" {
 		t.Errorf("fediverse handle = %v, want the account", handle)
+	}
+}
+
+// TestRun_UrgentReportsOfBefore verifies that 00012 sorts the reports that are
+// there already.
+func TestRun_UrgentReportsOfBefore(t *testing.T) {
+	db := openTestDB(t)
+	// Each connection to a database in memory gets one of its own.
+	db.SetMaxOpenConns(1)
+	goose.SetBaseFS(embedMigrations)
+	if err := goose.SetDialect("sqlite3"); err != nil {
+		t.Fatal(err)
+	}
+	if err := goose.UpTo(db, ".", 11); err != nil {
+		t.Fatal(err)
+	}
+	for _, reason := range []string{"intimate", "minors", "spam"} {
+		if _, err := db.Exec(`INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at) VALUES (?, 'c', 'r', ?, CURRENT_TIMESTAMP)`, reason, reason); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mustExec(t, db, `INSERT INTO broadcasts (id, channel_id, started_at) VALUES ('b', 'c', CURRENT_TIMESTAMP)`)
+	if err := goose.Up(db, "."); err != nil {
+		t.Fatal(err)
+	}
+	var urgent, address string
+	mustScan(t, db.QueryRow(`SELECT group_concat(reason) FROM (SELECT reason FROM channel_reports WHERE urgent ORDER BY reason)`), &urgent)
+	mustScan(t, db.QueryRow(`SELECT ip_address FROM broadcasts`), &address)
+	if urgent != "intimate,minors" || address != "" {
+		t.Errorf("urgent = %q, address = %q", urgent, address)
+	}
+	if err := goose.DownTo(db, ".", 11); err != nil {
+		t.Errorf("going back: %v", err)
+	}
+	if columnExists(t, db, "channel_reports", "urgent") || tableExists(t, db, "account_records") {
+		t.Error("going back left something behind")
 	}
 }
 

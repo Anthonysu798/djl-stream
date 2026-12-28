@@ -21,6 +21,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/authrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/safetyrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/accounts"
 	"github.com/Anthonysu798/djl-stream/services/chat"
@@ -28,6 +29,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/mailer"
 	"github.com/Anthonysu798/djl-stream/services/rtmp"
+	"github.com/Anthonysu798/djl-stream/services/safety"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
 )
 
@@ -39,7 +41,11 @@ func newSettingsHandler(t *testing.T, options ...configrepository.Option) *Handl
 	}
 	ds.DB.SetMaxOpenConns(1)
 	repository := configrepository.New(ds, options...)
-	return New(Deps{ConfigRepository: repository, Mailer: mailer.New(mailer.Deps{ConfigRepository: repository})})
+	return New(Deps{
+		ConfigRepository: repository,
+		Mailer:           mailer.New(mailer.Deps{ConfigRepository: repository}),
+		Safety:           safety.New(safety.Deps{Repository: safetyrepository.New(ds)}),
+	})
 }
 
 func send(handler http.HandlerFunc, body string) *httptest.ResponseRecorder {

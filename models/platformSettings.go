@@ -124,4 +124,7 @@ type Broadcast struct {
 	EndedAt        *time.Time
 	PeakViewers    int
 	AverageViewers int
+	// IPAddress is where the stream came from. It is only for storing: nothing
+	// that reads broadcasts for people fills it in.
+	IPAddress string
 }

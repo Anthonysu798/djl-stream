@@ -55,6 +55,8 @@ type channel struct {
 	connections, goingLive int
 	// onAir is true from the start of a stream to its end.
 	onAir bool
+	// address is where the software connected from that went on the air last.
+	address string
 	// broadcast is what people can watch. It is nil until there is video.
 	broadcast *broadcast
 	// closing closes the stream some time after its end.
@@ -85,6 +87,7 @@ var _ stream.Announcements = (*channel)(nil)
 func newChannel(service *Service, owner *models.Channel) *channel {
 	c := &channel{service: service, id: owner.ID, accountID: owner.AccountID, handle: owner.Handle}
 	c.slot = rtmp.NewSlot(rtmp.SlotDeps{
+		Name:          owner.Handle,
 		OnConnect:     c.connect,
 		OnBroadcaster: c.describeVideo,
 		OnRefused:     c.rememberRefusal,
@@ -135,12 +138,32 @@ func (c *channel) connect(inbound *rtmp.Broadcast) error {
 
 	opened, err := c.open()
 	if err == nil {
+		c.cameFrom(inbound.Address)
 		err = opened.Connect(inbound)
 	}
 	if err != nil {
 		log.Warnf("The channel %s could not go live: %s", c.handle, err)
 	}
 	return err
+}
+
+// cameFrom remembers where the software is, and stores it when a broadcast goes on
+// from another place.
+func (c *channel) cameFrom(address string) {
+	s := c.service
+	s.mu.Lock()
+	hasMoved := address != c.address
+	c.address = address
+	current := c.broadcast
+	s.mu.Unlock()
+	if current == nil || !hasMoved {
+		return
+	}
+	c.whileOn(current, func() {
+		if err := s.repository.AddAddress(current.id, address); err != nil {
+			log.Errorln("unable to store the address of a broadcast:", err)
+		}
+	})
 }
 
 // open returns the stream of the channel, which may have to be set up first. It
@@ -261,12 +284,13 @@ func (c *channel) Playable() {
 		return
 	}
 	c.broadcast = started
-	playing := c.stream
+	playing, address := c.stream, c.address
 	s.mu.Unlock()
 
 	log.Infof("The channel %s is live.", c.handle)
 	if err := s.repository.Start(models.Broadcast{
 		ID: started.id, ChannelID: c.id, Title: started.title, Category: started.category, StartedAt: started.startedAt,
+		IPAddress: address,
 	}); err != nil {
 		log.Errorln("unable to store a broadcast:", err)
 	}

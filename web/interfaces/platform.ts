@@ -262,7 +262,8 @@ export type CreatorStatus = {
   // Where the broadcasting software sends the stream.
   serverUrl: string;
   // Why the latest attempt to go live was refused.
-  refused?: 'server_full' | 'suspended' | 'email_unverified' | 'already_live' | 'no_video';
+  refused?:
+    'server_full' | 'suspended' | 'email_unverified' | 'already_live' | 'no_video' | 'blocked';
   video?: CreatorVideo;
 };
 
@@ -329,11 +330,67 @@ export type ChannelReport = {
   channel: string;
   // The account that the channel belongs to.
   accountId: string;
+  // Empty once the account of the reporter was deleted.
   reporter: string;
   reason: string;
   details: string;
   createdAt: string;
-  resolvedAt?: string;
+  // Whether it can't wait. These come first.
+  urgent: boolean;
+  // Of the broadcast that was live. Missing if the channel was not.
+  broadcastTitle?: string;
+  broadcastStartedAt?: string;
+};
+
+// How many reports the operator has not handled.
+export type OpenReports = {
+  total: number;
+  urgent: number;
+};
+
+export type AccountRecordKind = 'safety' | 'copyright' | 'other';
+
+// What was known about an account at one moment. The download has the content.
+export type AccountRecord = {
+  id: string;
+  username: string;
+  // Missing once the account was deleted.
+  accountId?: string;
+  kind: AccountRecordKind;
+  cause: 'suspended' | 'deleted' | 'requested';
+  note: string;
+  createdAt: string;
+  keepUntil: string;
+};
+
+export type AccountRecordList = {
+  total: number;
+  records: AccountRecord[];
+};
+
+// Something that the operator did.
+export type AdminAction = {
+  id: number;
+  createdAt: string;
+  action: string;
+  // A username, or what was blocked.
+  target: string;
+  note: string;
+  ipAddress: string;
+};
+
+export type AdminActionList = {
+  total: number;
+  actions: AdminAction[];
+};
+
+// Who can't sign up or go live.
+export type BlockedSource = {
+  id: string;
+  kind: 'domain' | 'address';
+  value: string;
+  note: string;
+  createdAt: string;
 };
 
 // How the operator runs the platform.

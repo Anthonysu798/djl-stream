@@ -123,6 +123,7 @@ func TestLookups(t *testing.T) {
 	}
 }
 
+// An open report would leave a record, see TestWhichDeletionLeavesARecord.
 func TestDeleteLeavesNothingBehind(t *testing.T) {
 	r := newRepository(t)
 	alice, bob := create(t, r, "alice"), create(t, r, "bob")
@@ -136,7 +137,7 @@ func TestDeleteLeavesNothingBehind(t *testing.T) {
 		r.mustExec(t, "INSERT INTO channel_moderators VALUES (?, ?, ?)", channel, other, now)
 		r.mustExec(t, "INSERT INTO channel_bans VALUES (?, ?, 'rude', ?, ?, NULL)", channel, other, account, now)
 		r.mustExec(t, "INSERT INTO broadcasts (id, channel_id, started_at) VALUES (?, ?, ?)", "b"+account, channel, now)
-		r.mustExec(t, "INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at) VALUES (?, ?, ?, 'spam', ?)", "r"+account, otherChannel, account, now)
+		r.mustExec(t, "INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at, resolved_at) VALUES (?, ?, ?, 'spam', ?, ?)", "r"+account, otherChannel, account, now, now)
 		r.mustExec(t, "INSERT INTO account_xp_days VALUES (?, '2026-01-01', 'watch', 10)", account)
 		r.mustExec(t, "INSERT INTO messages (id, user_id, body, eventType, channel_id) VALUES (?, 'x', 'in the chat of a channel', 'CHAT', ?)", "m"+account, channel)
 	}

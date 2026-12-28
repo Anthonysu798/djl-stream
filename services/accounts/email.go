@@ -88,6 +88,9 @@ func (s *Service) ChangeEmail(r *http.Request, account *models.Account, password
 	if !s.emailChanges.Allow(account.ID) {
 		return nil, ErrTooManyAttempts
 	}
+	if err := s.maySignUp(r, email); err != nil {
+		return nil, err
+	}
 	if owner, err := s.repository.ByEmailKey(email.key); err == nil && owner.ID != account.ID {
 		return nil, ErrEmailTaken
 	}

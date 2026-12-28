@@ -73,6 +73,7 @@ export const Channel = {
     hate: 'Platform.Channel.Reasons.hate',
     sexual: 'Platform.Channel.Reasons.sexual',
     minors: 'Platform.Channel.Reasons.minors',
+    intimate: 'Platform.Channel.Reasons.intimate',
     self_harm: 'Platform.Channel.Reasons.self_harm',
     copyright: 'Platform.Channel.Reasons.copyright',
     spam: 'Platform.Channel.Reasons.spam',

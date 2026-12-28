@@ -1,6 +1,6 @@
 import { Localization } from '../../../types/localization';
 
-const { Account, Creator, Info, Shell } = Localization.Platform;
+const { Account, Creator, Errors, Info, Shell } = Localization.Platform;
 
 export type HelpTopic = 'start' | 'streaming' | 'chat' | 'account';
 
@@ -87,6 +87,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           Info.refusedEmail,
           Info.refusedTwice,
           Info.refusedSuspended,
+          Errors.blocked,
           Creator.noVideoTitle,
         ],
       },
@@ -138,7 +139,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: 'delete-account',
     topic: 'account',
     title: Info.deleteTitle,
-    body: [Info.deleteHow, Info.deleteWhat, Info.deleteLater],
+    body: [Info.deleteHow, Info.deleteWhat, Info.deleteLater, Info.deleteRecord],
     action: { href: '/settings/security', label: Account.security },
     related: ['change-password', 'create-account'],
   },

@@ -10,6 +10,7 @@ import { User } from '../../../types/chat';
 import { Localization } from '../../../types/localization';
 import { useToastStack } from '../../arc/toast-stack/toast-stack';
 import { confirmAction } from './confirmAction';
+import { nameOf } from './nameOf';
 
 const { Users, Data } = Localization.Admin;
 const { Moderation } = Localization.Frontend;
@@ -29,7 +30,8 @@ export type UserActions = {
 export const useUserActions = (user: User, onChanged?: () => void): UserActions => {
   const { t } = useTranslation();
   const { toast } = useToastStack();
-  const { id: userId, displayName: name } = user;
+  const { id: userId } = user;
+  const name = nameOf(user);
   const isBanned = !!user.disabledAt;
   const isModerator = !!user.scopes?.includes('MODERATOR');
   const cancelText = t(Data.cancel);

@@ -3,6 +3,8 @@ package platform
 import (
 	"net/http"
 
+	"github.com/Anthonysu798/djl-stream/models"
+	"github.com/Anthonysu798/djl-stream/persistence/channelrepository"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
 )
 
@@ -23,16 +25,48 @@ func (h *Handler) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
 			Reason:    report.Reason,
 			Details:   report.Details,
 			CreatedAt: report.CreatedAt,
+			Urgent:    report.Urgent,
+
+			BroadcastTitle:     broadcastTitle(report),
+			BroadcastStartedAt: report.BroadcastStartedAt,
 		})
 	}
 	writeJSON(w, http.StatusOK, answer)
 }
 
+// broadcastTitle is nil when the channel was not live.
+func broadcastTitle(report channelrepository.Report) *string {
+	if report.BroadcastStartedAt == nil {
+		return nil
+	}
+	return &report.BroadcastTitle
+}
+
+// CountPlatformReports answers GET /admin/platform/reports/count.
+func (h *Handler) CountPlatformReports(w http.ResponseWriter, _ *http.Request) {
+	total, urgent, err := h.Channels.CountOpenReports()
+	if err != nil {
+		writeInternalError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, generated.OpenReports{Total: total, Urgent: urgent})
+}
+
 // ResolvePlatformReport answers POST /admin/platform/reports/{reportId}/resolve.
+// It takes a note, or no body at all.
 func (h *Handler) ResolvePlatformReport(w http.ResponseWriter, r *http.Request, reportId string) {
-	if err := h.Channels.ResolveReport(reportId); err != nil {
+	var request generated.ResolvePlatformReportJSONRequestBody
+	if r.ContentLength != 0 && !decode(w, r, &request) {
+		return
+	}
+	note := valueOf(request.Note)
+	username, changed, err := h.Channels.ResolveReport(reportId, note)
+	if err != nil {
 		writeChannelError(w, err)
 		return
+	}
+	if changed {
+		h.noteAction(r, models.ActionReportResolved, username, note)
 	}
 	writeDone(w)
 }

@@ -36,13 +36,16 @@ export const UserDetailsModal: FC<UserDetailsModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const { displayName, displayColor, createdAt, previousNames, nameChangedAt } = user;
-  const { disabledAt, disabledReason } = user;
+  const { account, disabledAt, disabledReason } = user;
   const { connectedAt, messageCount, userAgent } = connectionInfo || {};
 
   const otherNames = uniq(previousNames ?? []).filter(name => name !== displayName);
   const renamed = previousNames?.length > 1 && nameChangedAt;
 
   const facts: [string, ReactNode][] = [
+    ...(account
+      ? ([[t(Localization.Platform.Operator.account), account.username]] as [string, ReactNode][])
+      : []),
     [t(Users.joined), format(new Date(createdAt), 'PP p')],
     ...(connectionInfo
       ? ([

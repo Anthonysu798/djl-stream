@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -12,6 +13,8 @@ import (
 
 	"github.com/nareix/joy5/av"
 	"github.com/nareix/joy5/format/rtmp"
+	log "github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 
 	"github.com/Anthonysu798/djl-stream/models"
 )
@@ -33,7 +36,7 @@ type testChannels struct {
 	refusal  error
 }
 
-func (c *testChannels) Admit(streamKey string) (*Slot, func(), error) {
+func (c *testChannels) Admit(streamKey, _ string) (*Slot, func(), error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	channel, ok := c.channels[streamKey]
@@ -47,9 +50,10 @@ func (c *testChannels) Admit(streamKey string) (*Slot, func(), error) {
 	return channel.slot, func() { channel.inside.Add(-1) }, nil
 }
 
-func newTestChannel() *testChannel {
+func newTestChannel(name string) *testChannel {
 	c := &testChannel{live: make(chan *Broadcast, 10)}
 	c.slot = NewSlot(SlotDeps{
+		Name: name,
 		OnConnect: func(b *Broadcast) error {
 			go func() { _, _ = io.Copy(io.Discard, b.Video) }()
 			c.live <- b
@@ -72,7 +76,7 @@ func (c *testChannel) waitForLive(t *testing.T) *Broadcast {
 
 func newTestServerWithChannels(t *testing.T) (server *testServer, one, two *testChannel, channels *testChannels) {
 	t.Helper()
-	one, two = newTestChannel(), newTestChannel()
+	one, two = newTestChannel("ada"), newTestChannel("ben")
 	channels = &testChannels{channels: map[string]*testChannel{"one": one, "two": two}}
 	return newTestServer(t, func(s *Service) { s.SetChannels(channels) }), one, two, channels
 }
@@ -107,6 +111,31 @@ func TestEveryStreamKeyLeadsToItsOwnSlot(t *testing.T) {
 	}
 	if own.EndReason() != StillConnected {
 		t.Error("the server's own stream has ended too")
+	}
+}
+
+func TestLogNamesTheChannelAndNotItsKey(t *testing.T) {
+	hook := test.NewLocal(log.StandardLogger())
+	t.Cleanup(func() { log.StandardLogger().ReplaceHooks(make(log.LevelHooks)) })
+	s, one, _, _ := newTestServerWithChannels(t)
+	s.broadcast(t, "one")
+	if got := one.waitForLive(t).Address; got != "127.0.0.1" {
+		t.Errorf("the address is %q", got)
+	}
+	s.broadcast(t, "key")
+	s.waitForLive(t)
+
+	lines := ""
+	for _, entry := range hook.AllEntries() {
+		lines += entry.Message + "\n"
+	}
+	for _, want := range []string{"the channel ada connected from 127.0.0.1:", "the channel main connected from 127.0.0.1:"} {
+		if !strings.Contains(lines, want) {
+			t.Errorf("%q is missing in the log:\n%s", want, lines)
+		}
+	}
+	if strings.Contains(lines, "one") || strings.Contains(lines, "key") {
+		t.Errorf("the log has a stream key:\n%s", lines)
 	}
 }
 
@@ -241,7 +270,7 @@ func TestChannelNeedsAPicture(t *testing.T) {
 }
 
 func TestStoppedSlotKeepsEverybodyOut(t *testing.T) {
-	s := newTestChannel().slot
+	s := newTestChannel("cleo").slot
 	in := newInboundWithKey(t, "key")
 	in.packets = &recorded{packets: []av.Packet{{Type: av.H264DecoderConfig}}, err: io.EOF}
 	s.Stop()
