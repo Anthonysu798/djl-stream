@@ -39,6 +39,9 @@ type SMTPSettings struct {
 	Password string
 	From     string
 	Security SMTPSecurity
+	// PasswordFromEnvironment is only for the database. It stands there instead of
+	// a password that came from the environment.
+	PasswordFromEnvironment bool
 }
 
 // Invalid returns the first field that keeps these settings from working, and

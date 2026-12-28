@@ -202,6 +202,9 @@ func main() {
 		log.Errorln("The environment has invalid settings:", err)
 	}
 	configRepository := configrepository.New(dataStore, configrepository.WithEnvironment(environment))
+	if configRepository.LacksMailPassword() {
+		log.Errorln("No email can be sent. The mail server in the settings was used with the password from the environment, which is not set for it anymore. Set it again, or enter a password in the admin under Platform settings.")
+	}
 	authRepository := authrepository.New(dataStore)
 	followersRepository := followersrepository.New(dataStore)
 	webhookRepository := webhookrepository.New(dataStore)
