@@ -42,7 +42,7 @@ The design is in `docs/superpowers/specs/2026-12-24-multi-user-platform-design.m
 - **Never** copy frontend build output into `static/web/` and never commit that directory. It is generated during release builds; local development uses the dev server.
 - **UI work**: components stay standalone and reusable with a story beside them, and `npm run build-storybook` must keep passing. Pattern guide: `web/components/_COMPONENT_HOW_TO.md`.
 - **APIs**: edit `openapi.yaml` first, then run `make api-generate` (wraps `build/gen-api.sh`, which needs `npm install -g @redocly/cli`). It regenerates `webserver/handlers/generated/`; never hand-edit generated files, implement the stubs in `webserver/handlers/`.
-- **Database**: schema changes are new numbered goose migrations in `persistence/migrations/`, and a migration that has shipped is never edited. Queries live in `db/*.sql`, one file per area (`accounts`, `channels`, `broadcasts`, `levels`, `chat`, and `query.sql` for the rest); run `make sqlc` after changing either, and don't hand-write SQL in Go. Adding a migration also means updating the pinned assertions in `persistence/migrations/migrations_test.go`. Walkthrough: `db/README.md`.
+- **Database**: schema changes are new numbered goose migrations in `persistence/migrations/`, and a migration that has shipped is never edited. Queries live in `db/*.sql`, one file per area (`accounts`, `channels`, `broadcasts`, `levels`, `chat`, `safety`, and `query.sql` for the rest); run `make sqlc` after changing either, and don't hand-write SQL in Go. Adding a migration also means updating the pinned assertions in `persistence/migrations/migrations_test.go`. Walkthrough: `db/README.md`.
 - **Tests**: Go tests beside the code, JS unit tests via `npm test`, API integration tests in `test/automated/api/`, browser flows in `test/automated/browser/`. Other suites live under `test/automated/` (`activitypub/`, `auth/`, `hls/`, `plugins/`, `upgrades/`).
 
 ## Testing the Web Frontend
@@ -75,11 +75,12 @@ A server with a new data directory makes up its own admin password and stream ke
 - `webserver/handlers/platform/`: the API of accounts, channels, creators and the operator (tag Platform in the spec). `platformRoutes.go` binds the routes and checks that a change comes from this site.
 - `webserver/handlers/generated/`: auto-generated API types and Chi server stubs from the OpenAPI spec. Do not hand-edit.
 - `webserver/router/middleware/`: authentication (`RequireAdminAuth()` for admin endpoints, via the session cookie the sign-in page sets or HTTP Basic Auth) and ActivityPub content negotiation.
-- `persistence/`: repository implementations (accounts, channels, broadcasts, levels, config, user, chat message, webhook, auth, federated servers, notifications) plus goose migrations. All database access goes through these.
+- `persistence/`: repository implementations (accounts, channels, broadcasts, levels, safety, config, user, chat message, webhook, auth, federated servers, notifications) plus goose migrations. All database access goes through these.
 - `db/`: sqlc-generated type-safe database code. Queries in `db/*.sql`; the schema comes from the migrations, there is no `schema.sql`. Run `make sqlc` after changes.
 - `services/`: constructor-injected services (stream, chat, transcoder, storage, rtmp, activitypub, plugins, webhooks, notifications, geoip, cache, datastore, dispatcher).
   - `accounts` (sign-up, sessions, codes, profile), `botguard` (proof of work), `mailer` (SMTP), `media` (uploaded pictures)
   - `channels` (settings, follows, directory, moderators, bans, reports), `broadcasts` (one `stream.Service` per live channel, viewers), `levels` (XP, streaks)
+  - `safety` (who can't sign up or go live, what the operator did, emails about urgent reports). Records of accounts, which outlive them, are made in `persistence/accountrepository/records.go` within the same transaction as a suspension or deletion
   - They meet through the interfaces in `models/platform.go`. The chat has a room per channel.
 - `models/reservedHandles.go`: names nobody can sign up with, because a channel lives at `/<username>`. A new top-level page or route has to be in it, and a test checks that.
 - `services/activitypub/`: federation (controllers, inbox/outbox, HTTP signatures, WebFinger, NodeInfo, delivery queue).

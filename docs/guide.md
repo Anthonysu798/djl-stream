@@ -116,11 +116,44 @@ If you are flooded with sign-ups, turn sign-up off for a while. Everybody who ha
 
 Channels look after their own chats: the owner and the moderators they choose can hide messages and ban people there. You are asked for what concerns the whole site.
 
-- **Reports** come with a reason and the name of who sent it. Open the channel, decide, and mark the report as handled. Nobody is told automatically, so answer where it matters.
-- **Suspending** an account signs the person out, ends the stream at once and hides the channel. Write down the reason. **Restore** takes it back, and nothing is lost.
-- **Deleting** an account is something people do themselves, in the settings of the account. Under **Accounts** you can do it for somebody who can't sign in, for example because the account is suspended. Check first that the request comes from the owner, best with an email from the address of the account. It can't be undone: channel, followers, level and past streams are gone.
+- **Reports** come with a reason, the name of who sent it, and the stream that was on at that moment. Reports about children in danger and about intimate images shared without consent are marked as urgent and come first. If your contact under **Platform settings** is an email address and the site can send email, you also get an email about urgent ones, every 10 minutes at most. It has no details, so open the admin to see them. Look at the channel, decide, and mark the report as handled, with a note about what you did. Nobody is told automatically, so answer where it matters.
+- **End stream**, in the menu of an account, takes a channel off the air at once. The software of the creator can't bring the stream back by itself, but the creator can start a new one.
+- **Clear profile** takes down the title, tags, bio, links and pictures of a channel, and the titles of its past streams. It can't be undone.
+- **Suspending** an account signs the person out, ends the stream at once, hides the channel, and takes its pictures off the web. Write down the reason. **Restore** takes it back, and nothing is lost. A browser or a cache in front of your server can still have a picture for up to an hour.
+- **Deleting** an account is something people do themselves, in the settings of the account. Under **Accounts** you can do it for somebody who can't sign in, for example because the account is suspended. Check first that the request comes from the owner, best with an email from the address of the account. It can't be undone: channel, followers, level and past streams are gone. The chat user of an account can't be deleted under **Users**, because the account could never chat again.
 
-A stream that is not recorded is gone when it ends. When a report is serious, write down the time, the title and what you saw before you suspend the account. Laws in many places say what to do with illegal content, and whom to tell. Find out before you need it.
+**History** lists what you did about accounts, reports, records and settings, for one year. Of settings it has only the names, never the values.
+
+#### Records
+
+A stream that is not recorded is gone when it ends, and chat messages are deleted after 2 hours. A record keeps what is known about an account at one moment: name, email address, the browsers that are signed in with their IP addresses, the channel, its streams with the address they came from, the reports about it, and the chat messages that are still there. It has no video and no pictures. Only you can see it, under **Records**, and download it as a file.
+
+| When                                                                       | Kept for                        |
+| -------------------------------------------------------------------------- | ------------------------------- |
+| You suspend an account                                                     | 30 days                         |
+| Somebody deletes an account that is suspended or has open reports about it | 30 days                         |
+| You choose **Keep a record** in the menu of an account                     | 30 days, for copyright 6 months |
+
+After that it is deleted by itself. You can keep a record for longer, up to 2 years from now, or delete it. An ordinary deletion of an account leaves no record.
+
+- After a report to the police, the law can tell you to keep what belongs to it. In Canada, whoever reports child sexual abuse material under the law for internet providers has to keep the related data for 21 days, and for one year once an amendment that has been passed is in force. Keep the record for longer then.
+- A copyright notice can turn into a claim. In Canada the identity of the owner of the channel has to be kept for 6 months after a notice, and for 12 if the claimant goes to court. Choose **Copyright** when you keep the record.
+- Keep it only for as long as there is a reason, and hand it only to somebody who has a right to it.
+
+A record is made before anything is lost, but it can only have what is still there. When a report is serious, open the menu of the account and keep a record at once, before you do anything else, and write down what you saw. Laws in many places say what to do with illegal content, and whom to tell. Find out before you need it, and never copy illegal pictures or videos of children yourself.
+
+The log of the server names the channel and the address of every incoming stream.
+
+#### Blocking
+
+Somebody whom you suspended can sign up again. Under **Blocked** you can keep an email domain, an address or a range of addresses from signing up and from going live. Everybody can still watch, and a stream that is already on goes on until you end it.
+
+- A domain includes everything within it: `example.com` also blocks `mail.example.com`. Block a domain that somebody owns or a throwaway service, not a large provider such as the one that half of your visitors use.
+- A single IPv6 address stands for its /64, because a customer has all of that and changes the address within it at will.
+- Many people can share an address: a school, a company, a mobile network. Block a range for as long as you need it, and note why.
+- This only works when your server sees the real addresses of visitors. Behind a proxy, set `DJL_STREAM_TRUSTED_PROXIES` first. Otherwise you block the proxy, and with it everybody.
+
+This is not the same as **Blocked addresses** under **Users**. Those come from bans in the chat, and only keep people from chatting.
 
 ### Legal pages
 
@@ -343,8 +376,17 @@ Players such as VLC can open `https://your-server/hls/stream.m3u8` directly. For
 Put the player or the chat on another website with an iframe:
 
 ```html
-<iframe src="https://your-server/embed/video" width="720" height="405" allowfullscreen></iframe>
-<iframe src="https://your-server/embed/chat/readwrite" width="360" height="600"></iframe>
+<iframe
+	src="https://your-server/embed/video"
+	width="720"
+	height="405"
+	allowfullscreen
+></iframe>
+<iframe
+	src="https://your-server/embed/chat/readwrite"
+	width="360"
+	height="600"
+></iframe>
 ```
 
 `/embed/chat/readonly` shows the messages without a way to write, which suits an overlay in your broadcast.
