@@ -1496,7 +1496,7 @@
 			"signups": "Dopusti registraciju",
 			"signupsHint": "Kad je isključeno, nitko ne može otvoriti račun. Tko ga već ima, zadržava ga.",
 			"liveLimit": "Kanala uživo istodobno",
-			"liveLimitHint": "Uz zadanu kvalitetu kanal uživo troši otprilike osminu jezgre modernog procesora i 75 MB memorije. Kvalitete pod „Video” koje mijenjaju veličinu slike troše puno više. Tko dođe nakon što se dosegne ograničenje, dobiva poruku da pokuša poslije. Uz 0 nitko ne može ići uživo.",
+			"liveLimitHint": "Uz zadanu kvalitetu kanal uživo troši otprilike pola jezgre modernog procesora i 100 MB memorije. Kvalitete pod „Video” koje mijenjaju veličinu slike troše puno više. Tko dođe nakon što se dosegne ograničenje, dobiva poruku da pokuša poslije. Uz 0 nitko ne može ići uživo.",
 			"streamServer": "Adresa poslužitelja za stream",
 			"streamServerHint": "Ono što kreatori lijepe u svoj program. Ostavite prazno da se koristi adresa ove stranice.",
 			"whoRuns": "Tko vodi ovu stranicu",

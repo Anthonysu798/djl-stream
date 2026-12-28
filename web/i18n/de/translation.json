@@ -1572,7 +1572,7 @@
 			"signups": "Registrierung erlauben",
 			"signupsHint": "Wenn das aus ist, kann niemand ein Konto erstellen. Wer schon eins hat, behält es.",
 			"liveLimit": "Kanäle gleichzeitig live",
-			"liveLimitHint": "In der Standardqualität braucht ein Livekanal etwa ein Achtel eines modernen Prozessorkerns und 75 MB Arbeitsspeicher. Qualitäten unter „Video“, die die Bildgröße ändern, brauchen viel mehr. Wer nach Erreichen der Grenze kommt, soll es später noch einmal versuchen. Bei 0 kann niemand live gehen.",
+			"liveLimitHint": "In der Standardqualität braucht ein Livekanal etwa einen halben modernen Prozessorkern und 100 MB Arbeitsspeicher. Qualitäten unter „Video“, die die Bildgröße ändern, brauchen viel mehr. Wer nach Erreichen der Grenze kommt, soll es später noch einmal versuchen. Bei 0 kann niemand live gehen.",
 			"streamServer": "Adresse des Streamservers",
 			"streamServerHint": "Was Creator in ihre Software einfügen. Lass das Feld leer, um die Adresse dieser Website zu verwenden.",
 			"whoRuns": "Wer diese Website betreibt",

@@ -657,7 +657,7 @@
 			"signups": "Let people sign up",
 			"signupsHint": "When off, nobody can create an account. Everybody who has one keeps it.",
 			"liveLimit": "Channels live at once",
-			"liveLimitHint": "At the default quality a live channel takes about an eighth of a modern processor core and 75 MB of memory. Qualities under Video that change the size of the picture take much more. Whoever comes after the limit is asked to try again later. At 0, nobody can go live.",
+			"liveLimitHint": "At the default quality a live channel takes about half of a modern processor core and 100 MB of memory. Qualities under Video that change the size of the picture take much more. Whoever comes after the limit is asked to try again later. At 0, nobody can go live.",
 			"streamServer": "Stream server address",
 			"streamServerHint": "What creators paste into their software. Leave it empty to use the address of this site.",
 			"whoRuns": "Who runs this site",

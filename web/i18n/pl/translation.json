@@ -1572,7 +1572,7 @@
 			"signups": "Zezwalaj na rejestrację",
 			"signupsHint": "Gdy ta opcja jest wyłączona, nikt nie może założyć konta. Istniejące konta pozostają.",
 			"liveLimit": "Kanały na żywo jednocześnie",
-			"liveLimitHint": "Przy domyślnej jakości kanał na żywo zajmuje około jednej ósmej rdzenia nowoczesnego procesora i 75 MB pamięci. Jakości w sekcji „Video”, które zmieniają rozmiar obrazu, zajmują znacznie więcej. Kto przekroczy limit, zobaczy prośbę, by spróbować później. Przy 0 nikt nie może wejść na żywo.",
+			"liveLimitHint": "Przy domyślnej jakości kanał na żywo zajmuje około połowy rdzenia nowoczesnego procesora i 100 MB pamięci. Jakości w sekcji „Video”, które zmieniają rozmiar obrazu, zajmują znacznie więcej. Kto przekroczy limit, zobaczy prośbę, by spróbować później. Przy 0 nikt nie może wejść na żywo.",
 			"streamServer": "Adres serwera streamów",
 			"streamServerHint": "Adres, który twórcy wklejają w swoim programie. Zostaw puste, aby używać adresu tej strony.",
 			"whoRuns": "Kto prowadzi tę stronę",

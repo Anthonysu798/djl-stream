@@ -83,9 +83,18 @@ With email, people have to confirm their address before they can chat, stream or
 
 ### How much the server carries
 
-Every live channel is converted into every quality that you set under **Configure, Video**, and takes about as much processing power, disk and bandwidth as your own stream. **Channels live at once** is the limit, 10 at first. Your own channel is not counted. Whoever starts after that sees in the dashboard that the site is full.
+Every live channel is converted into every quality that you set under **Configure, Video**, and takes about as much processing power, disk and bandwidth as your own stream. **Channels live at once** is the limit. At first it is one for each processor core, and 10 at most. Your own channel is not counted. Whoever starts after that sees in the dashboard that the site is full.
 
 Start lower than you think: put a few test streams on it, watch **Hardware** in the admin, and raise the limit while the processor stays under 70 %. One quality is enough for a small server. With [video passthrough](#video) nothing is converted at all, but viewers then depend on what each creator sends.
+
+As a guide, this is what a test on four cores of an Apple M1 Max took, with the quality a new server has. The cores of a rented server are often slower.
+
+| What                                                    | Processor cores |
+| ------------------------------------------------------- | --------------- |
+| A channel that sends 720p with 30 frames a second       | 0.5             |
+| A channel that sends 1080p with 60 frames a second      | 0.8             |
+| A channel of 1080p with 60 frames and video passthrough | 0.05            |
+| 2000 people who watch and have the chat open            | 0.5             |
 
 For many viewers, bandwidth counts most: a stream of 3000 kbit/s for 100 viewers takes 300 Mbit/s. [Storage](#storage) takes that off the server.
 

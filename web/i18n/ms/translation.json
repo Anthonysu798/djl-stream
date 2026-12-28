@@ -1496,7 +1496,7 @@
 			"signups": "Benarkan orang mendaftar",
 			"signupsHint": "Apabila dimatikan, tiada sesiapa boleh membuat akaun. Akaun yang sedia ada kekal.",
 			"liveLimit": "Saluran langsung serentak",
-			"liveLimitHint": "Pada kualiti lalai, satu saluran langsung menggunakan kira-kira satu perlapan teras pemproses moden dan 75 MB memori. Kualiti di bawah Video yang menukar saiz gambar menggunakan jauh lebih banyak. Sesiapa yang datang selepas had dicapai diminta mencuba lagi kemudian. Pada 0, tiada sesiapa boleh bersiaran langsung.",
+			"liveLimitHint": "Pada kualiti lalai, satu saluran langsung menggunakan kira-kira separuh teras pemproses moden dan 100 MB memori. Kualiti di bawah Video yang menukar saiz gambar menggunakan jauh lebih banyak. Sesiapa yang datang selepas had dicapai diminta mencuba lagi kemudian. Pada 0, tiada sesiapa boleh bersiaran langsung.",
 			"streamServer": "Alamat pelayan strim",
 			"streamServerHint": "Alamat yang ditampal oleh pencipta dalam perisian mereka. Biarkan kosong untuk menggunakan alamat laman ini.",
 			"whoRuns": "Siapa yang mengendalikan laman ini",

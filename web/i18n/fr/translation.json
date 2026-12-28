@@ -1572,7 +1572,7 @@
 			"signups": "Autoriser les inscriptions",
 			"signupsHint": "Si cette option est désactivée, personne ne peut créer de compte. Les comptes existants sont conservés.",
 			"liveLimit": "Chaînes en direct en même temps",
-			"liveLimitHint": "Avec la qualité par défaut, une chaîne en direct utilise environ un huitième d'un cœur de processeur moderne et 75 Mo de mémoire. Les qualités de la section « Video » qui changent la taille de l'image consomment beaucoup plus. Une fois la limite atteinte, les suivants sont invités à réessayer plus tard. À 0, personne ne peut passer en direct.",
+			"liveLimitHint": "Avec la qualité par défaut, une chaîne en direct utilise environ la moitié d'un cœur de processeur moderne et 100 Mo de mémoire. Les qualités de la section « Video » qui changent la taille de l'image consomment beaucoup plus. Une fois la limite atteinte, les suivants sont invités à réessayer plus tard. À 0, personne ne peut passer en direct.",
 			"streamServer": "Adresse du serveur de stream",
 			"streamServerHint": "Ce que les créateurs collent dans leur logiciel. Laissez vide pour utiliser l'adresse de ce site.",
 			"whoRuns": "Qui gère ce site",
