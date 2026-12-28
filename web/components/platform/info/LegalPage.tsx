@@ -10,28 +10,33 @@ import { ChannelLink } from '../links';
 import { usePlatformInfo } from '../session';
 import { ContentsList } from './ContentsList';
 import { LEGAL_DOCUMENTS } from './legal';
-import { LegalDocument, LegalNames } from './legal/types';
+import { LegalDocument, LegalNames, LegalWords } from './legal/types';
 import { useCurrentSection } from './useCurrentSection';
+import { useFrench } from './useFrench';
 import { useOperator } from './useOperator';
 import styles from './LegalPage.module.scss';
 
 const { Info } = Localization.Platform;
 
-const useNames = (): LegalNames => {
+const ENGLISH: LegalWords = {
+  operator: 'the operator of this site',
+  contact: (
+    <>
+      the operator of this site through the links on{' '}
+      <ChannelLink handle="main">the site’s own channel</ChannelLink>
+    </>
+  ),
+  law: law => law || 'the law of the place where the operator of this site is based',
+};
+
+const useNames = (words: LegalWords): LegalNames => {
   const site = usePlatformInfo()?.name || 'DJL Stream';
   const { name, address, contact, law, link } = useOperator();
   return {
     site,
-    operator: name || 'the operator of this site',
-    contact: link ? (
-      <a href={link}>{contact}</a>
-    ) : (
-      <>
-        the operator of this site through the links on{' '}
-        <ChannelLink handle="main">the site’s own channel</ChannelLink>
-      </>
-    ),
-    law: law || 'the law of the place where the operator of this site is based',
+    operator: name || words.operator,
+    contact: link ? <a href={link}>{contact}</a> : words.contact,
+    law: words.law(law),
     address,
   };
 };
@@ -45,17 +50,24 @@ const useDate = (day: string) => {
 };
 
 export type LegalPageProps = {
+  // In English.
   document: LegalDocument;
   // The translated title.
   title: string;
 };
 
-// One of the legal documents, with the others at its side.
-export const LegalPage: FC<LegalPageProps> = ({ document: shown, title }) => {
+// One of the legal documents, with the others at its side. It is in French while
+// the site is, and in English with any other language.
+export const LegalPage: FC<LegalPageProps> = ({ document: english, title }) => {
   const { t } = useTranslation();
   const { lang } = useSelectedLanguage();
-  const names = useNames();
+  const french = useFrench();
+  const shown = french ? french.DOCUMENTS[english.slug] : english;
+  const textLang = french ? 'fr' : 'en';
+  const names = useNames(french ? french.words : ENGLISH);
   const date = useDate(shown.effective);
+  // Undefined in French means that the text is on its way.
+  const hasNote = lang !== 'en' && !(lang === 'fr' && french === undefined);
   const current = useCurrentSection(shown.sections.map(({ id }) => id));
   const smallContents = useRef<HTMLDetailsElement>(null);
 
@@ -80,9 +92,9 @@ export const LegalPage: FC<LegalPageProps> = ({ document: shown, title }) => {
         <article className={styles.document}>
           <h1>{title}</h1>
           <p className={styles.date}>{t(Info.effective, { date })}</p>
-          {lang !== 'en' && (
+          {hasNote && (
             <p role="note" className={styles.note}>
-              {t(Info.onlyEnglish)}
+              {french ? french.NOTE : t(Info.onlyEnglish)}
             </p>
           )}
 
@@ -91,7 +103,7 @@ export const LegalPage: FC<LegalPageProps> = ({ document: shown, title }) => {
               {t(Info.onThisPage)}
               <Icon icon={ArrowDown01Icon} size={18} />
             </summary>
-            <div lang="en" dir="ltr">
+            <div lang={textLang} dir="ltr">
               <ContentsList
                 label={t(Info.onThisPage)}
                 sections={shown.sections}
@@ -101,7 +113,7 @@ export const LegalPage: FC<LegalPageProps> = ({ document: shown, title }) => {
             </div>
           </details>
 
-          <div lang="en" dir="ltr" className={styles.text}>
+          <div lang={textLang} dir="ltr" className={styles.text}>
             {shown.intro(names)}
             {shown.sections.map(({ id, title: heading, body }) => (
               <section key={id} id={id}>
@@ -119,7 +131,7 @@ export const LegalPage: FC<LegalPageProps> = ({ document: shown, title }) => {
 
         <aside className={styles.contents}>
           <h2>{t(Info.onThisPage)}</h2>
-          <div lang="en" dir="ltr">
+          <div lang={textLang} dir="ltr">
             <ContentsList label={t(Info.onThisPage)} sections={shown.sections} current={current} />
           </div>
         </aside>

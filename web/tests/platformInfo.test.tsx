@@ -1,7 +1,9 @@
 import '@testing-library/jest-dom';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider, createStore } from 'jotai';
 import { ReactElement } from 'react';
+import { TextEncoder } from 'util';
+import { hydrateRoot, type Root } from 'react-dom/client';
 import { HelpHome } from '../components/platform/info/HelpHome';
 import { HelpArticlePage } from '../components/platform/info/HelpArticlePage';
 import {
@@ -11,13 +13,21 @@ import {
   textsOf,
 } from '../components/platform/info/articles';
 import { LEGAL_DOCUMENTS, legalBySlug } from '../components/platform/info/legal';
+import * as french from '../components/platform/info/legal/fr';
+import { lawInFrench } from '../components/platform/info/legal/fr/names';
+import { LegalIndex } from '../components/platform/info/LegalIndex';
 import { LegalPage } from '../components/platform/info/LegalPage';
 import { searchArticles } from '../components/platform/info/searchArticles';
+import { LegalDocument } from '../components/platform/info/legal/types';
 import { contactLink } from '../components/platform/info/useOperator';
 import { platformInfoAtom } from '../components/platform/session';
 import translation from '../i18n/en/translation.json';
 import { PlatformOperator } from '../interfaces/platform';
 import { showLanguage } from '../utils/i18n';
+
+// The renderer of the server wants what Node has and the test environment does not.
+Object.assign(global, { TextEncoder });
+const { renderToString } = jest.requireActual('react-dom/server');
 
 const mockRouter = {
   query: {} as Record<string, string>,
@@ -163,7 +173,7 @@ describe('the legal pages', () => {
     expect(screen.getByRole('article')).toHaveTextContent(
       'Tom & Jerry TV is a website for live video. It is run by the operator of this site',
     );
-    expect(screen.getByText(/In effect since December 24, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/In effect since December 28, 2026/)).toBeInTheDocument();
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
@@ -176,6 +186,125 @@ describe('the legal pages', () => {
     expect(text).toHaveAttribute('dir', 'ltr');
     cleanup();
     await showLanguage('en');
+  });
+
+  test('ask for the same age everywhere', () => {
+    show(page('terms'));
+    expect(screen.getByRole('article')).toHaveTextContent('at least 14 years old');
+    cleanup();
+    show(page('privacy'));
+    expect(screen.getByRole('article')).toHaveTextContent('not for children under 14');
+    expect(english('Platform.Account.acceptTerms')).toContain('14');
+  });
+});
+
+describe('the legal pages in French', () => {
+  const page = (slug: string) => (
+    <LegalPage document={legalBySlug(slug).document} title={legalBySlug(slug).title} />
+  );
+
+  afterEach(async () => {
+    cleanup();
+    await act(() => showLanguage('en'));
+  });
+
+  // Has to be the first one here, as the French texts are only fetched once.
+  test('take over the exported English page together with the language', async () => {
+    const app = <Provider store={createStore()}>{page('terms')}</Provider>;
+    const container = document.createElement('div');
+    document.body.append(container);
+    container.innerHTML = renderToString(app);
+    expect(container).toHaveTextContent('at least 14 years old');
+
+    window.localStorage.setItem('djl-language', 'fr');
+    const problems: unknown[] = [];
+    let root: Root;
+    await act(async () => {
+      root = hydrateRoot(container, app, { onRecoverableError: error => problems.push(error) });
+      await Promise.resolve();
+    });
+    // The language arrives, and the text changes at once with it.
+    await act(async () => {
+      await showLanguage('fr');
+    });
+    expect(container).toHaveTextContent('au moins 14 ans');
+    expect(container).not.toHaveTextContent('years old');
+    expect(problems).toEqual([]);
+
+    act(() => root.unmount());
+    container.remove();
+    window.localStorage.clear();
+  });
+
+  test('have the sections and the dates of the English ones', () => {
+    const shape = ({ slug, effective, sections }: LegalDocument) => ({
+      slug,
+      effective,
+      sections: sections.map(({ id }) => id),
+    });
+    expect(Object.values(french.DOCUMENTS).map(shape)).toEqual(
+      LEGAL_DOCUMENTS.map(({ document }) => shape(document)),
+    );
+  });
+
+  test('have the same links, lists and tables', async () => {
+    const parts = (container: HTMLElement) =>
+      [...container.querySelectorAll('article section')].map(section => [
+        section.id,
+        section.querySelectorAll('p').length,
+        section.querySelectorAll('li').length,
+        section.querySelectorAll('tr').length,
+        [...section.querySelectorAll('a[href^="/"]')].map(link => link.getAttribute('href')).sort(),
+      ]);
+    const all = LEGAL_DOCUMENTS.map(({ document: { slug } }) => slug);
+    const inEnglish = all.map(slug => {
+      const { container, unmount } = show(page(slug));
+      const found = parts(container);
+      unmount();
+      return found;
+    });
+    await showLanguage('fr');
+    for (let i = 0; i < all.length; i += 1) {
+      const { container, unmount } = show(page(all[i]));
+      // eslint-disable-next-line no-await-in-loop
+      await screen.findByText(french.NOTE);
+      expect(parts(container)).toEqual(inEnglish[i]);
+      unmount();
+    }
+  });
+
+  test('replace the English text without a note that only English counts', async () => {
+    show(page('terms'));
+    expect(screen.getByRole('article')).toHaveTextContent('at least 14 years old');
+    await act(async () => {
+      await showLanguage('fr');
+    });
+    expect(await screen.findByRole('note')).toHaveTextContent(french.NOTE);
+    const article = screen.getByRole('article');
+    expect(article).toHaveTextContent('au moins 14 ans');
+    expect(article).toHaveTextContent('Il est exploité par l’exploitant de ce site');
+    expect(article).not.toHaveTextContent('years old');
+    expect(screen.getByText(/au moins 14 ans/).closest('[lang]')).toHaveAttribute('lang', 'fr');
+
+    await act(async () => {
+      await showLanguage('en');
+    });
+    expect(screen.getByRole('article')).toHaveTextContent('at least 14 years old');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  test('are described in French in the list of all of them', async () => {
+    await showLanguage('fr');
+    show(<LegalIndex />);
+    expect(await screen.findByText(french.DOCUMENTS.cookies.description)).toBeInTheDocument();
+  });
+
+  test('say the law of the operator in French', () => {
+    expect(lawInFrench('the laws of Ontario, Canada')).toBe('les lois de l’Ontario (Canada)');
+    expect(lawInFrench('the laws of the Province of Quebec')).toBe('les lois du Québec');
+    expect(lawInFrench('the law of Canada')).toBe('les lois du Canada');
+    expect(lawInFrench('German law')).toContain('«\u00a0German law\u00a0»');
+    expect(french.words.law('')).toContain('l’endroit où l’exploitant');
   });
 });
 

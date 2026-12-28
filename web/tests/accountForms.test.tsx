@@ -142,6 +142,16 @@ describe('signing up', () => {
     expect(screen.getByText('Accept the terms to continue.')).toBeTruthy();
   });
 
+  it('leads to the privacy policy without another checkbox', () => {
+    serve({});
+    show(page());
+    const link = screen.getByRole('link', { name: 'Privacy policy' });
+    expect(link.getAttribute('href')).toBe('/legal/privacy');
+    // Beside the form, so that nothing typed is lost.
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  });
+
   it('sends a solved challenge and goes on to the code', async () => {
     mockRouter.query = { next: '/hana' };
     const session = {

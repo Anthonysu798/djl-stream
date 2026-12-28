@@ -4,7 +4,7 @@ import { LegalDocument } from './types';
 
 export const privacy: LegalDocument = {
   slug: 'privacy',
-  effective: '2026-12-24',
+  effective: '2026-12-28',
   description: 'Which data this site keeps about you, why, for how long, and who can see it.',
   intro: ({ site, operator }) => (
     <>
@@ -55,9 +55,10 @@ export const privacy: LegalDocument = {
             </li>
             <li>
               <strong>Log.</strong> The server keeps a log of faults, of streams that start and end,
-              and of wrong passwords for the administration. It has the address that a stream or a
-              wrong password came from. While we look for a fault, we can have it note every
-              request. The log is deleted after two weeks at the latest.
+              and of wrong passwords for the administration or for a private stream. It has the
+              address that a stream or a wrong password came from, and can have that of a visitor
+              when the network in front of the server is not set up right. While we look for a
+              fault, we can have it note every request.
             </li>
           </ul>
         </>
@@ -70,7 +71,10 @@ export const privacy: LegalDocument = {
         <>
           <p>We store:</p>
           <ul>
-            <li>your username, your email address and whether you confirmed it;</li>
+            <li>
+              your username, when you signed up, your email address and whether you confirmed it. If
+              you change it, also the new address until you confirm that one;
+            </li>
             <li>
               a one-way hash of your password. We can’t read the password itself, and nobody can
               work it out from there with reasonable effort if it is a good one;
@@ -89,12 +93,18 @@ export const privacy: LegalDocument = {
               whom;
             </li>
             <li>
-              your experience points, your streak, what you earned on recent days, and which
-              channels already gave you points for following them;
+              your experience points, your streak, what you earned on which day, and which channels
+              already gave you points for following them. Days older than a week are deleted when
+              you next claim a daily reward;
             </li>
             <li>reports that you send, with your name;</li>
             <li>when and why we suspended your account, if we did.</li>
           </ul>
+          <p>
+            We send you emails only about your account: codes to confirm your address or to choose a
+            new password, and a note to your old address when somebody changes it. We send no
+            advertising.
+          </p>
         </>
       ),
     },
@@ -123,7 +133,8 @@ export const privacy: LegalDocument = {
           <p>
             We keep the title, category, start, end and viewer numbers of your streams. From your
             broadcasting software we get technical details such as resolution, bitrate and the name
-            of the program. They are only in memory while you are live.
+            of the program. The site uses them while you are live. The log of the program that
+            converts the video can have them for longer.
           </p>
         </>
       ),
@@ -157,6 +168,13 @@ export const privacy: LegalDocument = {
       title: 'Why we may do this',
       body: () => (
         <>
+          <p>
+            We use data only for what this page says. Where the law asks for your consent, as the
+            privacy laws of Canada and its provinces do, you give it when you create an account,
+            fill in your profile, chat or stream after you could read this page. You can take it
+            back at any time: delete what you entered, or your account. Without the data that an
+            account needs, we can’t offer you one.
+          </p>
           <p>
             Where the data protection law of the EU, the UK or a similar law applies, we rely on:
           </p>
@@ -197,6 +215,10 @@ export const privacy: LegalDocument = {
               email;
             </li>
             <li>
+              the company that stores our backup copies, if we keep any away from the server. They
+              are encrypted before they get there;
+            </li>
+            <li>
               a storage service from which your browser loads the video. It then sees your IP
               address.
             </li>
@@ -209,13 +231,21 @@ export const privacy: LegalDocument = {
             stop.
           </p>
           <p>
-            Some of these companies can be in another country than you. Where the law asks for
-            safeguards for that, we agree on them. Write to us if you want to know which companies
-            we use.
+            Some of these companies can be in another province or country than you, for example
+            outside Quebec or Canada. The law there then applies to the data as well, and courts and
+            authorities there can ask for it. Where the law asks for safeguards for that, we agree
+            on them. Write to us if you want to know which companies we use and where they are.
           </p>
           <p>
             We pass on data to authorities only when the law requires it, or to protect somebody
-            from serious harm.
+            from serious harm. If we learn that the site was used for the sexual abuse of children,
+            we tell the hotline or the police that the law names. In that case we may not be allowed
+            to tell you.
+          </p>
+          <p>
+            If somebody sends us a notice that a stream violates their copyright, we pass it on to
+            the owner of the channel. We don’t tell the sender who that is unless a court orders it
+            or the law asks for it.
           </p>
         </>
       ),
@@ -246,17 +276,33 @@ export const privacy: LegalDocument = {
                 'Until we delete them',
               ],
               ['Reports', 'Until the account of the reporter or of the channel is deleted'],
-              ['Log', 'Up to 2 weeks'],
+              [
+                'Bans from a chat',
+                'Until they are lifted or one of the accounts is deleted. Those that ran out are deleted when the channel next bans somebody',
+              ],
+              [
+                'A blocked address, a browser that gets notifications, and followers from the Fediverse, all for the site’s own channel',
+                'Until we lift the block, you turn the notifications off, or the follower stops',
+              ],
+              [
+                'Log',
+                'The file is deleted after 2 weeks at the latest. The newest 500 lines stay in memory until new ones replace them or the server restarts. The log of the program that converts video, and a copy of the log that the system of the server can make, can go back further. Ask us how far',
+              ],
               [
                 'Backup copies of the database',
-                'About a day. They can hold data that was deleted in the meantime',
+                'About a day on the server. Encrypted copies elsewhere, if we keep any, up to about 30 days. They can hold data that was deleted in the meantime',
+              ],
+              [
+                'What the law tells us to keep: whose channel a copyright notice was about, evidence that we reported to the police, and records of security incidents',
+                'As long as the law says, for example 6 or 12 months for a copyright notice in Canada, also if you delete your account in the meantime',
               ],
             ]}
           />
           <p>
             When you delete your account, what belongs to it is deleted at once. Messages that you
             wrote in other channels lose your name and are deleted with the other messages, after
-            about two hours.
+            about two hours. An entry stays that says that there was an account: a number that is
+            made up, the time it was created and deleted, and a color. It has no name or address.
           </p>
         </>
       ),
@@ -271,10 +317,21 @@ export const privacy: LegalDocument = {
             there. Depending on where you live, you also have the right to:
           </p>
           <ul>
+            <li>know what we have about you, where we got it and who we gave it to;</li>
             <li>get a copy of your data, also in a form that other programs can read;</li>
             <li>have wrong data corrected or data deleted;</li>
+            <li>take back your consent;</li>
+            <li>
+              have us stop showing something about you, or keep search engines from finding it, if
+              it does you serious harm or breaks the law;
+            </li>
             <li>object to a use that we base on our legitimate interest, or have it restricted;</li>
-            <li>complain to the data protection authority where you live.</li>
+            <li>
+              complain to the authority where you live. In Canada that is the{' '}
+              <a href="https://www.priv.gc.ca">Privacy Commissioner of Canada</a>, in Quebec the{' '}
+              <a href="https://www.cai.gouv.qc.ca">Commission d’accès à l’information</a>, and
+              Alberta and British Columbia have a commissioner of their own.
+            </li>
           </ul>
           <p>
             If you can’t sign in, for example because your account is suspended or you lost access
@@ -282,7 +339,9 @@ export const privacy: LegalDocument = {
           </p>
           <p>
             Write to {contact} for this. We may have to ask for proof that the account is yours,
-            usually with an email from its address.
+            usually with an email from its address. We answer within 30 days, at no cost. If we need
+            longer or have to say no, we tell you why within that time, and what you can do about
+            it.
           </p>
         </>
       ),
@@ -291,10 +350,19 @@ export const privacy: LegalDocument = {
       id: 'children',
       title: 'Children',
       body: ({ contact }) => (
-        <p>
-          The site is not for children under 13, and in some countries the age is higher. If you
-          think that a younger child has an account, write to {contact}. We then delete the account.
-        </p>
+        <>
+          <p>
+            The site is not for children under 14, and in some places the age is higher. If you
+            think that a younger child has an account, write to {contact}. We then delete the
+            account.
+          </p>
+          <p>
+            Channels, profiles and chats are public for everybody, whatever their age, and search
+            engines can find channels. If you are under 18, don’t use your real name, and don’t show
+            or write where you live or which school you go to. Your parents can write to us about
+            your account.
+          </p>
+        </>
       ),
     },
     {
@@ -306,7 +374,8 @@ export const privacy: LegalDocument = {
           way that lets us show it to you, so replace it if somebody saw it. So is the key that
           connects a browser to the chat, which ends when you sign out. The number of wrong
           passwords is limited. No system is perfectly safe: if something happens to your data that
-          is a risk for you, we tell you as the law asks for it.
+          is a risk of serious harm for you, we tell you and the authority as the law asks for it,
+          as soon as we can.
         </p>
       ),
     },
@@ -321,13 +390,25 @@ export const privacy: LegalDocument = {
       ),
     },
     {
-      id: 'changes',
-      title: 'Changes and contact',
+      id: 'responsible',
+      title: 'Who is responsible',
       body: ({ operator, address, contact }) => (
         <p>
+          Responsible is {operator}
+          {address && `, ${address}`}. The person in charge of protecting personal data is whoever
+          leads it: the owner or, in a company, its head. Write to {contact} with a question, a
+          request or a complaint about your data.
+        </p>
+      ),
+    },
+    {
+      id: 'changes',
+      title: 'Changes',
+      body: () => (
+        <p>
           We change this page when the site handles data in another way. The date at the top says
-          since when it applies. Responsible is {operator}
-          {address && `, ${address}`}. Write to {contact}.
+          since when it applies. If we want to use data that we already have for something new, we
+          ask you first where the law says so.
         </p>
       ),
     },
