@@ -19,13 +19,17 @@ import (
 )
 
 type SqlConfigRepository struct {
-	datastore *datastore.Datastore
+	datastore   *datastore.Datastore
+	environment Environment
 }
 
 // New will create a new instance of the UserRepository.
-func New(datastore *datastore.Datastore) ConfigRepository {
+func New(datastore *datastore.Datastore, options ...Option) ConfigRepository {
 	r := SqlConfigRepository{
 		datastore: datastore,
+	}
+	for _, option := range options {
+		option(&r)
 	}
 
 	migrateDatastoreValues(datastore, &r)
@@ -188,18 +192,23 @@ func (r *SqlConfigRepository) SetServerName(name string) error {
 	return r.datastore.SetString(serverNameKey, name)
 }
 
-// GetServerURL will return the server URL.
+// GetServerURL will return the server URL. It is the one of the environment while
+// none is saved.
 func (r *SqlConfigRepository) GetServerURL() string {
 	url, err := r.datastore.GetString(serverURLKey)
-	if err != nil {
-		return ""
+	if err != nil || url == "" {
+		return r.environment.ServerURL
 	}
 
 	return url
 }
 
-// SetServerURL will set the server URL.
+// SetServerURL will set the server URL. The one of the environment is not saved,
+// so that it keeps following the environment.
 func (r *SqlConfigRepository) SetServerURL(url string) error {
+	if url == r.environment.ServerURL {
+		url = ""
+	}
 	return r.datastore.SetString(serverURLKey, url)
 }
 

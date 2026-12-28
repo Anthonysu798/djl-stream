@@ -195,7 +195,11 @@ func main() {
 	// cycles get the SetGetStatus pattern, not a fresh shim.
 
 	// Stage 1: repositories.
-	configRepository := configrepository.New(dataStore)
+	environment, err := configrepository.ReadEnvironment(os.Getenv)
+	if err != nil {
+		log.Errorln("The environment has invalid settings:", err)
+	}
+	configRepository := configrepository.New(dataStore, configrepository.WithEnvironment(environment))
 	authRepository := authrepository.New(dataStore)
 	followersRepository := followersrepository.New(dataStore)
 	webhookRepository := webhookrepository.New(dataStore)
