@@ -1,5 +1,5 @@
 import { ReactElement, ReactNode } from 'react';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 // eslint-disable-next-line import/no-extraneous-dependencies -- only tests use it
 import axe from 'axe-core';
 import { Provider } from 'jotai';
@@ -307,15 +307,19 @@ test('a form that is not filled in says so at each field', async () => {
   expect(await problems()).toEqual([]);
 });
 
-test('a dialog has a name and nothing to complain about', async () => {
+test('a dialog has a name, nothing to complain about, and gives the focus back', async () => {
   await show(inAdmin(<AccountsPage />));
-  fireEvent.click(await screen.findByRole('button', { name: 'Suspend: mara_paints' }));
+  const opener = await screen.findByRole('button', { name: 'Suspend: mara_paints' });
+  opener.focus();
+  fireEvent.click(opener);
   const dialog = await screen.findByRole('dialog', { name: /mara_paints/ });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
   const reason = within(dialog).getByRole('textbox');
   expect(reason).toBeInvalid();
   expect(reason).toHaveAccessibleDescription('Write down a reason.');
   expect(await problems()).toEqual([]);
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(opener).toHaveFocus());
 });
 
 test('a setting of the operator is explained to screen readers', async () => {

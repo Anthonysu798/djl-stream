@@ -94,6 +94,12 @@ export function createVideoSettingsMenuButton(
       super(player);
     }
 
+    // video.js means to do this itself, but its check for the key never holds.
+    handleSubmenuKeyDown(event: KeyboardEvent) {
+      super.handleSubmenuKeyDown(event);
+      if (event.key === 'Escape') this.menuButton_.focus();
+    }
+
     // eslint-disable-next-line class-methods-use-this
     createItems() {
       const tech = player.tech({ IWillNotUseThisInPlugins: true });

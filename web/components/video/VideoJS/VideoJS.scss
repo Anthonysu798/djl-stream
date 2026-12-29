@@ -64,6 +64,13 @@ ground and light ink instead of following the page theme.
     transform: translateY(0.625rem);
   }
 
+  // They stay while the keyboard is on one of them.
+  &.vjs-has-started.vjs-user-inactive.vjs-playing .vjs-control-bar:has(:focus-visible) {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
   .vjs-control {
     width: var(--chrome-control);
     height: var(--chrome-control);
@@ -229,6 +236,12 @@ ground and light ink instead of following the page theme.
     margin: 0 0.375rem;
     border-radius: 4px;
     background-color: rgb(255 255 255 / 26%);
+
+    // The color of the page may not show on the footage.
+    &:focus-visible {
+      outline: 2px solid var(--chrome-ink);
+      outline-offset: 5px;
+    }
   }
 
   .vjs-volume-level {

@@ -291,6 +291,12 @@
     }
   }
 
+  &:focus-visible::before {
+    width: 2px;
+    margin-inline-start: -1px;
+    background: var(--ui-focus);
+  }
+
   &:focus-visible::after,
   &[data-dragging]::after {
     background: var(--ui-action);

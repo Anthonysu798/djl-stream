@@ -270,7 +270,11 @@ export const ChannelView: FC<{ handle: string }> = ({ handle }) => {
               size="small"
               icon={ArrowLeftDoubleIcon}
               className={styles.showChat}
-              onClick={() => showChat(true)}
+              onClick={() => {
+                showChat(true);
+                // This button is gone. The one that hides the chat again is at its top.
+                setTimeout(() => document.getElementById('hide-chat-button')?.focus());
+              }}
             >
               {t(UserMenu.showChat)}
             </Button>

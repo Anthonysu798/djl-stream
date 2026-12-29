@@ -2,6 +2,7 @@ import { FC, useState } from 'react';
 import { Button, Input, Modal, Select } from 'antd';
 import { AccountRecordKind } from '../../../interfaces/platform';
 import { Localization } from '../../../types/localization';
+import { useReturnFocus } from '../../../utils/useReturnFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import { DialogField } from '../data/DialogField';
 import styles from './platform.module.scss';
@@ -22,6 +23,7 @@ export type RecordDialogProps = {
 
 // Keeps what is known about an account, before it can change or disappear.
 export const RecordDialog: FC<RecordDialogProps> = ({ name, onClose, onKeep }) => {
+  useReturnFocus();
   const { t } = useTranslation();
   const [kind, setKind] = useState<AccountRecordKind>('safety');
   const [note, setNote] = useState('');

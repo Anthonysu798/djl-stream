@@ -3,8 +3,13 @@
 // Messages about what was done stay clear of the bar at the bottom of a phone.
 // A page can move them further up.
 html:has(.site) {
+  // What gets the focus, or is linked to, does not end up below one of the bars.
+  scroll-padding-block: 4rem 0.5rem;
+
   @include screen(tablet) {
     --toast-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+
+    scroll-padding-block-end: calc(4rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -86,5 +91,19 @@ html:has(.site) {
 
   .default {
     padding: 1rem 1rem 0;
+  }
+}
+
+// Hardly a phone: a window that somebody has zoomed a lot. The bars scroll away with
+// the page, or they would take most of it.
+@media (width <= 600px) and (height <= 400px) {
+  html:has(.site) {
+    scroll-padding-block: 0;
+  }
+
+  .site {
+    --site-bottom: 0px;
+
+    padding-block-end: 0;
   }
 }
