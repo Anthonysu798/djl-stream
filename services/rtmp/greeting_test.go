@@ -205,7 +205,8 @@ func listen(t *testing.T, handle func(net.Conn)) string {
 // A crowd from more addresses than there are places connects again as soon as it is
 // thrown out. Some say nothing, some greet as software does and then stop.
 func TestCreatorGetsThroughACrowd(t *testing.T) {
-	const places, crowd = 300, 400
+	// Each connection is two open files here, and OpenBSD allows about a thousand.
+	const places, crowd = 150, 200
 	hello := make([]byte, handshakeBytes)
 	hello[0] = 3
 	connect := session([]message{{id: 3, kind: messageCommandAMF0, body: command("connect", 1, flvio.AMFMap{{K: "app", V: "live"}})}}, defaultChunkSize, true)
