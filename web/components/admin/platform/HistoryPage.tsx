@@ -75,7 +75,7 @@ export const HistoryPage: FC = () => {
       title: t(Safety.about),
       key: 'about',
       width: '28%',
-      render: (_, { target }) => target && <span className={styles.value}>{target}</span>,
+      render: (_, { target }) => target && <bdi className={styles.value}>{target}</bdi>,
     },
     {
       title: t(Safety.from),

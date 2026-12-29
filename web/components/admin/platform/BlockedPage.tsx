@@ -83,8 +83,14 @@ export const BlockedPage: FC = () => {
       narrow: 'lead',
       render: (_, { kind, value, note }) => (
         <span className={styles.stack}>
-          <strong>{value}</strong>
-          {note && <span>{note}</span>}
+          <strong>
+            <bdi>{value}</bdi>
+          </strong>
+          {note && (
+            <span>
+              <bdi>{note}</bdi>
+            </span>
+          )}
           <span className={styles.reporter}>
             {t(kind === 'domain' ? Safety.emailDomain : Safety.network)}
           </span>

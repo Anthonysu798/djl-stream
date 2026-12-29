@@ -25,7 +25,9 @@ const Row: FC<RowProps> = ({ name, details, note, bitrate, max, source }) => {
     <li className={styles.row} data-source={source || undefined}>
       <div className={styles.what}>
         <div className={styles.name}>{name}</div>
-        <div className={styles.details}>{details.filter(Boolean).join(', ')}</div>
+        <div className={styles.details}>
+          <bdi>{details.filter(Boolean).join(', ')}</bdi>
+        </div>
         {note && <div className={styles.note}>{note}</div>}
       </div>
       <div className={styles.rate}>

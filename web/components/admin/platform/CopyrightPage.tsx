@@ -95,7 +95,9 @@ export const CopyrightPage: FC = () => {
       narrow: 'lead',
       render: (_, { claimant, reference, receivedAt, source }) => (
         <span className={styles.stack}>
-          <strong>{claimant}</strong>
+          <strong>
+            <bdi>{claimant}</bdi>
+          </strong>
           <span>
             {source === 'form' ? formatWhen(receivedAt) : formatDateOnly(receivedAt)}, {reference}
           </span>
@@ -105,7 +107,7 @@ export const CopyrightPage: FC = () => {
     {
       title: t(Operator.channel),
       key: 'channel',
-      render: (_, { channel }) => <span className={styles.value}>{channel}</span>,
+      render: (_, { channel }) => <bdi className={styles.value}>{channel}</bdi>,
     },
     {
       title: t(Copyright.state),

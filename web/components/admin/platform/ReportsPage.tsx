@@ -132,7 +132,11 @@ export const ReportsPage: FC = () => {
               )}
             </>
           )}
-          {report.details && <span>{report.details}</span>}
+          {report.details && (
+            <span>
+              <bdi>{report.details}</bdi>
+            </span>
+          )}
           {report.broadcastStartedAt && <span className={styles.reporter}>{duringOf(report)}</span>}
           <span className={styles.reporter}>
             {report.reporter

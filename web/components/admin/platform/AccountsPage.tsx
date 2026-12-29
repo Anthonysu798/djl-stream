@@ -222,7 +222,9 @@ export const AccountsPage: FC = () => {
           <span className={styles.account}>
             <Avatar name={username} src={avatarUrl} size={32} />
             <span className={styles.stack}>
-              <strong>{username}</strong>
+              <strong>
+                <bdi>{username}</bdi>
+              </strong>
               {/* Where it is narrow, it breaks after the @ rather than in a word. */}
               <span>
                 {email.slice(0, at)}
@@ -246,7 +248,11 @@ export const AccountsPage: FC = () => {
             {suspendedAt && <Pill tone="error">{t(Operator.suspended)}</Pill>}
             {!emailVerified && <Pill tone="warning">{t(Operator.unverified)}</Pill>}
           </span>
-          {suspendedAt && suspendedReason && <span>{suspendedReason}</span>}
+          {suspendedAt && suspendedReason && (
+            <span>
+              <bdi>{suspendedReason}</bdi>
+            </span>
+          )}
         </span>
       ),
     },

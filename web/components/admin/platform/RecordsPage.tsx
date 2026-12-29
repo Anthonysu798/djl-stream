@@ -71,7 +71,9 @@ export const RecordsPage: FC = () => {
       narrow: 'lead',
       render: (_, { username, createdAt }) => (
         <span className={styles.stack}>
-          <strong>{username}</strong>
+          <strong>
+            <bdi>{username}</bdi>
+          </strong>
           <span>{formatWhen(createdAt)}</span>
         </span>
       ),
@@ -83,7 +85,11 @@ export const RecordsPage: FC = () => {
       render: (_, { kind, cause, note }) => (
         <span className={styles.stack}>
           <strong>{t(Safety.Kinds[kind])}</strong>
-          {note && <span>{note}</span>}
+          {note && (
+            <span>
+              <bdi>{note}</bdi>
+            </span>
+          )}
           <span className={styles.reporter}>{t(Safety.Causes[cause])}</span>
         </span>
       ),

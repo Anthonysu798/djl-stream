@@ -55,18 +55,24 @@ const VariantRow: FC<VariantRowProps> = ({ variant, isLast, onEdit, onDelete }) 
   return (
     <li className={styles.item}>
       <div className={styles.name}>
-        <strong>{name}</strong>
+        <strong>
+          <bdi>{name}</bdi>
+        </strong>
         <span>
-          {videoPassthrough
-            ? t(Text.passthrough)
-            : `${size || t(Text.sourceSize)}, ${framerate} fps`}
+          <bdi>
+            {videoPassthrough
+              ? t(Text.passthrough)
+              : `${size || t(Text.sourceSize)}, ${framerate} fps`}
+          </bdi>
         </span>
       </div>
       <div className={styles.bitrate}>
         <span>
-          {!videoBitrate || videoPassthrough
-            ? t(Text.sameAsSource)
-            : `${formatNumber(videoBitrate)} kbps`}
+          {!videoBitrate || videoPassthrough ? (
+            t(Text.sameAsSource)
+          ) : (
+            <bdi>{`${formatNumber(videoBitrate)} kbps`}</bdi>
+          )}
         </span>
         <span className={styles.track} aria-hidden="true">
           <span

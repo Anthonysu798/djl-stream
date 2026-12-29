@@ -47,6 +47,13 @@
   }
 }
 
+// The longest words, like those of Burmese, take two lines on the narrowest phones too.
+@media (width <= 350px) {
+  .bar a {
+    font-size: 0.5938rem;
+  }
+}
+
 // See PlatformLayout.module.scss.
 @media (width <= 600px) and (height <= 400px) {
   .bar {
