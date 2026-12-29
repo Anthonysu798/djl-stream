@@ -1,3 +1,14 @@
+/* The picture says where one is. This is for a screen reader. */
+.heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .hero {
   --gap: 0.375rem;
   --outer: calc(var(--ui-radius-panel) + 4px);

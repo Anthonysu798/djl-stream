@@ -59,6 +59,7 @@ export const LiveOverview: FC<{ logs: object[] }> = ({ logs }) => {
 
   return (
     <div className="home-container">
+      <h1 className={styles.heading}>{t(Localization.Admin.Nav.home)}</h1>
       <section className={styles.hero}>
         <div className={styles.screen}>
           <StreamPreview />
