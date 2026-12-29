@@ -320,16 +320,24 @@ func (g *guard) endChunk() error {
 		if err != nil {
 			return err
 		}
-		isCommand := stream.kind == messageCommandAMF0 || stream.kind == messageCommandAMF3
-		if isCommand && name == "connect" {
-			g.reached(stepCommand)
+		if stream.kind == messageCommandAMF0 || stream.kind == messageCommandAMF3 {
+			g.command(name)
 		}
-		if isCommand && !g.isPublished && (name == "publish" || name == "play") {
+	}
+	return nil
+}
+
+// command is called with what the software wants to do.
+func (g *guard) command(name string) {
+	switch name {
+	case "connect":
+		g.reached(stepCommand)
+	case "publish", "play":
+		if !g.isPublished {
 			g.isPublished = true
 			g.onPublish()
 		}
 	}
-	return nil
 }
 
 func (c *chunkStream) hasValues() bool {
