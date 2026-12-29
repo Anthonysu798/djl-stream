@@ -246,11 +246,13 @@ func TestCreatorGetsThroughACrowd(t *testing.T) {
 			for i := range crowd {
 				attackers.Go(func() {
 					for {
-						// What a connection takes over the internet.
+						// What a connection takes over the internet. Without it the crowd is as
+						// fast as this machine, and a place is not kept for as long as one step
+						// of the slow line takes.
 						select {
 						case <-stop:
 							return
-						case <-time.After(50 * time.Millisecond):
+						case <-time.After(150 * time.Millisecond):
 						}
 						conn, err := net.Dial("tcp", target)
 						if err != nil {
