@@ -267,8 +267,9 @@ export const privacy: LegalDocument = {
             avant. Dans ce dernier cas, nous envoyons l’avis à l’adresse courriel qui figure dans le
             dossier. Le dossier ne contient pas de messages de clavardage. Il est supprimé 6 mois
             après la réception de l’avis, ou un an après ce jour s’il y a une procédure judiciaire.
-            Si l’avis se révèle être un message indésirable, un dossier qui n’existe qu’à cause de
-            lui est supprimé immédiatement.
+            Si l’avis se révèle être un message indésirable, son texte et un dossier qui n’existe
+            qu’à cause de lui sont supprimés immédiatement, et ce qui en reste, avec le nom et
+            l’adresse courriel de l’expéditeur, après 30 jours.
           </p>
           <p>
             Nous conservons un avis pendant 6 mois à compter du jour de sa réception, ou pendant un
@@ -462,7 +463,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Un avis de prétendue violation du droit d’auteur, avec le nom et l’adresse de son expéditeur et ce qu’il en est advenu',
-                '6 mois à compter du jour de sa réception, ou 1 an s’il y a une procédure judiciaire, et au moins jusqu’à 30 jours après que nous l’avons traité. Même si le compte est supprimé',
+                '6 mois à compter du jour de sa réception, ou 1 an s’il y a une procédure judiciaire, et au moins jusqu’à 30 jours après que nous l’avons traité. Pour un message indésirable, le texte est supprimé immédiatement et le reste après 30 jours. Même si le compte est supprimé',
               ],
               [
                 'Ce que nous avons fait au sujet des comptes, des signalements, des avis de prétendue violation du droit d’auteur et des paramètres',

@@ -75,8 +75,8 @@ func (r *Repository) Notice(id string) (*models.CopyrightNotice, error) {
 	return &notice, nil
 }
 
-// Notices returns some of the notices and how many there are. Those that the
-// operator has to do something about come first, then the latest.
+// Notices returns some of the notices without their content, and how many there are.
+// Those that the operator has to do something about come first, then the latest.
 func (r *Repository) Notices(offset, limit int) ([]models.CopyrightNotice, int, error) {
 	ctx, q := context.Background(), r.datastore.GetQueries()
 	total, err := q.CountCopyrightNotices(ctx)
@@ -86,7 +86,25 @@ func (r *Repository) Notices(offset, limit int) ([]models.CopyrightNotice, int, 
 	rows, err := q.GetCopyrightNotices(ctx, db.GetCopyrightNoticesParams{Limit: int64(limit), Offset: int64(offset)})
 	notices := make([]models.CopyrightNotice, 0, len(rows))
 	for _, row := range rows {
-		notices = append(notices, fromRow(row))
+		notices = append(notices, fromRow(db.CopyrightNotice{
+			ID:            row.ID,
+			Reference:     row.Reference,
+			Source:        row.Source,
+			ReceivedAt:    row.ReceivedAt,
+			Claimant:      row.Claimant,
+			ClaimantEmail: row.ClaimantEmail,
+			Channel:       row.Channel,
+			AccountID:     row.AccountID,
+			HappenedAt:    row.HappenedAt,
+			State:         row.State,
+			HandledAt:     row.HandledAt,
+			Reason:        row.Reason,
+			TellClaimant:  row.TellClaimant,
+			ToldAt:        row.ToldAt,
+			CourtAt:       row.CourtAt,
+			RecordID:      row.RecordID,
+			KeepUntil:     row.KeepUntil,
+		}))
 	}
 	return notices, int(total), err
 }
@@ -117,8 +135,8 @@ type Handled struct {
 	Reason       string
 	TellClaimant bool
 	KeepUntil    time.Time
-	// DropRecord ends the record that was made for the notice.
-	DropRecord bool
+	// IsSpam empties the notice and ends the record that was made for it.
+	IsSpam bool
 }
 
 // SetHandled says what became of a new notice. For any other it returns
@@ -139,20 +157,27 @@ func (r *Repository) SetHandled(id string, handled Handled) error {
 		if changed == 0 {
 			return ErrHandled
 		}
-		if handled.DropRecord {
-			return dropRecord(ctx, q, id)
+		if !handled.IsSpam {
+			return nil
 		}
-		return nil
+		if err := q.ClearCopyrightNoticeContent(ctx, id); err != nil {
+			return err
+		}
+		return dropRecord(ctx, q, id)
 	})
 }
 
 // dropRecord takes a notice away from its record. The record then ends with the
 // other notices that need it, or at once without any. One that the operator keeps
-// for longer than the notices do has another reason, and stays as it is.
+// for longer than the notices do has another reason, and stays as it is, and so does
+// one that a court needs.
 func dropRecord(ctx context.Context, q *db.Queries, id string) error {
 	notice, err := q.GetCopyrightNotice(ctx, id)
 	if err != nil {
 		return err
+	}
+	if notice.CourtAt.Valid {
+		return nil
 	}
 	record, err := q.GetAccountRecord(ctx, notice.RecordID)
 	if errors.Is(err, sql.ErrNoRows) {

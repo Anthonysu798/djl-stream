@@ -435,7 +435,7 @@ export type CopyrightLetter = {
 
 export type CopyrightNoticeDetails = {
   notice: CopyrightNotice;
-  // The whole notice.
+  // The whole notice. Empty for spam.
   text: string;
   // Why it was not forwarded.
   reason: string;

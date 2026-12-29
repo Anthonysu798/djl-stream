@@ -304,7 +304,6 @@ type CopyrightNotice struct {
 	Channel       string
 	AccountID     string
 	HappenedAt    sql.NullTime
-	Content       string
 	State         string
 	HandledAt     sql.NullTime
 	Reason        string
@@ -313,6 +312,7 @@ type CopyrightNotice struct {
 	CourtAt       sql.NullTime
 	RecordID      string
 	KeepUntil     time.Time
+	Content       string
 }
 
 type Datastore struct {

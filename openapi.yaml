@@ -9450,7 +9450,7 @@ components:
           $ref: '#/components/schemas/CopyrightNotice'
         text:
           type: string
-          description: The whole notice.
+          description: The whole notice. Empty for spam.
         reason:
           type: string
           description: Why it was not forwarded.

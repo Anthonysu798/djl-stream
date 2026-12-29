@@ -235,8 +235,9 @@ export const privacy: LegalDocument = {
             the account when we send it to you, or when the account is deleted before that. Then we
             send the notice to the email address in the record. The record has no chat messages. It
             is deleted 6 months after the notice came, or a year after that day if there is a court
-            case. If the notice turns out to be spam, a record that is only there because of it is
-            deleted at once.
+            case. If the notice turns out to be spam, its text and a record that is only there
+            because of it are deleted at once, and what is left of it, with the name and email
+            address of the sender, after 30 days.
           </p>
           <p>
             We keep a notice for 6 months from the day it came, or for a year if the sender goes to
@@ -412,7 +413,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'A copyright notice, with the name and address of who sent it and what became of it',
-                '6 months from the day it came, or 1 year if there is a court case, and at least until 30 days after we have handled it. Also if the account is deleted',
+                '6 months from the day it came, or 1 year if there is a court case, and at least until 30 days after we have handled it. Of spam, the text goes at once and the rest after 30 days. Also if the account is deleted',
               ],
               [
                 'What we did about accounts, reports, copyright notices and settings',

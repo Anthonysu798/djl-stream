@@ -76,10 +76,14 @@ func TestCopyrightNoticesOfTheOperator(t *testing.T) {
 	if done := readAnswer[generated.CopyrightSpam](t, s.ask("", spam, s.MarkCopyrightNoticesAsSpam)); done.Count != 2 {
 		t.Errorf("%d are spam", done.Count)
 	}
+	fifth := enter("Fifth")
+	ask(fifth.Notice.Id, "", s.KeepCopyrightNoticeForCourt)
+	expectAnswer(t, "a court case as spam", s.ask("", `{"ids": ["`+fifth.Notice.Id+`"]}`, s.MarkCopyrightNoticesAsSpam), http.StatusBadRequest, codeInvalid)
 	many := `{"ids": ["a"` + strings.Repeat(`, "a"`, 100) + `]}`
 	expectAnswer(t, "too many at once", s.ask("", many, s.MarkCopyrightNoticesAsSpam), http.StatusBadRequest, codeInvalid)
 
 	want := []string{
+		"copyright_court " + fifth.Notice.Reference, "copyright_entered " + fifth.Notice.Reference,
 		"copyright_refused " + fourth.Notice.Reference + ": Spam", "copyright_refused " + third.Notice.Reference + ": Spam",
 		"copyright_entered " + fourth.Notice.Reference,
 		"copyright_court " + first.Notice.Reference, "copyright_told " + first.Notice.Reference, "copyright_entered " + third.Notice.Reference,

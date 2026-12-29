@@ -57,6 +57,15 @@ func (q *Queries) AddCopyrightNotice(ctx context.Context, arg AddCopyrightNotice
 	return result.RowsAffected()
 }
 
+const clearCopyrightNoticeContent = `-- name: ClearCopyrightNoticeContent :exec
+UPDATE copyright_notices SET content = '' WHERE id = ?
+`
+
+func (q *Queries) ClearCopyrightNoticeContent(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, clearCopyrightNoticeContent, id)
+	return err
+}
+
 const countCopyrightNotices = `-- name: CountCopyrightNotices :one
 SELECT count(*) FROM copyright_notices
 `
@@ -69,15 +78,16 @@ func (q *Queries) CountCopyrightNotices(ctx context.Context) (int64, error) {
 }
 
 const countOpenCopyrightNotices = `-- name: CountOpenCopyrightNotices :one
-SELECT count(*) FROM copyright_notices WHERE state = 'new' OR (tell_claimant AND told_at IS NULL)
+SELECT CAST((SELECT count(*) FROM copyright_notices AS fresh WHERE fresh.state = 'new')
+	+ (SELECT count(*) FROM copyright_notices AS untold WHERE untold.state IN ('forwarded', 'refused') AND untold.tell_claimant AND untold.told_at IS NULL) AS INTEGER) AS open
 `
 
 // Those that the operator still has to do something about.
 func (q *Queries) CountOpenCopyrightNotices(ctx context.Context) (int64, error) {
 	row := q.db.QueryRowContext(ctx, countOpenCopyrightNotices)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
+	var open int64
+	err := row.Scan(&open)
+	return open, err
 }
 
 const countWaitingCopyrightNotices = `-- name: CountWaitingCopyrightNotices :one
@@ -106,7 +116,7 @@ func (q *Queries) DeleteExpiredCopyrightNotices(ctx context.Context, keepUntil t
 }
 
 const getCopyrightNotice = `-- name: GetCopyrightNotice :one
-SELECT id, reference, source, received_at, claimant, claimant_email, channel, account_id, happened_at, content, state, handled_at, reason, tell_claimant, told_at, court_at, record_id, keep_until FROM copyright_notices WHERE id = ?
+SELECT id, reference, source, received_at, claimant, claimant_email, channel, account_id, happened_at, state, handled_at, reason, tell_claimant, told_at, court_at, record_id, keep_until, content FROM copyright_notices WHERE id = ?
 `
 
 func (q *Queries) GetCopyrightNotice(ctx context.Context, id string) (CopyrightNotice, error) {
@@ -122,7 +132,6 @@ func (q *Queries) GetCopyrightNotice(ctx context.Context, id string) (CopyrightN
 		&i.Channel,
 		&i.AccountID,
 		&i.HappenedAt,
-		&i.Content,
 		&i.State,
 		&i.HandledAt,
 		&i.Reason,
@@ -131,13 +140,16 @@ func (q *Queries) GetCopyrightNotice(ctx context.Context, id string) (CopyrightN
 		&i.CourtAt,
 		&i.RecordID,
 		&i.KeepUntil,
+		&i.Content,
 	)
 	return i, err
 }
 
 const getCopyrightNotices = `-- name: GetCopyrightNotices :many
-SELECT id, reference, source, received_at, claimant, claimant_email, channel, account_id, happened_at, content, state, handled_at, reason, tell_claimant, told_at, court_at, record_id, keep_until FROM copyright_notices
-ORDER BY state = 'new' DESC, (tell_claimant AND told_at IS NULL) DESC, received_at DESC, id
+SELECT id, reference, source, received_at, claimant, claimant_email, channel, account_id, happened_at, state, handled_at, reason,
+	tell_claimant, told_at, court_at, record_id, keep_until
+FROM copyright_notices
+ORDER BY (state = 'new') DESC, (tell_claimant AND told_at IS NULL) DESC, received_at DESC, id
 LIMIT ? OFFSET ?
 `
 
@@ -146,16 +158,37 @@ type GetCopyrightNoticesParams struct {
 	Offset int64
 }
 
-// The new ones first, then those whose claimant still has to hear about it.
-func (q *Queries) GetCopyrightNotices(ctx context.Context, arg GetCopyrightNoticesParams) ([]CopyrightNotice, error) {
+type GetCopyrightNoticesRow struct {
+	ID            string
+	Reference     string
+	Source        string
+	ReceivedAt    time.Time
+	Claimant      string
+	ClaimantEmail string
+	Channel       string
+	AccountID     string
+	HappenedAt    sql.NullTime
+	State         string
+	HandledAt     sql.NullTime
+	Reason        string
+	TellClaimant  bool
+	ToldAt        sql.NullTime
+	CourtAt       sql.NullTime
+	RecordID      string
+	KeepUntil     time.Time
+}
+
+// The new ones first, then those whose claimant still has to hear about it. Without
+// the content, which can be long. The order has an index of its own.
+func (q *Queries) GetCopyrightNotices(ctx context.Context, arg GetCopyrightNoticesParams) ([]GetCopyrightNoticesRow, error) {
 	rows, err := q.db.QueryContext(ctx, getCopyrightNotices, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []CopyrightNotice
+	var items []GetCopyrightNoticesRow
 	for rows.Next() {
-		var i CopyrightNotice
+		var i GetCopyrightNoticesRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Reference,
@@ -166,7 +199,6 @@ func (q *Queries) GetCopyrightNotices(ctx context.Context, arg GetCopyrightNotic
 			&i.Channel,
 			&i.AccountID,
 			&i.HappenedAt,
-			&i.Content,
 			&i.State,
 			&i.HandledAt,
 			&i.Reason,
@@ -190,38 +222,25 @@ func (q *Queries) GetCopyrightNotices(ctx context.Context, arg GetCopyrightNotic
 }
 
 const getCopyrightNoticesOfRecord = `-- name: GetCopyrightNoticesOfRecord :many
-SELECT id, reference, source, received_at, claimant, claimant_email, channel, account_id, happened_at, content, state, handled_at, reason, tell_claimant, told_at, court_at, record_id, keep_until FROM copyright_notices WHERE record_id = ?
+SELECT id, received_at, court_at FROM copyright_notices WHERE record_id = ?
 `
 
-func (q *Queries) GetCopyrightNoticesOfRecord(ctx context.Context, recordID string) ([]CopyrightNotice, error) {
+type GetCopyrightNoticesOfRecordRow struct {
+	ID         string
+	ReceivedAt time.Time
+	CourtAt    sql.NullTime
+}
+
+func (q *Queries) GetCopyrightNoticesOfRecord(ctx context.Context, recordID string) ([]GetCopyrightNoticesOfRecordRow, error) {
 	rows, err := q.db.QueryContext(ctx, getCopyrightNoticesOfRecord, recordID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []CopyrightNotice
+	var items []GetCopyrightNoticesOfRecordRow
 	for rows.Next() {
-		var i CopyrightNotice
-		if err := rows.Scan(
-			&i.ID,
-			&i.Reference,
-			&i.Source,
-			&i.ReceivedAt,
-			&i.Claimant,
-			&i.ClaimantEmail,
-			&i.Channel,
-			&i.AccountID,
-			&i.HappenedAt,
-			&i.Content,
-			&i.State,
-			&i.HandledAt,
-			&i.Reason,
-			&i.TellClaimant,
-			&i.ToldAt,
-			&i.CourtAt,
-			&i.RecordID,
-			&i.KeepUntil,
-		); err != nil {
+		var i GetCopyrightNoticesOfRecordRow
+		if err := rows.Scan(&i.ID, &i.ReceivedAt, &i.CourtAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -236,41 +255,28 @@ func (q *Queries) GetCopyrightNoticesOfRecord(ctx context.Context, recordID stri
 }
 
 const getCopyrightNoticesWithoutRecord = `-- name: GetCopyrightNoticesWithoutRecord :many
-SELECT id, reference, source, received_at, claimant, claimant_email, channel, account_id, happened_at, content, state, handled_at, reason, tell_claimant, told_at, court_at, record_id, keep_until FROM copyright_notices
+SELECT id, received_at, court_at FROM copyright_notices
 WHERE copyright_notices.account_id = ? AND copyright_notices.state = 'new'
 	AND copyright_notices.record_id NOT IN (SELECT account_records.id FROM account_records)
 `
 
+type GetCopyrightNoticesWithoutRecordRow struct {
+	ID         string
+	ReceivedAt time.Time
+	CourtAt    sql.NullTime
+}
+
 // The new ones about an account that nothing would be left of.
-func (q *Queries) GetCopyrightNoticesWithoutRecord(ctx context.Context, accountID string) ([]CopyrightNotice, error) {
+func (q *Queries) GetCopyrightNoticesWithoutRecord(ctx context.Context, accountID string) ([]GetCopyrightNoticesWithoutRecordRow, error) {
 	rows, err := q.db.QueryContext(ctx, getCopyrightNoticesWithoutRecord, accountID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []CopyrightNotice
+	var items []GetCopyrightNoticesWithoutRecordRow
 	for rows.Next() {
-		var i CopyrightNotice
-		if err := rows.Scan(
-			&i.ID,
-			&i.Reference,
-			&i.Source,
-			&i.ReceivedAt,
-			&i.Claimant,
-			&i.ClaimantEmail,
-			&i.Channel,
-			&i.AccountID,
-			&i.HappenedAt,
-			&i.Content,
-			&i.State,
-			&i.HandledAt,
-			&i.Reason,
-			&i.TellClaimant,
-			&i.ToldAt,
-			&i.CourtAt,
-			&i.RecordID,
-			&i.KeepUntil,
-		); err != nil {
+		var i GetCopyrightNoticesWithoutRecordRow
+		if err := rows.Scan(&i.ID, &i.ReceivedAt, &i.CourtAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

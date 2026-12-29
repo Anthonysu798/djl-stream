@@ -295,6 +295,7 @@ describe('the notices of the operator', () => {
       notice,
       { ...notice, id: 'n2', reference: 'CN-2222-2222' },
       { ...notice, id: 'n3', reference: 'CN-3333-3333', state: 'forwarded' },
+      { ...notice, id: 'n4', reference: 'CN-4444-4444', courtAt: '2026-12-02T10:00:00Z' },
     ];
     const requests = serve({
       [`GET ${NOTICES}`]: () => ({ body: { total: notices.length, notices } }),
@@ -308,6 +309,8 @@ describe('the notices of the operator', () => {
       screen.getByRole('checkbox', { name: `Select the notice ${reference}` });
     await screen.findByRole('checkbox', { name: 'Select the notice CN-2222-2222' });
     expect(select('CN-3333-3333')).toBeDisabled();
+    // A court can ask for it.
+    expect(select('CN-4444-4444')).toBeDisabled();
     fireEvent.click(select('CN-7KQ4-M2XD'));
     fireEvent.click(select('CN-2222-2222'));
     fireEvent.click(

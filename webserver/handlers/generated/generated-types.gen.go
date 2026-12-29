@@ -1395,7 +1395,7 @@ type CopyrightNoticeDetails struct {
 	// Reason Why it was not forwarded.
 	Reason string `json:"reason"`
 
-	// Text The whole notice.
+	// Text The whole notice. Empty for spam.
 	Text string `json:"text"`
 }
 

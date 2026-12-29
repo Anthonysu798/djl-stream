@@ -29,6 +29,9 @@ const { Data, Users } = Localization.Admin;
 
 const PAGE_SIZE = 50;
 
+// Not one that was handled, nor one that a court can ask for.
+const canBeSpam = ({ state, courtAt }: CopyrightNotice) => state === 'new' && !courtAt;
+
 // What claimants sent, for the operator to pass on or to refuse.
 export const CopyrightPage: FC = () => {
   const { t } = useTranslation();
@@ -50,7 +53,7 @@ export const CopyrightPage: FC = () => {
 
   // Those that can still be chosen: another page or the work of a moment ago can
   // have taken some away.
-  const selected = rows.filter(({ id, state }) => state === 'new' && chosen.includes(id));
+  const selected = rows.filter(notice => canBeSpam(notice) && chosen.includes(notice.id));
 
   const markSpam = async () => {
     try {
@@ -158,10 +161,9 @@ export const CopyrightPage: FC = () => {
             rowSelection={{
               selectedRowKeys: selected.map(({ id }) => id),
               onChange: keys => setChosen(keys.map(String)),
-              // The others have been handled.
-              getCheckboxProps: ({ state, reference }) => ({
-                disabled: state !== 'new',
-                'aria-label': t(Copyright.select, { reference }),
+              getCheckboxProps: notice => ({
+                disabled: !canBeSpam(notice),
+                'aria-label': t(Copyright.select, { reference: notice.reference }),
               }),
             }}
             empty={

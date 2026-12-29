@@ -20,8 +20,6 @@ CREATE TABLE IF NOT EXISTS copyright_notices (
 	"account_id" TEXT NOT NULL DEFAULT '',
 	-- When the work was used. NULL when only the text says so.
 	"happened_at" TIMESTAMP,
-	-- The whole notice as it is passed on.
-	"content" TEXT NOT NULL,
 	-- new, forwarded or refused.
 	"state" TEXT NOT NULL DEFAULT 'new',
 	"handled_at" TIMESTAMP,
@@ -35,10 +33,20 @@ CREATE TABLE IF NOT EXISTS copyright_notices (
 	-- The record of whose channel it was, in account_records, or empty.
 	"record_id" TEXT NOT NULL DEFAULT '',
 	-- It is deleted after this, once it is not new anymore.
-	"keep_until" TIMESTAMP NOT NULL
+	"keep_until" TIMESTAMP NOT NULL,
+	-- The whole notice as it is passed on, or empty once it was thrown out as spam. It
+	-- is the last column, because SQLite reads a long text to get to what follows it.
+	"content" TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS copyright_notices_received ON copyright_notices (received_at);
+-- How many wait is counted for every notice that comes in.
+CREATE INDEX IF NOT EXISTS copyright_notices_state ON copyright_notices (state, source);
+-- The list of the operator, in its order.
+CREATE INDEX IF NOT EXISTS copyright_notices_list ON copyright_notices ((state = 'new') DESC, (tell_claimant AND told_at IS NULL) DESC, received_at DESC, id);
+-- Those whose claimant has to hear about it, for the number in the sidebar.
+CREATE INDEX IF NOT EXISTS copyright_notices_untold ON copyright_notices (state) WHERE tell_claimant AND told_at IS NULL;
+CREATE INDEX IF NOT EXISTS copyright_notices_keep ON copyright_notices (keep_until);
 CREATE INDEX IF NOT EXISTS copyright_notices_account ON copyright_notices (account_id);
+CREATE INDEX IF NOT EXISTS copyright_notices_record ON copyright_notices (record_id);
 -- +goose StatementEnd
 
 -- +goose Down

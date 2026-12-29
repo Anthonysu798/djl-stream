@@ -55,6 +55,16 @@ const (
 	// left to do about it, if that took longer than the law wants it kept.
 	daysAfterHandling = 30
 
+	// daysOfSpam is how long the operator still sees that a notice was thrown out as
+	// spam. Its text goes at once, or somebody could fill the disk with it.
+	daysOfSpam = 30
+
+	// badProofs are the requests of one address with a proof that does not count,
+	// within badProofPeriod. An honest browser has one now and then, when somebody
+	// took long to fill in the form.
+	badProofs      = 20
+	badProofPeriod = 15 * time.Minute
+
 	// maxSpam is how many notices the operator can throw out at once.
 	maxSpam = 100
 
@@ -78,6 +88,8 @@ var (
 	// ErrCourtTooLate is for a court case that the operator hears about after the
 	// time that the law gives the claimant to say so.
 	ErrCourtTooLate = errors.New("the time to tell about a court case is over")
+	// ErrInCourt is for a notice that is about a court case, so that it can't be spam.
+	ErrInCourt = errors.New("this notice is about a court case")
 	// ErrNothingToTell is for a claimant who has heard already, or does not have
 	// to.
 	ErrNothingToTell = errors.New("the claimant does not have to hear anything")
@@ -129,6 +141,8 @@ type Service struct {
 	now              func() time.Time
 
 	notices, networks *utils.RateLimiter
+	// worthless counts the requests with a bad proof.
+	worthless *utils.RateLimiter
 	// announced counts the notices of everybody.
 	announced *utils.RateLimiter
 	// handling keeps two requests from sending the same email.
@@ -147,6 +161,7 @@ func New(deps Deps) *Service {
 		now:              time.Now,
 		notices:          utils.NewRateLimiter(noticesPerHour, sharedNoticesPerHour, time.Hour),
 		networks:         utils.NewRateLimiter(noticesPerNetwork, 0, time.Hour),
+		worthless:        utils.NewRateLimiter(badProofs, 0, badProofPeriod),
 		announced:        utils.NewRateLimiter(announcedPerHour, 0, time.Hour),
 	}
 }
@@ -167,6 +182,9 @@ func (s *Service) clean() {
 // Submit takes a notice from somebody who does not need an account, and returns
 // the reference that they can ask about it with.
 func (s *Service) Submit(r *http.Request, form Form) (string, error) {
+	if s.worthless.Exhausted(utils.RateLimitKey(r)) {
+		return "", accounts.ErrTooManyAttempts
+	}
 	happenedAt, err := s.checkForm(r, &form)
 	if err != nil {
 		return "", err
@@ -183,6 +201,10 @@ func (s *Service) Submit(r *http.Request, form Form) (string, error) {
 		if err := s.isPublic(accountID, handle); err != nil {
 			return "", err
 		}
+	} else if accountID != "" {
+		// The claimant reads it in the letters, and how the owner writes it would say
+		// that a suspended channel is there.
+		handle = form.Channel
 	}
 	added, err := s.add(models.CopyrightNotice{
 		Source:        models.CopyrightNoticeByForm,
@@ -203,25 +225,15 @@ func (s *Service) Submit(r *http.Request, form Form) (string, error) {
 	return added.Reference, nil
 }
 
-// mayAsk checks the proof and the limits of a visitor.
+// mayAsk checks the proof and the limits of a visitor. The database has a single
+// connection, so nothing asks it before the proof is checked.
 func (s *Service) mayAsk(r *http.Request, proof botguard.Solution) error {
 	addresses, network := utils.RateLimitKeys(r), utils.RateLimitNetworkKey(r)
 	if slices.ContainsFunc(addresses, s.notices.Exhausted) || s.networks.Exhausted(network) {
 		return ErrTooManyNotices
 	}
-	waiting, err := s.repository.CountWaiting()
-	if err != nil {
-		return err
-	}
-	limit := maxWaiting
-	if slices.Contains(addresses, "") {
-		limit = maxWaitingShared
-	}
-	if waiting >= limit {
-		log.Warnf("%d copyright notices wait for the operator, so the form does not take more.", waiting)
-		return ErrTooManyNotices
-	}
 	if s.guard.Verify(proof) != nil {
+		s.worthless.Allow(utils.RateLimitKey(r))
 		return accounts.ErrProofInvalid
 	}
 	for _, address := range addresses {
@@ -232,7 +244,17 @@ func (s *Service) mayAsk(r *http.Request, proof botguard.Solution) error {
 	if !s.networks.Allow(network) {
 		return ErrTooManyNotices
 	}
-	return nil
+
+	limit := maxWaiting
+	if slices.Contains(addresses, "") {
+		limit = maxWaitingShared
+	}
+	waiting, err := s.repository.CountWaiting()
+	if err == nil && waiting >= limit {
+		log.Warnf("%d copyright notices wait for the operator, so the form does not take more.", waiting)
+		return ErrTooManyNotices
+	}
+	return err
 }
 
 // Enter takes a notice that came to the operator in another way.
@@ -398,12 +420,19 @@ func (s *Service) Forward(id string, byHand bool) (*Details, error) {
 }
 
 // setHandled stores what became of a notice, and changes notice as well. A notice
-// that nobody has to hear about takes its record along.
+// that nobody has to hear about is spam: it loses its text at once, and what is left
+// of it soon. It takes its record along.
 func (s *Service) setHandled(notice *models.CopyrightNotice, state models.CopyrightNoticeState, reason string, tellClaimant bool) error {
 	now := s.now()
 	until := s.keptAfter(notice, now)
+	if !tellClaimant {
+		if notice.CourtAt != nil {
+			return ErrInCourt
+		}
+		until = now.AddDate(0, 0, daysOfSpam)
+	}
 	err := s.repository.SetHandled(notice.ID, copyrightrepository.Handled{
-		State: state, At: now, Reason: reason, TellClaimant: tellClaimant, KeepUntil: until, DropRecord: !tellClaimant,
+		State: state, At: now, Reason: reason, TellClaimant: tellClaimant, KeepUntil: until, IsSpam: !tellClaimant,
 	})
 	if err != nil {
 		return err
@@ -450,7 +479,7 @@ func (s *Service) Refuse(id, reason string, tellClaimant bool) (*Details, error)
 }
 
 // Spam throws out several notices at once without a word to anybody, and returns
-// those that were still new.
+// those that were still new. It does nothing when one of them is about a court case.
 func (s *Service) Spam(ids []string) ([]models.CopyrightNotice, error) {
 	if len(ids) > maxSpam {
 		return nil, ErrTooManyAtOnce
@@ -458,16 +487,29 @@ func (s *Service) Spam(ids []string) ([]models.CopyrightNotice, error) {
 	s.handling.Lock()
 	defer s.handling.Unlock()
 
-	done := make([]models.CopyrightNotice, 0, len(ids))
+	// First all of them are read, so that nothing is done when one is no spam.
+	notices := make([]*models.CopyrightNotice, 0, len(ids))
 	for _, id := range ids {
 		notice, err := s.repository.Notice(id)
-		if err == nil && notice.State != models.CopyrightNoticeNew {
+		if errors.Is(err, ErrNotFound) {
 			continue
 		}
-		if err == nil {
-			err = s.setHandled(notice, models.CopyrightNoticeRefused, spamReason, false)
+		if err != nil {
+			return nil, err
 		}
-		if errors.Is(err, ErrNotFound) || errors.Is(err, ErrHandled) {
+		if notice.State != models.CopyrightNoticeNew {
+			continue
+		}
+		if notice.CourtAt != nil {
+			return nil, ErrInCourt
+		}
+		notices = append(notices, notice)
+	}
+
+	done := make([]models.CopyrightNotice, 0, len(notices))
+	for _, notice := range notices {
+		err := s.setHandled(notice, models.CopyrightNoticeRefused, spamReason, false)
+		if errors.Is(err, ErrHandled) {
 			continue
 		}
 		if err != nil {

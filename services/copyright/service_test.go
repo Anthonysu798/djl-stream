@@ -163,7 +163,11 @@ func TestSubmit(t *testing.T) {
 	if err != nil || total != 1 || notices[0].Reference != reference || *s.alarm != 1 {
 		t.Fatalf("the list has %+v, %d alarms, %v", notices, *s.alarm, err)
 	}
-	notice := notices[0]
+	details, err := s.Notice(notices[0].ID)
+	if err != nil || notices[0].Content != "" {
+		t.Fatalf("the notice is %+v, %v, and the list has %q", details, err, notices[0].Content)
+	}
+	notice := details.CopyrightNotice
 	if notice.Channel != "mara" || notice.AccountID == "" || !notice.KeepUntil.Equal(time.Date(2027, 6, 29, 12, 0, 0, 0, time.UTC)) {
 		t.Errorf("the notice is %+v", notice)
 	}
@@ -206,13 +210,13 @@ func TestChannelsTakeAProofToFindOut(t *testing.T) {
 			t.Errorf("%s: %v", channel, err)
 		}
 	}
-	typed := form("gone_dj")
+	typed := form("Gone_DJ")
 	typed.ChannelGone, typed.Proof = true, s.solve()
 	if _, err := s.Submit(request(), typed); err != nil {
 		t.Fatal(err)
 	}
 	notices, _, err := s.Notices(0, 1)
-	if err != nil || notices[0].AccountID != suspended.ID {
+	if err != nil || notices[0].AccountID != suspended.ID || notices[0].Channel != "Gone_DJ" {
 		t.Fatalf("the notice is %+v, %v", notices, err)
 	}
 	if done, err := s.Forward(notices[0].ID, true); err != nil || done.State != models.CopyrightNoticeForwarded {
@@ -263,8 +267,8 @@ func TestNobodyIsRefusedBecauseOfOthers(t *testing.T) {
 	for range announcedPerHour {
 		s.announced.Allow(everybody)
 	}
-	first, second := form("mara"), form("mara")
-	first.Proof, second.Proof = s.solve(), s.solve()
+	first, second, third := form("mara"), form("mara"), form("mara")
+	first.Proof, second.Proof, third.Proof = s.solve(), s.solve(), s.solve()
 	if _, err := s.Submit(request(), first); err != nil || *s.alarm != 0 {
 		t.Errorf("after many others: %v, %d alarms", err, *s.alarm)
 	}
@@ -282,7 +286,7 @@ func TestNobodyIsRefusedBecauseOfOthers(t *testing.T) {
 	if _, err := s.Spam([]string{"x1"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Submit(request(), second); err != nil {
+	if _, err := s.Submit(request(), third); err != nil {
 		t.Errorf("with room again: %v", err)
 	}
 }
@@ -309,10 +313,13 @@ func TestMadeUpAddressesShareALimit(t *testing.T) {
 		t.Errorf("the first: %v", err)
 	}
 	fill(maxWaitingShared)
-	if _, err := s.Submit(madeUp(2), form("mara")); !errors.Is(err, ErrTooManyNotices) {
+	complete := form("main")
+	complete.Proof = s.solve()
+	if _, err := s.Submit(madeUp(2), complete); !errors.Is(err, ErrTooManyNotices) {
 		t.Errorf("with their half of the list full: %v", err)
 	}
-	if _, err := s.Submit(request(), form("mara")); !errors.Is(err, accounts.ErrProofInvalid) {
+	complete.Proof = s.solve()
+	if _, err := s.Submit(request(), complete); err != nil {
 		t.Errorf("somebody else then: %v", err)
 	}
 	if _, err := s.ds.DB.Exec("DELETE FROM copyright_notices"); err != nil {
@@ -814,6 +821,123 @@ func TestSpamTakesItsRecordAlong(t *testing.T) {
 	}
 	if _, err := s.Spam(make([]string, maxSpam+1)); !errors.Is(err, ErrTooManyAtOnce) {
 		t.Errorf("too many: %v", err)
+	}
+}
+
+func TestSpamIsGoneSoon(t *testing.T) {
+	s := newSite(t, "mara")
+	id := s.receive("mara").ID
+	done, err := s.Refuse(id, "Spam", false)
+	if err != nil || done.Content != "" || done.KeepUntil.After(time.Now().AddDate(0, 0, daysOfSpam)) {
+		t.Fatalf("after it was thrown out: %+v, %v", done, err)
+	}
+	start := time.Now()
+	s.Service.now = func() time.Time { return start.AddDate(0, 0, daysOfSpam-1) }
+	s.clean()
+	if _, err := s.Notice(id); err != nil {
+		t.Errorf("a day before the end: %v", err)
+	}
+	s.Service.now = func() time.Time { return start.AddDate(0, 0, daysOfSpam+1) }
+	s.clean()
+	if _, err := s.Notice(id); !errors.Is(err, ErrNotFound) {
+		t.Errorf("in the end: %v", err)
+	}
+	// One that is refused with a reason stays whole.
+	if done, err := s.Refuse(s.receive("mara").ID, "No work", true); err != nil || done.Content == "" {
+		t.Errorf("refused: %+v, %v", done, err)
+	}
+}
+
+func TestACourtCaseIsNoSpam(t *testing.T) {
+	s := newSite(t, "mara")
+	inCourt, other := s.receive("mara"), s.receive("mara")
+	s.deleteAccount("mara")
+	if _, err := s.Court(inCourt.ID); err != nil {
+		t.Fatal(err)
+	}
+	until := inCourt.ReceivedAt.AddDate(1, 0, 1)
+	check := func(what string) {
+		t.Helper()
+		notice, err := s.Notice(inCourt.ID)
+		if err != nil || notice.Content == "" || !notice.KeepUntil.Equal(until) {
+			t.Errorf("%s: the notice is %+v, %v", what, notice, err)
+		}
+		if record, _, err := s.accounts.Record(notice.RecordID); err != nil || !record.KeepUntil.Equal(until) {
+			t.Errorf("%s: the record is %+v, %v", what, record, err)
+		}
+	}
+	if _, err := s.Refuse(inCourt.ID, "Spam", false); !errors.Is(err, ErrInCourt) {
+		t.Errorf("as spam: %v", err)
+	}
+	if done, err := s.Spam([]string{other.ID, inCourt.ID}); !errors.Is(err, ErrInCourt) || len(done) != 0 {
+		t.Errorf("several as spam: %+v, %v", done, err)
+	}
+	if still, err := s.Notice(other.ID); err != nil || still.State != models.CopyrightNoticeNew {
+		t.Errorf("the other one is %+v, %v", still, err)
+	}
+	check("after spam")
+	// The record is of both. It stays for the one in court.
+	if _, err := s.Spam([]string{other.ID}); err != nil {
+		t.Fatal(err)
+	}
+	check("after the other was spam")
+	if _, err := s.Refuse(inCourt.ID, "No work", true); err != nil {
+		t.Fatal(err)
+	}
+	check("after it was refused")
+}
+
+func TestWorthlessProofsAreCheap(t *testing.T) {
+	s := newSite(t, "mara")
+	s.Service.now = s.now0
+	// Whatever asks the database fails from here on.
+	if err := s.ds.DB.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for i := range badProofs {
+		if _, err := s.Submit(request(), form("mara")); !errors.Is(err, accounts.ErrProofInvalid) {
+			t.Fatalf("request %d: %v", i, err)
+		}
+	}
+	if _, err := s.Submit(request(), form("mara")); !errors.Is(err, accounts.ErrTooManyAttempts) {
+		t.Errorf("one more: %v", err)
+	}
+	if _, err := s.Submit(from("2001:db8::1"), form("mara")); !errors.Is(err, accounts.ErrProofInvalid) {
+		t.Errorf("somebody else: %v", err)
+	}
+}
+
+// The database has a single connection, and a notice can be long. So nothing that
+// happens often may read all of them.
+func TestNoticesAreFoundByIndex(t *testing.T) {
+	s := newSite(t)
+	for query, index := range map[string]string{
+		"SELECT count(*) FROM copyright_notices WHERE state = 'new' AND source = 'form'":                                                                  "COVERING INDEX copyright_notices_state",
+		"SELECT count(*) FROM copyright_notices WHERE state IN ('forwarded', 'refused') AND tell_claimant AND told_at IS NULL":                            "copyright_notices_untold",
+		"SELECT id, reason FROM copyright_notices ORDER BY (state = 'new') DESC, (tell_claimant AND told_at IS NULL) DESC, received_at DESC, id LIMIT 50": "copyright_notices_list",
+		"DELETE FROM copyright_notices WHERE keep_until <= '2026-01-01' AND state <> 'new' AND NOT (tell_claimant AND told_at IS NULL)":                   "copyright_notices_keep",
+		"SELECT id, received_at, court_at FROM copyright_notices WHERE record_id = 'a'":                                                                   "copyright_notices_record",
+		"SELECT id FROM copyright_notices WHERE account_id = 'a' AND state = 'new' AND record_id NOT IN (SELECT account_records.id FROM account_records)": "copyright_notices_account",
+	} {
+		rows, err := s.ds.DB.Query("EXPLAIN QUERY PLAN " + query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		plan := ""
+		for rows.Next() {
+			var id, parent, unused int
+			var step string
+			if err := rows.Scan(&id, &parent, &unused, &step); err != nil {
+				t.Fatal(err)
+			}
+			plan += step + "; "
+		}
+		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(plan, index) || strings.Contains(plan, "TEMP B-TREE") {
+			t.Errorf("%s: %s", query, plan)
+		}
 	}
 }
 

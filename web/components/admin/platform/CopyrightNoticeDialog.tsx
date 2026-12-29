@@ -281,16 +281,21 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
             }}
           />
         </DialogField>
-        <Checkbox
-          checked={isSpam}
-          aria-describedby="refuse-spam"
-          onChange={event => setIsSpam(event.target.checked)}
-        >
-          {t(Copyright.spam)}
-        </Checkbox>
-        <p id="refuse-spam" className={styles.spam}>
-          {t(Copyright.spamHint)}
-        </p>
+        {/* A court can ask for this one. */}
+        {!notice.courtAt && (
+          <>
+            <Checkbox
+              checked={isSpam}
+              aria-describedby="refuse-spam"
+              onChange={event => setIsSpam(event.target.checked)}
+            >
+              {t(Copyright.spam)}
+            </Checkbox>
+            <p id="refuse-spam" className={styles.spam}>
+              {t(Copyright.spamHint)}
+            </p>
+          </>
+        )}
       </Modal>
     );
   }
@@ -380,17 +385,19 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
         <dt>{t(Safety.keptUntil)}</dt>
         <dd>{formatDateOnly(notice.keepUntil)}</dd>
       </dl>
-      {/* It scrolls, so the keyboard has to get there. */}
-      <div
-        className={styles.text}
-        dir="auto"
-        role="group"
-        aria-label={t(Copyright.wholeNotice)}
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={0}
-      >
-        {details.text}
-      </div>
+      {/* That of spam is gone. The rest scrolls, so the keyboard has to get there. */}
+      {details.text && (
+        <div
+          className={styles.text}
+          dir="auto"
+          role="group"
+          aria-label={t(Copyright.wholeNotice)}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={0}
+        >
+          {details.text}
+        </div>
+      )}
       {isNew && <p className={styles.check}>{t(Copyright.check)}</p>}
     </Modal>
   );

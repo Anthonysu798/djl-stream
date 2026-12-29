@@ -45,7 +45,8 @@ type CopyrightNotice struct {
 	AccountID string
 	// HappenedAt is when the work was used, unless only the text says so.
 	HappenedAt *time.Time
-	// Content is the whole notice as it is passed on.
+	// Content is the whole notice as it is passed on. Lists leave it out, and it is
+	// empty for spam.
 	Content   string
 	State     CopyrightNoticeState
 	HandledAt *time.Time

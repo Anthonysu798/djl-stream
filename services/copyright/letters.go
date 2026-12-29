@@ -86,12 +86,6 @@ func (s *Service) signature() string {
 	return strings.Join(lines, "\n")
 }
 
-// quoted marks every line, so that nothing in a notice can look like a word of the
-// operator. Mail programs hide what is behind a ">".
-func quoted(text string) string {
-	return "| " + strings.ReplaceAll(lineBreaks.Replace(text), "\n", "\n| ")
-}
-
 func (s *Service) ownerLetter(notice *models.CopyrightNotice, owner *Owner) *Letter {
 	site := s.siteName()
 	return &Letter{

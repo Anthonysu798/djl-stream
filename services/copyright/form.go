@@ -109,8 +109,8 @@ func checkText(field, typed string, limit int, multiline bool) (string, error) {
 	if !multiline {
 		typed = strings.ReplaceAll(typed, "\n", " ")
 	}
-	text := accounts.CleanText(typed, multiline)
-	if text == "" {
+	text := accounts.CleanText(strings.ReplaceAll(typed, "\t", " "), multiline)
+	if strings.TrimSpace(withoutBlanks(text)) == "" {
 		return "", &accounts.Problem{Code: codeRequired, Field: field, Message: "This can't be empty."}
 	}
 	if utf8.RuneCountInString(text) > limit {
@@ -218,8 +218,7 @@ func checkLink(typed string) (string, error) {
 
 // timeOf reads when the work was used.
 func (s *Service) timeOf(form *Form) (time.Time, error) {
-	// "Local" is the zone of this server, which says nothing.
-	if form.TimeZone == "" || form.TimeZone == "Local" {
+	if !isTimeZone(form.TimeZone) {
 		return time.Time{}, ErrDateInvalid
 	}
 	zone, err := time.LoadLocation(form.TimeZone)
