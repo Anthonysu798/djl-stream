@@ -78,7 +78,8 @@ export const cookies: LegalDocument = {
           <ul>
             <li>
               la langue, le mode clair ou sombre, le fait que la liste des chaînes et le clavardage
-              sont ouverts ou non, et le fait que vous avez fermé le message de la page d’accueil;
+              sont ouverts ou non, le fait que vous avez désactivé les raccourcis clavier, et le
+              fait que vous avez fermé le message de la page d’accueil;
             </li>
             <li>
               le volume, le fait que le lecteur reste près du direct ou non, et la largeur du

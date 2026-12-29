@@ -2,14 +2,18 @@ import React, { FC } from 'react';
 import videojs from 'video.js';
 import type VideoJsPlayer from 'video.js/dist/types/player';
 import { useSelectedLanguage, useTranslation } from '../../../utils/i18n';
+import { shortcutsOn } from '../../../utils/shortcuts';
 import { Localization } from '../../../types/localization';
 import styles from './VideoJS.module.scss';
 
-const { Player, unmute } = Localization.Frontend;
+const { Page, Player, unmute } = Localization.Frontend;
 
 // What video.js calls each control, our own string for it, and the key that
 // does the same.
 const CONTROL_TEXT: Record<string, [key: string, shortcut?: string]> = {
+  // The names of the whole player and of its spinner, for screen readers.
+  'Video Player': [Player.name],
+  '{1} is loading.': [Page.connecting],
   'Play Video': [Player.play, 'Space'],
   Play: [Player.play, 'Space'],
   Pause: [Player.pause, 'Space'],
@@ -45,12 +49,13 @@ export const VideoJS: FC<VideoJSProps> = ({ options, onReady }) => {
   const { lang } = useSelectedLanguage();
 
   const translateControls = (vjs: typeof videojs) => {
+    const hasShortcuts = shortcutsOn();
     vjs.addLanguage(
       lang,
       Object.fromEntries(
         Object.entries(CONTROL_TEXT).map(([name, [key, shortcut]]) => [
           name,
-          shortcut ? `${t(key)} (${shortcut})` : t(key),
+          shortcut && hasShortcuts ? `${t(key)} (${shortcut})` : t(key),
         ]),
       ),
     );

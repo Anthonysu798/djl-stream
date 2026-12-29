@@ -1,6 +1,7 @@
 import { FC, useState } from 'react';
 import { Button, Input, Modal } from 'antd';
 import { Localization } from '../../../types/localization';
+import { useReturnFocus } from '../../../utils/useReturnFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import { DialogField } from '../data/DialogField';
 import styles from './platform.module.scss';
@@ -27,6 +28,7 @@ export const SuspendDialog: FC<SuspendDialogProps> = ({
   onClose,
   onSuspend,
 }) => {
+  useReturnFocus();
   const { t } = useTranslation();
   const [reason, setReason] = useState(initialReason);
   const [isMissing, setIsMissing] = useState(false);

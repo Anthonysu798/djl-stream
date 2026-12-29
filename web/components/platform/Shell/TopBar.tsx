@@ -10,6 +10,7 @@ import {
   Video01Icon,
 } from '@hugeicons/core-free-icons';
 import { Localization } from '../../../types/localization';
+import { shortcutsOn } from '../../../utils/shortcuts';
 import { useTranslation } from '../../../utils/useTranslation';
 import { Icon } from '../../ui/Icon/Icon';
 import { withNext } from '../account/nextPath';
@@ -46,6 +47,7 @@ const SearchForm: FC = () => {
       const target = event.target as HTMLElement;
       const isTyping = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
       if (event.key !== '/' || isTyping || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (!shortcutsOn()) return;
       event.preventDefault();
       setOpen(true);
       input.current?.focus();

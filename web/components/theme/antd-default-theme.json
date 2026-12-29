@@ -40,6 +40,18 @@
     "colorTextPlaceholder": "#a19e94"
   },
   "components": {
+    "Input": {
+      "colorBorder": "#706e68"
+    },
+    "InputNumber": {
+      "colorBorder": "#706e68"
+    },
+    "DatePicker": {
+      "colorBorder": "#706e68"
+    },
+    "Radio": {
+      "colorBorder": "#706e68"
+    },
     "Button": {
       "borderRadius": 999,
       "borderRadiusLG": 999,
@@ -82,6 +94,7 @@
       "activeBarBorderWidth": 0
     },
     "Select": {
+      "colorBorder": "#706e68",
       "optionSelectedBg": "rgba(242, 240, 233, 0.09)",
       "optionActiveBg": "rgba(242, 240, 233, 0.05)",
       "controlItemBgActiveHover": "rgba(242, 240, 233, 0.13)"
@@ -94,6 +107,8 @@
       "borderColor": "#2a2822"
     },
     "Switch": {
+      "colorTextQuaternary": "#706e68",
+      "colorTextTertiary": "#86847d",
       "handleBg": "#100f0d"
     },
     "Tooltip": {
@@ -121,6 +136,7 @@
       "dotSize": 8
     },
     "Checkbox": {
+      "colorBorder": "#706e68",
       "borderRadiusSM": 5
     }
   }

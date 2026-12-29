@@ -12,12 +12,14 @@ export const LoadFailed: FC<{ onRetry: () => void }> = ({ onRetry }) => {
   const { t } = useTranslation();
   const { Data } = Localization.Admin;
   return (
-    <EmptyState
-      icon={<Icon icon={Alert02Icon} size={20} />}
-      title={t(Data.loadFailed)}
-      action={<Button onClick={onRetry}>{t(Data.retry)}</Button>}
-    >
-      {t(Data.loadFailedHint)}
-    </EmptyState>
+    <div role="alert">
+      <EmptyState
+        icon={<Icon icon={Alert02Icon} size={20} />}
+        title={t(Data.loadFailed)}
+        action={<Button onClick={onRetry}>{t(Data.retry)}</Button>}
+      >
+        {t(Data.loadFailedHint)}
+      </EmptyState>
+    </div>
   );
 };

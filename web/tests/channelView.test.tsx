@@ -154,7 +154,9 @@ test('the owner gets the dashboard, and nothing to follow or report', async () =
   await show();
   expect(screen.getByRole('link', { name: 'Creator dashboard' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Follow' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  expect(await screen.findAllByRole('menuitem')).toHaveLength(1);
+  expect(screen.queryByRole('menuitem', { name: 'Report channel' })).toBeNull();
 });
 
 test('the chat has its place before it is there', async () => {
@@ -285,4 +287,15 @@ test('links of a profile are only ever addresses of web pages', async () => {
     'noopener noreferrer nofollow ugc',
   );
   expect(document.querySelector('a[href^="javascript"]')).toBeNull();
+});
+
+test('the end of a stream is read out to whoever is there', async () => {
+  jest.useFakeTimers();
+  answers(page(), page({ isLive: false }));
+  await show();
+  const news = () => screen.getAllByRole('status').map(({ textContent }) => textContent);
+  expect(news()).not.toContain('nightowl is offline');
+  await act(async () => jest.advanceTimersByTimeAsync(30_000));
+  expect(news()).toContain('nightowl is offline');
+  jest.useRealTimers();
 });

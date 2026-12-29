@@ -3,6 +3,7 @@ import { Button, Input, Modal } from 'antd';
 import { addDays, addYears, format } from 'date-fns';
 import { AccountRecord } from '../../../interfaces/platform';
 import { Localization } from '../../../types/localization';
+import { useReturnFocus } from '../../../utils/useReturnFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import { DialogField } from '../data/DialogField';
 
@@ -21,6 +22,7 @@ export type KeepLongerDialogProps = {
 
 // Moves the day on which a record is deleted.
 export const KeepLongerDialog: FC<KeepLongerDialogProps> = ({ record, onClose, onKeep }) => {
+  useReturnFocus();
   const { t } = useTranslation();
   const earliest = dayOf(addDays(new Date(record.keepUntil), 1));
   const latest = dayOf(addYears(new Date(), 2));

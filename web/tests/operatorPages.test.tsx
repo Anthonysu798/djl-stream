@@ -84,7 +84,7 @@ describe('accounts', () => {
       [`POST ${ADMIN}/accounts/a1/suspend`]: { status: 204 },
     });
     show(<AccountsPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Suspend' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Suspend: mara_paints' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
     expect(await within(dialog).findByText('Write down a reason.')).toBeTruthy();
@@ -230,8 +230,8 @@ describe('reports', () => {
     expect(await screen.findByText('Plays a whole film.')).toBeTruthy();
     expect(screen.getByText('main')).toBeTruthy();
     expect(screen.getByText('Reported by somebody who deleted their account')).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: 'Open account' })).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Suspend' }));
+    expect(screen.getAllByRole('link', { name: /^Open account/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Suspend: mara_paints' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
     expect(await screen.findByText('mara_paints is suspended')).toBeTruthy();
@@ -276,16 +276,16 @@ describe('reports', () => {
     expect(screen.getByText(/^It was already hidden/)).toBeTruthy();
     expect(screen.getByText(/^Written in the chat of a channel that was deleted, /)).toBeTruthy();
     // The channel of the second one is gone.
-    expect(screen.getAllByRole('link', { name: 'Open channel' })).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Open channel' })).toHaveAttribute(
+    expect(screen.getAllByRole('link', { name: /^Open channel/ })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Open channel: mara_paints' })).toHaveAttribute(
       'href',
       '/mara_paints/',
     );
-    expect(screen.getAllByRole('link', { name: 'Open account' })[0]).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open account: vic' })).toHaveAttribute(
       'href',
       '/admin/platform/accounts/?id=a2',
     );
-    fireEvent.click(screen.getAllByRole('button', { name: 'Suspend' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Suspend: vic' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
     expect(await screen.findByText('vic is suspended')).toBeTruthy();
@@ -311,7 +311,7 @@ describe('reports', () => {
         <ReportsPage />
       </>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Mark as handled' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as handled: mara_paints' }));
     expect(screen.getByText('Urgent')).toBeTruthy();
     expect(screen.getByText(/^During the stream "Film", which began /)).toBeTruthy();
     expect(await screen.findByText('1 open')).toBeTruthy();

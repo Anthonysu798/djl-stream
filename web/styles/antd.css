@@ -6605,6 +6605,7 @@ span.ant-typography-ellipsis-single-line {
   );
 }
 .djl.ant-input-search {
+  --ant-color-border: #706e68;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -7424,6 +7425,7 @@ textarea.ant-input.ant-input-mouse-active {
   padding-inline: var(--ant-padding-xs);
 }
 .djl.ant-otp {
+  --ant-color-border: #706e68;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -7981,6 +7983,7 @@ textarea.ant-input-filled.ant-input-status-warning:not(.ant-input-disabled),
   color: var(--ant-color-icon);
 }
 .djl.ant-input {
+  --ant-color-border: #706e68;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -8413,6 +8416,7 @@ textarea.ant-input-filled.ant-input-status-warning:not(.ant-input-disabled),
   border-end-start-radius: 0;
 }
 .djl.ant-input-css-var {
+  --ant-color-border: #706e68;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -12850,6 +12854,7 @@ textarea.ant-input-number-filled.ant-input-number-status-warning:not(.ant-input-
   border-end-start-radius: 0;
 }
 .djl.ant-input-number-css-var {
+  --ant-color-border: #706e68;
   --ant-input-number-padding-block: 7px;
   --ant-input-number-padding-block-sm: 2px;
   --ant-input-number-padding-block-lg: 9px;
@@ -12875,7 +12880,7 @@ textarea.ant-input-number-filled.ant-input-number-status-warning:not(.ant-input-
   --ant-input-number-handle-bg: #181714;
   --ant-input-number-filled-handle-bg: #32312e;
   --ant-input-number-handle-hover-color: #d1cfc9;
-  --ant-input-number-handle-border-color: #38352e;
+  --ant-input-number-handle-border-color: #706e68;
   --ant-input-number-handle-opacity: 0;
   --ant-input-number-handle-visible-width: 0px;
 }
@@ -13160,6 +13165,8 @@ textarea.ant-input-number-filled.ant-input-number-status-warning:not(.ant-input-
   margin-inline-end: calc(var(--ant-margin-xxs) / 2);
 }
 .djl.ant-switch {
+  --ant-color-text-quaternary: #706e68;
+  --ant-color-text-tertiary: #86847d;
   --ant-switch-track-height: 22px;
   --ant-switch-track-height-sm: 19px;
   --ant-switch-track-min-width: 44px;
@@ -14155,6 +14162,7 @@ textarea.ant-input-number-filled.ant-input-number-status-warning:not(.ant-input-
   background: transparent;
 }
 .djl.ant-select-css-var {
+  --ant-color-border: #706e68;
   --ant-control-item-bg-active-hover: rgba(242, 240, 233, 0.13);
   --ant-select-internal_fixed_item_margin: 2px;
   --ant-select-z-index-popup: 1050;
@@ -17244,6 +17252,7 @@ a:hover .ant-badge.ant-badge .ant-badge-color-gold {
   background: var(--ant-color-text-disabled);
 }
 .djl.ant-checkbox-css-var {
+  --ant-color-border: #706e68;
   --ant-border-radius-sm: 5px;
 }
 .ant-wave {
@@ -24421,7 +24430,7 @@ a[disabled] {
   --ant-gold: #faad14;
   --ant-lime: #a0d911;
   --ant-color-primary: #26251e;
-  --ant-color-success: #15803d;
+  --ant-color-success: #137036;
   --ant-color-warning: #8f5f00;
   --ant-color-error: #b91c3b;
   --ant-color-info: #1f5fa8;
@@ -24627,13 +24636,13 @@ a[disabled] {
   --ant-color-primary-text-hover: #333330;
   --ant-color-primary-text: #26251e;
   --ant-color-primary-text-active: #000000;
-  --ant-color-success-bg-hover: #8fb397;
-  --ant-color-success-border-hover: #499961;
-  --ant-color-success-hover: #499961;
-  --ant-color-success-active: #0a592a;
-  --ant-color-success-text-hover: #2d8c4d;
-  --ant-color-success-text: #15803d;
-  --ant-color-success-text-active: #0a592a;
+  --ant-color-success-bg-hover: #84a38c;
+  --ant-color-success-border-hover: #438a5a;
+  --ant-color-success-hover: #438a5a;
+  --ant-color-success-active: #094a24;
+  --ant-color-success-text-hover: #297d47;
+  --ant-color-success-text: #137036;
+  --ant-color-success-text-active: #094a24;
   --ant-color-error-bg-hover: #edbbbf;
   --ant-color-error-bg-filled-hover: #edbcc1;
   --ant-color-error-bg-active: #e08d96;
@@ -24905,7 +24914,7 @@ a[disabled] {
   --ant-gold: #faad14;
   --ant-lime: #a0d911;
   --ant-color-primary: #26251e;
-  --ant-color-success: #15803d;
+  --ant-color-success: #137036;
   --ant-color-warning: #8f5f00;
   --ant-color-error: #b91c3b;
   --ant-color-info: #1f5fa8;
@@ -25111,13 +25120,13 @@ a[disabled] {
   --ant-color-primary-text-hover: #333330;
   --ant-color-primary-text: #26251e;
   --ant-color-primary-text-active: #000000;
-  --ant-color-success-bg-hover: #8fb397;
-  --ant-color-success-border-hover: #499961;
-  --ant-color-success-hover: #499961;
-  --ant-color-success-active: #0a592a;
-  --ant-color-success-text-hover: #2d8c4d;
-  --ant-color-success-text: #15803d;
-  --ant-color-success-text-active: #0a592a;
+  --ant-color-success-bg-hover: #84a38c;
+  --ant-color-success-border-hover: #438a5a;
+  --ant-color-success-hover: #438a5a;
+  --ant-color-success-active: #094a24;
+  --ant-color-success-text-hover: #297d47;
+  --ant-color-success-text: #137036;
+  --ant-color-success-text-active: #094a24;
   --ant-color-error-bg-hover: #edbbbf;
   --ant-color-error-bg-filled-hover: #edbcc1;
   --ant-color-error-bg-active: #e08d96;
@@ -25291,6 +25300,7 @@ a[disabled] {
   --ant-box-shadow-tabs-overflow-bottom: inset 0 -10px 8px -8px rgba(0, 0, 0, 0.08);
 }
 .djl-light.ant-input-search {
+  --ant-color-border: #898883;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -25373,6 +25383,7 @@ a[disabled] {
   --ant-button-dashed-bg-disabled: rgba(38, 37, 30, 0.04);
 }
 .djl-light.ant-otp {
+  --ant-color-border: #898883;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -25392,6 +25403,7 @@ a[disabled] {
   --ant-input-input-font-size-sm: 14px;
 }
 .djl-light.ant-input {
+  --ant-color-border: #898883;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -25411,6 +25423,7 @@ a[disabled] {
   --ant-input-input-font-size-sm: 14px;
 }
 .djl-light.ant-input-css-var {
+  --ant-color-border: #898883;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -25585,6 +25598,7 @@ a[disabled] {
   --ant-form-inline-item-margin-bottom: 0px;
 }
 .djl-light.ant-input-number-css-var {
+  --ant-color-border: #898883;
   --ant-input-number-padding-block: 7px;
   --ant-input-number-padding-block-sm: 2px;
   --ant-input-number-padding-block-lg: 9px;
@@ -25610,11 +25624,13 @@ a[disabled] {
   --ant-input-number-handle-bg: #ffffff;
   --ant-input-number-filled-handle-bg: #f2f2f2;
   --ant-input-number-handle-hover-color: #26251e;
-  --ant-input-number-handle-border-color: #d3d2ca;
+  --ant-input-number-handle-border-color: #898883;
   --ant-input-number-handle-opacity: 0;
   --ant-input-number-handle-visible-width: 0px;
 }
 .djl-light.ant-switch {
+  --ant-color-text-quaternary: #898883;
+  --ant-color-text-tertiary: #73726c;
   --ant-switch-track-height: 22px;
   --ant-switch-track-height-sm: 19px;
   --ant-switch-track-min-width: 44px;
@@ -25630,6 +25646,7 @@ a[disabled] {
   --ant-switch-inner-max-margin-sm: 21px;
 }
 .djl-light.ant-select-css-var {
+  --ant-color-border: #898883;
   --ant-control-item-bg-active-hover: rgba(38, 37, 30, 0.12);
   --ant-select-internal_fixed_item_margin: 2px;
   --ant-select-z-index-popup: 1050;
@@ -25830,6 +25847,7 @@ a[disabled] {
   --ant-progress-circle-icon-font-size: 1.1666666666666667em;
 }
 .djl-light.ant-checkbox-css-var {
+  --ant-color-border: #898883;
   --ant-border-radius-sm: 5px;
 }
 .djl-light.ant-message-css-var {
@@ -25985,7 +26003,7 @@ a[disabled] {
   --ant-gold: #faad14;
   --ant-lime: #a0d911;
   --ant-color-primary: #26251e;
-  --ant-color-success: #15803d;
+  --ant-color-success: #137036;
   --ant-color-warning: #8f5f00;
   --ant-color-error: #b91c3b;
   --ant-color-info: #1f5fa8;
@@ -26191,13 +26209,13 @@ a[disabled] {
   --ant-color-primary-text-hover: #333330;
   --ant-color-primary-text: #26251e;
   --ant-color-primary-text-active: #000000;
-  --ant-color-success-bg-hover: #8fb397;
-  --ant-color-success-border-hover: #499961;
-  --ant-color-success-hover: #499961;
-  --ant-color-success-active: #0a592a;
-  --ant-color-success-text-hover: #2d8c4d;
-  --ant-color-success-text: #15803d;
-  --ant-color-success-text-active: #0a592a;
+  --ant-color-success-bg-hover: #84a38c;
+  --ant-color-success-border-hover: #438a5a;
+  --ant-color-success-hover: #438a5a;
+  --ant-color-success-active: #094a24;
+  --ant-color-success-text-hover: #297d47;
+  --ant-color-success-text: #137036;
+  --ant-color-success-text-active: #094a24;
   --ant-color-error-bg-hover: #edbbbf;
   --ant-color-error-bg-filled-hover: #edbcc1;
   --ant-color-error-bg-active: #e08d96;
@@ -26503,7 +26521,7 @@ a[disabled] {
   --ant-gold: #faad14;
   --ant-lime: #a0d911;
   --ant-color-primary: #26251e;
-  --ant-color-success: #15803d;
+  --ant-color-success: #137036;
   --ant-color-warning: #8f5f00;
   --ant-color-error: #b91c3b;
   --ant-color-info: #1f5fa8;
@@ -26709,13 +26727,13 @@ a[disabled] {
   --ant-color-primary-text-hover: #333330;
   --ant-color-primary-text: #26251e;
   --ant-color-primary-text-active: #000000;
-  --ant-color-success-bg-hover: #8fb397;
-  --ant-color-success-border-hover: #499961;
-  --ant-color-success-hover: #499961;
-  --ant-color-success-active: #0a592a;
-  --ant-color-success-text-hover: #2d8c4d;
-  --ant-color-success-text: #15803d;
-  --ant-color-success-text-active: #0a592a;
+  --ant-color-success-bg-hover: #84a38c;
+  --ant-color-success-border-hover: #438a5a;
+  --ant-color-success-hover: #438a5a;
+  --ant-color-success-active: #094a24;
+  --ant-color-success-text-hover: #297d47;
+  --ant-color-success-text: #137036;
+  --ant-color-success-text-active: #094a24;
   --ant-color-error-bg-hover: #edbbbf;
   --ant-color-error-bg-filled-hover: #edbcc1;
   --ant-color-error-bg-active: #e08d96;
@@ -26987,7 +27005,7 @@ a[disabled] {
   --ant-gold: #faad14;
   --ant-lime: #a0d911;
   --ant-color-primary: #26251e;
-  --ant-color-success: #15803d;
+  --ant-color-success: #137036;
   --ant-color-warning: #8f5f00;
   --ant-color-error: #b91c3b;
   --ant-color-info: #1f5fa8;
@@ -27193,13 +27211,13 @@ a[disabled] {
   --ant-color-primary-text-hover: #333330;
   --ant-color-primary-text: #26251e;
   --ant-color-primary-text-active: #000000;
-  --ant-color-success-bg-hover: #8fb397;
-  --ant-color-success-border-hover: #499961;
-  --ant-color-success-hover: #499961;
-  --ant-color-success-active: #0a592a;
-  --ant-color-success-text-hover: #2d8c4d;
-  --ant-color-success-text: #15803d;
-  --ant-color-success-text-active: #0a592a;
+  --ant-color-success-bg-hover: #84a38c;
+  --ant-color-success-border-hover: #438a5a;
+  --ant-color-success-hover: #438a5a;
+  --ant-color-success-active: #094a24;
+  --ant-color-success-text-hover: #297d47;
+  --ant-color-success-text: #137036;
+  --ant-color-success-text-active: #094a24;
   --ant-color-error-bg-hover: #edbbbf;
   --ant-color-error-bg-filled-hover: #edbcc1;
   --ant-color-error-bg-active: #e08d96;
@@ -27373,6 +27391,7 @@ a[disabled] {
   --ant-box-shadow-tabs-overflow-bottom: inset 0 -10px 8px -8px rgba(0, 0, 0, 0.08);
 }
 :root[data-theme='light'] .djl.ant-input-search {
+  --ant-color-border: #898883;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -27455,6 +27474,7 @@ a[disabled] {
   --ant-button-dashed-bg-disabled: rgba(38, 37, 30, 0.04);
 }
 :root[data-theme='light'] .djl.ant-otp {
+  --ant-color-border: #898883;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -27474,6 +27494,7 @@ a[disabled] {
   --ant-input-input-font-size-sm: 14px;
 }
 :root[data-theme='light'] .djl.ant-input {
+  --ant-color-border: #898883;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -27493,6 +27514,7 @@ a[disabled] {
   --ant-input-input-font-size-sm: 14px;
 }
 :root[data-theme='light'] .djl.ant-input-css-var {
+  --ant-color-border: #898883;
   --ant-input-padding-block: 7px;
   --ant-input-padding-block-sm: 2px;
   --ant-input-padding-block-lg: 9px;
@@ -27667,6 +27689,7 @@ a[disabled] {
   --ant-form-inline-item-margin-bottom: 0px;
 }
 :root[data-theme='light'] .djl.ant-input-number-css-var {
+  --ant-color-border: #898883;
   --ant-input-number-padding-block: 7px;
   --ant-input-number-padding-block-sm: 2px;
   --ant-input-number-padding-block-lg: 9px;
@@ -27692,11 +27715,13 @@ a[disabled] {
   --ant-input-number-handle-bg: #ffffff;
   --ant-input-number-filled-handle-bg: #f2f2f2;
   --ant-input-number-handle-hover-color: #26251e;
-  --ant-input-number-handle-border-color: #d3d2ca;
+  --ant-input-number-handle-border-color: #898883;
   --ant-input-number-handle-opacity: 0;
   --ant-input-number-handle-visible-width: 0px;
 }
 :root[data-theme='light'] .djl.ant-switch {
+  --ant-color-text-quaternary: #898883;
+  --ant-color-text-tertiary: #73726c;
   --ant-switch-track-height: 22px;
   --ant-switch-track-height-sm: 19px;
   --ant-switch-track-min-width: 44px;
@@ -27712,6 +27737,7 @@ a[disabled] {
   --ant-switch-inner-max-margin-sm: 21px;
 }
 :root[data-theme='light'] .djl.ant-select-css-var {
+  --ant-color-border: #898883;
   --ant-control-item-bg-active-hover: rgba(38, 37, 30, 0.12);
   --ant-select-internal_fixed_item_margin: 2px;
   --ant-select-z-index-popup: 1050;
@@ -27912,6 +27938,7 @@ a[disabled] {
   --ant-progress-circle-icon-font-size: 1.1666666666666667em;
 }
 :root[data-theme='light'] .djl.ant-checkbox-css-var {
+  --ant-color-border: #898883;
   --ant-border-radius-sm: 5px;
 }
 :root[data-theme='light'] .djl.ant-message-css-var {
@@ -28067,7 +28094,7 @@ a[disabled] {
   --ant-gold: #faad14;
   --ant-lime: #a0d911;
   --ant-color-primary: #26251e;
-  --ant-color-success: #15803d;
+  --ant-color-success: #137036;
   --ant-color-warning: #8f5f00;
   --ant-color-error: #b91c3b;
   --ant-color-info: #1f5fa8;
@@ -28273,13 +28300,13 @@ a[disabled] {
   --ant-color-primary-text-hover: #333330;
   --ant-color-primary-text: #26251e;
   --ant-color-primary-text-active: #000000;
-  --ant-color-success-bg-hover: #8fb397;
-  --ant-color-success-border-hover: #499961;
-  --ant-color-success-hover: #499961;
-  --ant-color-success-active: #0a592a;
-  --ant-color-success-text-hover: #2d8c4d;
-  --ant-color-success-text: #15803d;
-  --ant-color-success-text-active: #0a592a;
+  --ant-color-success-bg-hover: #84a38c;
+  --ant-color-success-border-hover: #438a5a;
+  --ant-color-success-hover: #438a5a;
+  --ant-color-success-active: #094a24;
+  --ant-color-success-text-hover: #297d47;
+  --ant-color-success-text: #137036;
+  --ant-color-success-text-active: #094a24;
   --ant-color-error-bg-hover: #edbbbf;
   --ant-color-error-bg-filled-hover: #edbcc1;
   --ant-color-error-bg-active: #e08d96;

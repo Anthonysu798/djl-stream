@@ -45,3 +45,11 @@
     }
   }
 }
+
+// See PlatformLayout.module.scss.
+@media (width <= 600px) and (height <= 400px) {
+  .bar {
+    position: static;
+    height: 3.5rem;
+  }
+}

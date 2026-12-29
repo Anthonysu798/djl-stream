@@ -1,6 +1,7 @@
 import { FC, useState } from 'react';
 import { Button, Input, Modal } from 'antd';
 import { Localization } from '../../../types/localization';
+import { useReturnFocus } from '../../../utils/useReturnFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import { DialogField } from '../data/DialogField';
 import styles from './platform.module.scss';
@@ -19,6 +20,7 @@ export type DeleteAccountDialogProps = {
 // For requests to delete somebody's data. Nothing brings it back, so the name
 // has to be typed.
 export const DeleteAccountDialog: FC<DeleteAccountDialogProps> = ({ name, onClose, onDelete }) => {
+  useReturnFocus();
   const { t } = useTranslation();
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);

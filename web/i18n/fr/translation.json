@@ -972,7 +972,8 @@
 			"settings": "Paramètres",
 			"volume": "Volume",
 			"reconnecting": "Reconnexion",
-			"reconnectingHint": "Le direct a perdu sa connexion. À son retour, il reprendra ici tout seul."
+			"reconnectingHint": "Le direct a perdu sa connexion. À son retour, il reprendra ici tout seul.",
+			"name": "Lecteur vidéo"
 		},
 		"UserMenu": {
 			"authenticate": "Se connecter",
@@ -1241,7 +1242,10 @@
 			"reportMessage": "Signaler le message",
 			"reportMessageTitle": "Signaler le message de {{name}}",
 			"reportMessageQuestion": "Quel est le problème avec ce message?",
-			"reportMessageHint": "L'exploitant du site reçoit le message, le nom de son auteur et le vôtre. L'auteur et les modérateurs du clavardage ne sont pas prévenus."
+			"reportMessageHint": "L'exploitant du site reçoit le message, le nom de son auteur et le vôtre. L'auteur et les modérateurs du clavardage ne sont pas prévenus.",
+			"shortcutsOff": "Désactiver les raccourcis clavier",
+			"shortcutsOn": "Activer les raccourcis clavier",
+			"isLiveNow": "{{name}} est en direct"
 		},
 		"Creator": {
 			"stream": "Diffusion",
@@ -1594,7 +1598,16 @@
 			"searchTitle": "Les moteurs de recherche peuvent-ils trouver ma chaîne?",
 			"searchHow": "Seulement si vous le voulez. C'est désactivé pour les nouvelles chaînes. Pour l'activer, ouvrez votre tableau de bord créateur et choisissez « Laisser les moteurs de recherche afficher ma chaîne ». Nous leur demandons toujours de ne pas répertorier séparément votre photo de profil et votre bannière.",
 			"searchLimits": "Sur ce site, tout le monde peut trouver et regarder votre chaîne dans tous les cas, et un lien vers elle affiche quand même un aperçu avec votre nom et votre photo de profil. Après la désactivation, il peut falloir des semaines pour qu'un moteur de recherche oublie la chaîne.",
-			"reportMessage": "Pour un message du clavardage, placez le pointeur dessus, ouvrez le menu à trois points et choisissez Signaler le message. Sur un téléphone, touchez d'abord le message. Les messages sont supprimés après environ deux heures, mais un signalement en garde une copie. L'auteur et les modérateurs du clavardage ne sont pas prévenus."
+			"reportMessage": "Pour un message du clavardage, placez le pointeur dessus, ouvrez le menu à trois points et choisissez Signaler le message. Sur un téléphone, touchez d'abord le message. Les messages sont supprimés après environ deux heures, mais un signalement en garde une copie. L'auteur et les modérateurs du clavardage ne sont pas prévenus.",
+			"keyboardTitle": "Puis-je utiliser le site avec le clavier?",
+			"keyboardHow": "Oui. Tab passe à la commande suivante et Entrée l'active. Sur une chaîne, des touches seules fonctionnent aussi :",
+			"keyboardPlay": "Espace démarre et arrête la vidéo",
+			"keyboardSound": "M coupe ou remet le son, 9 et 0 changent le volume",
+			"keyboardScreen": "F met la vidéo en plein écran, I l'affiche dans une petite fenêtre",
+			"keyboardChat": "C masque le clavardage ou l'affiche de nouveau",
+			"keyboardSearch": "/ mène à la recherche sur toutes les pages",
+			"keyboardOff": "Si une touche fait quelque chose que vous ne vouliez pas, ouvrez Plus d'actions à côté du nom d'une chaîne et désactivez les raccourcis. Cela vaut pour tout le site dans ce navigateur.",
+			"keyboardReader": "Avec un lecteur d'écran, allez à la liste des messages du clavardage avec Tab. Tant que vous y êtes, le dernier message est lu de temps en temps. Partout ailleurs, vous n'entendez que les messages qui contiennent votre nom."
 		},
 		"Shell": {
 			"home": "Accueil",

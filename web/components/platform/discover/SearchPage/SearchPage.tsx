@@ -1,4 +1,4 @@
-import { FC } from 'react';
+import { FC, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { platformApi } from '../../../../services/platform-api';
 import { Localization } from '../../../../types/localization';
@@ -20,7 +20,13 @@ const { Discover, Shell } = Localization.Platform;
 
 const FEWEST_CHARACTERS = 2;
 
-const Results: FC<{ words: string }> = ({ words }) => {
+type ResultsProps = {
+  words: string;
+  // Has what was found read out, once it is there.
+  onNews: (text: string) => void;
+};
+
+const Results: FC<ResultsProps> = ({ words, onNews }) => {
   const { t } = useTranslation();
   const { data, error, retry } = useLoaded(`search:${words.toLowerCase()}`, () =>
     platformApi.searchPlatform({ q: words }),
@@ -29,8 +35,22 @@ const Results: FC<{ words: string }> = ({ words }) => {
   // sees them in another language, and looks for what is on the page.
   const all = useLoaded('categories', platformApi.getCategories);
   const categoryName = useCategoryName();
+  const found = new Set(data?.categories.map(({ slug }) => slug));
+  const wanted = searchable(words);
+  const byName = (all.data ?? []).filter(
+    category => !found.has(category.slug) && searchable(categoryName(category)).includes(wanted),
+  );
+  const categories = [...(data?.categories ?? []), ...byName];
+  const isLoading = !data || !(all.data || all.error);
+  const isNothing = !isLoading && data.channels.length + categories.length === 0;
+
+  const news = isNothing ? Discover.noResults : Discover.resultsFor;
+  useEffect(() => {
+    onNews(isLoading ? '' : t(news, { query: words }));
+  }, [isLoading, news, words, t, onNews]);
+
   if (error) return <LoadFailed error={error} retry={retry} />;
-  if (!data || !(all.data || all.error)) {
+  if (isLoading) {
     return (
       <>
         <h1 className={styles.title}>{t(Discover.resultsFor, { query: words })}</h1>
@@ -39,15 +59,9 @@ const Results: FC<{ words: string }> = ({ words }) => {
     );
   }
 
-  const found = new Set(data.categories.map(({ slug }) => slug));
-  const wanted = searchable(words);
-  const byName = (all.data ?? []).filter(
-    category => !found.has(category.slug) && searchable(categoryName(category)).includes(wanted),
-  );
-  const categories = [...data.categories, ...byName];
   const live = data.channels.filter(({ isLive }) => isLive);
   const others = data.channels.filter(({ isLive }) => !isLive);
-  if (data.channels.length + categories.length === 0) {
+  if (isNothing) {
     return (
       <Notice
         as="h1"
@@ -85,13 +99,17 @@ export const SearchPage: FC = () => {
   const { query } = useRouter();
   const isReady = useAddressReady();
   const words = (Array.isArray(query.q) ? query.q[0] : (query.q ?? '')).trim();
+  const [news, setNews] = useState('');
   // The same way the server counts them.
   const isLongEnough = Array.from(words).length >= FEWEST_CHARACTERS;
 
   return (
     <>
       <PageHead title={isLongEnough ? t(Discover.resultsFor, { query: words }) : t(Shell.search)} />
-      {isReady && isLongEnough && <Results key={words} words={words} />}
+      <p role="status" className="visually-hidden">
+        {isLongEnough && news}
+      </p>
+      {isReady && isLongEnough && <Results key={words} words={words} onNews={setNews} />}
       {isReady && !isLongEnough && (
         <Notice as="h1" title={t(Discover.tooShort)}>
           {t(Discover.tooShortText)}

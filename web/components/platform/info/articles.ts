@@ -54,7 +54,27 @@ export const HELP_ARTICLES: HelpArticle[] = [
     topic: 'start',
     title: Info.languageTitle,
     body: [Info.languageHow, Info.languageLimits],
-    related: ['create-account'],
+    related: ['create-account', 'keyboard'],
+  },
+  {
+    slug: 'keyboard',
+    topic: 'start',
+    title: Info.keyboardTitle,
+    body: [
+      Info.keyboardHow,
+      {
+        list: [
+          Info.keyboardPlay,
+          Info.keyboardSound,
+          Info.keyboardScreen,
+          Info.keyboardChat,
+          Info.keyboardSearch,
+        ],
+      },
+      Info.keyboardOff,
+      Info.keyboardReader,
+    ],
+    related: ['change-language', 'chat-rules'],
   },
   {
     slug: 'go-live',

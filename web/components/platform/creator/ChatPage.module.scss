@@ -11,7 +11,7 @@
 
 .select.select {
   width: 100%;
-  border-color: var(--ui-line-strong);
+  border-color: var(--ui-line-control);
   background: var(--ui-raised);
 
   &:focus-within {
@@ -22,7 +22,7 @@
 
 // 16px keeps phones from zooming in.
 .rules.rules {
-  border-color: var(--ui-line-strong);
+  border-color: var(--ui-line-control);
   background: var(--ui-raised);
   font-size: 1rem;
 

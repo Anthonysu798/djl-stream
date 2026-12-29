@@ -2,6 +2,7 @@ import { FC, useState } from 'react';
 import { Button, Input, Modal } from 'antd';
 import { Category } from '../../../interfaces/platform';
 import { Localization } from '../../../types/localization';
+import { useReturnFocus } from '../../../utils/useReturnFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import { DialogField } from '../data/DialogField';
 import { isSlug, slugOf } from './slugOf';
@@ -23,6 +24,7 @@ export type CategoryDialogProps = {
 };
 
 export const CategoryDialog: FC<CategoryDialogProps> = ({ category, taken, onClose, onSave }) => {
+  useReturnFocus();
   const { t } = useTranslation();
   const [name, setName] = useState(category?.name ?? '');
   // Follows the name until somebody writes their own.

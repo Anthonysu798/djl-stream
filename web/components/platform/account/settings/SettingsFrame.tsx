@@ -1,4 +1,4 @@
-import { FC, ReactNode, useEffect, useRef } from 'react';
+import { FC, ReactNode, useEffect, useId, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { SquareLock02Icon, SlidersHorizontalIcon, UserIcon } from '@hugeicons/core-free-icons';
@@ -65,12 +65,16 @@ export type SettingsRowProps = {
 };
 
 // What a setting is at the start, and the way to change it at the end.
-export const SettingsRow: FC<SettingsRowProps> = ({ title, help, wide = false, children }) => (
-  <section className={styles.row} data-wide={wide || undefined}>
-    <div className={styles.about}>
-      <h2>{title}</h2>
-      {help && <p>{help}</p>}
-    </div>
-    <div className={styles.control}>{children}</div>
-  </section>
-);
+export const SettingsRow: FC<SettingsRowProps> = ({ title, help, wide = false, children }) => {
+  const id = useId();
+  return (
+    // The buttons of two rows can have the same name.
+    <section role="group" aria-labelledby={id} className={styles.row} data-wide={wide || undefined}>
+      <div className={styles.about}>
+        <h2 id={id}>{title}</h2>
+        {help && <p>{help}</p>}
+      </div>
+      <div className={styles.control}>{children}</div>
+    </section>
+  );
+};

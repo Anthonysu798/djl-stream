@@ -17,6 +17,7 @@ export const ChatHeader: FC<ChatHeaderProps> = memo(({ onHide }) => {
     <div className={styles.header}>
       <h2 className={styles.title}>{t(Localization.Frontend.Chat.title)}</h2>
       <button
+        id="hide-chat-button"
         type="button"
         className={styles.hide}
         aria-label={label}

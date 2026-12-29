@@ -282,6 +282,7 @@ export const AccountsPage: FC = () => {
           <RowAction
             icon={ArrowUpRight01Icon}
             label={t(Operator.openChannel)}
+            about={account.username}
             href={`/${encodeURIComponent(account.username)}/`}
             target="_blank"
           />
@@ -289,6 +290,7 @@ export const AccountsPage: FC = () => {
             <RowAction
               icon={UserCheck01Icon}
               label={t(Operator.restore)}
+              about={account.username}
               onClick={() => restore(account)}
             />
           ) : (
@@ -296,6 +298,7 @@ export const AccountsPage: FC = () => {
               danger
               icon={UserBlock01Icon}
               label={t(Operator.suspend)}
+              about={account.username}
               onClick={() => setSuspending(account)}
             />
           )}
