@@ -70,16 +70,63 @@ func (q *Queries) AddChannelModerator(ctx context.Context, arg AddChannelModerat
 }
 
 const addChannelReport = `-- name: AddChannelReport :execrows
-INSERT INTO channel_reports (id, channel_id, reporter_id, reason, details, created_at, broadcast_id, urgent)
-SELECT ?1, channels.id, accounts.id, ?2, ?3, ?4, ?5, ?6 FROM accounts, channels
-WHERE accounts.id = ?7 AND channels.id = ?8 AND NOT EXISTS (
+INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, details, created_at, broadcast_id, urgent)
+SELECT ?1, ?2, ?3, accounts.id, ?4, ?5, ?6, ?7, ?8 FROM accounts
+WHERE accounts.id = ?9
+AND (?2 = '' OR EXISTS (SELECT 1 FROM channels WHERE channels.id = ?2))
+AND NOT EXISTS (
 	SELECT 1 FROM channel_reports
-	WHERE channel_reports.channel_id = channels.id AND channel_reports.reporter_id = accounts.id AND channel_reports.resolved_at IS NULL
-		AND (channel_reports.reason = ?2 OR NOT ?6)
+	WHERE channel_reports.channel_id = ?2 AND channel_reports.message_id = '' AND channel_reports.reporter_id = accounts.id AND channel_reports.resolved_at IS NULL
+		AND (channel_reports.reason = ?4 OR NOT ?8)
 )
 `
 
 type AddChannelReportParams struct {
+	ID          string
+	ChannelID   string
+	AccountID   string
+	Reason      string
+	Details     string
+	CreatedAt   time.Time
+	BroadcastID string
+	Urgent      bool
+	ReporterID  string
+}
+
+// Somebody can have one open report about a channel, and one more for each
+// urgent reason: those must not get lost behind an earlier one about spam. The
+// server's own channel has no row in channels and no account.
+func (q *Queries) AddChannelReport(ctx context.Context, arg AddChannelReportParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, addChannelReport,
+		arg.ID,
+		arg.ChannelID,
+		arg.AccountID,
+		arg.Reason,
+		arg.Details,
+		arg.CreatedAt,
+		arg.BroadcastID,
+		arg.Urgent,
+		arg.ReporterID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const addMessageReport = `-- name: AddMessageReport :execrows
+INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, details, created_at, broadcast_id, urgent, message_id, message_body, message_at, message_hidden)
+SELECT ?1, messages.channel_id, authors.id, reporters.id, ?2, ?3, ?4, ?5, ?6,
+	messages.id, COALESCE(messages.body, ''), messages.timestamp, messages.hidden_at IS NOT NULL
+FROM messages JOIN accounts AS authors ON authors.user_id = messages.user_id JOIN accounts AS reporters ON reporters.id = ?7
+WHERE messages.id = ?8 AND NOT EXISTS (
+	SELECT 1 FROM channel_reports
+	WHERE channel_reports.message_id = messages.id AND channel_reports.reporter_id = reporters.id AND channel_reports.resolved_at IS NULL
+		AND (channel_reports.reason = ?2 OR NOT ?6)
+)
+`
+
+type AddMessageReportParams struct {
 	ID          string
 	Reason      string
 	Details     string
@@ -87,13 +134,12 @@ type AddChannelReportParams struct {
 	BroadcastID string
 	Urgent      bool
 	ReporterID  string
-	ChannelID   string
+	MessageID   string
 }
 
-// Somebody can have one open report about a channel, and one more for each
-// urgent reason: those must not get lost behind an earlier one about spam.
-func (q *Queries) AddChannelReport(ctx context.Context, arg AddChannelReportParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, addChannelReport,
+// With a copy of the message. For each message the same goes as for a channel.
+func (q *Queries) AddMessageReport(ctx context.Context, arg AddMessageReportParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, addMessageReport,
 		arg.ID,
 		arg.Reason,
 		arg.Details,
@@ -101,7 +147,7 @@ func (q *Queries) AddChannelReport(ctx context.Context, arg AddChannelReportPara
 		arg.BroadcastID,
 		arg.Urgent,
 		arg.ReporterID,
-		arg.ChannelID,
+		arg.MessageID,
 	)
 	if err != nil {
 		return 0, err
@@ -1182,6 +1228,24 @@ func (q *Queries) GetMemberIDByUsername(ctx context.Context, usernameKey string)
 	return id, err
 }
 
+const getMessageAuthor = `-- name: GetMessageAuthor :one
+SELECT accounts.id FROM messages JOIN accounts ON accounts.user_id = messages.user_id
+WHERE messages.id = ?1 AND messages.channel_id = ?2 AND messages.eventType = 'CHAT'
+`
+
+type GetMessageAuthorParams struct {
+	MessageID string
+	ChannelID string
+}
+
+// The account of who wrote a message in a channel.
+func (q *Queries) GetMessageAuthor(ctx context.Context, arg GetMessageAuthorParams) (string, error) {
+	row := q.db.QueryRowContext(ctx, getMessageAuthor, arg.MessageID, arg.ChannelID)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getModeratorRolesOfAccount = `-- name: GetModeratorRolesOfAccount :many
 SELECT channel_details.username, channel_moderators.created_at FROM channel_moderators
 JOIN channel_details ON channel_details.id = channel_moderators.channel_id
@@ -1218,12 +1282,12 @@ func (q *Queries) GetModeratorRolesOfAccount(ctx context.Context, accountID stri
 }
 
 const getOpenChannelReports = `-- name: GetOpenChannelReports :many
-SELECT channel_reports.id, owners.username AS channel, owners.id AS account_id, COALESCE(reporters.username, '') AS reporter,
-	channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.urgent,
-	COALESCE(broadcasts.title, '') AS broadcast_title, broadcasts.started_at AS broadcast_started_at
+SELECT channel_reports.id, channel_reports.channel_id, channel_reports.account_id, channel_reports.reporter_id, channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.resolved_at, channel_reports.broadcast_id, channel_reports.urgent, channel_reports.resolution, channel_reports.message_id, channel_reports.message_body, channel_reports.message_at, channel_reports.message_hidden, COALESCE(owners.username, '') AS channel, COALESCE(reported.username, '') AS username,
+	COALESCE(reporters.username, '') AS reporter, COALESCE(broadcasts.title, '') AS broadcast_title, broadcasts.started_at AS broadcast_started_at
 FROM channel_reports
-JOIN channels ON channels.id = channel_reports.channel_id
-JOIN accounts AS owners ON owners.id = channels.account_id
+LEFT JOIN channels ON channels.id = channel_reports.channel_id
+LEFT JOIN accounts AS owners ON owners.id = channels.account_id
+LEFT JOIN accounts AS reported ON reported.id = channel_reports.account_id
 LEFT JOIN accounts AS reporters ON reporters.id = channel_reports.reporter_id
 LEFT JOIN broadcasts ON broadcasts.id = channel_reports.broadcast_id
 WHERE channel_reports.resolved_at IS NULL
@@ -1231,20 +1295,16 @@ ORDER BY channel_reports.urgent DESC, channel_reports.created_at LIMIT ?
 `
 
 type GetOpenChannelReportsRow struct {
-	ID                 string
+	ChannelReport      ChannelReport
 	Channel            string
-	AccountID          string
+	Username           string
 	Reporter           string
-	Reason             string
-	Details            string
-	CreatedAt          time.Time
-	Urgent             bool
 	BroadcastTitle     string
 	BroadcastStartedAt sql.NullTime
 }
 
 // The urgent ones first, then the oldest. The reporter is empty once their
-// account was deleted.
+// account was deleted, and the channel once it is gone.
 func (q *Queries) GetOpenChannelReports(ctx context.Context, limit int64) ([]GetOpenChannelReportsRow, error) {
 	rows, err := q.db.QueryContext(ctx, getOpenChannelReports, limit)
 	if err != nil {
@@ -1255,14 +1315,24 @@ func (q *Queries) GetOpenChannelReports(ctx context.Context, limit int64) ([]Get
 	for rows.Next() {
 		var i GetOpenChannelReportsRow
 		if err := rows.Scan(
-			&i.ID,
+			&i.ChannelReport.ID,
+			&i.ChannelReport.ChannelID,
+			&i.ChannelReport.AccountID,
+			&i.ChannelReport.ReporterID,
+			&i.ChannelReport.Reason,
+			&i.ChannelReport.Details,
+			&i.ChannelReport.CreatedAt,
+			&i.ChannelReport.ResolvedAt,
+			&i.ChannelReport.BroadcastID,
+			&i.ChannelReport.Urgent,
+			&i.ChannelReport.Resolution,
+			&i.ChannelReport.MessageID,
+			&i.ChannelReport.MessageBody,
+			&i.ChannelReport.MessageAt,
+			&i.ChannelReport.MessageHidden,
 			&i.Channel,
-			&i.AccountID,
+			&i.Username,
 			&i.Reporter,
-			&i.Reason,
-			&i.Details,
-			&i.CreatedAt,
-			&i.Urgent,
 			&i.BroadcastTitle,
 			&i.BroadcastStartedAt,
 		); err != nil {
@@ -1279,35 +1349,38 @@ func (q *Queries) GetOpenChannelReports(ctx context.Context, limit int64) ([]Get
 	return items, nil
 }
 
-const getReportedChannel = `-- name: GetReportedChannel :one
-SELECT accounts.username FROM channel_reports
-JOIN channels ON channels.id = channel_reports.channel_id JOIN accounts ON accounts.id = channels.account_id
+const getReportedAccount = `-- name: GetReportedAccount :one
+SELECT COALESCE(accounts.username, '') AS username FROM channel_reports
+LEFT JOIN accounts ON accounts.id = channel_reports.account_id
 WHERE channel_reports.id = ?
 `
 
-// The username of the owner of the channel that a report is about.
-func (q *Queries) GetReportedChannel(ctx context.Context, id string) (string, error) {
-	row := q.db.QueryRowContext(ctx, getReportedChannel, id)
+// The username of whom a report is about, or empty for the server's own channel.
+func (q *Queries) GetReportedAccount(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRowContext(ctx, getReportedAccount, id)
 	var username string
 	err := row.Scan(&username)
 	return username, err
 }
 
 const getReportsOfAccount = `-- name: GetReportsOfAccount :many
-SELECT channel_details.username AS channel, channel_reports.reason, channel_reports.details, channel_reports.created_at
+SELECT channel_reports.id, channel_reports.channel_id, channel_reports.account_id, channel_reports.reporter_id, channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.resolved_at, channel_reports.broadcast_id, channel_reports.urgent, channel_reports.resolution, channel_reports.message_id, channel_reports.message_body, channel_reports.message_at, channel_reports.message_hidden, COALESCE(owners.username, '') AS channel, COALESCE(reported.username, '') AS author
 FROM channel_reports
-JOIN channel_details ON channel_details.id = channel_reports.channel_id
+LEFT JOIN channels ON channels.id = channel_reports.channel_id
+LEFT JOIN accounts AS owners ON owners.id = channels.account_id
+LEFT JOIN accounts AS reported ON reported.id = channel_reports.account_id
 WHERE channel_reports.reporter_id = ?
 ORDER BY channel_reports.created_at
 `
 
 type GetReportsOfAccountRow struct {
-	Channel   string
-	Reason    string
-	Details   string
-	CreatedAt time.Time
+	ChannelReport ChannelReport
+	Channel       string
+	Author        string
 }
 
+// What somebody reported. The author is that of a message, or the owner of the
+// channel.
 func (q *Queries) GetReportsOfAccount(ctx context.Context, reporterID string) ([]GetReportsOfAccountRow, error) {
 	rows, err := q.db.QueryContext(ctx, getReportsOfAccount, reporterID)
 	if err != nil {
@@ -1318,10 +1391,23 @@ func (q *Queries) GetReportsOfAccount(ctx context.Context, reporterID string) ([
 	for rows.Next() {
 		var i GetReportsOfAccountRow
 		if err := rows.Scan(
+			&i.ChannelReport.ID,
+			&i.ChannelReport.ChannelID,
+			&i.ChannelReport.AccountID,
+			&i.ChannelReport.ReporterID,
+			&i.ChannelReport.Reason,
+			&i.ChannelReport.Details,
+			&i.ChannelReport.CreatedAt,
+			&i.ChannelReport.ResolvedAt,
+			&i.ChannelReport.BroadcastID,
+			&i.ChannelReport.Urgent,
+			&i.ChannelReport.Resolution,
+			&i.ChannelReport.MessageID,
+			&i.ChannelReport.MessageBody,
+			&i.ChannelReport.MessageAt,
+			&i.ChannelReport.MessageHidden,
 			&i.Channel,
-			&i.Reason,
-			&i.Details,
-			&i.CreatedAt,
+			&i.Author,
 		); err != nil {
 			return nil, err
 		}

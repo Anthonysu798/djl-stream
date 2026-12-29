@@ -10,19 +10,26 @@ import (
 	"github.com/Anthonysu798/djl-stream/models"
 )
 
-// Errors for what does not exist.
+// Errors for what does not exist or makes no sense.
 var (
 	ErrCategoryNotFound = errors.New("there is no such category")
 	ErrReportNotFound   = errors.New("there is no such report")
+	ErrMessageNotFound  = errors.New("there is no such message")
+	ErrOwnMessage       = errors.New("the message is by the reporter")
 )
 
-// Report is a complaint about a channel.
+// Report is a complaint about a channel, or about a message in its chat.
 type Report struct {
 	ID string
-	// Channel is the handle of the channel and Reporter a username.
+	// Channel is the handle of the channel. It is empty when the channel is gone,
+	// which only a report about a message outlives.
 	Channel string
-	// AccountID is the account that the channel belongs to.
+	// AccountID is the account that it is about, and Username its name: the owner
+	// of the channel, or the author of the message. They are empty for the server's
+	// own channel.
 	AccountID string
+	Username  string
+	// Reporter is a username.
 	Reporter  string
 	Reason    string
 	Details   string
@@ -34,6 +41,33 @@ type Report struct {
 	BroadcastID        string
 	BroadcastTitle     string
 	BroadcastStartedAt *time.Time
+	// Message is nil when it is about the channel.
+	Message *ReportedMessage
+}
+
+// ReportedMessage is a copy of a chat message.
+type ReportedMessage struct {
+	// Body is HTML.
+	Body   string
+	SentAt *time.Time
+	// Hidden is set when it was hidden before the report.
+	Hidden bool
+}
+
+func reportedMessage(row db.ChannelReport) *ReportedMessage {
+	if row.MessageID == "" {
+		return nil
+	}
+	return &ReportedMessage{Body: row.MessageBody, SentAt: toTime(row.MessageAt), Hidden: row.MessageHidden}
+}
+
+// reportedHandle returns the address of the channel that a report has. owner is
+// empty when there is no such account.
+func reportedHandle(channelID, owner string) string {
+	if channelID == models.MainChannelID {
+		return models.MainChannelHandle
+	}
+	return owner
 }
 
 // Categories returns all of them in the order the operator wants.
@@ -86,23 +120,59 @@ func (r *Repository) DeleteCategory(slug string) error {
 	})
 }
 
-// AddReport saves a report and tells whether it did. Somebody can have one open
-// report about a channel, and one more for each urgent reason. channelID and
-// reporterID are ids, unlike the names in a Report.
+// AddReport saves a report about a channel and tells whether it did. Somebody can
+// have one open report about a channel, and one more for each urgent reason.
+// channelID and reporterID are ids, unlike the names in a Report. The AccountID is
+// that of the owner.
 func (r *Repository) AddReport(channelID, reporterID string, report Report) (added bool, err error) {
 	r.datastore.DbLock.Lock()
 	defer r.datastore.DbLock.Unlock()
 	count, err := r.datastore.GetQueries().AddChannelReport(context.Background(), db.AddChannelReportParams{
 		ID:          report.ID,
+		ChannelID:   channelID,
+		AccountID:   report.AccountID,
 		Reason:      report.Reason,
 		Details:     report.Details,
 		CreatedAt:   report.CreatedAt.UTC(),
 		BroadcastID: report.BroadcastID,
 		Urgent:      report.Urgent,
 		ReporterID:  reporterID,
-		ChannelID:   channelID,
 	})
 	return count > 0, err
+}
+
+// AddMessageReport saves a report about a message in the chat of a channel, with a
+// copy of the message, and tells whether it did. Somebody can have as many about a
+// message as AddReport allows about a channel. It returns ErrMessageNotFound for a
+// message that is not stored, or whose author has no account anymore, and
+// ErrOwnMessage for one of the reporter.
+func (r *Repository) AddMessageReport(channelID, messageID, reporterID string, report Report) (added bool, err error) {
+	err = r.transaction(func(queries *db.Queries) error {
+		ctx := context.Background()
+		author, err := queries.GetMessageAuthor(ctx, db.GetMessageAuthorParams{MessageID: messageID, ChannelID: channelID})
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrMessageNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if author == reporterID {
+			return ErrOwnMessage
+		}
+		count, err := queries.AddMessageReport(ctx, db.AddMessageReportParams{
+			ID:          report.ID,
+			Reason:      report.Reason,
+			Details:     report.Details,
+			CreatedAt:   report.CreatedAt.UTC(),
+			BroadcastID: report.BroadcastID,
+			Urgent:      report.Urgent,
+			ReporterID:  reporterID,
+			MessageID:   messageID,
+		})
+		added = count > 0
+		return err
+	})
+	return added, err
 }
 
 // OpenReports returns the reports nobody has handled: the urgent ones first, then
@@ -112,16 +182,18 @@ func (r *Repository) OpenReports(limit int) ([]Report, error) {
 	reports := make([]Report, 0, len(rows))
 	for _, row := range rows {
 		reports = append(reports, Report{
-			ID:                 row.ID,
-			Channel:            row.Channel,
-			AccountID:          row.AccountID,
+			ID:                 row.ChannelReport.ID,
+			Channel:            reportedHandle(row.ChannelReport.ChannelID, row.Channel),
+			AccountID:          row.ChannelReport.AccountID,
+			Username:           row.Username,
 			Reporter:           row.Reporter,
-			Reason:             row.Reason,
-			Details:            row.Details,
-			CreatedAt:          row.CreatedAt,
-			Urgent:             row.Urgent,
+			Reason:             row.ChannelReport.Reason,
+			Details:            row.ChannelReport.Details,
+			CreatedAt:          row.ChannelReport.CreatedAt,
+			Urgent:             row.ChannelReport.Urgent,
 			BroadcastTitle:     row.BroadcastTitle,
 			BroadcastStartedAt: toTime(row.BroadcastStartedAt),
+			Message:            reportedMessage(row.ChannelReport),
 		})
 	}
 	return reports, err
@@ -135,15 +207,18 @@ func (r *Repository) CountOpenReports() (total, urgent int, err error) {
 }
 
 // ResolveReport marks a report as handled and returns the username of whom it was
-// about. It is fine if it was handled already, which changed says.
+// about, or the handle of the server's own channel. It is fine if it was handled already, which changed says.
 func (r *Repository) ResolveReport(id, resolution string, now time.Time) (username string, changed bool, err error) {
 	err = r.transaction(func(queries *db.Queries) error {
 		ctx := context.Background()
 		var err error
-		if username, err = queries.GetReportedChannel(ctx, id); errors.Is(err, sql.ErrNoRows) {
+		if username, err = queries.GetReportedAccount(ctx, id); errors.Is(err, sql.ErrNoRows) {
 			return ErrReportNotFound
 		} else if err != nil {
 			return err
+		}
+		if username == "" {
+			username = models.MainChannelHandle
 		}
 		resolved, err := queries.ResolveChannelReport(ctx, db.ResolveChannelReportParams{
 			ResolvedAt: toNullTime(&now),

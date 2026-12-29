@@ -183,7 +183,11 @@ func toExportedBan(ban channelrepository.BanMade) generated.ExportedBan {
 }
 
 func toExportedReport(report channelrepository.ReportSent) generated.ExportedReport {
-	return generated.ExportedReport{Channel: report.Channel, Reason: report.Reason, Details: report.Details, CreatedAt: report.CreatedAt}
+	exported := generated.ExportedReport{Channel: report.Channel, Reason: report.Reason, Details: report.Details, CreatedAt: report.CreatedAt}
+	if message := report.Message; message != nil {
+		exported.Message = &generated.ExportedReportedMessage{Author: optional(report.Author), Html: optional(message.Body), SentAt: message.SentAt, Hidden: message.Hidden}
+	}
+	return exported
 }
 
 func toExportedPerson(person channelrepository.Person) generated.ExportedPerson {

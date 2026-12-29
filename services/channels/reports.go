@@ -23,25 +23,50 @@ var categorySlug = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 // danger, and intimate images that somebody did not agree to.
 var urgentReasons = map[string]bool{"minors": true, "intimate": true}
 
-// Report tells the operator about a channel. The reporter can have one open
-// report about each channel, and one more for each urgent reason. Others change
-// nothing.
+// Report tells the operator about a channel, which can be the server's own. The
+// reporter can have one open report about each channel, and one more for each
+// urgent reason. Others change nothing.
 func (s *Service) Report(accountID string, channel *models.Channel, reason, details string) error {
 	if channel.AccountID == accountID {
 		return ErrOwnChannel
 	}
-	details = cleanText(details)
-	if isLongerThan(details, maxReportLength) {
-		return &InvalidError{Field: "details", Message: fmt.Sprintf("The details can have up to %d characters.", maxReportLength)}
-	}
-	if !s.reports.Allow(accountID) {
-		return ErrTooMany
-	}
-	id, err := shortid.Generate()
+	report, err := s.newReport(accountID, channel, reason, details)
 	if err != nil {
 		return err
 	}
-	report := channelrepository.Report{
+	report.AccountID = channel.AccountID
+	added, err := s.repository.AddReport(channel.ID, accountID, *report)
+	s.raiseAlarm(added, report)
+	return err
+}
+
+// ReportMessage tells the operator about a message in the chat of a channel. That
+// counts against its author, not the owner of the channel. For each message the
+// same goes as for a channel in Report. It can have been hidden in the meantime, so
+// that nobody who runs a chat can keep something from the operator.
+func (s *Service) ReportMessage(accountID string, channel *models.Channel, messageID, reason, details string) error {
+	report, err := s.newReport(accountID, channel, reason, details)
+	if err != nil {
+		return err
+	}
+	added, err := s.repository.AddMessageReport(channel.ID, messageID, accountID, *report)
+	s.raiseAlarm(added, report)
+	return err
+}
+
+func (s *Service) newReport(accountID string, channel *models.Channel, reason, details string) (*channelrepository.Report, error) {
+	details = cleanText(details)
+	if isLongerThan(details, maxReportLength) {
+		return nil, &InvalidError{Field: "details", Message: fmt.Sprintf("The details can have up to %d characters.", maxReportLength)}
+	}
+	if !s.reports.Allow(accountID) {
+		return nil, ErrTooMany
+	}
+	id, err := shortid.Generate()
+	if err != nil {
+		return nil, err
+	}
+	report := &channelrepository.Report{
 		ID:        id,
 		Reason:    reason,
 		Details:   details,
@@ -51,11 +76,13 @@ func (s *Service) Report(accountID string, channel *models.Channel, reason, deta
 	if live, isLive := s.live.LiveChannel(channel.ID); isLive {
 		report.BroadcastID = live.BroadcastID
 	}
-	added, err := s.repository.AddReport(channel.ID, accountID, report)
+	return report, nil
+}
+
+func (s *Service) raiseAlarm(added bool, report *channelrepository.Report) {
 	if added && report.Urgent && s.alarm != nil {
 		s.alarm.UrgentReport()
 	}
-	return err
 }
 
 // OpenReports returns what the operator has not handled: the urgent ones

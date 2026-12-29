@@ -395,6 +395,31 @@ func TestReports(t *testing.T) {
 	expectError(t, "an eleventh report", s.Report("bob", anna, "spam", ""), ErrTooMany)
 }
 
+// Those about messages count as well, and so do the ones that change nothing.
+func TestReportsOfMessagesHaveTheSameLimit(t *testing.T) {
+	s := newTestChannels(t, "anna", "bob", "cleo")
+	alarm := new(countingAlarm)
+	s.alarm = alarm
+	anna, cleo := s.channel("anna"), s.channel("cleo")
+	if _, err := s.ds.DB.Exec("INSERT INTO messages (id, user_id, body, eventType, channel_id, timestamp) VALUES ('m', ?, 'words', 'CHAT', ?, ?)", cleo.OwnerUserID, anna.ID, s.clock); err != nil {
+		t.Fatal(err)
+	}
+	expectInvalid(t, s.ReportMessage("bob", anna, "m", "spam", strings.Repeat("x", 1001)), "details")
+	expectError(t, "one's own message", s.ReportMessage("cleo", anna, "m", "spam", ""), ErrOwnMessage)
+	for i := range 10 {
+		reason := []string{"spam", "hate", "minors"}[min(i, 2)]
+		if err := s.ReportMessage("bob", anna, "m", reason, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	expectError(t, "an eleventh report", s.ReportMessage("bob", anna, "m", "spam", ""), ErrTooMany)
+	expectError(t, "one about a channel", s.Report("bob", anna, "spam", ""), ErrTooMany)
+	reports, err := s.OpenReports()
+	if err != nil || len(reports) != 2 || reports[0].Reason != "minors" || reports[1].Reason != "spam" || reports[0].Username != "cleo" || *alarm != 1 {
+		t.Errorf("reports = %+v, %v, %d alarms", reports, err, *alarm)
+	}
+}
+
 type countingAlarm int
 
 func (a *countingAlarm) UrgentReport() { *a++ }

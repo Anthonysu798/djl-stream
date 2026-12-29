@@ -136,12 +136,12 @@ func (q *Queries) CountBlockedSources(ctx context.Context) (int64, error) {
 	return count, err
 }
 
-const countOpenReportsAboutChannel = `-- name: CountOpenReportsAboutChannel :one
-SELECT count(*) FROM channel_reports WHERE channel_id = ? AND resolved_at IS NULL
+const countOpenReportsAboutAccount = `-- name: CountOpenReportsAboutAccount :one
+SELECT count(*) FROM channel_reports WHERE account_id = ? AND resolved_at IS NULL
 `
 
-func (q *Queries) CountOpenReportsAboutChannel(ctx context.Context, channelID string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countOpenReportsAboutChannel, channelID)
+func (q *Queries) CountOpenReportsAboutAccount(ctx context.Context, accountID string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countOpenReportsAboutAccount, accountID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -509,23 +509,29 @@ func (q *Queries) GetRecordMessages(ctx context.Context, arg GetRecordMessagesPa
 }
 
 const getRecordReports = `-- name: GetRecordReports :many
-SELECT channel_reports.id, channel_reports.channel_id, channel_reports.reporter_id, channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.resolved_at, channel_reports.broadcast_id, channel_reports.urgent, channel_reports.resolution, COALESCE(accounts.username, '') AS reporter
-FROM channel_reports LEFT JOIN accounts ON accounts.id = channel_reports.reporter_id
-WHERE channel_reports.channel_id = ? ORDER BY channel_reports.created_at DESC LIMIT ?
+SELECT channel_reports.id, channel_reports.channel_id, channel_reports.account_id, channel_reports.reporter_id, channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.resolved_at, channel_reports.broadcast_id, channel_reports.urgent, channel_reports.resolution, channel_reports.message_id, channel_reports.message_body, channel_reports.message_at, channel_reports.message_hidden, COALESCE(accounts.username, '') AS reporter, COALESCE(owners.username, '') AS handle
+FROM channel_reports
+LEFT JOIN accounts ON accounts.id = channel_reports.reporter_id
+LEFT JOIN channels ON channels.id = channel_reports.channel_id
+LEFT JOIN accounts AS owners ON owners.id = channels.account_id
+WHERE channel_reports.account_id = ? ORDER BY channel_reports.created_at DESC LIMIT ?
 `
 
 type GetRecordReportsParams struct {
-	ChannelID string
+	AccountID string
 	Limit     int64
 }
 
 type GetRecordReportsRow struct {
 	ChannelReport ChannelReport
 	Reporter      string
+	Handle        string
 }
 
+// About the channel of the account, and about what it wrote anywhere. The handle
+// is empty for the server's own chat, and once the channel is gone.
 func (q *Queries) GetRecordReports(ctx context.Context, arg GetRecordReportsParams) ([]GetRecordReportsRow, error) {
-	rows, err := q.db.QueryContext(ctx, getRecordReports, arg.ChannelID, arg.Limit)
+	rows, err := q.db.QueryContext(ctx, getRecordReports, arg.AccountID, arg.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -536,6 +542,7 @@ func (q *Queries) GetRecordReports(ctx context.Context, arg GetRecordReportsPara
 		if err := rows.Scan(
 			&i.ChannelReport.ID,
 			&i.ChannelReport.ChannelID,
+			&i.ChannelReport.AccountID,
 			&i.ChannelReport.ReporterID,
 			&i.ChannelReport.Reason,
 			&i.ChannelReport.Details,
@@ -544,7 +551,12 @@ func (q *Queries) GetRecordReports(ctx context.Context, arg GetRecordReportsPara
 			&i.ChannelReport.BroadcastID,
 			&i.ChannelReport.Urgent,
 			&i.ChannelReport.Resolution,
+			&i.ChannelReport.MessageID,
+			&i.ChannelReport.MessageBody,
+			&i.ChannelReport.MessageAt,
+			&i.ChannelReport.MessageHidden,
 			&i.Reporter,
+			&i.Handle,
 		); err != nil {
 			return nil, err
 		}

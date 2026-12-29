@@ -91,8 +91,8 @@ func TestRun_FreshDatabase(t *testing.T) {
 		t.Error("fresh install should not have legacy config table")
 	}
 
-	if v := gooseVersion(t, db); v != 13 {
-		t.Errorf("goose version = %d, want 13", v)
+	if v := gooseVersion(t, db); v != 17 {
+		t.Errorf("goose version = %d, want 17", v)
 	}
 
 	if !columnExists(t, db, "federated_servers", "priority") {
@@ -109,7 +109,7 @@ func TestRun_FreshDatabase(t *testing.T) {
 	if !columnExists(t, db, "broadcasts", "ip_address") {
 		t.Error("broadcasts table is missing ip_address column")
 	}
-	for _, column := range []string{"broadcast_id", "urgent", "resolution"} {
+	for _, column := range []string{"broadcast_id", "urgent", "resolution", "account_id", "message_id", "message_body", "message_at", "message_hidden"} {
 		if !columnExists(t, db, "channel_reports", column) {
 			t.Errorf("channel_reports table is missing %s column", column)
 		}
@@ -136,8 +136,8 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// Goose should record the latest migration.
-	if v := gooseVersion(t, db); v != 13 {
-		t.Errorf("goose version = %d, want 13", v)
+	if v := gooseVersion(t, db); v != 17 {
+		t.Errorf("goose version = %d, want 17", v)
 	}
 
 	// Config version should still be 9, the legacy bridge was not invoked.
@@ -191,8 +191,8 @@ func TestRun_LegacyDatabasePreV9(t *testing.T) {
 	}
 
 	// Goose should have recorded the latest migration.
-	if v := gooseVersion(t, db); v != 13 {
-		t.Errorf("goose version = %d, want 13", v)
+	if v := gooseVersion(t, db); v != 17 {
+		t.Errorf("goose version = %d, want 17", v)
 	}
 }
 
@@ -279,6 +279,41 @@ func TestRun_UrgentReportsOfBefore(t *testing.T) {
 	}
 	if columnExists(t, db, "channel_reports", "urgent") || tableExists(t, db, "account_records") {
 		t.Error("going back left something behind")
+	}
+}
+
+// TestRun_ReportsKnowWhomTheyAreAbout verifies that 00017 finds the owner of the
+// channel for the reports that are there already, and that going back leaves none
+// that would look like one about the wrong person.
+func TestRun_ReportsKnowWhomTheyAreAbout(t *testing.T) {
+	db := openTestDB(t)
+	db.SetMaxOpenConns(1)
+	goose.SetBaseFS(embedMigrations)
+	if err := goose.SetDialect("sqlite3"); err != nil {
+		t.Fatal(err)
+	}
+	if err := goose.UpTo(db, ".", 13); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, db, `INSERT INTO channels (id, account_id, stream_key, stream_key_hash) VALUES ('c', 'a', 'k', 'h')`)
+	mustExec(t, db, `INSERT INTO channel_reports (id, channel_id, reporter_id, reason, details, created_at, urgent, broadcast_id) VALUES ('old', 'c', 'r', 'minors', 'Look', CURRENT_TIMESTAMP, 1, 'b')`)
+	if err := goose.Up(db, "."); err != nil {
+		t.Fatal(err)
+	}
+	var about string
+	mustScan(t, db.QueryRow(`SELECT account_id || ' ' || details || ' ' || urgent || ' ' || broadcast_id || message_id FROM channel_reports`), &about)
+	if about != "a Look 1 b" {
+		t.Errorf("the report is %q", about)
+	}
+
+	mustExec(t, db, `INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, created_at, message_id) VALUES ('message', 'c', 'somebody', 'r', 'spam', CURRENT_TIMESTAMP, 'm')`)
+	mustExec(t, db, `INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at) VALUES ('main', '', 'r', 'spam', CURRENT_TIMESTAMP)`)
+	if err := goose.DownTo(db, ".", 13); err != nil {
+		t.Fatal(err)
+	}
+	mustScan(t, db.QueryRow(`SELECT group_concat(id) FROM channel_reports`), &about)
+	if about != "old" || columnExists(t, db, "channel_reports", "message_id") {
+		t.Errorf("going back left %q", about)
 	}
 }
 

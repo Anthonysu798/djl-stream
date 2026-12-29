@@ -23,10 +23,17 @@ type BanMade struct {
 	Until                     *time.Time
 }
 
-// ReportSent is a complaint of an account about a channel.
+// ReportSent is a complaint of an account about a channel, or about a message in
+// its chat.
 type ReportSent struct {
+	// Channel is empty when it is gone.
 	Channel, Reason, Details string
 	CreatedAt                time.Time
+	// Message is nil when it is about the channel, and Author who wrote it. When it
+	// was hidden before the report, the reporter may never have seen it, so there is
+	// nothing else about it.
+	Message *ReportedMessage
+	Author  string
 }
 
 // Export is what is stored about an account in connection with the channels of
@@ -86,7 +93,15 @@ func addWhatWasDone(ctx context.Context, q *db.Queries, accountID string, export
 		return err
 	}
 	for _, row := range reports {
-		export.Reports = append(export.Reports, ReportSent(row))
+		sent := ReportSent{Channel: reportedHandle(row.ChannelReport.ChannelID, row.Channel), Reason: row.ChannelReport.Reason, Details: row.ChannelReport.Details, CreatedAt: row.ChannelReport.CreatedAt}
+		if sent.Message = reportedMessage(row.ChannelReport); sent.Message != nil {
+			if sent.Message.Hidden {
+				sent.Message = &ReportedMessage{Hidden: true}
+			} else {
+				sent.Author = row.Author
+			}
+		}
+		export.Reports = append(export.Reports, sent)
 	}
 	return nil
 }
