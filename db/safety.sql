@@ -25,8 +25,8 @@ DELETE FROM account_records WHERE id = ?;
 -- name: DeleteExpiredAccountRecords :execrows
 DELETE FROM account_records WHERE keep_until <= ?;
 
--- name: CountOpenReportsAboutChannel :one
-SELECT count(*) FROM channel_reports WHERE channel_id = ? AND resolved_at IS NULL;
+-- name: CountOpenReportsAboutAccount :one
+SELECT count(*) FROM channel_reports WHERE account_id = ? AND resolved_at IS NULL;
 
 -- The four after this are what a record holds next to the account itself.
 
@@ -39,9 +39,14 @@ FROM broadcasts LEFT JOIN categories ON categories.id = broadcasts.category_id
 WHERE broadcasts.channel_id = ? ORDER BY broadcasts.started_at DESC LIMIT ?;
 
 -- name: GetRecordReports :many
-SELECT sqlc.embed(channel_reports), COALESCE(accounts.username, '') AS reporter
-FROM channel_reports LEFT JOIN accounts ON accounts.id = channel_reports.reporter_id
-WHERE channel_reports.channel_id = ? ORDER BY channel_reports.created_at DESC LIMIT ?;
+-- About the channel of the account, and about what it wrote anywhere. The handle
+-- is empty for the server's own chat, and once the channel is gone.
+SELECT sqlc.embed(channel_reports), COALESCE(accounts.username, '') AS reporter, COALESCE(owners.username, '') AS handle
+FROM channel_reports
+LEFT JOIN accounts ON accounts.id = channel_reports.reporter_id
+LEFT JOIN channels ON channels.id = channel_reports.channel_id
+LEFT JOIN accounts AS owners ON owners.id = channels.account_id
+WHERE channel_reports.account_id = ? ORDER BY channel_reports.created_at DESC LIMIT ?;
 
 -- name: GetRecordMessages :many
 -- What was written in the channel, and by its owner anywhere. The handle is

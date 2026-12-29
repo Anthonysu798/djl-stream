@@ -21,6 +21,7 @@ func (h *Handler) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
 			Id:        report.ID,
 			Channel:   report.Channel,
 			AccountId: report.AccountID,
+			Username:  report.Username,
 			Reporter:  report.Reporter,
 			Reason:    report.Reason,
 			Details:   report.Details,
@@ -29,6 +30,7 @@ func (h *Handler) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
 
 			BroadcastTitle:     broadcastTitle(report),
 			BroadcastStartedAt: report.BroadcastStartedAt,
+			Message:            toReportedMessage(report.Message),
 		})
 	}
 	writeJSON(w, http.StatusOK, answer)
@@ -40,6 +42,13 @@ func broadcastTitle(report channelrepository.Report) *string {
 		return nil
 	}
 	return &report.BroadcastTitle
+}
+
+func toReportedMessage(message *channelrepository.ReportedMessage) *generated.ReportedMessage {
+	if message == nil {
+		return nil
+	}
+	return &generated.ReportedMessage{Html: message.Body, SentAt: message.SentAt, Hidden: message.Hidden}
 }
 
 // CountPlatformReports answers GET /admin/platform/reports/count.

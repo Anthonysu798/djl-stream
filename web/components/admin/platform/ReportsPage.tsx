@@ -5,6 +5,7 @@ import { REPORTS_CHANGED_EVENT } from '../../../hooks/useOpenReports';
 import { ChannelReport } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
+import { messageTextWithAddresses } from '../../../utils/messageText';
 import { useTranslation } from '../../../utils/useTranslation';
 import { Icon } from '../../ui/Icon/Icon';
 import { DataColumn, DataTable } from '../data/DataTable';
@@ -56,6 +57,13 @@ export const ReportsPage: FC = () => {
     return title ? t(Safety.duringStream, { title, time }) : t(Safety.duringUntitled, { time });
   };
 
+  const writtenIn = ({ channel, createdAt, message }: ChannelReport) => {
+    const time = formatWhen(message.sentAt ?? createdAt);
+    return channel
+      ? t(Safety.messageIn, { name: channel, time })
+      : t(Safety.messageInDeleted, { time });
+  };
+
   const handle = async ({ id }: ChannelReport, note: string) => {
     const worked = await run(
       () => platformApi.resolvePlatformReport(id, { note }),
@@ -65,10 +73,10 @@ export const ReportsPage: FC = () => {
     return worked;
   };
 
-  const suspend = async ({ id, accountId, channel }: ChannelReport, reason: string) => {
+  const suspend = async ({ id, accountId, username }: ChannelReport, reason: string) => {
     const worked = await run(
       () => platformApi.suspendAccount(accountId, { reason }),
-      t(Operator.suspendDone, { name: channel }),
+      t(Operator.suspendDone, { name: username }),
     );
     if (worked) {
       // That is what the report asked for. If this fails, it stays in the list.
@@ -80,23 +88,28 @@ export const ReportsPage: FC = () => {
 
   const columns: DataColumn<ChannelReport>[] = [
     {
-      title: t(Operator.channel),
-      key: 'channel',
+      title: t(Safety.reported),
+      key: 'reported',
       width: '22%',
       narrow: 'lead',
-      render: (_, report) => (
-        <span className={styles.stack}>
-          <a
-            className={styles.link}
-            href={`/${encodeURIComponent(report.channel)}/`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {report.channel}
-          </a>
-          <span>{formatWhen(report.createdAt)}</span>
-        </span>
-      ),
+      // Whom it is about, which for a message is not the owner of the channel.
+      render: (_, report) => {
+        const name = report.username || report.channel;
+        return (
+          <span className={styles.stack}>
+            <a
+              className={styles.link}
+              href={`/${encodeURIComponent(name)}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {name}
+            </a>
+            <span>{report.message ? t(Safety.chatMessage) : t(Operator.channel)}</span>
+            <span>{formatWhen(report.createdAt)}</span>
+          </span>
+        );
+      },
     },
     {
       title: t(Localization.Admin.Users.banReason),
@@ -108,6 +121,17 @@ export const ReportsPage: FC = () => {
             <strong>{reasonOf(report)}</strong>
             {report.urgent && <Pill tone="error">{t(Safety.urgent)}</Pill>}
           </span>
+          {report.message && (
+            <>
+              <blockquote className={styles.message}>
+                <bdi>{messageTextWithAddresses(report.message.html)}</bdi>
+              </blockquote>
+              <span className={styles.reporter}>{writtenIn(report)}</span>
+              {report.message.hidden && (
+                <span className={styles.reporter}>{t(Safety.messageWasHidden)}</span>
+              )}
+            </>
+          )}
           {report.details && <span>{report.details}</span>}
           {report.broadcastStartedAt && <span className={styles.reporter}>{duringOf(report)}</span>}
           <span className={styles.reporter}>
@@ -125,12 +149,14 @@ export const ReportsPage: FC = () => {
       render: (_, report) => (
         <span className={styles.rowActions}>
           <RowActions pinned>
-            <RowAction
-              icon={ArrowUpRight01Icon}
-              label={t(Operator.openChannel)}
-              href={`/${encodeURIComponent(report.channel)}/`}
-              target="_blank"
-            />
+            {report.channel && (
+              <RowAction
+                icon={ArrowUpRight01Icon}
+                label={t(Operator.openChannel)}
+                href={`/${encodeURIComponent(report.channel)}/`}
+                target="_blank"
+              />
+            )}
             {report.accountId && (
               <RowAction
                 icon={UserAccountIcon}
@@ -179,7 +205,7 @@ export const ReportsPage: FC = () => {
       )}
       {suspending && (
         <SuspendDialog
-          name={suspending.channel}
+          name={suspending.username}
           initialReason={reasonOf(suspending)}
           onClose={() => setSuspending(null)}
           onSuspend={reason => suspend(suspending, reason)}

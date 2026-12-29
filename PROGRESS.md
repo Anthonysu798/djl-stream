@@ -54,7 +54,7 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 - [ ] A form and a list for copyright notices. Until then they are handled by email with the templates
 - [x] A choice for each channel whether search engines may show it, off for new channels
 - [x] A setting for the privacy contact, apart from the general one
-- [ ] Reports for the site's own channel and for single messages
+- [x] Reports for the site's own channel and for single messages
 - [ ] Store stream keys only as a hash, so that a backup doesn't hold them
 - [ ] Delete guests of the chat and unconfirmed accounts that nobody uses
 - [ ] Own admin accounts for each person, if more than one runs the site

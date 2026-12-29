@@ -66,6 +66,11 @@ export const Channel = {
   reportDetails: 'Platform.Channel.reportDetails',
   reportSend: 'Platform.Channel.reportSend',
   reportSent: 'Platform.Channel.reportSent',
+  messageMenu: 'Platform.Channel.messageMenu',
+  reportMessage: 'Platform.Channel.reportMessage',
+  reportMessageTitle: 'Platform.Channel.reportMessageTitle',
+  reportMessageQuestion: 'Platform.Channel.reportMessageQuestion',
+  reportMessageHint: 'Platform.Channel.reportMessageHint',
   openChannel: 'Platform.Channel.openChannel',
   // The names are the codes that the server takes.
   Reasons: {

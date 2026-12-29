@@ -1181,27 +1181,35 @@ type ChannelPerson struct {
 	Username  string     `json:"username"`
 }
 
-// ChannelReport A complaint about a channel.
+// ChannelReport A complaint about a channel, or about a message in its chat.
 type ChannelReport struct {
-	// AccountId The account that the channel belongs to.
+	// AccountId The account that the report is about, which is the owner of the channel or the author of the message. Empty for the server's own channel.
 	AccountId string `json:"accountId"`
 
 	// BroadcastStartedAt When that broadcast started. Left out if the channel was not live.
 	BroadcastStartedAt *time.Time `json:"broadcastStartedAt,omitempty"`
 
 	// BroadcastTitle The title of the broadcast that was live.
-	BroadcastTitle *string   `json:"broadcastTitle,omitempty"`
-	Channel        string    `json:"channel"`
-	CreatedAt      time.Time `json:"createdAt"`
-	Details        string    `json:"details"`
-	Id             string    `json:"id"`
-	Reason         string    `json:"reason"`
+	BroadcastTitle *string `json:"broadcastTitle,omitempty"`
+
+	// Channel Where it was. Empty when the channel of a message is gone.
+	Channel   string    `json:"channel"`
+	CreatedAt time.Time `json:"createdAt"`
+	Details   string    `json:"details"`
+	Id        string    `json:"id"`
+
+	// Message A copy of the chat message that a report is about. Left out if it is about the channel.
+	Message *ReportedMessage `json:"message,omitempty"`
+	Reason  string           `json:"reason"`
 
 	// Reporter Empty once the account of the reporter was deleted.
 	Reporter string `json:"reporter"`
 
 	// Urgent Whether it is about something that can't wait. These come first.
 	Urgent bool `json:"urgent"`
+
+	// Username The name of that account.
+	Username string `json:"username"`
 }
 
 // ChannelViewer What the signed-in person is to a channel.
@@ -1600,10 +1608,22 @@ type ExportedPerson struct {
 
 // ExportedReport A report that the person sent.
 type ExportedReport struct {
+	// Channel Empty when it is gone.
 	Channel   string    `json:"channel"`
 	CreatedAt time.Time `json:"createdAt"`
 	Details   string    `json:"details"`
-	Reason    string    `json:"reason"`
+
+	// Message The chat message that a report is about. If it was hidden before the report, nothing else is said about it.
+	Message *ExportedReportedMessage `json:"message,omitempty"`
+	Reason  string                   `json:"reason"`
+}
+
+// ExportedReportedMessage The chat message that a report is about. If it was hidden before the report, nothing else is said about it.
+type ExportedReportedMessage struct {
+	Author *string    `json:"author,omitempty"`
+	Hidden bool       `json:"hidden"`
+	Html   *string    `json:"html,omitempty"`
+	SentAt *time.Time `json:"sentAt,omitempty"`
 }
 
 // ExportedXp Experience from one kind of activity on one day.
@@ -2183,6 +2203,14 @@ type RecordingList struct {
 		TotalBytes    int64 `json:"totalBytes"`
 	} `json:"disk,omitempty"`
 	Recordings []Recording `json:"recordings"`
+}
+
+// ReportedMessage A copy of the chat message that a report is about. Left out if it is about the channel.
+type ReportedMessage struct {
+	// Hidden Whether it was hidden in the chat before the report.
+	Hidden bool       `json:"hidden"`
+	Html   string     `json:"html"`
+	SentAt *time.Time `json:"sentAt,omitempty"`
 }
 
 // S3Info defines model for S3Info.
@@ -3006,8 +3034,11 @@ type HideChannelMessagesJSONBody struct {
 
 // ReportChannelJSONBody defines parameters for ReportChannel.
 type ReportChannelJSONBody struct {
-	Details *string                     `json:"details,omitempty"`
-	Reason  ReportChannelJSONBodyReason `json:"reason"`
+	Details *string `json:"details,omitempty"`
+
+	// MessageId A message in the chat of the channel. The report is about its author then. Left out for one about the channel.
+	MessageId *string                     `json:"messageId,omitempty"`
+	Reason    ReportChannelJSONBodyReason `json:"reason"`
 }
 
 // ReportChannelJSONBodyReason defines parameters for ReportChannel.

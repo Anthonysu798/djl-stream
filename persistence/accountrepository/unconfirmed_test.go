@@ -22,6 +22,7 @@ func TestEveryTableWithAccountsIsKnownToTheCleanup(t *testing.T) {
 		"channel_bans.created_by":            goes,
 		"channel_follows.account_id":         goes,
 		"channel_moderators.account_id":      keeps,
+		"channel_reports.account_id":         keeps,
 		"channel_reports.reporter_id":        keeps,
 		"channels.account_id":                goes,
 		"copyright_notices.account_id":       keeps,

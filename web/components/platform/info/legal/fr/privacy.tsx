@@ -115,7 +115,10 @@ export const privacy: LegalDocument = {
               d’une semaine est supprimé lorsque vous récupérez votre prochaine récompense
               quotidienne;
             </li>
-            <li>les signalements que vous envoyez, avec votre nom;</li>
+            <li>
+              les signalements que vous envoyez, avec votre nom, et ceux qui visent votre chaîne ou
+              des messages que vous avez écrits;
+            </li>
             <li>
               quels courriels envoyés à tout le monde vous étaient destinés, s’ils ont été envoyés
               et quand, et ce que le serveur de courriel a répondu;
@@ -139,9 +142,11 @@ export const privacy: LegalDocument = {
         <p>
           Les messages sont publics. Ils sont conservés avec votre compte et l’heure, puis supprimés
           après environ deux heures. Pour repérer les messages indésirables, le serveur compare les
-          nouveaux messages à ceux de la dernière minute. Si vous clavardez sans compte sur la
-          chaîne du site, il conserve les noms et la couleur que vous y recevez ou choisissez, le
-          moment de votre première visite et, à un jour près, celui de la dernière.
+          nouveaux messages à ceux de la dernière minute. Lorsque quelqu’un signale un message, nous
+          en gardons une copie avec le signalement&nbsp;: le texte, son auteur, l’heure et la
+          chaîne. Si vous clavardez sans compte sur la chaîne du site, le serveur conserve les noms
+          et la couleur que vous y recevez ou choisissez, le moment de votre première visite et, à
+          un jour près, celui de la dernière.
         </p>
       ),
     },
@@ -202,7 +207,11 @@ export const privacy: LegalDocument = {
               la chaîne et ses diffusions, avec leurs heures et les adresses IP d’où elles
               provenaient;
             </li>
-            <li>les signalements visant la chaîne, avec le nom de leurs auteurs;</li>
+            <li>
+              les signalements visant la chaîne et les messages que la personne a écrits dans
+              n’importe quel clavardage, avec le texte du message et le nom de l’auteur du
+              signalement;
+            </li>
             <li>
               les messages de clavardage qui existaient encore&nbsp;: ceux de la chaîne, y compris
               ceux d’autres personnes, et ceux que la personne a écrits sur d’autres chaînes, avec
@@ -420,7 +429,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Les messages du clavardage',
-                'Environ 2 heures. Un dossier peut en garder une copie plus longtemps',
+                'Environ 2 heures. Un signalement et un dossier peuvent en garder une copie plus longtemps',
               ],
               [
                 'Les noms dans le clavardage de la chaîne du site, sans compte',
@@ -431,12 +440,12 @@ export const privacy: LegalDocument = {
                 'Jusqu’à 90 jours après la fin de la diffusion, ou jusqu’à ce que vous supprimiez le compte',
               ],
               [
-                'Un signalement en attente',
-                'Jusqu’à ce que nous l’ayons traité ou que le compte signalé soit supprimé. Si vous l’avez envoyé et supprimez votre compte, il demeure sans votre nom, mais avec ce que vous avez écrit',
+                'Un signalement en attente, avec une copie du message s’il en vise un',
+                'Jusqu’à ce que nous l’ayons traité ou que le compte signalé soit supprimé. S’il vise un message, il s’agit du compte de son auteur\u00a0: le signalement demeure donc lorsque la chaîne est supprimée, sans le nom de celle-ci. Si vous l’avez envoyé et supprimez votre compte, il demeure sans votre nom, mais avec ce que vous avez écrit',
               ],
               [
                 'Un signalement que nous avons traité, avec notre note et la diffusion qui était en cours',
-                '1 an, ou jusqu’à la suppression de votre compte ou de celui de la chaîne',
+                '1 an, ou jusqu’à la suppression de votre compte ou de celui qui est visé',
               ],
               [
                 'Un dossier sur un compte',
@@ -550,10 +559,13 @@ export const privacy: LegalDocument = {
             Le téléchargement est un fichier JSON, que vous pouvez obtenir jusqu’à 3 fois par heure.
             Il ne contient pas ce qui permettrait à d’autres d’entrer dans votre compte&nbsp;: les
             mots de passe, les jetons et votre clé de diffusion. Il n’indique pas non plus qui a
-            décidé d’un bannissement, et ne contient ni les signalements ou les avis de prétendue
-            violation du droit d’auteur visant votre chaîne, ni les dossiers, ni notre liste de ce
-            que nous avons fait. Écrivez-nous à ce sujet. Nous ne pouvons pas toujours tout vous
-            donner, par exemple lorsque cela révélerait des renseignements sur quelqu’un d’autre.
+            décidé d’un bannissement, et ne contient ni les signalements visant votre chaîne ou vos
+            messages, ni les avis de prétendue violation du droit d’auteur visant votre chaîne, ni
+            les dossiers, ni notre liste de ce que nous avons fait. D’un signalement que vous avez
+            envoyé au sujet d’un message, il contient le message, sauf si celui-ci était déjà masqué
+            lorsque vous l’avez envoyé. Écrivez-nous au sujet de ce qui manque. Nous ne pouvons pas
+            toujours tout vous donner, par exemple lorsque cela révélerait des renseignements sur
+            quelqu’un d’autre.
           </p>
           <p>
             Si vous ne pouvez pas vous connecter, par exemple parce que votre compte est suspendu ou

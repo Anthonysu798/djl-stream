@@ -42,6 +42,7 @@ export const Errors = {
   signed_out: 'Platform.Errors.signed_out',
   forbidden: 'Platform.Errors.forbidden',
   not_found: 'Platform.Errors.not_found',
+  message_gone: 'Platform.Errors.message_gone',
   too_many_attempts: 'Platform.Errors.too_many_attempts',
   internal: 'Platform.Errors.internal',
   offline: 'Platform.Errors.offline',

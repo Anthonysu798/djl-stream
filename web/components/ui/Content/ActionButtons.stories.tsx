@@ -36,5 +36,6 @@ export const Default: Story = {
     setShowNotifyModal: noop,
     disableNotifyReminderPopup: noop,
     externalActionSelected: noop,
+    name: 'My stream',
   },
 };

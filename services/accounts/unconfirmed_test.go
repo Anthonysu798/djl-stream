@@ -161,6 +161,9 @@ func TestUnconfirmedAccountsThatStay(t *testing.T) {
 		"reported": func(a *models.Account) {
 			s.exec("INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at, resolved_at) VALUES ('r1', ?, ?, 'spam', ?, ?)", channel(a), reporter.ID, now, now)
 		},
+		"wrote_something": func(a *models.Account) {
+			s.exec("INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, created_at, message_id) VALUES ('r3', ?, ?, ?, 'spam', ?, 'm')", channel(reporter), a.ID, reporter.ID, now)
+		},
 		"has_reported": func(a *models.Account) {
 			s.exec("INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at) VALUES ('r2', ?, ?, 'spam', ?)", channel(reporter), a.ID, now)
 		},
@@ -191,7 +194,7 @@ func TestUnconfirmedAccountsThatStay(t *testing.T) {
 	if removed := s.removeUnconfirmed(late()); removed != 1 {
 		t.Errorf("deleted %d", removed)
 	}
-	if _, total, err := s.List(accountrepository.Filter{Limit: 100}); err != nil || total != 12 {
+	if _, total, err := s.List(accountrepository.Filter{Limit: 100}); err != nil || total != 13 {
 		t.Errorf("%d accounts are left, %v", total, err)
 	}
 }

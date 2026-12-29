@@ -82,7 +82,8 @@ type SnapshotStream struct {
 	IPAddresses []string `json:"ipAddresses"`
 }
 
-// SnapshotReport is a complaint about the channel.
+// SnapshotReport is a complaint about the channel, or about a message of its owner
+// in any chat.
 type SnapshotReport struct {
 	Reason  string `json:"reason"`
 	Details string `json:"details"`
@@ -92,6 +93,19 @@ type SnapshotReport struct {
 	BroadcastID string     `json:"broadcastId,omitempty"`
 	ResolvedAt  *time.Time `json:"resolvedAt,omitempty"`
 	Resolution  string     `json:"resolution,omitempty"`
+	// Message is missing when it is about the channel.
+	Message *SnapshotReportedMessage `json:"message,omitempty"`
+}
+
+// SnapshotReportedMessage is a copy that was made when somebody reported it.
+type SnapshotReportedMessage struct {
+	// Channel is the handle of the channel where it was written, or empty when that
+	// is gone.
+	Channel string     `json:"channel"`
+	Text    string     `json:"text"`
+	SentAt  *time.Time `json:"sentAt,omitempty"`
+	// WasHidden is set when it was hidden before the report.
+	WasHidden bool `json:"wasHidden"`
 }
 
 // SnapshotMessage was written in the channel, or by its owner in another.
@@ -197,7 +211,7 @@ func takeSnapshot(ctx context.Context, q *db.Queries, accountID string, now time
 	return snapshot, firstError(
 		snapshot.addSessions(ctx, q, accountID),
 		snapshot.addBroadcasts(ctx, q, channel.ID),
-		snapshot.addReports(ctx, q, channel.ID),
+		snapshot.addReports(ctx, q, accountID),
 		snapshot.addMessages(ctx, q, channel.ID, account.UserID),
 	)
 }
@@ -231,8 +245,8 @@ func (s *Snapshot) addBroadcasts(ctx context.Context, q *db.Queries, channelID s
 	return err
 }
 
-func (s *Snapshot) addReports(ctx context.Context, q *db.Queries, channelID string) error {
-	rows, err := q.GetRecordReports(ctx, db.GetRecordReportsParams{ChannelID: channelID, Limit: maxRecordReports + 1})
+func (s *Snapshot) addReports(ctx context.Context, q *db.Queries, accountID string) error {
+	rows, err := q.GetRecordReports(ctx, db.GetRecordReportsParams{AccountID: accountID, Limit: maxRecordReports + 1})
 	rows = upTo(s, rows, maxRecordReports, "older reports")
 	s.Reports = make([]SnapshotReport, 0, len(rows))
 	for _, row := range rows {
@@ -244,9 +258,20 @@ func (s *Snapshot) addReports(ctx context.Context, q *db.Queries, channelID stri
 			BroadcastID: row.ChannelReport.BroadcastID,
 			ResolvedAt:  utcPointer(row.ChannelReport.ResolvedAt),
 			Resolution:  row.ChannelReport.Resolution,
+			Message:     reportedMessage(row.ChannelReport, row.Handle),
 		})
 	}
 	return err
+}
+
+func reportedMessage(report db.ChannelReport, handle string) *SnapshotReportedMessage {
+	if report.MessageID == "" {
+		return nil
+	}
+	if report.ChannelID == models.MainChannelID {
+		handle = models.MainChannelHandle
+	}
+	return &SnapshotReportedMessage{Channel: handle, Text: report.MessageBody, SentAt: utcPointer(report.MessageAt), WasHidden: report.MessageHidden}
 }
 
 func (s *Snapshot) addMessages(ctx context.Context, q *db.Queries, channelID, userID string) error {

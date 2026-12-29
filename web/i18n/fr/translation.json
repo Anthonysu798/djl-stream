@@ -1236,7 +1236,12 @@
 				"spam": "Messages indésirables ou fraude",
 				"impersonation": "Se fait passer pour quelqu'un d'autre",
 				"other": "Autre chose"
-			}
+			},
+			"messageMenu": "Plus sur le message de {{name}}",
+			"reportMessage": "Signaler le message",
+			"reportMessageTitle": "Signaler le message de {{name}}",
+			"reportMessageQuestion": "Quel est le problème avec ce message ?",
+			"reportMessageHint": "L'équipe du site reçoit le message, le nom de son auteur et le vôtre. L'auteur et les modérateurs du chat ne sont pas prévenus."
 		},
 		"Creator": {
 			"stream": "Diffusion",
@@ -1495,7 +1500,8 @@
 			"channel_unknown": "Cette chaîne n'existe pas. Vérifiez l'adresse.",
 			"channel_address": "Ce n'est pas l'adresse d'une chaîne de ce site.",
 			"link_invalid": "Un lien doit commencer par https:// ou http://.",
-			"date_invalid": "Indiquez une date et une heure passées."
+			"date_invalid": "Indiquez une date et une heure passées.",
+			"message_gone": "Ce message ne peut plus être signalé. Il a été supprimé, ou la personne a supprimé son compte."
 		},
 		"Info": {
 			"helpTitle": "Comment pouvons-nous vous aider ?",
@@ -1586,7 +1592,8 @@
 			"linkToSection": "Lien vers {{section}}",
 			"searchTitle": "Les moteurs de recherche peuvent-ils trouver ma chaîne ?",
 			"searchHow": "Seulement si vous le voulez. C'est désactivé pour les nouvelles chaînes. Pour l'activer, ouvrez votre tableau de bord créateur et choisissez « Laisser les moteurs de recherche afficher ma chaîne ». Nous leur demandons toujours de ne pas répertorier seules votre image de profil et votre bannière.",
-			"searchLimits": "Sur ce site, tout le monde peut trouver et regarder votre chaîne dans tous les cas, et un lien vers elle garde un aperçu avec votre nom et votre image. Après la désactivation, il peut falloir des semaines pour qu'un moteur de recherche oublie la chaîne."
+			"searchLimits": "Sur ce site, tout le monde peut trouver et regarder votre chaîne dans tous les cas, et un lien vers elle garde un aperçu avec votre nom et votre image. Après la désactivation, il peut falloir des semaines pour qu'un moteur de recherche oublie la chaîne.",
+			"reportMessage": "Pour un message du chat, pointez-le, ouvrez le menu à trois points et choisissez Signaler le message. Sur un téléphone, touchez d'abord le message. Les messages sont supprimés après environ deux heures, mais un signalement en garde une copie. L'auteur et les modérateurs du chat ne sont pas prévenus."
 		},
 		"Shell": {
 			"home": "Accueil",
@@ -1650,13 +1657,13 @@
 			"noAccounts": "Personne ne s'est encore inscrit",
 			"noAccountsHint": "Les personnes qui créent un compte sur votre site apparaissent ici.",
 			"reports": "Signalements",
-			"reportsHint": "Ce que les utilisateurs ont signalé sur les chaînes. Regardez la chaîne, puis suspendez-la ou marquez le signalement comme traité.",
+			"reportsHint": "Ce que les utilisateurs ont signalé sur les chaînes et les messages des chats. Regardez de quoi il s'agit, puis suspendez le compte concerné ou marquez le signalement comme traité.",
 			"channel": "Chaîne",
 			"reportedBy": "Signalée par {{name}}",
 			"markHandled": "Marquer comme traité",
 			"handledDone": "Signalement traité",
 			"noReports": "Aucun signalement en attente",
-			"noReportsHint": "Quand quelqu'un signale une chaîne, le signalement reste ici jusqu'à ce que vous l'ayez traité.",
+			"noReportsHint": "Quand quelqu'un signale une chaîne ou un message, le signalement reste ici jusqu'à ce que vous l'ayez traité.",
 			"categories": "Catégories",
 			"categoriesHint": "Ce que les créateurs peuvent choisir pour leur diffusion. Les noms des catégories fournies avec DJL Stream sont traduits. Vous ne pouvez donc renommer que celles que vous ajoutez.",
 			"addCategory": "Ajouter une catégorie",
@@ -1870,7 +1877,12 @@
 				"wholeNotice": "L'avis en entier",
 				"wholeNoticeHint": "Collez-le tel que vous l'avez reçu. Le propriétaire reçoit exactement ce texte.",
 				"enterDone": "L'avis est dans la liste"
-			}
+			},
+			"reported": "Signalé",
+			"chatMessage": "Message du chat",
+			"messageIn": "Écrit dans le chat de {{name}}, {{time}}",
+			"messageInDeleted": "Écrit dans le chat d'une chaîne supprimée, {{time}}",
+			"messageWasHidden": "Il était déjà masqué dans le chat au moment du signalement"
 		},
 		"Copyright": {
 			"title": "Envoyer un avis de droit d'auteur",

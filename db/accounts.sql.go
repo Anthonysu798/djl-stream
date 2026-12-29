@@ -395,18 +395,14 @@ func (q *Queries) DeleteChannelBroadcasts(ctx context.Context, channelID string)
 }
 
 const deleteChannelReports = `-- name: DeleteChannelReports :exec
-DELETE FROM channel_reports WHERE channel_id = ?1 OR (reporter_id = ?2 AND resolved_at IS NOT NULL)
+DELETE FROM channel_reports WHERE account_id = ?1 OR (reporter_id = ?1 AND resolved_at IS NOT NULL)
 `
 
-type DeleteChannelReportsParams struct {
-	ChannelID string
-	AccountID string
-}
-
 // What an account reported and nobody has handled stays, see
-// ForgetAccountAsReporter.
-func (q *Queries) DeleteChannelReports(ctx context.Context, arg DeleteChannelReportsParams) error {
-	_, err := q.db.ExecContext(ctx, deleteChannelReports, arg.ChannelID, arg.AccountID)
+// ForgetAccountAsReporter. So does what others wrote in its chat and was
+// reported, because that is about them.
+func (q *Queries) DeleteChannelReports(ctx context.Context, accountID string) error {
+	_, err := q.db.ExecContext(ctx, deleteChannelReports, accountID)
 	return err
 }
 

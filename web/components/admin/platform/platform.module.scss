@@ -42,6 +42,15 @@
   }
 }
 
+// What somebody wrote in a chat, apart from what the reporter says about it.
+.message {
+  margin: 0.25rem 0;
+  padding-inline-start: 0.625rem;
+  font-size: 0.875rem;
+  border-inline-start: 2px solid var(--ui-line-strong);
+  overflow-wrap: anywhere;
+}
+
 .states {
   display: flex;
   flex-wrap: wrap;

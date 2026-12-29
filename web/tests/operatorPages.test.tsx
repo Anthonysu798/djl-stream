@@ -197,6 +197,7 @@ describe('reports', () => {
     id: 'r1',
     channel: 'mara_paints',
     accountId: 'a1',
+    username: 'mara_paints',
     reporter: 'hana',
     reason: 'copyright',
     details: 'Plays a whole film.',
@@ -207,7 +208,15 @@ describe('reports', () => {
   it('suspends the account behind a channel, but not the server itself', async () => {
     let reports = [
       report,
-      { ...report, id: 'r2', channel: 'main', accountId: '', details: '', reporter: '' },
+      {
+        ...report,
+        id: 'r2',
+        channel: 'main',
+        accountId: '',
+        username: '',
+        details: '',
+        reporter: '',
+      },
     ];
     const requests = serve({
       [`GET ${ADMIN}/reports`]: () => ({ body: reports }),
@@ -230,6 +239,57 @@ describe('reports', () => {
     // That settles the report.
     await waitFor(() => expect(screen.queryByText('Plays a whole film.')).toBeNull());
     expect(screen.getByText('main')).toBeTruthy();
+  });
+
+  it('is about the author of a message, and not the owner of the channel', async () => {
+    const requests = serve({
+      [`GET ${ADMIN}/reports`]: {
+        body: [
+          {
+            ...report,
+            accountId: 'a2',
+            username: 'vic',
+            details: 'Every day',
+            message: {
+              html: '<p>look <a href="https://bad.example">here</a></p>',
+              sentAt: report.createdAt,
+              hidden: true,
+            },
+          },
+          {
+            ...report,
+            id: 'r2',
+            channel: '',
+            accountId: 'a3',
+            username: 'tom',
+            message: { html: '<p>rude</p>', hidden: false },
+          },
+        ],
+      },
+      [`POST ${ADMIN}/accounts/a2/suspend`]: { status: 204 },
+      [`POST ${ADMIN}/reports/r1/resolve`]: { status: 204 },
+    });
+    show(<ReportsPage />);
+    expect(await screen.findByText('look here (https://bad.example)')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'vic' })).toHaveAttribute('href', '/vic/');
+    expect(screen.getByText(/^Written in the chat of mara_paints, /)).toBeTruthy();
+    expect(screen.getByText(/^It was already hidden/)).toBeTruthy();
+    expect(screen.getByText(/^Written in the chat of a channel that was deleted, /)).toBeTruthy();
+    // The channel of the second one is gone.
+    expect(screen.getAllByRole('link', { name: 'Open channel' })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Open channel' })).toHaveAttribute(
+      'href',
+      '/mara_paints/',
+    );
+    expect(screen.getAllByRole('link', { name: 'Open account' })[0]).toHaveAttribute(
+      'href',
+      '/admin/platform/accounts/?id=a2',
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: 'Suspend' })[0]);
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
+    expect(await screen.findByText('vic is suspended')).toBeTruthy();
+    expect(requests.some(({ name }) => name === `POST ${ADMIN}/accounts/a2/suspend`)).toBe(true);
   });
 
   it('is empty after the last one was handled', async () => {

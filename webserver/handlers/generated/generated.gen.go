@@ -947,7 +947,7 @@ type ServerInterface interface {
 	// UpdateChannelChatSettings Change the chat settings of a channel
 	// (PUT /channels/{handle}/moderation/settings)
 	UpdateChannelChatSettings(w http.ResponseWriter, r *http.Request, handle string)
-	// ReportChannel Report a channel to the operator
+	// ReportChannel Report a channel, or a message in its chat, to the operator
 	// (POST /channels/{handle}/report)
 	ReportChannel(w http.ResponseWriter, r *http.Request, handle string)
 	// WatchChannel Say that a channel is being watched. Sent every 30 seconds
@@ -2892,7 +2892,7 @@ func (_ Unimplemented) UpdateChannelChatSettings(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// ReportChannel Report a channel to the operator
+// ReportChannel Report a channel, or a message in its chat, to the operator
 // (POST /channels/{handle}/report)
 func (_ Unimplemented) ReportChannel(w http.ResponseWriter, r *http.Request, handle string) {
 	w.WriteHeader(http.StatusNotImplemented)

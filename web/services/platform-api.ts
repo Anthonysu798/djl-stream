@@ -229,7 +229,7 @@ export const platformApi = {
   // Say that a channel is being watched. Sent every 30 seconds.
   watchChannel: (handle: string) =>
     request<{ viewers: number }>('POST', `/channels/${encodeURIComponent(handle)}/watch`),
-  // Report a channel to the operator.
+  // Report a channel, or a message in its chat, to the operator.
   reportChannel: (
     handle: string,
     body: {
@@ -245,6 +245,7 @@ export const platformApi = {
         | 'impersonation'
         | 'other';
       details?: string;
+      messageId?: string;
     },
   ) => request<void>('POST', `/channels/${encodeURIComponent(handle)}/report`, body),
   // Send the operator a notice about copyright, without an account.

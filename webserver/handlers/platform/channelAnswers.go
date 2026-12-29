@@ -17,6 +17,7 @@ const (
 	codeOwnChannel        = "own_channel"
 	codeEmailUnverified   = "email_unverified"
 	codeTooManyModerators = "too_many_moderators"
+	codeMessageGone       = "message_gone"
 )
 
 // writeChannelError answers a request that the channels service refused.
@@ -29,10 +30,12 @@ func writeChannelError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusBadRequest, codeOwnChannel, "This is your own channel.", "")
 	case errors.Is(err, channels.ErrTooManyModerators):
 		writeError(w, http.StatusBadRequest, codeTooManyModerators, "The channel can't have more moderators.", "")
-	case errors.Is(err, channels.ErrNotAllowed):
+	case errors.Is(err, channels.ErrNotAllowed), errors.Is(err, channels.ErrOwnMessage):
 		writeError(w, http.StatusForbidden, codeForbidden, "You are not allowed to do this.", "")
 	case errors.Is(err, channels.ErrTooMany):
 		writeError(w, http.StatusTooManyRequests, codeTooMany, "Too many attempts. Try again later.", "")
+	case errors.Is(err, channels.ErrMessageNotFound):
+		writeError(w, http.StatusNotFound, codeMessageGone, "This message can't be reported anymore. It or the account of its author is gone.", "")
 	case errors.Is(err, models.ErrChannelNotFound), errors.Is(err, models.ErrAccountNotFound),
 		errors.Is(err, channels.ErrCategoryNotFound), errors.Is(err, channels.ErrReportNotFound):
 		writeError(w, http.StatusNotFound, codeNotFound, "This does not exist.", "")

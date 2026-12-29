@@ -24,6 +24,8 @@ var (
 	ErrTooManyModerators = channelrepository.ErrTooManyModerators
 	ErrCategoryNotFound  = channelrepository.ErrCategoryNotFound
 	ErrReportNotFound    = channelrepository.ErrReportNotFound
+	ErrMessageNotFound   = channelrepository.ErrMessageNotFound
+	ErrOwnMessage        = channelrepository.ErrOwnMessage
 )
 
 // InvalidError is returned for a value that can't be saved.

@@ -375,11 +375,12 @@ func (r *Repository) Restore(accountID string) error {
 // the end, for the files of its pictures to be deleted.
 //
 // Its open reports about others stay as well, without who sent them, or nobody
-// would look at what they are about.
+// would look at what they are about. Reports about messages that others wrote in
+// its chat are about them and stay too.
 //
-// When the account is suspended, or somebody has reported its channel or sent a
-// notice about copyright that is still new, a record stays, whoever deletes it.
-// Otherwise nothing does.
+// When the account is suspended, or somebody has reported its channel or one of its
+// messages or sent a notice about copyright that is still new, a record stays,
+// whoever deletes it. Otherwise nothing does.
 func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 	return r.deleteIf(account, nil)
 }
@@ -401,7 +402,7 @@ func (r *Repository) deleteIf(account *models.Account, mayDelete func(context.Co
 		if err != nil {
 			return notFound(err)
 		}
-		openReports, err := q.CountOpenReportsAboutChannel(ctx, channelID)
+		openReports, err := q.CountOpenReportsAboutAccount(ctx, account.ID)
 		if err != nil {
 			return err
 		}
@@ -413,7 +414,7 @@ func (r *Repository) deleteIf(account *models.Account, mayDelete func(context.Co
 			return err
 		}
 		err = firstError(
-			q.DeleteChannelReports(ctx, db.DeleteChannelReportsParams{ChannelID: channelID, AccountID: account.ID}),
+			q.DeleteChannelReports(ctx, account.ID),
 			q.ForgetAccountAsReporter(ctx, account.ID),
 			q.DeleteChannelBroadcasts(ctx, channelID),
 			q.DeleteAccountBans(ctx, db.DeleteAccountBansParams{ChannelID: channelID, AccountID: account.ID}),

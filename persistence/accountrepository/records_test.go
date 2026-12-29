@@ -26,7 +26,7 @@ func reported(t *testing.T, r *Repository) (alice *models.Account, channelID str
 	}
 	r.mustExec(t, `UPDATE channels SET title = 'My title', tags = '["one"]', category_id = 'music' WHERE id = ?`, channelID)
 	r.mustExec(t, "INSERT INTO broadcasts (id, channel_id, title, started_at, ip_address) VALUES ('b1', ?, 'A broadcast', ?, '203.0.113.8, 2001:db8::1')", channelID, now)
-	r.mustExec(t, "INSERT INTO channel_reports (id, channel_id, reporter_id, reason, details, created_at, broadcast_id) VALUES ('r1', ?, ?, 'minors', 'Look', ?, 'b1')", channelID, bob.ID, now)
+	r.mustExec(t, "INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, details, created_at, broadcast_id) VALUES ('r1', ?, ?, ?, 'minors', 'Look', ?, 'b1')", channelID, alice.ID, bob.ID, now)
 	r.mustExec(t, "INSERT INTO messages (id, user_id, body, eventType, channel_id, timestamp) VALUES ('m1', ?, 'in the channel', 'CHAT', ?, ?)", bob.UserID, channelID, now)
 	r.mustExec(t, "INSERT INTO messages (id, user_id, body, eventType, channel_id, timestamp) VALUES ('m2', ?, 'on main', 'CHAT', '', ?)", alice.UserID, now.Add(-time.Minute))
 	r.mustExec(t, "INSERT INTO messages (id, user_id, body, eventType, channel_id, timestamp) VALUES ('m3', ?, 'not about alice', 'CHAT', '', ?)", bob.UserID, now)
@@ -113,7 +113,10 @@ func TestWhichDeletionLeavesARecord(t *testing.T) {
 			r.mustExec(t, "UPDATE channel_reports SET resolved_at = created_at")
 		}, 0},
 		"a report about somebody else": {func(t *testing.T, r *Repository, alice *models.Account) {
-			r.mustExec(t, "UPDATE channel_reports SET reporter_id = ?, channel_id = 'other'", alice.ID)
+			r.mustExec(t, "UPDATE channel_reports SET reporter_id = ?, account_id = 'other'", alice.ID)
+		}, 0},
+		"an open report about a message in its chat": {func(t *testing.T, r *Repository, _ *models.Account) {
+			r.mustExec(t, "UPDATE channel_reports SET account_id = 'other', message_id = 'm'")
 		}, 0},
 		"a suspended account": {func(t *testing.T, r *Repository, alice *models.Account) {
 			r.mustExec(t, "DELETE FROM channel_reports")
@@ -211,7 +214,7 @@ func TestOpenReportsOutliveTheReporter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r.mustExec(t, "INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at, resolved_at) VALUES ('r2', ?, ?, 'spam', ?, ?)", channelID, bob.ID, time.Now().UTC(), time.Now().UTC())
+	r.mustExec(t, "INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, created_at, resolved_at) SELECT 'r2', id, account_id, ?, 'spam', ?, ? FROM channels WHERE id = ?", bob.ID, time.Now().UTC(), time.Now().UTC(), channelID)
 	if _, err := r.Delete(bob); err != nil {
 		t.Fatal(err)
 	}
@@ -221,5 +224,57 @@ func TestOpenReportsOutliveTheReporter(t *testing.T) {
 	}
 	if places := r.placesOf(t, bob.ID); len(places) != 0 {
 		t.Errorf("bob is still in %v", places)
+	}
+}
+
+// Messages are deleted after two hours, so the reports have the only copy.
+func TestReportsAboutMessages(t *testing.T) {
+	r := newRepository(t)
+	alice, channelID := reported(t, r)
+	bob, err := r.ByUsername("bob")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	about := func(id, where, author string, reporter *models.Account) {
+		r.mustExec(t, "INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, created_at, message_id, message_body, message_at) VALUES (?, ?, ?, ?, 'hate', ?, 'm', 'words', ?)", id, where, author, reporter.ID, now, now)
+	}
+	r.mustExec(t, "DELETE FROM channel_reports")
+	about("bob in the chat of alice", channelID, bob.ID, alice)
+	about("bob on main", models.MainChannelID, bob.ID, alice)
+
+	// They are not about alice, and stay when her channel is gone.
+	if _, err := r.Delete(alice); err != nil {
+		t.Fatal(err)
+	}
+	if _, total, _ := r.Records(0, 10); total != 0 {
+		t.Errorf("%d records of somebody nobody reported", total)
+	}
+	if err := r.Suspend(bob, "hate"); err != nil {
+		t.Fatal(err)
+	}
+	_, snapshot, _ := r.onlyRecord(t)
+	if len(snapshot.Reports) != 2 {
+		t.Fatalf("reports = %+v", snapshot.Reports)
+	}
+	channels := map[string]bool{}
+	for _, report := range snapshot.Reports {
+		if report.Message == nil || report.Message.Text != "words" || report.Message.SentAt == nil || report.Reporter != "" {
+			t.Fatalf("report = %+v", report)
+		}
+		channels[report.Message.Channel] = true
+	}
+	if !channels["main"] || !channels[""] {
+		t.Errorf("the channels are %v", channels)
+	}
+
+	r.mustExec(t, "DELETE FROM account_records")
+	if _, err := r.Delete(bob); err != nil {
+		t.Fatal(err)
+	}
+	r.onlyRecord(t)
+	var left int
+	if err := r.datastore.DB.QueryRow("SELECT count(*) FROM channel_reports").Scan(&left); err != nil || left != 0 {
+		t.Errorf("%d reports about nobody, %v", left, err)
 	}
 }

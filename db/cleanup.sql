@@ -75,6 +75,7 @@ WHERE accounts.has_to_confirm = 1 AND accounts.confirm_by <= @now AND accounts.e
 	AND accounts.id NOT IN (SELECT channel_moderators.account_id FROM channel_moderators)
 	AND NOT EXISTS (SELECT 1 FROM broadcasts WHERE broadcasts.channel_id = channels.id)
 	AND channels.id NOT IN (SELECT channel_reports.channel_id FROM channel_reports)
+	AND accounts.id NOT IN (SELECT channel_reports.account_id FROM channel_reports)
 	AND accounts.id NOT IN (SELECT channel_reports.reporter_id FROM channel_reports)
 	AND accounts.id NOT IN (SELECT account_records.account_id FROM account_records)
 	AND accounts.id NOT IN (SELECT copyright_notices.account_id FROM copyright_notices)

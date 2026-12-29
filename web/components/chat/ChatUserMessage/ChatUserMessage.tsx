@@ -1,4 +1,4 @@
-import { ComponentType, FC, memo, useEffect, useMemo, useState } from 'react';
+import { ComponentType, FC, memo, useEffect, useMemo, useRef, useState } from 'react';
 import cn from 'classnames';
 import { useAtomValue } from 'jotai';
 import dynamic from 'next/dynamic';
@@ -45,7 +45,9 @@ export type MessageMenuProps = {
 export type ChatUserMessageProps = {
   message: ChatMessage;
   showModeratorMenu: boolean;
-  // The menu of a moderator where the chat has its own moderation.
+  // Whether somebody who does not moderate can report it, in the same menu.
+  canReport?: boolean;
+  // The menu where the chat has its own moderation.
   messageMenu?: ComponentType<MessageMenuProps>;
   highlightString: string;
   sentBySelf: boolean;
@@ -58,31 +60,39 @@ export type ChatUserMessageProps = {
   onHold?: (id: string, holds: boolean) => void;
 };
 
+// How long the menu can be opened after a tap on the message.
+const PICK_TIME = 4000;
+
 const urlMatcher = new UrlMatcher('url', { customTLDs: ['online'] });
 const emojiMatcher = new ChatMessageEmojiMatcher('emoji', { className: 'emoji' });
 
-type ModeratorToolsProps = Pick<
+type MessageToolsProps = Pick<
   ChatUserMessageProps,
   'message' | 'messageMenu' | 'isAuthorModerator' | 'isAuthorBot' | 'onHold'
->;
+> & {
+  isViewer: boolean;
+  // Whether the reader is at this message, with the keyboard or after a tap.
+  isAttended: boolean;
+};
 
 // Every message has the button, but a menu with its dialogs only the one that
 // somebody asked about. Meanwhile the chat holds still: the message would leave
 // under the pointer, and take an open dialog with it.
-const ModeratorTools: FC<ModeratorToolsProps> = ({
+const MessageTools: FC<MessageToolsProps> = ({
   message,
   messageMenu: MessageMenu,
   isAuthorModerator,
   isAuthorBot,
+  isViewer,
+  isAttended,
   onHold,
 }) => {
   const { id, user } = message;
   const accessToken = useAtomValue(accessTokenAtom);
   const [isAsked, setIsAsked] = useState(false);
   const [isPointed, setIsPointed] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
-  const holds = isPointed || isFocused || isBusy;
+  const holds = isPointed || isBusy || isAttended;
 
   useEffect(() => {
     if (!holds) return undefined;
@@ -92,7 +102,14 @@ const ModeratorTools: FC<ModeratorToolsProps> = ({
 
   const menu = () => {
     if (!isAsked) {
-      return <MessageMenuButton name={user.displayName} onClick={() => setIsAsked(true)} />;
+      return (
+        <MessageMenuButton
+          name={user.displayName}
+          isViewer={isViewer}
+          messageId={id}
+          onClick={() => setIsAsked(true)}
+        />
+      );
     }
     return MessageMenu ? (
       <MessageMenu message={message} startsOpen onBusy={setIsBusy} />
@@ -114,19 +131,46 @@ const ModeratorTools: FC<ModeratorToolsProps> = ({
       className={styles.menu}
       onPointerEnter={event => setIsPointed(event.pointerType === 'mouse')}
       onPointerLeave={() => setIsPointed(false)}
-      // With the keyboard, and not when a click has left the focus behind.
-      onFocus={event => setIsFocused(event.target.matches(':focus-visible'))}
-      onBlur={() => setIsFocused(false)}
     >
       {menu()}
     </span>
   );
 };
 
+// Without a pointer that hovers, a tap on a message brings up its menu for a while.
+// Moderators see theirs all the time. It goes away by itself, because people also tap
+// on the chat to put the keyboard away, and it holds the chat still.
+const usePick = () => {
+  const element = useRef<HTMLDivElement>(null);
+  const [isPicked, setIsPicked] = useState(false);
+
+  useEffect(() => {
+    if (!isPicked) return undefined;
+    const leave = () => setIsPicked(false);
+    const onPointerDown = ({ target }: PointerEvent) => {
+      if (!element.current?.contains(target as Node)) leave();
+    };
+    const timer = setTimeout(leave, PICK_TIME);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [isPicked]);
+
+  const onClick = ({ target }: { target: EventTarget }) => {
+    // The menu and its dialogs are elsewhere on the page.
+    if (!element.current?.contains(target as Node)) return;
+    if (window.matchMedia?.('(hover: none)').matches) setIsPicked(true);
+  };
+  return { element, isPicked, onClick };
+};
+
 const Message: FC<ChatUserMessageProps> = ({
   message,
   highlightString,
   showModeratorMenu,
+  canReport = false,
   messageMenu,
   sentBySelf,
   sameUserAsLast,
@@ -140,6 +184,9 @@ const Message: FC<ChatUserMessageProps> = ({
   const { lang } = useSelectedLanguage();
   const { body, user, timestamp } = message;
   const { displayName, displayColor, createdAt, level, role } = user;
+  const { element, isPicked, onClick } = usePick();
+  const [isFocused, setIsFocused] = useState(false);
+  const isViewer = !showModeratorMenu && canReport && !sentBySelf;
 
   const { matchers, isMention, isJumbo } = useMemo(() => {
     const highlightMatcher = new ChatMessageHighlightMatcher('highlight', { highlightString });
@@ -155,7 +202,10 @@ const Message: FC<ChatUserMessageProps> = ({
   const fullTimestamp = formatTimestamp(timestamp, lang);
 
   return (
+    // The button is there without it for the keyboard and screen readers.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
+      ref={element}
       className={cn(
         styles.message,
         {
@@ -164,10 +214,16 @@ const Message: FC<ChatUserMessageProps> = ({
           [styles.own]: sentBySelf,
           [styles.mention]: isMention,
           [styles.moderated]: showModeratorMenu,
+          [styles.reportable]: isViewer,
+          [styles.picked]: isViewer && isPicked,
         },
         'chat-message_user',
       )}
       style={authorStyle(displayColor)}
+      onClick={isViewer ? onClick : undefined}
+      // With the keyboard, and not when a click has left the focus behind.
+      onFocus={event => setIsFocused(event.target.matches(':focus-visible'))}
+      onBlur={() => setIsFocused(false)}
     >
       <div className={styles.header}>
         <span
@@ -204,12 +260,14 @@ const Message: FC<ChatUserMessageProps> = ({
             {clock}
           </time>
         )}
-        {showModeratorMenu && (
-          <ModeratorTools
+        {(showModeratorMenu || isViewer) && (
+          <MessageTools
             message={message}
             messageMenu={messageMenu}
             isAuthorModerator={isAuthorModerator}
             isAuthorBot={isAuthorBot}
+            isViewer={isViewer}
+            isAttended={isFocused || isPicked}
             onHold={onHold}
           />
         )}

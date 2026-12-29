@@ -22,6 +22,7 @@ export type ChatRowProps = {
   usernameToHighlight: string;
   chatUserId: string;
   isModerator: boolean;
+  canReport: boolean;
   messageMenu?: ComponentType<MessageMenuProps>;
   // Whether the messages before and after it are by the same person.
   sameUserAsLast: boolean;
@@ -37,6 +38,7 @@ const Row: FC<ChatRowProps> = ({
   usernameToHighlight,
   chatUserId,
   isModerator,
+  canReport,
   messageMenu,
   sameUserAsLast,
   sameUserAsNext,
@@ -55,6 +57,7 @@ const Row: FC<ChatRowProps> = ({
           <ChatUserMessage
             message={message}
             showModeratorMenu={isModerator}
+            canReport={canReport}
             messageMenu={messageMenu}
             highlightString={usernameToHighlight}
             sentBySelf={user?.id === chatUserId}

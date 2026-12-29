@@ -286,6 +286,7 @@ export const Content: FC = () => {
       setShowFollowModal={setShowFollowModal}
       externalActionSelected={externalActionSelected}
       expanded={showOffline}
+      name={name}
     />
   );
 

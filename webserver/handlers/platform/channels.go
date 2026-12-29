@@ -3,6 +3,7 @@ package platform
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
@@ -109,10 +110,16 @@ func (h *Handler) viewerOf(channelID, accountID string) (generated.ChannelViewer
 	}, nil
 }
 
-// ReportChannel answers POST /channels/{handle}/report.
+// ReportChannel answers POST /channels/{handle}/report. Unlike elsewhere, this can
+// be the server's own channel.
 func (h *Handler) ReportChannel(w http.ResponseWriter, r *http.Request, handle string) {
-	account, channel, ok := h.accountAndChannel(w, r, handle)
-	if !ok {
+	account := h.requireAccount(w, r)
+	if account == nil {
+		return
+	}
+	channel, err := h.reportedChannel(handle)
+	if err != nil {
+		writeChannelError(w, err)
 		return
 	}
 	var report generated.ReportChannelJSONBody
@@ -123,11 +130,12 @@ func (h *Handler) ReportChannel(w http.ResponseWriter, r *http.Request, handle s
 		writeError(w, http.StatusBadRequest, codeInvalid, "This is not one of the reasons.", "reason")
 		return
 	}
-	details := ""
-	if report.Details != nil {
-		details = *report.Details
+	reason, details := string(report.Reason), valueOf(report.Details)
+	if report.MessageId != nil {
+		err = h.Channels.ReportMessage(account.ID, channel, *report.MessageId, reason, details)
+	} else {
+		err = h.Channels.Report(account.ID, channel, reason, details)
 	}
-	err := h.Channels.Report(account.ID, channel, string(report.Reason), details)
 	if errors.Is(err, channels.ErrOwnChannel) {
 		// The code for one's own channel is about following it.
 		err = channels.ErrNotAllowed
@@ -137,4 +145,12 @@ func (h *Handler) ReportChannel(w http.ResponseWriter, r *http.Request, handle s
 		return
 	}
 	writeDone(w)
+}
+
+func (h *Handler) reportedChannel(handle string) (*models.Channel, error) {
+	if strings.EqualFold(handle, models.MainChannelHandle) {
+		own := h.ownChannel()
+		return &own.Channel, nil
+	}
+	return h.Channels.ChannelByHandle(handle)
 }

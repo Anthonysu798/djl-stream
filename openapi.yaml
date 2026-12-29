@@ -5993,7 +5993,7 @@ paths:
         schema:
           type: string
     post:
-      summary: Report a channel to the operator
+      summary: Report a channel, or a message in its chat, to the operator
       operationId: ReportChannel
       tags: ['Internal', 'Platform']
       requestBody:
@@ -6010,6 +6010,9 @@ paths:
                   enum: ['violence', 'hate', 'sexual', 'minors', 'intimate', 'self_harm', 'copyright', 'spam', 'impersonation', 'other']
                 details:
                   type: string
+                messageId:
+                  type: string
+                  description: A message in the chat of the channel. The report is about its author then. Left out for one about the channel.
       responses:
         '204':
           description: Done
@@ -8900,6 +8903,7 @@ components:
       properties:
         channel:
           type: string
+          description: Empty when it is gone.
         reason:
           type: string
         details:
@@ -8907,6 +8911,23 @@ components:
         createdAt:
           type: string
           format: date-time
+        message:
+          $ref: '#/components/schemas/ExportedReportedMessage'
+    ExportedReportedMessage:
+      description: The chat message that a report is about. If it was hidden before the report, nothing else is said about it.
+      type: object
+      required:
+        - hidden
+      properties:
+        author:
+          type: string
+        html:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+        hidden:
+          type: boolean
     ExportedMessage:
       description: A chat message that is still stored.
       type: object
@@ -9122,12 +9143,13 @@ components:
           items:
             $ref: '#/components/schemas/Announcement'
     ChannelReport:
-      description: A complaint about a channel.
+      description: A complaint about a channel, or about a message in its chat.
       type: object
       required:
         - id
         - channel
         - accountId
+        - username
         - reporter
         - reason
         - details
@@ -9138,9 +9160,13 @@ components:
           type: string
         channel:
           type: string
+          description: Where it was. Empty when the channel of a message is gone.
         accountId:
           type: string
-          description: The account that the channel belongs to.
+          description: The account that the report is about, which is the owner of the channel or the author of the message. Empty for the server's own channel.
+        username:
+          type: string
+          description: The name of that account.
         reporter:
           type: string
           description: Empty once the account of the reporter was deleted.
@@ -9161,6 +9187,23 @@ components:
           type: string
           format: date-time
           description: When that broadcast started. Left out if the channel was not live.
+        message:
+          $ref: '#/components/schemas/ReportedMessage'
+    ReportedMessage:
+      description: A copy of the chat message that a report is about. Left out if it is about the channel.
+      type: object
+      required:
+        - html
+        - hidden
+      properties:
+        html:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+        hidden:
+          type: boolean
+          description: Whether it was hidden in the chat before the report.
     OpenReports:
       description: How many reports the operator has not handled.
       type: object
