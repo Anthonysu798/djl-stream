@@ -6,6 +6,7 @@ import (
 	"net"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -50,7 +51,10 @@ func TestParseProxyHeader(t *testing.T) {
 	}
 }
 
-func TestThroughProxy(t *testing.T) {
+// With a clock of its own, a busy machine makes no difference.
+func TestThroughProxy(t *testing.T) { synctest.Test(t, testThroughProxy) }
+
+func testThroughProxy(t *testing.T) {
 	const header = "PROXY TCP4 203.0.113.7 172.30.99.3 51234 1936\r\n"
 	try := func(sent string, thenClose bool) (net.Conn, time.Duration, error) {
 		server, proxy := net.Pipe()
@@ -81,14 +85,14 @@ func TestThroughProxy(t *testing.T) {
 		"another command": "PROXZ TCP4",
 		"without an end":  "PROXY TCP4 " + strings.Repeat("1", 5000),
 	} {
-		if _, took, err := try(sent, false); !errors.Is(err, errProxyHeader) || took > time.Second {
+		if _, took, err := try(sent, false); !errors.Is(err, errProxyHeader) || took != 0 {
 			t.Errorf("%s: %v after %v", what, err, took)
 		}
 	}
 	if _, _, err := try(header[:20], true); !errors.Is(err, errProxyHeader) || !errors.Is(err, io.EOF) {
 		t.Errorf("half a line: %v", err)
 	}
-	if _, took, err := try("", false); !errors.Is(err, errProxyHeader) || took < proxyHeaderLimit || took > 2*proxyHeaderLimit {
+	if _, took, err := try("", false); !errors.Is(err, errProxyHeader) || took != proxyHeaderLimit {
 		t.Errorf("nothing: %v after %v", err, took)
 	}
 }

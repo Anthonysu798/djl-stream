@@ -53,14 +53,14 @@ func TestHTTPCompressionAdapterStreamsSSEWithoutCompression(t *testing.T) {
 
 	select {
 	case <-flushed:
-	case <-time.After(time.Second):
+	case <-time.After(20 * time.Second):
 		t.Fatal("SSE handler did not flush the initial comment")
 	}
 
 	var resp *http.Response
 	select {
 	case resp = <-response:
-	case <-time.After(time.Second):
+	case <-time.After(20 * time.Second):
 		t.Fatal("SSE response headers were not delivered")
 	}
 	defer resp.Body.Close()

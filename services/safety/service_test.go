@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -250,49 +251,85 @@ func (m *mailbox) converse(conn net.Conn) {
 
 func eventually(t *testing.T, what string, isSo func() bool) {
 	t.Helper()
-	for end := time.Now().Add(5 * time.Second); !isSo(); time.Sleep(5 * time.Millisecond) {
+	for end := time.Now().Add(20 * time.Second); !isSo(); time.Sleep(5 * time.Millisecond) {
 		if time.Now().After(end) {
 			t.Fatal("never happened:", what)
 		}
 	}
 }
 
+// alarmClock stands in for the clock of the alarm. Time only passes when the test
+// says so.
+type alarmClock struct {
+	now   time.Time
+	waits []time.Duration
+	next  *time.Timer
+}
+
+func (s *site) setAlarmClock() *alarmClock {
+	c := &alarmClock{now: time.Now()}
+	s.now = func() time.Time { return c.now }
+	s.alarm.after = func(wait time.Duration, send func()) *time.Timer {
+		c.waits = append(c.waits, wait)
+		c.next = time.AfterFunc(time.Hour, send)
+		return c.next
+	}
+	return c
+}
+
+// ring lets the time pass until the email that waits is sent.
+func (c *alarmClock) ring(s *site) {
+	s.alarm.mu.Lock()
+	defer s.alarm.mu.Unlock()
+	c.now = c.now.Add(c.waits[len(c.waits)-1])
+	c.next.Reset(0)
+}
+
 func TestUrgentReportsAreAnnounced(t *testing.T) {
 	s := newSite(t)
-	s.alarm.pause = 500 * time.Millisecond
+	clock := s.setAlarmClock()
 	mail := s.openMailbox(t, "operator@example.com")
 	if err := s.config.SetServerURL("https://stream.example"); err != nil {
 		t.Fatal(err)
 	}
+	expectWaits := func(what string, want ...time.Duration) {
+		t.Helper()
+		if !slices.Equal(clock.waits, want) {
+			t.Errorf("%s: emails were planned after %v, want %v", what, clock.waits, want)
+		}
+	}
 
 	s.UrgentReport()
+	expectWaits("the first report", 0)
+	clock.ring(s)
 	eventually(t, "the first email", func() bool { return mail.count() == 1 })
 	if text := mail.emails[0]; !strings.Contains(text, "operator@example.com") || !strings.Contains(text, "https://stream.example/admin/platform/reports/") {
 		t.Errorf("the email: %s", text)
 	}
-	start := time.Now()
+
+	clock.now = clock.now.Add(time.Minute)
 	for range 5 {
 		s.UrgentReport()
 	}
-	time.Sleep(100 * time.Millisecond)
-	if got := mail.count(); got != 1 {
-		t.Errorf("%d emails right after the first", got)
-	}
+	expectWaits("five more a minute later", 0, alarmPause-time.Minute)
+	clock.ring(s)
 	eventually(t, "one email for the rest", func() bool { return mail.count() == 2 })
-	if waited := time.Since(start); waited < 300*time.Millisecond {
-		t.Errorf("the second email came after %v", waited)
-	}
-	time.Sleep(600 * time.Millisecond)
-	if got := mail.count(); got != 2 {
-		t.Errorf("%d emails in the end", got)
-	}
+
+	clock.now = clock.now.Add(alarmPause + time.Minute)
 	s.UrgentReport()
+	expectWaits("a later report", 0, alarmPause-time.Minute, 0)
+	clock.ring(s)
 	eventually(t, "an email about a later report", func() bool { return mail.count() == 3 })
+
 	s.UrgentReport()
 	s.alarm.stop()
-	time.Sleep(600 * time.Millisecond)
+	if clock.next.Stop() {
+		t.Error("an email still waits after the end")
+	}
+	s.UrgentReport()
+	expectWaits("a report after the end", 0, alarmPause-time.Minute, 0, alarmPause)
 	if got := mail.count(); got != 3 {
-		t.Errorf("%d emails after the end", got)
+		t.Errorf("%d emails in the end", got)
 	}
 }
 

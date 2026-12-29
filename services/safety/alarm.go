@@ -31,7 +31,7 @@ func (s *Service) UrgentReport() {
 	if !a.last.IsZero() {
 		wait = max(0, a.pause-s.now().Sub(a.last))
 	}
-	a.next = time.AfterFunc(wait, s.sendAlarm)
+	a.next = a.after(wait, s.sendAlarm)
 }
 
 // alarmTo returns where the operator gets email, or nothing. The contact of the

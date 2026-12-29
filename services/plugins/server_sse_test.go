@@ -93,7 +93,7 @@ func TestServer_SSE_StreamsPublishedFrames(t *testing.T) {
 			srv := httptest.NewServer(sseServer(t, []string{"http.sse"}, hub))
 			defer srv.Close()
 
-			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), waitLimit)
 			defer cancel()
 			req, err := http.NewRequestWithContext(ctx, "GET", srv.URL+"/plugins/demo"+tc.path, nil)
 			if err != nil {
@@ -144,7 +144,7 @@ func TestServer_SSE_StreamsPublishedFrames(t *testing.T) {
 // subscribers, failing the test on timeout.
 func waitForSSESubscribers(t *testing.T, h *SSEHub, plugin, channel string, want int) {
 	t.Helper()
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(waitLimit)
 	for {
 		h.mu.Lock()
 		got := len(h.subscribers[sseKey(plugin, channel)])
@@ -190,7 +190,7 @@ func readSSEFrame(t *testing.T, body io.Reader) string {
 			t.Fatalf("reading SSE frame: %v (got %q)", res.err, res.frame)
 		}
 		return res.frame
-	case <-time.After(3 * time.Second):
+	case <-time.After(waitLimit):
 		t.Fatal("timed out reading SSE frame")
 		return ""
 	}

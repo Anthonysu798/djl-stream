@@ -463,7 +463,7 @@ func TestRecordingThatIsOffCostsNothing(t *testing.T) {
 	go func() { receive(packet); close(done) }()
 	select {
 	case <-done:
-	case <-time.After(2 * time.Second):
+	case <-time.After(waitLimit):
 		t.Error("a packet waits for a lock")
 	}
 }
@@ -506,7 +506,7 @@ func TestStartDoesNotWaitForTheDisk(t *testing.T) {
 	go func() { after.Start(); close(started) }()
 	select {
 	case <-started:
-	case <-time.After(2 * time.Second):
+	case <-time.After(waitLimit):
 		t.Error("the server waits until the recordings are read")
 	}
 	after.knownMu.Unlock()

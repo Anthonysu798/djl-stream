@@ -65,6 +65,8 @@ type Service struct {
 	// takes as long.
 	nobodysHash string
 	wrongDelay  time.Duration
+	// sleep is time.Sleep, except in tests.
+	sleep func(time.Duration)
 
 	deviceSecret []byte
 	// codeSecret keeps codes from being worked out from their hashes, which
@@ -105,6 +107,7 @@ func New(deps Deps) *Service {
 		known:        make(slots, knownAtOnce),
 		nobodysHash:  nobodysHash,
 		wrongDelay:   wrongPasswordDelay,
+		sleep:        time.Sleep,
 		deviceSecret: deviceSecret,
 		codeSecret:   secret,
 		jobs:         make(chan struct{}, jobsAtOnce),

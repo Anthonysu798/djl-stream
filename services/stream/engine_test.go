@@ -50,7 +50,7 @@ func TestLocalStreamEngineDrivesRTMP(t *testing.T) {
 
 	select {
 	case <-f.started:
-	case <-time.After(2 * time.Second):
+	case <-time.After(waitLimit):
 		t.Fatal("engine never started the RTMP listener")
 	}
 

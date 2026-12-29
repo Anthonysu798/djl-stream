@@ -169,35 +169,34 @@ func TestSpellingsOfAnAddressShareTheirGuesses(t *testing.T) {
 func TestWrongPasswordsTakeNoSlotWhileTheyWait(t *testing.T) {
 	t.Parallel()
 	s := newSite(t)
-	s.wrongDelay = 700 * time.Millisecond
+	waiting, goOn := make(chan struct{}), make(chan struct{})
+	s.sleep = func(time.Duration) {
+		close(waiting)
+		<-goOn
+	}
 	solution := s.proofs(1)()
 	for range freeGuesses {
 		s.freeAttempts.Allow("login alice")
 	}
-	isWaiting := func() bool {
+	busyLanes := func() int {
 		s.lanes.mu.Lock()
 		defer s.lanes.mu.Unlock()
-		return len(s.lanes.busy) == 1 && len(s.strangers) == 0
+		return len(s.lanes.busy)
 	}
 
 	answered := make(chan error, 1)
 	go func() { answered <- s.wrong(request(), "alice", &solution) }()
-	for {
-		select {
-		case err := <-answered:
-			t.Fatalf("answered %v and never waited without a slot", err)
-		case <-time.After(5 * time.Millisecond):
-		}
-		// It is also in the lane without a slot for a moment before.
-		if isWaiting() {
-			time.Sleep(100 * time.Millisecond)
-			if isWaiting() {
-				break
-			}
-		}
+	select {
+	case err := <-answered:
+		t.Fatalf("answered %v and never waited", err)
+	case <-waiting:
 	}
+	if lanes, slots := busyLanes(), len(s.strangers); lanes != 1 || slots != 0 {
+		t.Errorf("a wrong password that waits has %d lanes and %d slots, want a lane alone", lanes, slots)
+	}
+	close(goOn)
 	wantProblem(t, "the guess", <-answered, ErrWrongCredentials)
-	if len(s.lanes.busy) != 0 {
+	if busyLanes() != 0 {
 		t.Error("the lane stays closed")
 	}
 }
