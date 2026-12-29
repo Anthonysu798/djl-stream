@@ -7,7 +7,7 @@ The archives and the binary inside them are named `djl-stream`. The licence file
 ## Publish a release
 
 1. Set `StaticVersionNumber` in [`config/constants.go`](../config/constants.go) the version in `openapi.yaml` and `DJL_STREAM_VERSION` in [`deploy/.env.example`](../deploy/.env.example) to the new version, and merge that to `develop`.
-2. Wait until the checks on that commit of `develop` have passed. The release workflow does not run the tests again.
+2. Wait until the checks on that commit of `develop` have passed. The release workflow does not run them again, except for the Go tests on macOS. **Go Tests on macOS** often fails only because GitHub has no Mac, and then a job in it says that nothing was tested. That is no reason to wait.
 3. Tag the commit and push the tag:
 
    ```bash
@@ -17,7 +17,7 @@ The archives and the binary inside them are named `djl-stream`. The licence file
 
 The tag has to be a [semantic version](https://semver.org/) with a leading `v`, and match `StaticVersionNumber`, apart from a suffix. Otherwise nothing is published. This starts two workflows:
 
-- **Release** builds the web interface and the archives for every platform, and creates the GitHub release with generated notes and a `SHA256SUMS` file. Edit the notes on GitHub afterwards.
+- **Release** builds the web interface and the archives for every platform, and creates the GitHub release with generated notes and a `SHA256SUMS` file. Edit the notes on GitHub afterwards. When GitHub has no Mac for it, the job for macOS is cancelled after 15 to 30 minutes and nothing is published. Choose **Re-run failed jobs** then, as often as it takes.
 - **Container image** publishes `ghcr.io/anthonysu798/djl-stream:0.5.0` and moves `:latest` to it.
 
 A tag with a suffix, such as `v0.5.0-rc1`, becomes a pre-release and leaves `:latest` alone.
