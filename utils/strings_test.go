@@ -44,6 +44,9 @@ func TestMakeSafeStringDecodesEntitiesBeforeStrippingHTML(t *testing.T) {
 		{input: "N\x00ul;' \x01and\r\u0085 more", want: "Nul;' and more"},
 		{input: "<\rscript>alert(1)<\x00/script>Alice", want: "Alice"},
 		{input: "&lt;&#13;b&gt;&#1;Alice", want: "Alice"},
+		{input: "&\x00lt;img src=x onerror=alert(1)&\x00gt;Alice", want: "Alice"},
+		{input: "&&#1;lt;b&&#1;gt;Alice", want: "Alice"},
+		{input: "&am\x00p;lt;b&amp;g\x00t;Alice", want: "Alice"},
 	}
 
 	for _, test := range tests {
@@ -52,6 +55,17 @@ func TestMakeSafeStringDecodesEntitiesBeforeStrippingHTML(t *testing.T) {
 				t.Fatalf("MakeSafeStringOfLength(%q) = %q, want %q", test.input, got, test.want)
 			}
 		})
+	}
+
+	// Whatever is put between the signs of a tag, none is left.
+	for _, tag := range []string{"<img src=x onerror=alert(1)>", "&lt;img src=x onerror=alert(1)&gt;", "&amp;lt;img src=x onerror=alert(1)&amp;gt;"} {
+		for _, control := range []string{"\x00", "\x01", "\r", "\x7f", "\u0085", "&#1;", "&#0;", "&#x85;"} {
+			for at := range len(tag) + 1 {
+				if got := MakeSafeStringOfLength(tag[:at]+control+tag[at:], 100); strings.Contains(got, "<img") {
+					t.Errorf("%q at %d of %q becomes %q", control, at, tag, got)
+				}
+			}
+		}
 	}
 
 	nested := `<img src=x onerror=alert(1)>`

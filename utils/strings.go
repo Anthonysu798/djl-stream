@@ -29,9 +29,7 @@ func withoutInvisibleControls(s string) string {
 // trim whitespace, and limit the length.
 func MakeSafeStringOfLength(s string, length int) string {
 	newString, fullyUnescaped := unescapeHTML(s)
-	// Before the tags are taken out, or "<", an invisible character and "script>"
-	// would become one after it.
-	newString = StripHTML(withoutInvisibleControls(newString))
+	newString = StripHTML(newString)
 	// Only decode display entities after the input is stable. If the pass limit
 	// was reached, preserving the encoding prevents latent markup from activating.
 	if fullyUnescaped {
@@ -51,10 +49,13 @@ func MakeSafeStringOfLength(s string, length int) string {
 	return newString
 }
 
+// unescapeHTML decodes entities until none is left, and tells whether it got that far.
+// Control characters go in each pass. One within "&lt;" keeps it from being decoded, so
+// taking it out later would leave a tag that nobody has looked at.
 func unescapeHTML(s string) (string, bool) {
 	const maxPasses = 8
 	for range maxPasses {
-		unescaped := html.UnescapeString(s)
+		unescaped := withoutInvisibleControls(html.UnescapeString(s))
 		if unescaped == s {
 			return s, true
 		}
