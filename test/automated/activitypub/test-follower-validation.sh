@@ -25,7 +25,9 @@ DJL_STREAM_PORT="${DJL_STREAM_PORT:-8080}"
 ADMIN_USER="admin"
 ADMIN_PASS="abc123"
 FEDERATION_USERNAME="streamer"
-VALIDATION_INTERVAL=20  # seconds
+# In seconds. A run takes about 10 seconds and the next one waits for it, so they
+# follow each other without a break.
+VALIDATION_INTERVAL=1
 MAX_TEST_DURATION=600   # Maximum test duration in seconds (10 minutes)
 TEST_START_TIME=""
 
@@ -382,7 +384,7 @@ wait_for_validation() {
     # With 2-second delay between followers and VALIDATION_INTERVAL between runs
     local total_followers=$((${#REAL_ACCOUNTS[@]} + ${#FAKE_ACCOUNTS[@]}))
     local cycles_needed=$(( (total_followers + 4) / 5 ))  # Round up
-    local wait_time=$(( (VALIDATION_INTERVAL + 12) * cycles_needed + 30 ))  # Extra buffer for network delays
+    local wait_time=$(( (VALIDATION_INTERVAL + 12) * cycles_needed + 200 ))  # Extra buffer for network delays
 
     log_info "Total followers: ${total_followers}, estimated cycles needed: ${cycles_needed}"
     log_info "Waiting up to ${wait_time} seconds for validation cycles..."
