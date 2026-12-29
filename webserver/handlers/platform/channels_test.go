@@ -538,6 +538,10 @@ func TestReportsAboutMessages(t *testing.T) {
 		t.Fatal(err)
 	}
 	expectAnswer(t, "a message that is gone", report("mia", "olga", spam), http.StatusNotFound, "message_gone")
+	// The clock of Windows stands still for a moment, and then the order is any.
+	if _, err := s.ds.DB.Exec("UPDATE channel_reports SET created_at = datetime('2026-12-29', '+' || rowid || ' seconds')"); err != nil {
+		t.Fatal(err)
+	}
 	reports := s.openReports()
 	if len(reports) != 4 {
 		t.Fatalf("reports = %+v", reports)
