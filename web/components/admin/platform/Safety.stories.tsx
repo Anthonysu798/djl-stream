@@ -1,8 +1,10 @@
 import { Meta, StoryObj } from '@storybook/nextjs';
 import { AdminFixture } from '../shell/AdminFixture';
 import { BlockDialog } from './BlockDialog';
+import { EnterNoticeDialog } from './EnterNoticeDialog';
 import { HandleReportDialog } from './HandleReportDialog';
 import { KeepLongerDialog } from './KeepLongerDialog';
+import { LetterText } from './LetterText';
 import { RecordDialog } from './RecordDialog';
 
 const meta = {
@@ -50,5 +52,21 @@ export const HandleAReport: Story = {
 export const Block: Story = {
   render: () => (
     <BlockDialog onClose={nothing} onBlock={async () => 'This is on the list already.'} />
+  ),
+};
+
+export const EnterACopyrightNotice: Story = {
+  render: () => <EnterNoticeDialog onClose={nothing} onEntered={nothing} />,
+};
+
+export const LetterToTheOwner: Story = {
+  render: () => (
+    <LetterText
+      letter={{
+        to: 'mara@example.com',
+        subject: 'Somebody says that your stream on DJL Stream used their work',
+        body: 'Hello mara_paints,\n\nwe got the notice below on 1 December 2026.\n\n| Claimant: Rita Rights',
+      }}
+    />
   ),
 };

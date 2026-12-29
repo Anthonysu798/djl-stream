@@ -208,6 +208,7 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
   }
 
   if (step === 'refuse') {
+    const isSent = emailEnabled && Boolean(notice.claimantEmail) && !isSpam;
     return (
       <Modal
         open
@@ -219,7 +220,7 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
           <div className={styles.footer}>
             <Button onClick={() => setStep('read')}>{t(Copyright.back)}</Button>
             <Button type="primary" loading={busy === 'send'} onClick={refuse}>
-              {t(Data.done)}
+              {t(isSent ? Copyright.tell : Data.done)}
             </Button>
           </div>
         }

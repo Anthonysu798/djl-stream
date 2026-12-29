@@ -205,10 +205,13 @@ describe('the notices of the operator', () => {
     });
     const dialog = await read();
     fireEvent.click(dialog.getByRole('button', { name: "Can't forward" }));
-    fireEvent.click(await dialog.findByRole('button', { name: 'Done' }));
+    fireEvent.click(await dialog.findByRole('button', { name: 'Send to the sender' }));
     expect(await dialog.findByText('Write down a reason.')).toBeTruthy();
     fireEvent.change(dialog.getByRole('textbox'), { target: { value: 'No work' } });
-    fireEvent.click(dialog.getByRole('button', { name: 'Done' }));
+    fireEvent.click(dialog.getByLabelText(/^Spam/));
+    expect(dialog.getByRole('button', { name: 'Done' })).toBeTruthy();
+    fireEvent.click(dialog.getByLabelText(/^Spam/));
+    fireEvent.click(dialog.getByRole('button', { name: 'Send to the sender' }));
     expect(await dialog.findByText(/the SMTP server answered 550/)).toBeTruthy();
     expect(dialog.getByRole('button', { name: 'Send to the sender' })).toBeTruthy();
     expect(requests.find(({ name }) => name.startsWith('POST')).body).toEqual({

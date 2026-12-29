@@ -308,3 +308,27 @@ func TestNoEmailWithoutAnAddress(t *testing.T) {
 		}
 	}
 }
+
+func TestCopyrightNoticesAreAnnounced(t *testing.T) {
+	s := newSite(t)
+	mail := s.openMailbox(t, "operator@example.com")
+	if err := s.config.SetServerURL("https://stream.example"); err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		s.NewCopyrightNotice()
+	}
+	eventually(t, "an email", func() bool { return mail.count() == 1 })
+	if text := mail.emails[0]; !strings.Contains(text, "https://stream.example/admin/platform/copyright/") {
+		t.Errorf("the email: %s", text)
+	}
+	// These have a pause of their own.
+	s.UrgentReport()
+	eventually(t, "an email about a report", func() bool { return mail.count() == 2 })
+	s.NewCopyrightNotice()
+	time.Sleep(100 * time.Millisecond)
+	if got := mail.count(); got != 2 {
+		t.Errorf("%d emails within the pause", got)
+	}
+	s.notices.stop()
+}
