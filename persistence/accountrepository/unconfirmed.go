@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"slices"
 	"time"
 
 	"github.com/Anthonysu798/djl-stream/db"
@@ -36,7 +38,7 @@ func (r *Repository) StopTimeToConfirm(account *models.Account) error {
 
 // Unconfirmed returns the ids of up to limit accounts whose address was not
 // confirmed in time, those that wait for longest first. Accounts that streamed, are
-// suspended, or have reports or a record are not among them.
+// suspended, moderate a channel, or have reports or a record are not among them.
 func (r *Repository) Unconfirmed(now time.Time, limit int) ([]string, error) {
 	return r.datastore.GetQueries().GetAccountsToDelete(context.Background(), db.GetAccountsToDeleteParams{
 		Now:      sql.NullTime{Time: now.UTC(), Valid: true},
@@ -69,26 +71,57 @@ func (r *Repository) KeepUnconfirmed(limit int) (int, error) {
 		kept, err = q.KeepUnconfirmedAccounts(ctx, int64(limit))
 		return err
 	})
-	return int(kept), err
+	if err != nil {
+		return 0, err
+	}
+	return int(kept), nil
+}
+
+// MoveTimeToConfirmOn gives accounts more time to confirm their address, but not
+// after latest. It takes up to limit of them whose id comes after another one, and
+// returns the last id that it had, or nothing at the end.
+func (r *Repository) MoveTimeToConfirmOn(by time.Duration, latest time.Time, after string, limit int) (string, error) {
+	var moved []string
+	err := r.change(func(ctx context.Context, q *db.Queries) error {
+		var err error
+		moved, err = q.MoveTimeToConfirmOn(ctx, db.MoveTimeToConfirmOnParams{
+			BySeconds: fmt.Sprintf("%d seconds", int64(by.Seconds())),
+			Latest:    latest.UTC(),
+			After:     after,
+			MaxCount:  int64(limit),
+		})
+		return err
+	})
+	if err != nil || len(moved) == 0 {
+		return "", err
+	}
+	return slices.Max(moved), nil
 }
 
 // DeleteRetiredUsers deletes up to limit chat users of accounts that were deleted
 // before a time, once no message has them as its author. It returns how many there
 // were.
 func (r *Repository) DeleteRetiredUsers(before time.Time, limit int) (int, error) {
-	var deleted []string
+	var retired []string
 	err := r.change(func(ctx context.Context, q *db.Queries) error {
 		var err error
-		deleted, err = q.DeleteRetiredUsers(ctx, db.DeleteRetiredUsersParams{
+		retired, err = q.GetRetiredUsers(ctx, db.GetRetiredUsersParams{
 			DisabledReason: sql.NullString{String: retiredUserReason, Valid: true},
 			DisplayName:    retiredUserName,
 			RetiredBefore:  sql.NullTime{Time: before.UTC(), Valid: true},
 			MaxCount:       int64(limit),
 		})
-		if err != nil || len(deleted) == 0 {
+		if err != nil || len(retired) == 0 {
 			return err
 		}
-		return q.DeleteTokensOfUsers(ctx, deleted)
+		if err := q.DeleteTokensOfUsers(ctx, retired); err != nil {
+			return err
+		}
+		_, err = q.DeleteUsersByID(ctx, retired)
+		return err
 	})
-	return len(deleted), err
+	if err != nil {
+		return 0, err
+	}
+	return len(retired), nil
 }

@@ -28,6 +28,8 @@ func (r *SqlUserRepository) guest(t *testing.T, name string) (id, token string) 
 func TestOnlyUnusedGuestsAreDeleted(t *testing.T) {
 	r := newTestRepo(t)
 	r.datastore.DB.SetMaxOpenConns(1)
+	// They are off on a server, and what refers to a guest has to go first.
+	r.mustExec(t, "PRAGMA foreign_keys = ON")
 	now := time.Now()
 	soon, past := now.Add(time.Hour), now.Add(-time.Hour)
 

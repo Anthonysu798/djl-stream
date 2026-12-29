@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -53,6 +54,7 @@ type UserRepository interface {
 	GetUserByToken(token string) *models.User
 	UseGuests(userIDs []string, now time.Time) error
 	DeleteUnusedGuests(now time.Time, limit int) (int, error)
+	MoveGuestsOn(by time.Duration, now time.Time, after string, limit int) (string, error)
 	InsertExternalAPIUser(token string, name string, color int, scopes []string) error
 	IsDisplayNameAvailable(displayName string) (bool, error)
 	SetAccessTokenToOwner(token, userID string) error
@@ -373,18 +375,42 @@ func (r *SqlUserRepository) DeleteUnusedGuests(now time.Time, limit int) (int, e
 	defer tx.Rollback() //nolint:errcheck
 	q := r.datastore.GetQueries().WithTx(tx)
 
-	deleted, err := q.DeleteUnusedGuests(context.Background(), db.DeleteUnusedGuestsParams{
+	unused, err := q.GetUnusedGuests(context.Background(), db.GetUnusedGuestsParams{
 		UnusedSince: sql.NullTime{Time: now.UTC().Add(-GuestUnusedAfter), Valid: true},
 		Now:         sql.NullTime{Time: now.UTC(), Valid: true},
 		MaxCount:    int64(limit),
 	})
-	if err != nil || len(deleted) == 0 {
+	if err != nil || len(unused) == 0 {
 		return 0, err
 	}
-	if err := q.DeleteTokensOfUsers(context.Background(), deleted); err != nil {
+	if err := q.DeleteTokensOfUsers(context.Background(), unused); err != nil {
 		return 0, err
 	}
-	return len(deleted), tx.Commit()
+	if _, err := q.DeleteUsersByID(context.Background(), unused); err != nil {
+		return 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return 0, err
+	}
+	return len(unused), nil
+}
+
+// MoveGuestsOn acts as if guests had been there later by some time, but not after
+// now. It takes up to limit of them whose id comes after another one, and returns the
+// last id that it had, or nothing at the end.
+func (r *SqlUserRepository) MoveGuestsOn(by time.Duration, now time.Time, after string, limit int) (string, error) {
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+	moved, err := r.datastore.GetQueries().MoveGuestsOn(context.Background(), db.MoveGuestsOnParams{
+		BySeconds: fmt.Sprintf("%d seconds", int64(by.Seconds())),
+		Now:       now.UTC(),
+		After:     after,
+		MaxCount:  int64(limit),
+	})
+	if err != nil || len(moved) == 0 {
+		return "", err
+	}
+	return slices.Max(moved), nil
 }
 
 // SetAccessTokenToOwner will reassign an access token to be owned by a

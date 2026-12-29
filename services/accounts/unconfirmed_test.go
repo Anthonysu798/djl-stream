@@ -169,6 +169,14 @@ func TestUnconfirmedAccountsThatStay(t *testing.T) {
 				t.Fatal(err)
 			}
 		},
+		"moderates_main": func(a *models.Account) {
+			if err := s.users.SetModerator(a.UserID, true); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"moderates": func(a *models.Account) {
+			s.exec("INSERT INTO channel_moderators (channel_id, account_id, created_at) VALUES (?, ?, ?)", channel(reporter), a.ID, now)
+		},
 		// From before this version.
 		"older": func(a *models.Account) {
 			s.exec("UPDATE accounts SET has_to_confirm = 0, confirm_by = NULL WHERE id = ?", a.ID)
@@ -180,7 +188,7 @@ func TestUnconfirmedAccountsThatStay(t *testing.T) {
 	if removed := s.removeUnconfirmed(late()); removed != 1 {
 		t.Errorf("deleted %d", removed)
 	}
-	if _, total, err := s.List(accountrepository.Filter{Limit: 100}); err != nil || total != 9 {
+	if _, total, err := s.List(accountrepository.Filter{Limit: 100}); err != nil || total != 11 {
 		t.Errorf("%d accounts are left, %v", total, err)
 	}
 }

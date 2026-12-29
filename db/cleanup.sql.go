@@ -32,19 +32,111 @@ func (q *Queries) DeleteFailedDeliveries(ctx context.Context, arg DeleteFailedDe
 	return result.RowsAffected()
 }
 
-const deleteRetiredUsers = `-- name: DeleteRetiredUsers :many
-DELETE FROM users WHERE users.id IN (
-	SELECT retired.id FROM users AS retired
-	WHERE retired.disabled_reason = ?1 AND retired.display_name = ?2
-		AND retired.previous_names = '' AND retired.authenticated_at IS NOT NULL AND retired.disabled_at <= ?3
-		AND NOT EXISTS (SELECT 1 FROM messages WHERE messages.user_id = retired.id)
-		AND NOT EXISTS (SELECT 1 FROM auth WHERE auth.user_id = retired.id)
-		AND NOT EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = retired.id)
-	LIMIT ?4
-) RETURNING users.id
+const deleteTokensOfUsers = `-- name: DeleteTokensOfUsers :exec
+DELETE FROM user_access_tokens WHERE user_id IN (/*SLICE:user_ids*/?)
 `
 
-type DeleteRetiredUsersParams struct {
+func (q *Queries) DeleteTokensOfUsers(ctx context.Context, userIds []string) error {
+	query := deleteTokensOfUsers
+	var queryParams []interface{}
+	if len(userIds) > 0 {
+		for _, v := range userIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(userIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", "NULL", 1)
+	}
+	_, err := q.db.ExecContext(ctx, query, queryParams...)
+	return err
+}
+
+const deleteUsersByID = `-- name: DeleteUsersByID :execrows
+DELETE FROM users WHERE id IN (/*SLICE:user_ids*/?)
+`
+
+// After what refers to them. None of them has an identity in auth.
+func (q *Queries) DeleteUsersByID(ctx context.Context, userIds []string) (int64, error) {
+	query := deleteUsersByID
+	var queryParams []interface{}
+	if len(userIds) > 0 {
+		for _, v := range userIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(userIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", "NULL", 1)
+	}
+	result, err := q.db.ExecContext(ctx, query, queryParams...)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const getAccountsToDelete = `-- name: GetAccountsToDelete :many
+SELECT accounts.id FROM accounts
+JOIN channels ON channels.account_id = accounts.id
+JOIN users ON users.id = accounts.user_id
+WHERE accounts.has_to_confirm = 1 AND accounts.confirm_by <= ?1 AND accounts.email_verified_at IS NULL AND accounts.suspended_at IS NULL
+	AND (CAST(?2 AS TEXT) = '' OR accounts.id = ?2)
+	AND channels.last_live_at IS NULL
+	AND COALESCE(users.scopes, '') = ''
+	AND accounts.id NOT IN (SELECT channel_moderators.account_id FROM channel_moderators)
+	AND NOT EXISTS (SELECT 1 FROM broadcasts WHERE broadcasts.channel_id = channels.id)
+	AND channels.id NOT IN (SELECT channel_reports.channel_id FROM channel_reports)
+	AND accounts.id NOT IN (SELECT channel_reports.reporter_id FROM channel_reports)
+	AND accounts.id NOT IN (SELECT account_records.account_id FROM account_records)
+ORDER BY accounts.confirm_by LIMIT ?3
+`
+
+type GetAccountsToDeleteParams struct {
+	Now      sql.NullTime
+	OnlyID   string
+	MaxCount int64
+}
+
+// Accounts whose address was not confirmed in time. They stay when they ever
+// streamed, are suspended, moderate a channel, or somebody may still look into them.
+// With @only_id it says whether that is so for one of them.
+//
+// Every table with the id of an account has to be thought of here: either its rows
+// keep the account, or they go with it in Repository.Delete. A test in
+// persistence/accountrepository fails for a table that it does not know.
+func (q *Queries) GetAccountsToDelete(ctx context.Context, arg GetAccountsToDeleteParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, getAccountsToDelete, arg.Now, arg.OnlyID, arg.MaxCount)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getRetiredUsers = `-- name: GetRetiredUsers :many
+SELECT retired.id FROM users AS retired
+WHERE retired.disabled_reason = ?1 AND retired.display_name = ?2
+	AND retired.previous_names = '' AND retired.authenticated_at IS NOT NULL AND retired.disabled_at <= ?3
+	AND NOT EXISTS (SELECT 1 FROM messages WHERE messages.user_id = retired.id)
+	AND NOT EXISTS (SELECT 1 FROM auth WHERE auth.user_id = retired.id)
+	AND NOT EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = retired.id)
+LIMIT ?4
+`
+
+type GetRetiredUsersParams struct {
 	DisabledReason sql.NullString
 	DisplayName    string
 	RetiredBefore  sql.NullTime
@@ -53,8 +145,8 @@ type DeleteRetiredUsersParams struct {
 
 // What is left of deleted accounts, see RetireAccountUser, once the messages they
 // signed are gone as well.
-func (q *Queries) DeleteRetiredUsers(ctx context.Context, arg DeleteRetiredUsersParams) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, deleteRetiredUsers,
+func (q *Queries) GetRetiredUsers(ctx context.Context, arg GetRetiredUsersParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, getRetiredUsers,
 		arg.DisabledReason,
 		arg.DisplayName,
 		arg.RetiredBefore,
@@ -81,40 +173,19 @@ func (q *Queries) DeleteRetiredUsers(ctx context.Context, arg DeleteRetiredUsers
 	return items, nil
 }
 
-const deleteTokensOfUsers = `-- name: DeleteTokensOfUsers :exec
-DELETE FROM user_access_tokens WHERE user_id IN (/*SLICE:user_ids*/?)
+const getUnusedGuests = `-- name: GetUnusedGuests :many
+
+SELECT guests.id FROM users AS guests INDEXED BY users_unused_guests
+WHERE guests.authenticated_at IS NULL AND guests.disabled_at IS NULL AND guests.scopes IS NULL AND guests.type = 'STANDARD'
+	AND guests.last_used <= ?1
+	AND (guests.timeout_until IS NULL OR guests.timeout_until <= ?2)
+	AND NOT EXISTS (SELECT 1 FROM messages WHERE messages.user_id = guests.id)
+	AND NOT EXISTS (SELECT 1 FROM auth WHERE auth.user_id = guests.id)
+	AND NOT EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = guests.id)
+ORDER BY guests.last_used LIMIT ?3
 `
 
-func (q *Queries) DeleteTokensOfUsers(ctx context.Context, userIds []string) error {
-	query := deleteTokensOfUsers
-	var queryParams []interface{}
-	if len(userIds) > 0 {
-		for _, v := range userIds {
-			queryParams = append(queryParams, v)
-		}
-		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(userIds))[1:], 1)
-	} else {
-		query = strings.Replace(query, "/*SLICE:user_ids*/?", "NULL", 1)
-	}
-	_, err := q.db.ExecContext(ctx, query, queryParams...)
-	return err
-}
-
-const deleteUnusedGuests = `-- name: DeleteUnusedGuests :many
-
-DELETE FROM users WHERE users.id IN (
-	SELECT guests.id FROM users AS guests INDEXED BY users_unused_guests
-	WHERE guests.authenticated_at IS NULL AND guests.disabled_at IS NULL AND guests.scopes IS NULL AND guests.type = 'STANDARD'
-		AND guests.last_used <= ?1
-		AND (guests.timeout_until IS NULL OR guests.timeout_until <= ?2)
-		AND NOT EXISTS (SELECT 1 FROM messages WHERE messages.user_id = guests.id)
-		AND NOT EXISTS (SELECT 1 FROM auth WHERE auth.user_id = guests.id)
-		AND NOT EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = guests.id)
-	ORDER BY guests.last_used LIMIT ?3
-) RETURNING users.id
-`
-
-type DeleteUnusedGuestsParams struct {
+type GetUnusedGuestsParams struct {
 	UnusedSince sql.NullTime
 	Now         sql.NullTime
 	MaxCount    int64
@@ -127,52 +198,8 @@ type DeleteUnusedGuestsParams struct {
 // Guests of the server's own chat. The first four conditions are those of the
 // index users_unused_guests. SQLite would take the one for who is blocked, and
 // read and sort nearly everybody each time.
-func (q *Queries) DeleteUnusedGuests(ctx context.Context, arg DeleteUnusedGuestsParams) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, deleteUnusedGuests, arg.UnusedSince, arg.Now, arg.MaxCount)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const getAccountsToDelete = `-- name: GetAccountsToDelete :many
-SELECT accounts.id FROM accounts JOIN channels ON channels.account_id = accounts.id
-WHERE accounts.has_to_confirm = 1 AND accounts.confirm_by <= ?1 AND accounts.email_verified_at IS NULL AND accounts.suspended_at IS NULL
-	AND (CAST(?2 AS TEXT) = '' OR accounts.id = ?2)
-	AND channels.last_live_at IS NULL
-	AND NOT EXISTS (SELECT 1 FROM broadcasts WHERE broadcasts.channel_id = channels.id)
-	AND channels.id NOT IN (SELECT channel_reports.channel_id FROM channel_reports)
-	AND accounts.id NOT IN (SELECT channel_reports.reporter_id FROM channel_reports)
-	AND accounts.id NOT IN (SELECT account_records.account_id FROM account_records)
-ORDER BY accounts.confirm_by LIMIT ?3
-`
-
-type GetAccountsToDeleteParams struct {
-	Now      sql.NullTime
-	OnlyID   string
-	MaxCount int64
-}
-
-// Accounts whose address was not confirmed in time. They stay when they ever
-// streamed, are suspended, or somebody may still look into them. With @only_id it
-// says whether that is so for one of them.
-func (q *Queries) GetAccountsToDelete(ctx context.Context, arg GetAccountsToDeleteParams) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, getAccountsToDelete, arg.Now, arg.OnlyID, arg.MaxCount)
+func (q *Queries) GetUnusedGuests(ctx context.Context, arg GetUnusedGuestsParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, getUnusedGuests, arg.UnusedSince, arg.Now, arg.MaxCount)
 	if err != nil {
 		return nil, err
 	}
@@ -207,6 +234,97 @@ func (q *Queries) KeepUnconfirmedAccounts(ctx context.Context, maxCount int64) (
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const moveGuestsOn = `-- name: MoveGuestsOn :many
+UPDATE users SET last_used = min(strftime('%Y-%m-%d %H:%M:%S', users.last_used, CAST(?1 AS TEXT)), strftime('%Y-%m-%d %H:%M:%S', ?2))
+WHERE users.id IN (
+	SELECT guests.id FROM users AS guests
+	WHERE guests.id > ?3 AND guests.authenticated_at IS NULL AND guests.type = 'STANDARD' AND guests.last_used IS NOT NULL
+	ORDER BY guests.id LIMIT ?4
+) RETURNING users.id
+`
+
+type MoveGuestsOnParams struct {
+	BySeconds string
+	Now       interface{}
+	After     string
+	MaxCount  int64
+}
+
+// Gives guests back the time that the server was off, but no more than all of it.
+// It goes through them by id and returns whom it had.
+func (q *Queries) MoveGuestsOn(ctx context.Context, arg MoveGuestsOnParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, moveGuestsOn,
+		arg.BySeconds,
+		arg.Now,
+		arg.After,
+		arg.MaxCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const moveTimeToConfirmOn = `-- name: MoveTimeToConfirmOn :many
+UPDATE accounts SET confirm_by = min(strftime('%Y-%m-%d %H:%M:%S', accounts.confirm_by, CAST(?1 AS TEXT)), strftime('%Y-%m-%d %H:%M:%S', ?2))
+WHERE accounts.id IN (
+	SELECT waiting.id FROM accounts AS waiting
+	WHERE waiting.id > ?3 AND waiting.has_to_confirm = 1 AND waiting.confirm_by IS NOT NULL
+	ORDER BY waiting.id LIMIT ?4
+) RETURNING accounts.id
+`
+
+type MoveTimeToConfirmOnParams struct {
+	BySeconds string
+	Latest    interface{}
+	After     string
+	MaxCount  int64
+}
+
+// The same for accounts that have to be confirmed.
+func (q *Queries) MoveTimeToConfirmOn(ctx context.Context, arg MoveTimeToConfirmOnParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, moveTimeToConfirmOn,
+		arg.BySeconds,
+		arg.Latest,
+		arg.After,
+		arg.MaxCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const useGuests = `-- name: UseGuests :exec

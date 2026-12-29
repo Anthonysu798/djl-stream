@@ -320,7 +320,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'An account whose email address was never confirmed, if you signed up while the site could send emails',
-                'Until 30 days after our mail server took the first email with a code for that address, and up to 2 days more. If a later code can’t be sent, the 30 days start again with the next one that can. The account stays if no code could be sent, if you ever streamed, if it is suspended, or if there is a record of it or a report by you or about your channel',
+                'Until 30 days after our mail server took the first email with a code for that address, and up to 2 days more. If a later code can’t be sent, the 30 days start again with the next one that can. The account stays if no code could be sent, if you ever streamed, if it is suspended, if you moderate a channel, or if there is a record of it or a report by you or about your channel',
               ],
               [
                 'A browser that is signed in',
@@ -386,6 +386,10 @@ export const privacy: LegalDocument = {
               ],
             ]}
           />
+          <p>
+            If the server was off for more than two days, that time does not count for accounts that
+            were never confirmed and for names without an account.
+          </p>
           <p>
             When you delete your account, what belongs to it is deleted at once, except for what
             stays longer according to this table: records, an open report without your name, what we

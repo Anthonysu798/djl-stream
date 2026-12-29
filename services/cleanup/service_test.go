@@ -63,6 +63,7 @@ func newSite(t *testing.T) *site {
 		Guests:     users,
 		Chat:       s.chat,
 		Deliveries: workerpool.New(workerpool.Deps{Datastore: ds}),
+		Memory:     config,
 	})
 	return s
 }
@@ -96,6 +97,8 @@ func (s *site) sampleAccount(name string, confirmBy time.Time) *models.Account {
 
 func TestCleaningUp(t *testing.T) {
 	s := newSite(t)
+	// They are off on a server, and what refers to something has to go first.
+	s.exec("PRAGMA foreign_keys = ON")
 	logged := logtest.NewLocal(log.StandardLogger())
 	defer log.StandardLogger().ReplaceHooks(log.LevelHooks{})
 	now := time.Now().UTC()
@@ -117,7 +120,7 @@ func TestCleaningUp(t *testing.T) {
 		s.exec("INSERT INTO ap_delivery_queue (id, inbox, payload, actor_iri, activity_type, failed_at) VALUES (?, 'i', 'p', 'a', 'Create', ?)", id, failedAt)
 	}
 
-	s.clean(t.Context())
+	s.clean(t.Context(), s.now())
 	if s.users.GetUserByID(gone.ID) != nil || s.users.GetUserByID(idle.ID) == nil {
 		t.Error("the wrong guests are gone")
 	}
@@ -134,14 +137,18 @@ func TestCleaningUp(t *testing.T) {
 
 	// Two days later only the entry of the account is left to delete.
 	logged.Reset()
+	s.exec("INSERT INTO user_access_tokens (token, user_id) VALUES ('left over', ?)", never.UserID)
 	s.now = func() time.Time { return now.Add(26 * time.Hour) }
 	s.exec("UPDATE accounts SET confirm_by = NULL")
-	s.clean(t.Context())
+	s.clean(t.Context(), s.now())
 	if entries := logged.AllEntries(); len(entries) != 1 || !strings.Contains(entries[0].Message, "0 accounts that were never confirmed, 1 entries of deleted accounts") {
 		t.Errorf("logged %v", entries)
 	}
+	if left := s.count("user_access_tokens"); left != 1 {
+		t.Errorf("%d tokens are left", left)
+	}
 	logged.Reset()
-	s.clean(t.Context())
+	s.clean(t.Context(), s.now())
 	if entries := logged.AllEntries(); len(entries) != 0 {
 		t.Errorf("there was nothing to do, and it logged %v", entries)
 	}
@@ -164,12 +171,14 @@ func TestGuestsStayWhenNobodyKnowsWhoIsThere(t *testing.T) {
 	s := newSite(t)
 	s.Guests = refusing{t: t}
 	s.chat.connected = []string{"somebody"}
-	s.clean(t.Context())
+	s.clean(t.Context(), s.now())
 }
 
 func TestStopEndsTheWork(t *testing.T) {
 	s := newSite(t)
+	s.look = time.Millisecond
 	s.Start(t.Context())
+	time.Sleep(20 * time.Millisecond)
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	s.Stop(ctx)
@@ -209,7 +218,10 @@ func TestOthersGetTheDatabaseInBetween(t *testing.T) {
 	done := make(chan time.Duration)
 	go func() {
 		start := time.Now()
-		s.clean(t.Context())
+		if err := s.moveOn(t.Context(), time.Hour, s.now()); err != nil {
+			t.Error(err)
+		}
+		s.clean(t.Context(), s.now())
 		done <- time.Since(start)
 	}()
 	var waits []time.Duration

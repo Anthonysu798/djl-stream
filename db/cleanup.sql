@@ -3,49 +3,76 @@
 -- services/activitypub. Those that delete take a limited number of rows, so that
 -- nothing else waits for the database for long.
 
--- name: DeleteUnusedGuests :many
+-- name: GetUnusedGuests :many
 -- Guests of the server's own chat. The first four conditions are those of the
 -- index users_unused_guests. SQLite would take the one for who is blocked, and
 -- read and sort nearly everybody each time.
-DELETE FROM users WHERE users.id IN (
-	SELECT guests.id FROM users AS guests INDEXED BY users_unused_guests
-	WHERE guests.authenticated_at IS NULL AND guests.disabled_at IS NULL AND guests.scopes IS NULL AND guests.type = 'STANDARD'
-		AND guests.last_used <= @unused_since
-		AND (guests.timeout_until IS NULL OR guests.timeout_until <= @now)
-		AND NOT EXISTS (SELECT 1 FROM messages WHERE messages.user_id = guests.id)
-		AND NOT EXISTS (SELECT 1 FROM auth WHERE auth.user_id = guests.id)
-		AND NOT EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = guests.id)
-	ORDER BY guests.last_used LIMIT @max_count
-) RETURNING users.id;
+SELECT guests.id FROM users AS guests INDEXED BY users_unused_guests
+WHERE guests.authenticated_at IS NULL AND guests.disabled_at IS NULL AND guests.scopes IS NULL AND guests.type = 'STANDARD'
+	AND guests.last_used <= @unused_since
+	AND (guests.timeout_until IS NULL OR guests.timeout_until <= @now)
+	AND NOT EXISTS (SELECT 1 FROM messages WHERE messages.user_id = guests.id)
+	AND NOT EXISTS (SELECT 1 FROM auth WHERE auth.user_id = guests.id)
+	AND NOT EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = guests.id)
+ORDER BY guests.last_used LIMIT @max_count;
 
--- name: DeleteRetiredUsers :many
+-- name: GetRetiredUsers :many
 -- What is left of deleted accounts, see RetireAccountUser, once the messages they
 -- signed are gone as well.
-DELETE FROM users WHERE users.id IN (
-	SELECT retired.id FROM users AS retired
-	WHERE retired.disabled_reason = @disabled_reason AND retired.display_name = @display_name
-		AND retired.previous_names = '' AND retired.authenticated_at IS NOT NULL AND retired.disabled_at <= @retired_before
-		AND NOT EXISTS (SELECT 1 FROM messages WHERE messages.user_id = retired.id)
-		AND NOT EXISTS (SELECT 1 FROM auth WHERE auth.user_id = retired.id)
-		AND NOT EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = retired.id)
-	LIMIT @max_count
-) RETURNING users.id;
+SELECT retired.id FROM users AS retired
+WHERE retired.disabled_reason = @disabled_reason AND retired.display_name = @display_name
+	AND retired.previous_names = '' AND retired.authenticated_at IS NOT NULL AND retired.disabled_at <= @retired_before
+	AND NOT EXISTS (SELECT 1 FROM messages WHERE messages.user_id = retired.id)
+	AND NOT EXISTS (SELECT 1 FROM auth WHERE auth.user_id = retired.id)
+	AND NOT EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = retired.id)
+LIMIT @max_count;
 
 -- name: DeleteTokensOfUsers :exec
 DELETE FROM user_access_tokens WHERE user_id IN (sqlc.slice('user_ids'));
+
+-- name: DeleteUsersByID :execrows
+-- After what refers to them. None of them has an identity in auth.
+DELETE FROM users WHERE id IN (sqlc.slice('user_ids'));
 
 -- name: UseGuests :exec
 -- Remembers when guests were last there. Nothing needs to know that of others.
 UPDATE users SET last_used = @now WHERE id IN (sqlc.slice('user_ids')) AND authenticated_at IS NULL AND type = 'STANDARD';
 
+-- name: MoveGuestsOn :many
+-- Gives guests back the time that the server was off, but no more than all of it.
+-- It goes through them by id and returns whom it had.
+UPDATE users SET last_used = min(strftime('%Y-%m-%d %H:%M:%S', users.last_used, CAST(@by_seconds AS TEXT)), strftime('%Y-%m-%d %H:%M:%S', @now))
+WHERE users.id IN (
+	SELECT guests.id FROM users AS guests
+	WHERE guests.id > @after AND guests.authenticated_at IS NULL AND guests.type = 'STANDARD' AND guests.last_used IS NOT NULL
+	ORDER BY guests.id LIMIT @max_count
+) RETURNING users.id;
+
+-- name: MoveTimeToConfirmOn :many
+-- The same for accounts that have to be confirmed.
+UPDATE accounts SET confirm_by = min(strftime('%Y-%m-%d %H:%M:%S', accounts.confirm_by, CAST(@by_seconds AS TEXT)), strftime('%Y-%m-%d %H:%M:%S', @latest))
+WHERE accounts.id IN (
+	SELECT waiting.id FROM accounts AS waiting
+	WHERE waiting.id > @after AND waiting.has_to_confirm = 1 AND waiting.confirm_by IS NOT NULL
+	ORDER BY waiting.id LIMIT @max_count
+) RETURNING accounts.id;
+
 -- name: GetAccountsToDelete :many
 -- Accounts whose address was not confirmed in time. They stay when they ever
--- streamed, are suspended, or somebody may still look into them. With @only_id it
--- says whether that is so for one of them.
-SELECT accounts.id FROM accounts JOIN channels ON channels.account_id = accounts.id
+-- streamed, are suspended, moderate a channel, or somebody may still look into them.
+-- With @only_id it says whether that is so for one of them.
+--
+-- Every table with the id of an account has to be thought of here: either its rows
+-- keep the account, or they go with it in Repository.Delete. A test in
+-- persistence/accountrepository fails for a table that it does not know.
+SELECT accounts.id FROM accounts
+JOIN channels ON channels.account_id = accounts.id
+JOIN users ON users.id = accounts.user_id
 WHERE accounts.has_to_confirm = 1 AND accounts.confirm_by <= @now AND accounts.email_verified_at IS NULL AND accounts.suspended_at IS NULL
 	AND (CAST(@only_id AS TEXT) = '' OR accounts.id = @only_id)
 	AND channels.last_live_at IS NULL
+	AND COALESCE(users.scopes, '') = ''
+	AND accounts.id NOT IN (SELECT channel_moderators.account_id FROM channel_moderators)
 	AND NOT EXISTS (SELECT 1 FROM broadcasts WHERE broadcasts.channel_id = channels.id)
 	AND channels.id NOT IN (SELECT channel_reports.channel_id FROM channel_reports)
 	AND accounts.id NOT IN (SELECT channel_reports.reporter_id FROM channel_reports)

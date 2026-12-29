@@ -5,6 +5,49 @@ import (
 	"time"
 )
 
+// A table that refers to accounts, and that nobody thought of, could lose what it is
+// about, or keep an account that cannot be deleted. Whoever adds one decides whether
+// its rows are a reason to keep an unconfirmed account, in GetAccountsToDelete, or go
+// with it, in Repository.Delete, and writes that down here.
+func TestEveryTableWithAccountsIsKnownToTheCleanup(t *testing.T) {
+	const keeps, goes = "keeps the account", "goes with the account"
+	known := map[string]string{
+		"account_codes.account_id":           goes,
+		"account_levels.account_id":          goes,
+		"account_records.account_id":         keeps,
+		"account_sessions.account_id":        goes,
+		"account_xp_days.account_id":         goes,
+		"announcement_recipients.account_id": goes,
+		"channel_bans.account_id":            goes,
+		"channel_bans.created_by":            goes,
+		"channel_follows.account_id":         goes,
+		"channel_moderators.account_id":      keeps,
+		"channel_reports.reporter_id":        keeps,
+		"channels.account_id":                goes,
+	}
+	r := newRepository(t)
+	rows, err := r.datastore.DB.Query(`SELECT tables.name || '.' || columns.name FROM sqlite_master AS tables, pragma_table_info(tables.name) AS columns
+		WHERE tables.type = 'table' AND (columns.name LIKE '%account%' OR columns.name IN ('reporter_id', 'created_by') OR columns.name IN
+			(SELECT "from" FROM pragma_foreign_key_list(tables.name) WHERE "table" = 'accounts'))`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var column string
+		if err := rows.Scan(&column); err != nil {
+			t.Fatal(err)
+		}
+		if known[column] == "" {
+			t.Errorf("%s is new. Does it keep an unconfirmed account, or go with it? See GetAccountsToDelete in db/cleanup.sql", column)
+		}
+		delete(known, column)
+	}
+	if rows.Err() != nil || len(known) != 0 {
+		t.Errorf("these are not there anymore: %v, %v", known, rows.Err())
+	}
+}
+
 func TestRetiredUsersGoAfterTheirMessages(t *testing.T) {
 	r := newRepository(t)
 	alice, bob, carol := create(t, r, "alice"), create(t, r, "bob"), create(t, r, "carol")

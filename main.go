@@ -407,6 +407,7 @@ func main() {
 		Guests:     userRepository,
 		Chat:       chatSvc,
 		Deliveries: apSvc.Workerpool(),
+		Memory:     configRepository,
 	})
 	cleanupSvc.Start(ctx)
 	ypSvc.SetGetStatus(streamSvc.GetStatus)

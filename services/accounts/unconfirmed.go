@@ -73,6 +73,12 @@ func (s *Service) KeepWithoutEmail(limit int) (int, error) {
 	return s.repository.KeepUnconfirmed(limit)
 }
 
+// MoveTimeToConfirmOn gives people the time back that the server was off, but no more
+// than they have at the start. See the method of the repository for the rest.
+func (s *Service) MoveTimeToConfirmOn(by time.Duration, now time.Time, after string, limit int) (string, error) {
+	return s.repository.MoveTimeToConfirmOn(by, now.Add(confirmWithin), after, limit)
+}
+
 // RemoveRetired deletes up to limit entries that are left of accounts deleted
 // before a time, and returns how many there were.
 func (s *Service) RemoveRetired(before time.Time, limit int) (int, error) {
