@@ -1,6 +1,6 @@
 # Progress
 
-What is done, what is open, and who has to do it. Last updated on 2026-12-28.
+What is done, what is open, and who has to do it. Last updated on 2026-12-29.
 
 The goal is a public site that anybody in Canada can sign up to. A box is only ticked when the thing was checked, not when it was written.
 
@@ -43,7 +43,7 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 
 ### Code
 
-- [ ] Publish version 0.7.0. The guide needs it, because 0.6.0 has neither the `deploy` directory nor the settings for email
+- [x] Publish version 0.7.0. The guide needs it, because 0.6.0 has neither the `deploy` directory nor the settings for email. Published on 2026-12-29. The checksums of all downloads match, the image and the downloads for 64-bit ARM (Linux and macOS) start, and the image upgraded an empty 0.6.0 server
 
 ## Should follow soon
 
