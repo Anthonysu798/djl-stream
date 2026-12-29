@@ -393,6 +393,24 @@ func TestSitemap(t *testing.T) {
 	}
 }
 
+// Visitors choose the address then, so each of them would get a new one.
+func TestNoSitemapWithoutAnAddress(t *testing.T) {
+	site := newPageSite(t)
+	if err := site.configRepository.SetServerURL(""); err != nil {
+		t.Fatal(err)
+	}
+	response := httptest.NewRecorder()
+	site.GetSitemap(response, httptest.NewRequest(http.MethodGet, "/sitemap.xml", nil))
+	if response.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want 404", response.Code)
+	}
+	response = httptest.NewRecorder()
+	site.GetRobotsDotTxt(response, httptest.NewRequest(http.MethodGet, "/robots.txt", nil))
+	if strings.Contains(response.Body.String(), "Sitemap") {
+		t.Errorf("robots.txt says %s", response.Body.String())
+	}
+}
+
 func TestRobotsKeepsPrivatePagesOut(t *testing.T) {
 	site := newPageSite(t)
 	response := httptest.NewRecorder()
