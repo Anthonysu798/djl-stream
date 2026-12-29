@@ -120,7 +120,7 @@ export const privacy: LegalDocument = {
             your old address when somebody changes it, and now and then something that everybody has
             to know, such as a change of the terms or an incident with data. We send no advertising.
             The codes and notes are in French if that is the language of your account, and in
-            English if it is another one.
+            English if it is another one. If we don’t know the language, they are in both.
           </p>
         </>
       ),
