@@ -86,8 +86,8 @@ export const privacy: LegalDocument = {
           <ul>
             <li>
               votre nom d’utilisateur, la date de votre inscription, votre adresse courriel et si
-              vous l’avez confirmée. Si vous la changez, aussi la nouvelle adresse jusqu’à ce que
-              vous la confirmiez;
+              vous l’avez confirmée, ou jusqu’à quand vous devez le faire. Si vous la changez, aussi
+              la nouvelle adresse jusqu’à ce que vous la confirmiez;
             </li>
             <li>
               une empreinte à sens unique de votre mot de passe. Nous ne pouvons pas lire le mot de
@@ -140,7 +140,8 @@ export const privacy: LegalDocument = {
           Les messages sont publics. Ils sont conservés avec votre compte et l’heure, puis supprimés
           après environ deux heures. Pour repérer le pourriel, le serveur compare les nouveaux
           messages à ceux de la dernière minute. Si vous clavardez sans compte sur la chaîne du
-          site, il conserve les noms et la couleur que vous y recevez ou choisissez.
+          site, il conserve les noms et la couleur que vous y recevez ou choisissez, le moment de
+          votre première visite et, à un jour près, celui de la dernière.
         </p>
       ),
     },
@@ -355,6 +356,10 @@ export const privacy: LegalDocument = {
                 'Jusqu’à ce que vous supprimiez le compte',
               ],
               [
+                'Un compte dont l’adresse courriel n’a jamais été confirmée, si le site pouvait vous envoyer un code lors de votre inscription',
+                'Jusqu’à 30 jours après votre inscription, et 2 jours de plus au maximum. Il demeure si vous avez déjà diffusé, s’il est suspendu, ou s’il existe un dossier à son sujet ou un signalement envoyé par vous ou visant votre chaîne',
+              ],
+              [
                 'Un navigateur connecté',
                 'Jusqu’à ce que vous vous déconnectiez, ou 30 jours après la dernière visite',
               ],
@@ -368,7 +373,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Les noms dans le clavardage de la chaîne du site, sans compte',
-                'Jusqu’à ce que nous les supprimions',
+                'Jusqu’à 90 jours après votre dernière visite, et 2 jours de plus au maximum. Si vous y avez prouvé votre identité, ou si nous vous avons nommé modérateur ou bloqué, jusqu’à ce que nous les supprimions',
               ],
               [
                 'Les adresses IP d’où provenaient vos diffusions',
@@ -407,6 +412,10 @@ export const privacy: LegalDocument = {
                 'Jusqu’à ce que nous levions le blocage, que vous désactiviez les notifications ou que l’abonné cesse de suivre la chaîne',
               ],
               [
+                'Ce que nous n’avons pas pu livrer au serveur d’un tel abonné',
+                'Jusqu’à environ 30 jours après que nous avons abandonné',
+              ],
+              [
                 'Le journal',
                 'Le fichier d’un jour est supprimé après environ une semaine. Les 500 lignes les plus récentes restent en mémoire jusqu’à ce que de nouvelles les remplacent ou que le serveur redémarre. Le journal du programme qui convertit la vidéo, et une copie du journal que le système du serveur peut faire, peuvent remonter plus loin. Demandez-nous jusqu’où',
               ],
@@ -426,8 +435,9 @@ export const privacy: LegalDocument = {
             signalement ouvert sans votre nom, ce que nous avons fait au sujet du compte, les
             journaux et les sauvegardes. Les messages que vous avez écrits sur d’autres chaînes
             perdent votre nom et sont supprimés avec les autres messages, après environ deux heures.
-            Il reste une entrée indiquant qu’un compte a existé&nbsp;: un numéro inventé, le moment
-            de sa création et de sa suppression, et une couleur. Elle ne contient ni nom ni adresse.
+            Pendant 2 jours au maximum, il reste une entrée indiquant qu’un compte a existé&nbsp;:
+            un numéro inventé, le moment de sa création et de sa suppression, et une couleur. Elle
+            ne contient ni nom ni adresse.
           </p>
           <p>
             Pendant qu’un compte est suspendu, ses images ne sont pas affichées. Un navigateur ou un

@@ -86,6 +86,8 @@ The server sends codes: to confirm an email address, to change it, and to choose
 
 With email, people have to confirm their address before they can chat, stream or follow somebody. Without it nobody has to, which makes it easier for bots, and nobody can get back into an account with a forgotten password. If you add email later, accounts that did not confirm yet are asked to.
 
+Who signs up while the server can send email has 30 days to confirm the address, and the page that asks for the code says until when. Then the account is deleted and its username is free again. It stays if somebody streamed with it, if it is suspended, or if there are reports or a record. Accounts from before you installed a version that does this stay, and so do all others if the server can't send email in the meantime. Guests of the chat of `/main` are deleted 90 days after they were last there, unless you made them a moderator or blocked them. This happens once a day, and the log says how many there were.
+
 ### How much the server carries
 
 Every live channel is converted into every quality that you set under **Configure, Video**, and takes about as much processing power, disk and bandwidth as your own stream. **Channels live at once** is the limit. At first it is one for each processor core, and 10 at most. Your own channel is not counted. Whoever starts after that sees in the dashboard that the site is full.
