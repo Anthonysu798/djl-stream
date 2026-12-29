@@ -515,7 +515,7 @@ The catalog and the plugin format come from the wider ecosystem of compatible se
 
 ## Backups and upgrades
 
-Everything about your server is in the `data` directory, including the accounts, their pictures and their channels. Stop the server and copy the directory to back it up. That includes your [recordings](#recordings), which can be large. Leave out `data/recordings` if you keep them elsewhere. The server also writes a copy of the database, without recordings, to `data/backup` every hour and keeps the most recent older copies beside it. For a moment this takes as much space again as the database. If it fails, for example because the disk is full, the copies from before stay, and the log says so. To restore one, stop the server and run:
+Everything about your server is in the `data` directory, including the accounts, their pictures and their channels. Stop the server and copy the directory to back it up. That includes your [recordings](#recordings), which can be large. Leave out `data/recordings` if you keep them elsewhere. The server also writes a copy of the database, without recordings, to `data/backup` every hour and keeps the most recent older copies beside it. For a moment this takes as much space again as the database. Each time the server starts, it closes the `data` directory to all other users of the machine, so a program that reads or writes files in there has to run as the same user or as root. If a copy fails, for example because the disk is full, the copies from before stay, and the log says so. To restore one, stop the server and run:
 
 ```bash
 ./djl-stream -restoreDatabase data/backup/djl-stream-db.bak
