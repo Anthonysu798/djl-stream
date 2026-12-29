@@ -28,6 +28,8 @@ const (
 	retiredUserName = "Deleted user"
 	// suspendedUserReason is why the chat user of a suspended account is disabled.
 	suspendedUserReason = "The account is suspended."
+	// retiredUserReason is why the chat user of a deleted account is.
+	retiredUserReason = "The account was deleted."
 )
 
 // Reasons for not storing an account.
@@ -54,6 +56,9 @@ type NewAccount struct {
 	EmailKey     string
 	PasswordHash string
 	Language     string
+	// HasToConfirm is for an account that is deleted when the address is not
+	// confirmed in time, see StartTimeToConfirm.
+	HasToConfirm bool
 }
 
 // UsernameKey is the form of a username that has to be unique.
@@ -98,6 +103,7 @@ func (r *Repository) Create(account NewAccount) (*models.Account, error) {
 				PasswordHash: account.PasswordHash,
 				Language:     account.Language,
 				CreatedAt:    now,
+				HasToConfirm: account.HasToConfirm,
 			}),
 			q.CreateAccountChannel(ctx, db.CreateAccountChannelParams{
 				ID:            channelID,
@@ -375,8 +381,18 @@ func (r *Repository) Restore(accountID string) error {
 // notice about copyright that is still new, a record stays, whoever deletes it.
 // Otherwise nothing does.
 func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
+	return r.deleteIf(account, nil)
+}
+
+// deleteIf is Delete, unless mayDelete returns an error within the same change.
+func (r *Repository) deleteIf(account *models.Account, mayDelete func(context.Context, *db.Queries) error) (*models.Account, error) {
 	var last *models.Account
 	err := r.change(func(ctx context.Context, q *db.Queries) error {
+		if mayDelete != nil {
+			if err := mayDelete(ctx, q); err != nil {
+				return err
+			}
+		}
 		var err error
 		if last, err = accountFrom(q.GetAccountByID(ctx, account.ID)); err != nil {
 			return err
@@ -414,7 +430,7 @@ func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 			q.RetireAccountUser(ctx, db.RetireAccountUserParams{
 				DisplayName:    retiredUserName,
 				DisabledAt:     sql.NullTime{Time: time.Now().UTC(), Valid: true},
-				DisabledReason: sql.NullString{String: "The account was deleted.", Valid: true},
+				DisabledReason: sql.NullString{String: retiredUserReason, Valid: true},
 				ID:             account.UserID,
 			}),
 		)
@@ -510,6 +526,7 @@ func toAccount(row db.Account) *models.Account {
 		Username:        row.Username,
 		Email:           row.Email,
 		EmailVerifiedAt: timePointer(row.EmailVerifiedAt),
+		ConfirmBy:       timePointer(row.ConfirmBy),
 		Bio:             row.Bio,
 		Links:           links,
 		Avatar:          row.Avatar,

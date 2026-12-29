@@ -20,7 +20,7 @@ SELECT count(*) FROM users WHERE lower(display_name) = @name_key AND (type = 'AP
 INSERT INTO users(id, display_name, display_color, previous_names, created_at, authenticated_at) VALUES (?, ?, ?, ?, ?, ?);
 
 -- name: CreateAccount :exec
-INSERT INTO accounts(id, user_id, username, username_key, email, email_key, password_hash, language, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO accounts(id, user_id, username, username_key, email, email_key, password_hash, language, created_at, has_to_confirm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: CreateAccountChannel :exec
 INSERT INTO channels(id, account_id, stream_key, stream_key_hash, chat_settings, created_at) VALUES (?, ?, ?, ?, ?, ?);
@@ -35,10 +35,21 @@ SELECT id FROM channels WHERE account_id = ?;
 UPDATE accounts SET password_hash = ? WHERE id = ?;
 
 -- name: SetAccountEmail :exec
-UPDATE accounts SET email = ?, email_key = ?, email_verified_at = ? WHERE id = ?;
+-- Once an address was confirmed, the account stays also when the next one is not.
+-- Nobody got a code at another address yet, so the time to confirm it starts anew.
+UPDATE accounts SET email = @email, email_key = @email_key, email_verified_at = @email_verified_at,
+	has_to_confirm = CASE WHEN @email_verified_at IS NULL THEN has_to_confirm ELSE 0 END, confirm_by = NULL
+WHERE id = @id;
 
 -- name: SetAccountEmailVerified :exec
-UPDATE accounts SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL;
+UPDATE accounts SET email_verified_at = ?, has_to_confirm = 0, confirm_by = NULL WHERE id = ? AND email_verified_at IS NULL;
+
+-- name: StartTimeToConfirm :exec
+-- Only the first time, and not when the address is another one by now.
+UPDATE accounts SET confirm_by = @confirm_by WHERE id = @id AND email = @email AND has_to_confirm = 1 AND confirm_by IS NULL;
+
+-- name: StopTimeToConfirm :exec
+UPDATE accounts SET confirm_by = NULL WHERE id = @id AND email = @email;
 
 -- name: SetAccountProfile :exec
 UPDATE accounts SET bio = ?, links = ? WHERE id = ?;

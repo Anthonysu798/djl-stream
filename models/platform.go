@@ -27,8 +27,11 @@ type Account struct {
 	Email    string
 	// EmailVerifiedAt is nil until the person has proven the address.
 	EmailVerifiedAt *time.Time
-	Bio             string
-	Links           []SocialHandle
+	// ConfirmBy is the day until which the address has to be proven, or the account is
+	// deleted. It is nil for one that stays, and until a code was sent.
+	ConfirmBy *time.Time
+	Bio       string
+	Links     []SocialHandle
 	// Avatar and Banner are file names within the media directory.
 	Avatar          string
 	Banner          string

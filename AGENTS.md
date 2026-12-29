@@ -42,7 +42,7 @@ The design is in `docs/superpowers/specs/2026-12-24-multi-user-platform-design.m
 - **Never** copy frontend build output into `static/web/` and never commit that directory. It is generated during release builds; local development uses the dev server.
 - **UI work**: components stay standalone and reusable with a story beside them, and `npm run build-storybook` must keep passing. Pattern guide: `web/components/_COMPONENT_HOW_TO.md`.
 - **APIs**: edit `openapi.yaml` first, then run `make api-generate` (wraps `build/gen-api.sh`, which needs `npm install -g @redocly/cli`). It regenerates `webserver/handlers/generated/`; never hand-edit generated files, implement the stubs in `webserver/handlers/`.
-- **Database**: schema changes are new numbered goose migrations in `persistence/migrations/`, and a migration that has shipped is never edited. Queries live in `db/*.sql`, one file per area (`accounts`, `channels`, `broadcasts`, `levels`, `chat`, `safety`, `announcements`, `copyright`, and `query.sql` for the rest); run `make sqlc` after changing either, and don't hand-write SQL in Go. Adding a migration also means updating the pinned assertions in `persistence/migrations/migrations_test.go`. Walkthrough: `db/README.md`.
+- **Database**: schema changes are new numbered goose migrations in `persistence/migrations/`, and a migration that has shipped is never edited. Queries live in `db/*.sql`, one file per area (`accounts`, `channels`, `broadcasts`, `levels`, `chat`, `safety`, `announcements`, `copyright`, `cleanup`, and `query.sql` for the rest); run `make sqlc` after changing either, and don't hand-write SQL in Go. Adding a migration also means updating the pinned assertions in `persistence/migrations/migrations_test.go`. Walkthrough: `db/README.md`.
 - **Tests**: Go tests beside the code, JS unit tests via `npm test`, API integration tests in `test/automated/api/`, browser flows in `test/automated/browser/`. Other suites live under `test/automated/` (`activitypub/`, `auth/`, `hls/`, `plugins/`, `upgrades/`).
 
 ## Testing the Web Frontend
@@ -81,6 +81,7 @@ A server with a new data directory makes up its own admin password and stream ke
   - `accounts` (sign-up, sessions, codes, profile), `botguard` (proof of work), `mailer` (SMTP), `media` (uploaded pictures), `announcements` (emails to everybody)
   - `channels` (settings, follows, directory, moderators, bans, reports), `broadcasts` (one `stream.Service` per live channel, viewers), `levels` (XP, streaks)
   - `safety` (who can't sign up or go live, what the operator did, emails about urgent reports). Records of accounts, which outlive them, are made in `persistence/accountrepository/records.go` within the same transaction as a suspension or deletion
+  - `cleanup` (once a day deletes guests and unconfirmed accounts that nobody uses, a few rows in each transaction). A new table or folder that only grows needs a rule there or in the service that fills it
   - `copyright` (notices of claimed infringement: the form, forwarding to the owner of the channel, how long they stay)
   - They meet through the interfaces in `models/platform.go`. The chat has a room per channel.
 - `models/reservedHandles.go`: names nobody can sign up with, because a channel lives at `/<username>`. A new top-level page or route has to be in it, and a test checks that.

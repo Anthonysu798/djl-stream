@@ -78,8 +78,9 @@ export const privacy: LegalDocument = {
           <p>We store:</p>
           <ul>
             <li>
-              your username, when you signed up, your email address and whether you confirmed it. If
-              you change it, also the new address until you confirm that one;
+              your username, when you signed up, your email address and whether you confirmed it, or
+              until when you have to. If you change it, also the new address until you confirm that
+              one;
             </li>
             <li>
               a one-way hash of your password. We can’t read the password itself, and nobody can
@@ -127,7 +128,8 @@ export const privacy: LegalDocument = {
           Messages are public. They are stored with your account and the time, and deleted after
           about two hours. To find spam, the server compares new messages with those of the last
           minute. If you chat on the site’s own channel without an account, it stores the names and
-          the color that you get or choose there.
+          the color that you get or choose there, when you first came, and on about which day you
+          were last there.
         </p>
       ),
     },
@@ -364,6 +366,10 @@ export const privacy: LegalDocument = {
                 'Until you delete the account',
               ],
               [
+                'An account whose email address was never confirmed, if you signed up while the site could send emails',
+                'Until 30 days after our mail server took the first email with a code for that address, and up to 2 days more. If a later code can’t be sent, the 30 days start again with the next one that can. The account stays if no code could be sent, if you ever streamed, if it is suspended, if you moderate a channel, or if there is a record of it or a report by you or about your channel',
+              ],
+              [
                 'A browser that is signed in',
                 'Until you sign out, or 30 days after the last visit',
               ],
@@ -374,7 +380,7 @@ export const privacy: LegalDocument = {
               ['Chat messages', 'About 2 hours. A record can keep a copy for longer'],
               [
                 'Names in the chat of the site’s own channel, without an account',
-                'Until we delete them',
+                'Until 90 days after you were last there, and up to 2 days more. If you proved there who you are, or we made you a moderator or blocked you, until we delete them',
               ],
               [
                 'The IP addresses that your streams came from',
@@ -414,6 +420,10 @@ export const privacy: LegalDocument = {
                 'Until we lift the block, you turn the notifications off, or the follower stops',
               ],
               [
+                'What we could not deliver to the server of such a follower',
+                'Until about 30 days after we gave up',
+              ],
+              [
                 'Log',
                 'The file of a day is deleted after about a week. The newest 500 lines stay in memory until new ones replace them or the server restarts. The log of the program that converts video, and a copy of the log that the system of the server can make, can go back further. Ask us how far',
               ],
@@ -428,12 +438,17 @@ export const privacy: LegalDocument = {
             ]}
           />
           <p>
+            If the server was off for more than two days, that time does not count for accounts that
+            were never confirmed and for names without an account.
+          </p>
+          <p>
             When you delete your account, what belongs to it is deleted at once, except for what
             stays longer according to this table: records, copyright notices, an open report without
             your name, what we did about the account, logs and backups. Messages that you wrote in
             other channels lose your name and are deleted with the other messages, after about two
-            hours. An entry stays that says that there was an account: a number that is made up, the
-            time it was created and deleted, and a color. It has no name or address.
+            hours. For up to 2 days an entry stays that says that there was an account: a number
+            that is made up, the time it was created and deleted, and a color. It has no name or
+            address.
           </p>
           <p>
             While an account is suspended, its pictures are not shown. A browser or a network in

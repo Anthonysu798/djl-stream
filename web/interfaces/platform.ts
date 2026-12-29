@@ -63,6 +63,9 @@ export type PlatformAccount = {
   emailVerified: boolean;
   // A new address that replaces the one above once it is verified.
   pendingEmail?: string;
+  // The day until which the address has to be verified, or the account is deleted.
+  // Missing until a code was sent, and for an account that stays.
+  confirmBy?: string;
   avatarUrl?: string;
   bannerUrl?: string;
   bio: string;

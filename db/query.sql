@@ -236,7 +236,7 @@ INSERT INTO user_access_tokens(token, user_id) values(?, ?);
 
 -- name: GetUserByAccessToken :one
 -- The token of a session is over with it, and not when somebody gets to delete it.
-SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, users.type = 'API' AS is_bot FROM users, user_access_tokens WHERE token = @token AND users.id = user_id AND NOT EXISTS (SELECT 1 FROM account_sessions WHERE chat_token = user_access_tokens.token AND expires_at <= @now);
+SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, last_used, users.type = 'API' AS is_bot FROM users, user_access_tokens WHERE token = @token AND users.id = user_id AND NOT EXISTS (SELECT 1 FROM account_sessions WHERE chat_token = user_access_tokens.token AND expires_at <= @now);
 
 -- name: GetUserByID :one
 SELECT id, display_name, display_color, created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, type = 'API' AS is_bot FROM users WHERE id = ?;

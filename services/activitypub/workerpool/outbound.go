@@ -457,6 +457,18 @@ func (s *Service) fail(job db.ClaimActivityPubDeliveryRow, deliveryErr error) {
 	log.Errorf("ActivityPub %s delivery to %s permanently failed after %d attempt(s): %v", job.ActivityType, job.Inbox, job.Attempts, deliveryErr)
 }
 
+// DeleteFailed deletes up to limit deliveries that were given up before a time, and
+// returns how many there were. The log had why.
+func (s *Service) DeleteFailed(before time.Time, limit int) (int, error) {
+	s.datastore.DbLock.Lock()
+	defer s.datastore.DbLock.Unlock()
+	deleted, err := s.datastore.GetQueries().DeleteFailedDeliveries(context.Background(), db.DeleteFailedDeliveriesParams{
+		FailedBefore: before.UTC(),
+		MaxCount:     int64(limit),
+	})
+	return int(deleted), err
+}
+
 func (s *Service) releaseSuperseded(job db.ClaimActivityPubDeliveryRow) {
 	if err := s.datastore.GetQueries().ReleaseSupersededActivityPubDelivery(context.Background(), db.ReleaseSupersededActivityPubDeliveryParams{
 		ID:       job.ID,

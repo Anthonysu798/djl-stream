@@ -260,6 +260,7 @@
 			"code": "Code from the email",
 			"sendNewCode": "Send a new code",
 			"sendNewCodeIn": "New code in {{time}}",
+			"confirmBy": "If you don't confirm the address by {{date}}, your account is deleted.",
 			"newCodeSent": "A new code is on its way.",
 			"useOtherAddress": "Use another address",
 			"notNow": "Not now",

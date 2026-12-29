@@ -176,13 +176,22 @@ func (s *Service) sendVerification(account *models.Account, to emailAddress) err
 		return err
 	}
 	site := s.siteName()
-	s.send(to.address, "Your code for "+site, fmt.Sprintf(`Hello %s,
+	body := fmt.Sprintf(`Hello %s,
 
 your code is %s
 
 Enter it on %s to confirm this email address. It works for 15 minutes.
 
 If you did not sign up, ignore this email.
-`, account.Username, code, site))
+`, account.Username, code, site)
+	if !s.background(func() {
+		err := s.mailer.Send(to.address, "Your code for "+site, body)
+		if err != nil {
+			log.Errorln("unable to send an email:", err)
+		}
+		s.noteCodeSent(account, err == nil)
+	}) {
+		s.noteCodeSent(account, false)
+	}
 	return nil
 }

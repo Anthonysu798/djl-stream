@@ -224,13 +224,14 @@ func (s *Service) maySignUp(r *http.Request, email emailAddress) error {
 	return err
 }
 
-// background does something that nobody waits for.
-func (s *Service) background(job func()) {
+// background does something that nobody waits for. It returns false when there is
+// too much to do already.
+func (s *Service) background(job func()) bool {
 	select {
 	case s.jobs <- struct{}{}:
 	default:
 		log.Warnln("Too many emails are on their way, so one was not sent.")
-		return
+		return false
 	}
 	s.running.Add(1)
 	go func() {
@@ -240,6 +241,7 @@ func (s *Service) background(job func()) {
 		}()
 		job()
 	}()
+	return true
 }
 
 // hash makes the hash of a new password.
