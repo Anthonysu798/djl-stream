@@ -64,8 +64,9 @@ export const LetterToTheOwner: Story = {
     <LetterText
       letter={{
         to: 'mara@example.com',
-        subject: 'Somebody says that your stream on DJL Stream used their work',
-        body: 'Hello mara_paints,\n\nwe got the notice below on 1 December 2026.\n\n| Claimant: Rita Rights',
+        subject:
+          'Somebody says that your stream on DJL Stream used their work / Quelqu’un affirme que votre diffusion sur DJL Stream a utilisé son œuvre',
+        body: 'Le texte français se trouve plus bas.\n\nHello mara_paints,\n\nwe got the copyright notice below on 1 December 2026.\n\n----------------------------------------\n\nBonjour mara_paints,\n\nNous avons reçu l’avis de prétendue violation du droit d’auteur ci-dessous le 1er décembre 2026.\n\n----------------------------------------\n\n| Claimant: Rita Rights',
       }}
     />
   ),

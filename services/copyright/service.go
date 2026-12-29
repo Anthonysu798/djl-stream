@@ -309,6 +309,8 @@ type Owner struct {
 	Username   string
 	SignedUpAt time.Time
 	email      string
+	// language is that of the account, or empty.
+	language string
 }
 
 // Details are everything about one notice.
@@ -357,7 +359,7 @@ func (s *Service) ownerOf(notice *models.CopyrightNotice) (*Owner, error) {
 	}
 	account, err := s.accounts.AccountByID(notice.AccountID)
 	if err == nil {
-		return &Owner{AccountID: account.ID, Username: account.Username, SignedUpAt: account.CreatedAt.UTC(), email: account.Email}, nil
+		return &Owner{AccountID: account.ID, Username: account.Username, SignedUpAt: account.CreatedAt.UTC(), email: account.Email, language: account.Language}, nil
 	}
 	if !errors.Is(err, models.ErrAccountNotFound) {
 		return nil, err
@@ -373,7 +375,7 @@ func (s *Service) ownerOf(notice *models.CopyrightNotice) (*Owner, error) {
 	if err := json.Unmarshal(content, &snapshot); err != nil {
 		return nil, fmt.Errorf("the record of a copyright notice: %w", err)
 	}
-	return &Owner{Username: snapshot.Account.Username, SignedUpAt: snapshot.Account.SignedUpAt, email: snapshot.Account.Email}, nil
+	return &Owner{Username: snapshot.Account.Username, SignedUpAt: snapshot.Account.SignedUpAt, email: snapshot.Account.Email, language: snapshot.Account.Language}, nil
 }
 
 // Forward sends a new notice to the owner of the channel and tells the claimant.

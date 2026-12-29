@@ -7,10 +7,8 @@ import (
 
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/mailer"
 )
-
-// wholeDay is how the letters write a day.
-const wholeDay = "2 January 2006"
 
 // Letter is an email, or what the operator sends without a mail server.
 type Letter struct {
@@ -63,14 +61,6 @@ func (s *Service) siteName() string {
 	return configrepository.PublicName(s.configRepository)
 }
 
-// receivedOn returns when a notice came. The operator enters no more than a day.
-func receivedOn(notice *models.CopyrightNotice) string {
-	if notice.Source == models.CopyrightNoticeByForm {
-		return notice.ReceivedAt.UTC().Format("2 January 2006, 15:04 UTC")
-	}
-	return notice.ReceivedAt.UTC().Format(wholeDay)
-}
-
 // signature is who the letters are from.
 func (s *Service) signature() string {
 	operator := s.configRepository.GetPlatformSettings().Operator
@@ -86,52 +76,62 @@ func (s *Service) signature() string {
 	return strings.Join(lines, "\n")
 }
 
+// factsOf returns what the letters say about a notice. The operator enters no more
+// than the day when it came.
+func (s *Service) factsOf(notice *models.CopyrightNotice) facts {
+	about := facts{
+		site: s.siteName(), channel: s.addressOf(notice.Channel), reference: notice.Reference, help: s.pageOf("/legal/copyright/#counter"),
+		receivedAt: notice.ReceivedAt, hasTime: notice.Source == models.CopyrightNoticeByForm,
+	}
+	if notice.State == models.CopyrightNoticeForwarded {
+		about.forwardedAt = notice.HandledAt
+	}
+	return about
+}
+
+// inAllLanguages writes a letter in every language, that of the reader first. A line at
+// the top announces the others. It also returns the labels in every language for what
+// comes after the letter only once.
+func inAllLanguages(tag string, write func(words) mailer.Text, label func(words) string) (letter mailer.Text, labels string) {
+	languages := mailer.AllLanguagesFor(tag)
+	written, titles, below := make([]mailer.Text, len(languages)), make([]string, len(languages)), []string{}
+	for i, language := range languages {
+		in := texts[language]
+		written[i], titles[i] = write(in), label(in)
+		if i > 0 {
+			below = append(below, in.below)
+		}
+	}
+	letter = mailer.Join(written)
+	letter.Body = strings.Join(below, "\n") + "\n\n" + letter.Body + "\n" + mailer.Rule + "\n\n"
+	return letter, strings.Join(titles, "\n")
+}
+
+// ownerLetter has the notice once, below the text in all languages.
 func (s *Service) ownerLetter(notice *models.CopyrightNotice, owner *Owner) *Letter {
-	site := s.siteName()
+	about := s.factsOf(notice)
+	about.username = owner.Username
+	letter, title := inAllLanguages(owner.language,
+		func(in words) mailer.Text { return in.toOwner(about) },
+		func(in words) string { return in.notice })
 	return &Letter{
 		To:      owner.email,
-		Subject: fmt.Sprintf("Somebody says that your stream on %s used their work", site),
-		Body: fmt.Sprintf(`Hello %s,
-
-we got the notice below on %s. It is about your channel %s
-
-Canadian law makes us pass it on to you. It is a claim by the sender. We did not decide whether it is right, and we did not tell the sender who you are.
-
-If you used the work without permission, please stop. If you think that the claim is wrong, you don't have to answer the sender. You can tell us why, and you can ask a lawyer. More about this: %s
-
-We have to keep a record of whose channel this is for six months from the day we got the notice, or for a year if the sender goes to court.
-
-Our reference: %s
-
-%s
-
-The notice, with a line in front of everything that the sender wrote:
-
-%s
-`, owner.Username, receivedOn(notice), s.addressOf(notice.Channel), s.pageOf("/legal/copyright/#counter"), notice.Reference, s.signature(), quoted(notice.Content)),
+		Subject: letter.Subject,
+		Body:    fmt.Sprintf("%s%s\n\n%s\n\n%s\n", letter.Body, s.signature(), title, quoted(notice.Content)),
 	}
 }
 
 // claimantLetter never says who the owner of the channel is. It leaves out the name
 // of the claimant, because anybody can write anything there next to the address of
-// somebody else.
+// somebody else. Nobody knows the language of the claimant.
 func (s *Service) claimantLetter(notice *models.CopyrightNotice) *Letter {
-	became := fmt.Sprintf("We could not forward it to the owner of the channel. The reason:\n\n%s", notice.Reason)
-	if notice.State == models.CopyrightNoticeForwarded {
-		became = fmt.Sprintf(`We forwarded it to the owner of the channel on %s.
-
-We keep a record of whose channel it was for six months from the day we got your notice. If you go to court about it, tell us within that time, and we keep the record for a year from that day. We only say who it is when a court orders it or the law asks for it.`, notice.HandledAt.UTC().Format(wholeDay))
+	about := s.factsOf(notice)
+	letter, title := inAllLanguages("",
+		func(in words) mailer.Text { return in.toClaimant(about) },
+		func(in words) string { return in.reason })
+	end := s.signature()
+	if about.forwardedAt == nil {
+		end = fmt.Sprintf("%s\n\n%s\n\n%s", title, notice.Reason, end)
 	}
-	return &Letter{
-		To:      notice.ClaimantEmail,
-		Subject: fmt.Sprintf("Your copyright notice %s to %s", notice.Reference, s.siteName()),
-		Body: fmt.Sprintf(`Hello,
-
-we got your notice %s about the channel %s on %s.
-
-%s
-
-%s
-`, notice.Reference, s.addressOf(notice.Channel), receivedOn(notice), became, s.signature()),
-	}
+	return &Letter{To: notice.ClaimantEmail, Subject: letter.Subject, Body: letter.Body + end + "\n"}
 }
