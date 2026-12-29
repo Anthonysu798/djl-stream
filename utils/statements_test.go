@@ -20,6 +20,7 @@ func TestStatements(t *testing.T) {
 		{"CREATE TABLE \"a;b\" (`c;d` TEXT, [e;f] TEXT);", "COMMIT;"},
 		{"CREATE TABLE a (\n\t-- Nobody's; not even \"mine\n\tb TEXT /* it's; */\n);", "COMMIT;"},
 		{"CREATE TRIGGER t AFTER INSERT ON a BEGIN UPDATE b SET c = ';'; DELETE FROM append; END;", "COMMIT;"},
+		{"CREATE TRIGGER t AFTER INSERT ON a BEGIN UPDATE b SET c = CASE WHEN new.x THEN 1 ELSE 2 END; DELETE FROM d; END;", "COMMIT;"},
 		{"\ncreate trigger t after insert on a begin delete from b; end;", "COMMIT;"},
 		{"INSERT INTO a VALUES('cut off; "},
 	} {

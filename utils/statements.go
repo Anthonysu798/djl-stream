@@ -50,8 +50,9 @@ func firstPart(sql string) string {
 }
 
 func endsTrigger(sql string) bool {
+	// The END of a CASE comes after a value, and that of the trigger after a statement.
 	words := strings.TrimSpace(sql)
-	return len(words) > 4 && strings.EqualFold(words[len(words)-3:], "END") && strings.ContainsRune("; \t\r\n", rune(words[len(words)-4]))
+	return len(words) > 3 && strings.EqualFold(words[len(words)-3:], "END") && strings.HasSuffix(strings.TrimSpace(words[:len(words)-3]), ";")
 }
 
 // after returns the last position of the first match from a position on, or the end.

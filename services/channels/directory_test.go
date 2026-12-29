@@ -551,11 +551,15 @@ func TestAFloodOfReportsBuriesNothing(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for i := range 10 {
+	for i := range channelrepository.MaxOpenReportsOfOne {
 		must(report("flood", fmt.Sprintf("n%04d", i), "spam"))
+	}
+	expectError(t, "one too many", report("flood", "n0021", "spam"), ErrTooMany)
+	// Something that can't wait is not refused because of those.
+	for i := range channelrepository.MaxOpenReportsOfOne {
 		must(report("flood", fmt.Sprintf("n%04d", i), "minors"))
 	}
-	expectError(t, "one too many", report("flood", "n0011", "minors"), ErrTooMany)
+	expectError(t, "one urgent too many", report("flood", "n0021", "minors"), ErrTooMany)
 	// One that is there already is fine.
 	must(report("flood", "n0001", "minors"))
 	must(report("bob", "anna", "spam"))
@@ -566,7 +570,7 @@ func TestAFloodOfReportsBuriesNothing(t *testing.T) {
 	var order []string
 	for offset := 0; ; offset += 4 {
 		page, total, err := s.OpenReports(offset, 4)
-		if err != nil || total != 22 {
+		if err != nil || total != 42 {
 			t.Fatalf("%d reports, %v", total, err)
 		}
 		if len(page) == 0 {
@@ -576,7 +580,7 @@ func TestAFloodOfReportsBuriesNothing(t *testing.T) {
 			order = append(order, report.Details+" "+report.Reason+" "+report.Channel)
 		}
 	}
-	if len(order) != 22 || order[0] != "gone minors anna" || order[1] != "flood minors n0000" || order[10] != "flood minors n0009" || order[11] != "bob spam anna" || order[12] != "flood spam n0000" {
+	if len(order) != 42 || order[0] != "gone minors anna" || order[1] != "flood minors n0000" || order[20] != "flood minors n0019" || order[21] != "bob spam anna" || order[22] != "flood spam n0000" {
 		t.Errorf("the order is %q", order)
 	}
 

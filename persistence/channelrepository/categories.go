@@ -19,7 +19,9 @@ var (
 	ErrTooManyReports   = errors.New("the reporter has too many open reports")
 )
 
-// MaxOpenReportsOfOne is how many open reports one account can have.
+// MaxOpenReportsOfOne is how many open reports one account can have, and as many
+// urgent ones, so that nobody who reported a lot of spam is refused with something
+// that can't wait.
 const MaxOpenReportsOfOne = 20
 
 // Report is a complaint about a channel, or about a message in its chat.
@@ -136,10 +138,10 @@ func (r *Repository) DeleteCategory(slug string) error {
 
 // AddReport saves a report about a channel and tells whether it did. Somebody can
 // have one open report about a channel, and one more for each urgent reason, but
-// not more than MaxOpenReportsOfOne altogether. channelID and reporterID are ids,
+// not more than MaxOpenReportsOfOne. channelID and reporterID are ids,
 // unlike the names in a Report. The AccountID is that of the owner.
 func (r *Repository) AddReport(channelID, reporterID string, report Report) (added bool, err error) {
-	return r.addReport(reporterID, func(ctx context.Context, queries *db.Queries) (int64, error) {
+	return r.addReport(reporterID, report.Urgent, func(ctx context.Context, queries *db.Queries) (int64, error) {
 		return queries.AddChannelReport(ctx, db.AddChannelReportParams{
 			ID:                report.ID,
 			ChannelID:         channelID,
@@ -161,7 +163,7 @@ func (r *Repository) AddReport(channelID, reporterID string, report Report) (add
 // account since. It returns ErrMessageNotFound for a message that is not stored, and
 // ErrOwnMessage for one of the reporter.
 func (r *Repository) AddMessageReport(channelID, messageID, reporterID string, report Report) (added bool, err error) {
-	return r.addReport(reporterID, func(ctx context.Context, queries *db.Queries) (int64, error) {
+	return r.addReport(reporterID, report.Urgent, func(ctx context.Context, queries *db.Queries) (int64, error) {
 		author, err := queries.GetMessageAuthor(ctx, db.GetMessageAuthorParams{MessageID: messageID, ChannelID: channelID})
 		if errors.Is(err, sql.ErrNoRows) {
 			return 0, ErrMessageNotFound
@@ -188,14 +190,14 @@ func (r *Repository) AddMessageReport(channelID, messageID, reporterID string, r
 
 // addReport takes back what add did if it is one too many. One that is there already
 // changes nothing, so it is never too many.
-func (r *Repository) addReport(reporterID string, add func(context.Context, *db.Queries) (int64, error)) (added bool, err error) {
+func (r *Repository) addReport(reporterID string, isUrgent bool, add func(context.Context, *db.Queries) (int64, error)) (added bool, err error) {
 	err = r.transaction(func(queries *db.Queries) error {
 		ctx := context.Background()
 		count, err := add(ctx, queries)
 		if err != nil || count == 0 {
 			return err
 		}
-		open, err := queries.CountOpenReportsOfReporter(ctx, reporterID)
+		open, err := queries.CountOpenReportsOfReporter(ctx, db.CountOpenReportsOfReporterParams{ReporterID: reporterID, Urgent: isUrgent})
 		if err != nil {
 			return err
 		}

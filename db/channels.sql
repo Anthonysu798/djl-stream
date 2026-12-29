@@ -238,7 +238,7 @@ WHERE messages.id = @message_id AND messages.channel_id = @channel_id AND messag
 SELECT count(*) FROM accounts WHERE id = ? AND email_verified_at IS NOT NULL;
 
 -- name: CountOpenReportsOfReporter :one
-SELECT count(*) FROM channel_reports WHERE reporter_id = ? AND resolved_at IS NULL;
+SELECT count(*) FROM channel_reports WHERE reporter_id = ? AND resolved_at IS NULL AND urgent = ?;
 
 -- name: AddMessageReport :execrows
 -- With a copy of the message. For each message the same goes as for a channel.

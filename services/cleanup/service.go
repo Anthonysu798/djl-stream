@@ -259,26 +259,33 @@ func (s *Service) useConnected(ctx context.Context) error {
 // cleanAccounts deletes the accounts whose address was not confirmed in time, each
 // in a transaction of its own because much belongs to them.
 func (s *Service) cleanAccounts(ctx context.Context, siteTime time.Duration) (deleted int) {
-	s.inParts(ctx, "accounts that were never confirmed", func(limit int) (int, error) {
-		ids, err := s.Accounts.Unconfirmed(siteTime, limit)
-		removed := 0
+	for ctx.Err() == nil {
+		ids, err := s.Accounts.Unconfirmed(siteTime, atOnce)
+		before := deleted
 		for _, id := range ids {
 			if ctx.Err() != nil {
+				return deleted
+			}
+			start := time.Now()
+			var account *models.Account
+			if account, err = s.Accounts.RemoveUnconfirmed(id, siteTime); err != nil {
 				break
 			}
-			account, err := s.Accounts.RemoveUnconfirmed(id, siteTime)
-			if err != nil {
-				return removed, err
-			}
+			took := time.Since(start)
 			if account != nil {
 				s.Chat.DisconnectUser(account.UserID)
-				removed++
 				deleted++
 			}
-			s.wait(ctx)
+			s.waitFor(ctx, max(s.pause, took))
 		}
-		return removed, err
-	})
+		if err != nil {
+			log.Errorln("unable to clean up accounts that were never confirmed:", err)
+			return deleted
+		}
+		if deleted == before {
+			return deleted
+		}
+	}
 	return deleted
 }
 

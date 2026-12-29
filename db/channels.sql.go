@@ -297,11 +297,16 @@ func (q *Queries) CountOpenChannelReports(ctx context.Context) (CountOpenChannel
 }
 
 const countOpenReportsOfReporter = `-- name: CountOpenReportsOfReporter :one
-SELECT count(*) FROM channel_reports WHERE reporter_id = ? AND resolved_at IS NULL
+SELECT count(*) FROM channel_reports WHERE reporter_id = ? AND resolved_at IS NULL AND urgent = ?
 `
 
-func (q *Queries) CountOpenReportsOfReporter(ctx context.Context, reporterID string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countOpenReportsOfReporter, reporterID)
+type CountOpenReportsOfReporterParams struct {
+	ReporterID string
+	Urgent     bool
+}
+
+func (q *Queries) CountOpenReportsOfReporter(ctx context.Context, arg CountOpenReportsOfReporterParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countOpenReportsOfReporter, arg.ReporterID, arg.Urgent)
 	var count int64
 	err := row.Scan(&count)
 	return count, err

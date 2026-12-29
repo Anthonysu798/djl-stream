@@ -38,7 +38,7 @@ const (
 	// while addresses may be made up, see utils.RateLimitKeys. That is not so on a
 	// site that is set up like in the guide.
 	noticesPerHour       = 5
-	noticesPerNetwork    = 20
+	noticesPerNetwork    = 200
 	sharedNoticesPerHour = 60
 	// announcedPerHour is how many notices of everybody together the operator hears
 	// about by email. Those after it are only in the list.
