@@ -109,8 +109,10 @@ func TestRun_FreshDatabase(t *testing.T) {
 	if !columnExists(t, db, "broadcasts", "ip_address") {
 		t.Error("broadcasts table is missing ip_address column")
 	}
-	if !columnExists(t, db, "accounts", "confirm_by") {
-		t.Error("accounts table is missing confirm_by column")
+	for _, column := range []string{"has_to_confirm", "confirm_by"} {
+		if !columnExists(t, db, "accounts", column) {
+			t.Errorf("accounts table is missing %s column", column)
+		}
 	}
 	for _, column := range []string{"broadcast_id", "urgent", "resolution"} {
 		if !columnExists(t, db, "channel_reports", column) {
@@ -308,14 +310,14 @@ func TestRun_GuestsStartAnew(t *testing.T) {
 	var today string
 	var deadlines int
 	mustScan(t, db.QueryRow(`SELECT group_concat(id) FROM (SELECT id FROM users WHERE last_used > datetime('now', '-1 hour') ORDER BY id)`), &today)
-	mustScan(t, db.QueryRow(`SELECT count(confirm_by) FROM accounts`), &deadlines)
+	mustScan(t, db.QueryRow(`SELECT count(confirm_by) + sum(has_to_confirm) FROM accounts`), &deadlines)
 	if today != "guest,unknown" || deadlines != 0 {
 		t.Errorf("%s were there today, and %d accounts have to be confirmed", today, deadlines)
 	}
 	if err := goose.DownTo(db, ".", 13); err != nil {
 		t.Errorf("going back: %v", err)
 	}
-	if columnExists(t, db, "accounts", "confirm_by") {
+	if columnExists(t, db, "accounts", "confirm_by") || columnExists(t, db, "accounts", "has_to_confirm") {
 		t.Error("going back left something behind")
 	}
 }

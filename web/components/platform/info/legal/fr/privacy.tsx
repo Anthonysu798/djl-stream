@@ -356,8 +356,8 @@ export const privacy: LegalDocument = {
                 'Jusqu’à ce que vous supprimiez le compte',
               ],
               [
-                'Un compte dont l’adresse courriel n’a jamais été confirmée, si le site pouvait vous envoyer un code lors de votre inscription',
-                'Jusqu’à 30 jours après votre inscription, et 2 jours de plus au maximum. Il demeure si vous avez déjà diffusé, s’il est suspendu, ou s’il existe un dossier à son sujet ou un signalement envoyé par vous ou visant votre chaîne',
+                'Un compte dont l’adresse courriel n’a jamais été confirmée, si vous vous êtes inscrit alors que le site pouvait envoyer des courriels',
+                'Jusqu’à 30 jours après que notre serveur de courriel a accepté le premier courriel contenant un code pour cette adresse, et 2 jours de plus au maximum. Si un code ultérieur ne peut pas être envoyé, les 30 jours recommencent avec le prochain qui peut l’être. Le compte demeure si aucun code n’a pu être envoyé, si vous avez déjà diffusé, s’il est suspendu, ou s’il existe un dossier à son sujet ou un signalement envoyé par vous ou visant votre chaîne',
               ],
               [
                 'Un navigateur connecté',

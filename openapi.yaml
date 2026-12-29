@@ -7591,7 +7591,7 @@ components:
         confirmBy:
           type: string
           format: date-time
-          description: The day until which the email address has to be verified, or the account is deleted. Missing for an account that stays.
+          description: The day until which the email address has to be verified, or the account is deleted. Missing for an account that stays, and as long as no email with a code could be sent.
         avatarUrl:
           type: string
         bannerUrl:

@@ -84,8 +84,11 @@ func (s *site) count(query string) (count int) {
 
 func (s *site) sampleAccount(name string, confirmBy time.Time) *models.Account {
 	s.t.Helper()
-	account, err := s.accounts.Create(accountrepository.NewAccount{Username: name, Email: name, EmailKey: name, ConfirmBy: &confirmBy})
+	account, err := s.accounts.Create(accountrepository.NewAccount{Username: name, Email: name, EmailKey: name, HasToConfirm: true})
 	if err != nil {
+		s.t.Fatal(err)
+	}
+	if err := s.accounts.StartTimeToConfirm(account, confirmBy); err != nil {
 		s.t.Fatal(err)
 	}
 	return account

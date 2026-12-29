@@ -477,6 +477,22 @@ describe('confirming an address', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/browse/');
   });
 
+  it('finds out until when once the mail server took the code', async () => {
+    const account = { ...signedIn.account, emailVerified: false };
+    const confirmBy = '2026-01-31T12:00:00Z';
+    serve({
+      '/account/session': [
+        { body: { ...signedIn, account } },
+        { body: { ...signedIn, account: { ...account, confirmBy } } },
+      ],
+    });
+    show(<VerifyPage />, { ...signedIn, account });
+    await pass(3000);
+    expect(screen.queryByText(/is deleted/)).toBeNull();
+    await pass(12_000);
+    expect(screen.getByText(/by January 31, 2026, your account is deleted/)).toBeTruthy();
+  });
+
   it('says until when, if the account is deleted after that', () => {
     serve({});
     const { account } = signedIn;

@@ -43,7 +43,7 @@ UPDATE users SET last_used = @now WHERE id IN (sqlc.slice('user_ids')) AND authe
 -- streamed, are suspended, or somebody may still look into them. With @only_id it
 -- says whether that is so for one of them.
 SELECT accounts.id FROM accounts JOIN channels ON channels.account_id = accounts.id
-WHERE accounts.confirm_by <= @now AND accounts.email_verified_at IS NULL AND accounts.suspended_at IS NULL
+WHERE accounts.has_to_confirm = 1 AND accounts.confirm_by <= @now AND accounts.email_verified_at IS NULL AND accounts.suspended_at IS NULL
 	AND (CAST(@only_id AS TEXT) = '' OR accounts.id = @only_id)
 	AND channels.last_live_at IS NULL
 	AND NOT EXISTS (SELECT 1 FROM broadcasts WHERE broadcasts.channel_id = channels.id)
@@ -52,10 +52,10 @@ WHERE accounts.confirm_by <= @now AND accounts.email_verified_at IS NULL AND acc
 	AND accounts.id NOT IN (SELECT account_records.account_id FROM account_records)
 ORDER BY accounts.confirm_by LIMIT @max_count;
 
--- name: ForgetConfirmBy :execrows
+-- name: KeepUnconfirmedAccounts :execrows
 -- For a site that can't send emails anymore, where nobody can confirm anything.
-UPDATE accounts SET confirm_by = NULL WHERE id IN (
-	SELECT waiting.id FROM accounts AS waiting WHERE waiting.confirm_by IS NOT NULL LIMIT @max_count
+UPDATE accounts SET has_to_confirm = 0, confirm_by = NULL WHERE id IN (
+	SELECT waiting.id FROM accounts AS waiting WHERE waiting.has_to_confirm = 1 LIMIT @max_count
 );
 
 -- name: DeleteFailedDeliveries :execrows

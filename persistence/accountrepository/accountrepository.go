@@ -56,9 +56,9 @@ type NewAccount struct {
 	EmailKey     string
 	PasswordHash string
 	Language     string
-	// ConfirmBy is until when the address has to be confirmed. Without it the
-	// account stays.
-	ConfirmBy *time.Time
+	// HasToConfirm is for an account that is deleted when the address is not
+	// confirmed in time, see StartTimeToConfirm.
+	HasToConfirm bool
 }
 
 // UsernameKey is the form of a username that has to be unique.
@@ -76,10 +76,6 @@ func (r *Repository) Create(account NewAccount) (*models.Account, error) {
 		return nil, err
 	}
 	now := time.Now().UTC()
-	var confirmBy sql.NullTime
-	if account.ConfirmBy != nil {
-		confirmBy = sql.NullTime{Time: account.ConfirmBy.UTC(), Valid: true}
-	}
 
 	err = r.change(func(ctx context.Context, q *db.Queries) error {
 		if taken, err := usernameTaken(ctx, q, account.Username); err != nil || taken {
@@ -107,7 +103,7 @@ func (r *Repository) Create(account NewAccount) (*models.Account, error) {
 				PasswordHash: account.PasswordHash,
 				Language:     account.Language,
 				CreatedAt:    now,
-				ConfirmBy:    confirmBy,
+				HasToConfirm: account.HasToConfirm,
 			}),
 			q.CreateAccountChannel(ctx, db.CreateAccountChannelParams{
 				ID:            channelID,

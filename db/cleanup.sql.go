@@ -150,24 +150,9 @@ func (q *Queries) DeleteUnusedGuests(ctx context.Context, arg DeleteUnusedGuests
 	return items, nil
 }
 
-const forgetConfirmBy = `-- name: ForgetConfirmBy :execrows
-UPDATE accounts SET confirm_by = NULL WHERE id IN (
-	SELECT waiting.id FROM accounts AS waiting WHERE waiting.confirm_by IS NOT NULL LIMIT ?1
-)
-`
-
-// For a site that can't send emails anymore, where nobody can confirm anything.
-func (q *Queries) ForgetConfirmBy(ctx context.Context, maxCount int64) (int64, error) {
-	result, err := q.db.ExecContext(ctx, forgetConfirmBy, maxCount)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
 const getAccountsToDelete = `-- name: GetAccountsToDelete :many
 SELECT accounts.id FROM accounts JOIN channels ON channels.account_id = accounts.id
-WHERE accounts.confirm_by <= ?1 AND accounts.email_verified_at IS NULL AND accounts.suspended_at IS NULL
+WHERE accounts.has_to_confirm = 1 AND accounts.confirm_by <= ?1 AND accounts.email_verified_at IS NULL AND accounts.suspended_at IS NULL
 	AND (CAST(?2 AS TEXT) = '' OR accounts.id = ?2)
 	AND channels.last_live_at IS NULL
 	AND NOT EXISTS (SELECT 1 FROM broadcasts WHERE broadcasts.channel_id = channels.id)
@@ -207,6 +192,21 @@ func (q *Queries) GetAccountsToDelete(ctx context.Context, arg GetAccountsToDele
 		return nil, err
 	}
 	return items, nil
+}
+
+const keepUnconfirmedAccounts = `-- name: KeepUnconfirmedAccounts :execrows
+UPDATE accounts SET has_to_confirm = 0, confirm_by = NULL WHERE id IN (
+	SELECT waiting.id FROM accounts AS waiting WHERE waiting.has_to_confirm = 1 LIMIT ?1
+)
+`
+
+// For a site that can't send emails anymore, where nobody can confirm anything.
+func (q *Queries) KeepUnconfirmedAccounts(ctx context.Context, maxCount int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, keepUnconfirmedAccounts, maxCount)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const useGuests = `-- name: UseGuests :exec

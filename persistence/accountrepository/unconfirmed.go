@@ -13,6 +13,27 @@ import (
 // ErrAccountStays is returned for an account that is not to be deleted anymore.
 var ErrAccountStays = errors.New("the account stays")
 
+// StartTimeToConfirm is for when a code was sent to the address of an account. If
+// the account has to confirm it, that is until a time from now on, unless the time
+// has started before.
+func (r *Repository) StartTimeToConfirm(account *models.Account, until time.Time) error {
+	return r.change(func(ctx context.Context, q *db.Queries) error {
+		return q.StartTimeToConfirm(ctx, db.StartTimeToConfirmParams{
+			ConfirmBy: sql.NullTime{Time: until.UTC(), Valid: true},
+			ID:        account.ID,
+			Email:     account.Email,
+		})
+	})
+}
+
+// StopTimeToConfirm is for when a code could not be sent. The time starts anew with
+// the next one that is.
+func (r *Repository) StopTimeToConfirm(account *models.Account) error {
+	return r.change(func(ctx context.Context, q *db.Queries) error {
+		return q.StopTimeToConfirm(ctx, db.StopTimeToConfirmParams{ID: account.ID, Email: account.Email})
+	})
+}
+
 // Unconfirmed returns the ids of up to limit accounts whose address was not
 // confirmed in time, those that wait for longest first. Accounts that streamed, are
 // suspended, or have reports or a record are not among them.
@@ -45,7 +66,7 @@ func (r *Repository) KeepUnconfirmed(limit int) (int, error) {
 	var kept int64
 	err := r.change(func(ctx context.Context, q *db.Queries) error {
 		var err error
-		kept, err = q.ForgetConfirmBy(ctx, int64(limit))
+		kept, err = q.KeepUnconfirmedAccounts(ctx, int64(limit))
 		return err
 	})
 	return int(kept), err

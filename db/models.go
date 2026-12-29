@@ -27,6 +27,7 @@ type Account struct {
 	CreatedAt       time.Time
 	SuspendedAt     sql.NullTime
 	SuspendedReason string
+	HasToConfirm    bool
 	ConfirmBy       sql.NullTime
 }
 

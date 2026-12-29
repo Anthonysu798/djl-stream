@@ -22,7 +22,17 @@ func late() time.Time {
 func (s *site) createWaiting(username string) *models.Account {
 	s.t.Helper()
 	account := s.create(username)
-	s.exec("UPDATE accounts SET confirm_by = ? WHERE id = ?", time.Now().UTC().Add(confirmWithin), account.ID)
+	s.exec("UPDATE accounts SET has_to_confirm = 1, confirm_by = ? WHERE id = ?", time.Now().UTC().Add(confirmWithin), account.ID)
+	account, err := s.repository.ByID(account.ID)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return account
+}
+
+// again returns an account as it is now.
+func (s *site) again(account *models.Account) *models.Account {
+	s.t.Helper()
 	account, err := s.repository.ByID(account.ID)
 	if err != nil {
 		s.t.Fatal(err)
@@ -56,7 +66,8 @@ func TestUnconfirmedAccountsAreDeletedAfterTheirTime(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	account := signedUp.Account
+	s.takeOne("alice@example.org")
+	account := s.again(signedUp.Account)
 	if account.ConfirmBy == nil || time.Until(*account.ConfirmBy).Round(time.Hour) != confirmWithin {
 		t.Fatalf("alice has to confirm by %v", account.ConfirmBy)
 	}
@@ -97,11 +108,7 @@ func TestConfirmingKeepsAnAccountForGood(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 	}
-	// Another address before the first was confirmed gives no more time.
 	other := s.createWaiting("other")
-	if err := s.repository.SetEmail(other.ID, "other2@example.org", "other2@example.org", false); err != nil {
-		t.Fatal(err)
-	}
 	ids, err := s.Unconfirmed(late(), 100)
 	if err != nil || len(ids) != 1 || ids[0] != other.ID {
 		t.Errorf("%v are to be deleted, %v", ids, err)
@@ -163,7 +170,9 @@ func TestUnconfirmedAccountsThatStay(t *testing.T) {
 			}
 		},
 		// From before this version.
-		"older": func(a *models.Account) { s.exec("UPDATE accounts SET confirm_by = NULL WHERE id = ?", a.ID) },
+		"older": func(a *models.Account) {
+			s.exec("UPDATE accounts SET has_to_confirm = 0, confirm_by = NULL WHERE id = ?", a.ID)
+		},
 	} {
 		keep(s.createWaiting(name))
 	}
@@ -179,8 +188,8 @@ func TestUnconfirmedAccountsThatStay(t *testing.T) {
 func TestNobodyIsDeletedWithoutEmail(t *testing.T) {
 	s := newSite(t)
 	signedUp, err := s.SignUp(request(), confirmForm("alice", s.proofs(1)()))
-	if err != nil || signedUp.Account.ConfirmBy != nil {
-		t.Fatalf("alice has to confirm by %v, %v", signedUp, err)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	// Bob signed up when there was a mail server.
@@ -200,11 +209,108 @@ func TestNobodyIsDeletedWithoutEmail(t *testing.T) {
 	if err := s.config.SetPlatformSettings(settings); err != nil {
 		t.Fatal(err)
 	}
+	for _, account := range []*models.Account{signedUp.Account, bob} {
+		s.noteCodeSent(account, true)
+		if until := s.again(account).ConfirmBy; until != nil {
+			t.Errorf("%s has to confirm by %v", account.Username, until)
+		}
+	}
 	carol := s.createWaiting("carol")
 	if kept, err := s.KeepWithoutEmail(100); kept != 0 || err != nil {
 		t.Errorf("%d stay with a mail server, %v", kept, err)
 	}
 	if ids, err := s.Unconfirmed(late(), 100); err != nil || len(ids) != 1 || ids[0] != carol.ID {
 		t.Errorf("%v are to be deleted, %v", ids, err)
+	}
+}
+
+// The time only runs while people can get a code.
+func TestTimeStartsWhenTheMailServerTakesACode(t *testing.T) {
+	for name, breakIt := range map[string]func(*site) (repair func()){
+		"refuses": func(s *site) func() {
+			s.mailbox.refusal = func(string) string { return "550 no" }
+			return func() { s.mailbox.refusal = nil }
+		},
+		"down": func(s *site) func() {
+			works := s.config.GetPlatformSettings()
+			down := works
+			// Nothing listens there.
+			down.SMTP.Port = 1
+			s.setPlatform(down)
+			return func() { s.setPlatform(works) }
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newSiteWithEmail(t)
+			repair := breakIt(s)
+			signedUp, err := s.SignUp(request(), confirmForm("alice", s.proofs(1)()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			sendAgain := func() *models.Account {
+				t.Helper()
+				// A code can be replaced after a minute.
+				s.exec("DELETE FROM account_codes")
+				if err := s.ResendVerification(signedUp.Account); err != nil {
+					t.Fatal(err)
+				}
+				s.running.Wait()
+				return s.again(signedUp.Account)
+			}
+			s.running.Wait()
+			if until := s.again(signedUp.Account).ConfirmBy; until != nil {
+				t.Errorf("after the sign-up the time ends %v", until)
+			}
+			if until := sendAgain().ConfirmBy; until != nil {
+				t.Errorf("after another try the time ends %v", until)
+			}
+			if removed := s.removeUnconfirmed(late()); removed != 0 {
+				t.Error("alice was deleted, and never got a code")
+			}
+
+			repair()
+			first := sendAgain().ConfirmBy
+			if first == nil || time.Until(*first).Round(time.Hour) != confirmWithin {
+				t.Fatalf("the time ends %v", first)
+			}
+			if again := sendAgain().ConfirmBy; again == nil || !again.Equal(*first) {
+				t.Errorf("another code moved the end from %v to %v", first, again)
+			}
+
+			// It breaks again before alice could use the code.
+			repair = breakIt(s)
+			if until := sendAgain().ConfirmBy; until != nil {
+				t.Errorf("without a code the time ends %v", until)
+			}
+			repair()
+			if sendAgain().ConfirmBy == nil || s.removeUnconfirmed(late()) != 1 {
+				t.Error("alice got a code and was not deleted")
+			}
+		})
+	}
+}
+
+func TestTimeStartsAnewWithAnotherAddress(t *testing.T) {
+	s := newSiteWithEmail(t)
+	before := s.createWaiting("alice")
+	if err := s.repository.SetEmail(before.ID, "next@example.org", "next@example.org", false); err != nil {
+		t.Fatal(err)
+	}
+	// An email to the address of before is no code for this one.
+	s.noteCodeSent(before, true)
+	after := s.again(before)
+	if after.ConfirmBy != nil {
+		t.Errorf("the time ends %v", after.ConfirmBy)
+	}
+	s.noteCodeSent(after, true)
+	if s.again(before).ConfirmBy == nil {
+		t.Error("the time did not start")
+	}
+}
+
+func (s *site) setPlatform(settings models.PlatformSettings) {
+	s.t.Helper()
+	if err := s.config.SetPlatformSettings(settings); err != nil {
+		s.t.Fatal(err)
 	}
 }

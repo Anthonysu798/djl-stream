@@ -2,7 +2,6 @@ package accounts
 
 import (
 	"net/http"
-	"time"
 
 	log "github.com/sirupsen/logrus"
 
@@ -52,18 +51,13 @@ func (s *Service) SignUp(r *http.Request, form SignUp) (*SignedIn, error) {
 	if !allowAll(s.signups, addresses) {
 		return nil, ErrTooManyAttempts
 	}
-	var confirmBy *time.Time
-	if s.EmailRequired() {
-		until := time.Now().Add(confirmWithin)
-		confirmBy = &until
-	}
 	account, err := s.repository.Create(accountrepository.NewAccount{
 		Username:     form.Username,
 		Email:        email.address,
 		EmailKey:     email.key,
 		PasswordHash: hash,
 		Language:     form.Language,
-		ConfirmBy:    confirmBy,
+		HasToConfirm: s.EmailRequired(),
 	})
 	if err != nil {
 		forgiveAll(s.signups, addresses)

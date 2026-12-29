@@ -1762,7 +1762,7 @@ type PlatformAccount struct {
 	BannerUrl *string `json:"bannerUrl,omitempty"`
 	Bio       string  `json:"bio"`
 
-	// ConfirmBy The day until which the email address has to be verified, or the account is deleted. Missing for an account that stays.
+	// ConfirmBy The day until which the email address has to be verified, or the account is deleted. Missing for an account that stays, and as long as no email with a code could be sent.
 	ConfirmBy     *time.Time   `json:"confirmBy,omitempty"`
 	CreatedAt     time.Time    `json:"createdAt"`
 	Email         string       `json:"email"`

@@ -319,8 +319,8 @@ export const privacy: LegalDocument = {
                 'Until you delete the account',
               ],
               [
-                'An account whose email address was never confirmed, if the site could send you a code when you signed up',
-                'Until 30 days after you signed up, and up to 2 days more. It stays if you ever streamed, if it is suspended, or if there is a record of it or a report by you or about your channel',
+                'An account whose email address was never confirmed, if you signed up while the site could send emails',
+                'Until 30 days after our mail server took the first email with a code for that address, and up to 2 days more. If a later code can’t be sent, the 30 days start again with the next one that can. The account stays if no code could be sent, if you ever streamed, if it is suspended, or if there is a record of it or a report by you or about your channel',
               ],
               [
                 'A browser that is signed in',
