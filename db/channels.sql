@@ -242,6 +242,10 @@ WHERE channel_reports.id = ?;
 -- What the owner wrote about the channel, for an operator who takes it down.
 UPDATE channels SET title = '', tags = '[]', tags_key = '' WHERE account_id = ?;
 
+-- name: ClearChatRules :exec
+-- Only the text. The settings of the chat stay.
+UPDATE channels SET chat_settings = json_set(chat_settings, '$.rules', '') WHERE account_id = ? AND json_valid(chat_settings);
+
 -- name: ClearBroadcastTitles :exec
 UPDATE broadcasts SET title = '' WHERE channel_id = ?;
 

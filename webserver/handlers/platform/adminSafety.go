@@ -73,11 +73,17 @@ func (h *Handler) ClearPlatformProfile(w http.ResponseWriter, r *http.Request, a
 		writeChannelError(w, err)
 		return
 	}
-	if err := h.Accounts.ClearProfile(accountId); err != nil {
+	account, err := h.Accounts.ClearProfile(accountId)
+	if err != nil {
 		writeAccountError(w, err)
 		return
 	}
 	h.Channels.ProfileCleared()
+	// The rules of the chat and the name in the server's own chat were texts too.
+	h.Chat.RoomChanged(channel.ID)
+	if err := h.Chat.SendConnectedClientInfoToUser(account.UserID); err != nil {
+		log.Debugln("nobody to tell about a cleared profile:", err)
+	}
 	h.forgetPage(channel)
 	h.noteAction(r, models.ActionProfileCleared, channel.Handle, "")
 	writeDone(w)

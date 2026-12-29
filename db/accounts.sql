@@ -208,6 +208,11 @@ UPDATE users SET display_name = ?, previous_names = '', namechanged_at = NULL, s
 -- name: ClearAccountProfile :exec
 UPDATE accounts SET bio = '', links = '[]', avatar = '', banner = '' WHERE id = ?;
 
+-- name: ResetAccountUserName :exec
+-- The name in the chat of the server's own channel, which people can choose.
+UPDATE users SET display_name = (SELECT username FROM accounts WHERE accounts.user_id = users.id), previous_names = '', namechanged_at = NULL
+WHERE id = (SELECT user_id FROM accounts WHERE accounts.id = ?);
+
 -- name: GetSuspendedPictures :many
 SELECT avatar, banner FROM accounts WHERE suspended_at IS NOT NULL AND (avatar <> '' OR banner <> '');
 

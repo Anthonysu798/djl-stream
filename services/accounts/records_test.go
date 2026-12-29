@@ -74,7 +74,7 @@ func TestPicturesOfSuspendedAccountsAreGone(t *testing.T) {
 		t.Fatal(err)
 	}
 	expect("after it was restored", http.StatusOK)
-	if err := s.ClearProfile(alice.ID); err != nil {
+	if _, err := s.ClearProfile(alice.ID); err != nil {
 		t.Fatal(err)
 	}
 	expect("after the profile was cleared", http.StatusNotFound)

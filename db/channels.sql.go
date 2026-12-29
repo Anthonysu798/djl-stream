@@ -128,6 +128,16 @@ func (q *Queries) ClearChannelTexts(ctx context.Context, accountID string) error
 	return err
 }
 
+const clearChatRules = `-- name: ClearChatRules :exec
+UPDATE channels SET chat_settings = json_set(chat_settings, '$.rules', '') WHERE account_id = ? AND json_valid(chat_settings)
+`
+
+// Only the text. The settings of the chat stay.
+func (q *Queries) ClearChatRules(ctx context.Context, accountID string) error {
+	_, err := q.db.ExecContext(ctx, clearChatRules, accountID)
+	return err
+}
+
 const countChannelBans = `-- name: CountChannelBans :one
 SELECT COUNT(*) FROM channel_bans
 JOIN accounts ON accounts.id = channel_bans.account_id

@@ -1043,6 +1043,17 @@ func (q *Queries) GetSuspendedPictures(ctx context.Context) ([]GetSuspendedPictu
 	return items, nil
 }
 
+const resetAccountUserName = `-- name: ResetAccountUserName :exec
+UPDATE users SET display_name = (SELECT username FROM accounts WHERE accounts.user_id = users.id), previous_names = '', namechanged_at = NULL
+WHERE id = (SELECT user_id FROM accounts WHERE accounts.id = ?)
+`
+
+// The name in the chat of the server's own channel, which people can choose.
+func (q *Queries) ResetAccountUserName(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, resetAccountUserName, id)
+	return err
+}
+
 const retireAccountUser = `-- name: RetireAccountUser :exec
 UPDATE users SET display_name = ?, previous_names = '', namechanged_at = NULL, scopes = NULL, timeout_until = NULL, disabled_at = ?, disabled_reason = ? WHERE id = ?
 `

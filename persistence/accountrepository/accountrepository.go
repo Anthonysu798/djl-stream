@@ -277,6 +277,8 @@ func (r *Repository) ClearProfile(accountID string) (before *models.Account, err
 			notFound(err),
 			q.ClearAccountProfile(ctx, accountID),
 			q.ClearChannelTexts(ctx, accountID),
+			q.ClearChatRules(ctx, accountID),
+			q.ResetAccountUserName(ctx, accountID),
 			q.ClearBroadcastTitles(ctx, channelID),
 		)
 	})

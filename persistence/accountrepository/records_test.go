@@ -185,6 +185,8 @@ func TestClearProfile(t *testing.T) {
 	if _, err := r.SetAvatar(alice.ID, "a.png"); err != nil {
 		t.Fatal(err)
 	}
+	r.mustExec(t, `UPDATE channels SET chat_settings = '{"slowModeSeconds":5,"rules":"rude"}' WHERE id = ?`, channelID)
+	r.mustExec(t, "UPDATE users SET display_name = 'rude', previous_names = 'ruder' WHERE id = ?", alice.UserID)
 	before, err := r.ClearProfile(alice.ID)
 	if err != nil || before.Avatar != "a.png" {
 		t.Fatalf("before = %+v, %v", before, err)
@@ -196,6 +198,9 @@ func TestClearProfile(t *testing.T) {
 	var texts string
 	if err := r.datastore.DB.QueryRow("SELECT title || tags || tags_key || (SELECT group_concat(title) FROM broadcasts WHERE channel_id = channels.id) FROM channels WHERE id = ?", channelID).Scan(&texts); err != nil || texts != "[]" {
 		t.Errorf("the channel still says %q, %v", texts, err)
+	}
+	if err := r.datastore.DB.QueryRow("SELECT chat_settings || display_name || previous_names FROM channels, users WHERE channels.id = ? AND users.id = ?", channelID, alice.UserID).Scan(&texts); err != nil || texts != `{"slowModeSeconds":5,"rules":""}alice` {
+		t.Errorf("the chat still says %q, %v", texts, err)
 	}
 }
 
