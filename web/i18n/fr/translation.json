@@ -1002,6 +1002,7 @@
 			"code": "Code reçu par e-mail",
 			"sendNewCode": "Envoyer un nouveau code",
 			"sendNewCodeIn": "Nouveau code dans {{time}}",
+			"confirmBy": "Si vous ne confirmez pas l'adresse d'ici au {{date}}, votre compte sera supprimé.",
 			"newCodeSent": "Un nouveau code est en route.",
 			"useOtherAddress": "Utiliser une autre adresse",
 			"notNow": "Plus tard",

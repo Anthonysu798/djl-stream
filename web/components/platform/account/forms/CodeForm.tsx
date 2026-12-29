@@ -2,6 +2,8 @@ import { FC, FormEvent, useState } from 'react';
 import { useSetAtom } from 'jotai';
 import { platformApi } from '../../../../services/platform-api';
 import { Localization } from '../../../../types/localization';
+import { useSelectedLanguage } from '../../../../utils/i18n';
+import { intlLocale } from '../../../../utils/format';
 import { useTranslation } from '../../../../utils/useTranslation';
 import { useToastStack } from '../../../arc/toast-stack/toast-stack';
 import { Button } from '../../Button/Button';
@@ -30,7 +32,8 @@ export type CodeFormProps = {
 // with it.
 export const CodeForm: FC<CodeFormProps> = ({ sentAt, onConfirmed }) => {
   const { t } = useTranslation();
-  const { update } = useSession();
+  const { lang } = useSelectedLanguage();
+  const { account, update } = useSession();
   const { toast } = useToastStack();
   const { form, errors, fail, clear } = useFormErrors('code');
   const setCodeSentAt = useSetAtom(codeSentAtAtom);
@@ -113,6 +116,15 @@ export const CodeForm: FC<CodeFormProps> = ({ sentAt, onConfirmed }) => {
       >
         {left > 0 ? t(Account.sendNewCodeIn, { time: timeLeft }) : t(Account.sendNewCode)}
       </button>
+      {account?.confirmBy && (
+        <p className={styles.deadline}>
+          {t(Account.confirmBy, {
+            date: new Intl.DateTimeFormat(intlLocale(lang), { dateStyle: 'long' }).format(
+              new Date(account.confirmBy),
+            ),
+          })}
+        </p>
+      )}
     </form>
   );
 };

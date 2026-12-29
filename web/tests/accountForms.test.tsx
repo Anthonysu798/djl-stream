@@ -477,6 +477,19 @@ describe('confirming an address', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/browse/');
   });
 
+  it('says until when, if the account is deleted after that', () => {
+    serve({});
+    const { account } = signedIn;
+    show(<VerifyPage />, { ...signedIn, account: { ...account, emailVerified: false } });
+    expect(screen.queryByText(/is deleted/)).toBeNull();
+    cleanup();
+    const confirmBy = '2026-01-31T12:00:00Z';
+    show(<VerifyPage />, { ...signedIn, account: { ...account, emailVerified: false, confirmBy } });
+    expect(
+      screen.getByText(/confirm the address by January 31, 2026, your account is deleted/),
+    ).toBeTruthy();
+  });
+
   it('keeps the page and says that a code is wrong', async () => {
     serve({ '/account/verify': { status: 400, body: { code: 'code_invalid', field: 'code' } } });
     show(<VerifyPage />, waiting);
