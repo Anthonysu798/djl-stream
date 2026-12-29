@@ -39,9 +39,8 @@ type Service struct {
 	waiting map[string]int
 
 	// greetings are the connections that did not say yet what they want to publish,
-	// and greetingsOf counts them by address.
-	greetings   map[*greeting]struct{}
-	greetingsOf map[string]int
+	// by address. Those whose address says nothing are together under an empty one.
+	greetings map[string]greetings
 	// maxGreetings is lower in tests.
 	maxGreetings int
 

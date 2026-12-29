@@ -185,6 +185,7 @@ func TestHeaderOfAStrangerIsNotBelieved(t *testing.T) {
 // The limits are for who is behind the proxy, not for the proxy.
 func TestLimitsBehindAProxy(t *testing.T) {
 	s := &Service{isProxy: func(ip net.IP) bool { return ip.Equal(net.IPv4(172, 30, 99, 3)) }}
+	defer endGreetings(s)
 	connect := func(client string) {
 		t.Helper()
 		server, proxy := net.Pipe()
@@ -198,7 +199,7 @@ func TestLimitsBehindAProxy(t *testing.T) {
 		connect("203.0.113.7")
 	}
 	connect("203.0.113.8")
-	if s.greetingsOf["203.0.113.7"] != maxGreetingsPerAddress || s.greetingsOf["203.0.113.8"] != 1 || len(s.greetings) != maxGreetingsPerAddress+1 {
-		t.Errorf("there are %v", s.greetingsOf)
+	if len(s.greetings["203.0.113.7"]) != maxGreetingsPerAddress || len(s.greetings["203.0.113.8"]) != 1 || len(s.greetings) != 2 {
+		t.Errorf("there are %v", s.greetings)
 	}
 }

@@ -28,8 +28,20 @@ func newStranger(address string) stranger {
 	return stranger{addressed: addressed{address: address + ":1"}, closed: &atomic.Bool{}}
 }
 
+// endGreetings is for a service whose connections nobody closes in the test.
+func endGreetings(s *Service) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, all := range s.greetings {
+		for g := range all {
+			g.slow.Stop()
+		}
+	}
+}
+
 func TestWhoMakesRoom(t *testing.T) {
 	s := &Service{maxGreetings: 20}
+	defer func() { endGreetings(s) }()
 	come := func(address string) (stranger, *greeting, func()) {
 		conn := newStranger(address)
 		g, leave := s.greet(conn, networkOf(conn))
@@ -46,24 +58,41 @@ func TestWhoMakesRoom(t *testing.T) {
 	for range maxGreetingsPerAddress - 1 {
 		come("203.0.113.7")
 	}
-	if first.closed.Load() || !second.closed.Load() || s.greetingsOf["203.0.113.7"] != maxGreetingsPerAddress {
-		t.Errorf("the first is closed: %v, the second: %v, there are %v", first.closed.Load(), second.closed.Load(), s.greetingsOf)
+	if first.closed.Load() || !second.closed.Load() || len(s.greetings["203.0.113.7"]) != maxGreetingsPerAddress {
+		t.Errorf("the first is closed: %v, the second: %v, there are %v", first.closed.Load(), second.closed.Load(), s.greetings)
 	}
 
 	// When all places are taken, it is one of the address with the most.
 	creator, _, _ := come("198.51.100.1")
 	for i := range 30 {
 		come(fmt.Sprintf("192.0.2.%d", 1+i%3))
-		if len(s.greetings) > 20 {
-			t.Fatalf("there are %d", len(s.greetings))
+		if s.countGreetings(false) > 20 {
+			t.Fatalf("there are %d", s.countGreetings(false))
 		}
 	}
 	if creator.closed.Load() {
 		t.Error("the only one of an address had to go")
 	}
 
+	// Those whose address says nothing neither take places from the others nor lose
+	// any to them.
+	private, _, _ := come("172.17.0.1")
+	for i := range 40 {
+		come(fmt.Sprintf("192.0.2.%d", 1+i))
+	}
+	if private.closed.Load() || s.countGreetings(true) != 1 || s.countGreetings(false) != 20 {
+		t.Errorf("with a private one, there are %v", s.greetings)
+	}
+	for range 40 {
+		come("172.17.0.1")
+	}
+	if s.countGreetings(true) != 20 || s.countGreetings(false) != 20 {
+		t.Errorf("with many private ones, there are %v", s.greetings)
+	}
+
 	// All from as many addresses: who does not get further goes first, and then who
 	// said nothing.
+	endGreetings(s)
 	s = &Service{maxGreetings: 3}
 	stuck, late, _ := come("192.0.2.1")
 	s.advance(late, stepCommand)
@@ -84,8 +113,8 @@ func TestWhoMakesRoom(t *testing.T) {
 
 	leave()
 	leave()
-	if len(s.greetings) != 2 || s.greetingsOf["192.0.2.3"] != 0 {
-		t.Errorf("there are %v", s.greetingsOf)
+	if s.countGreetings(false) != 2 || s.greetings["192.0.2.3"] != nil {
+		t.Errorf("there are %v", s.greetings)
 	}
 }
 
@@ -181,14 +210,29 @@ func TestCreatorGetsThroughACrowd(t *testing.T) {
 	hello[0] = 3
 	connect := session([]message{{id: 3, kind: messageCommandAMF0, body: command("connect", 1, flvio.AMFMap{{K: "app", V: "live"}})}}, defaultChunkSize, true)
 
-	for name, says := range map[string]func(i int) []byte{
-		"silent": func(int) []byte { return nil },
-		"polite": func(int) []byte { return append(append([]byte{}, hello...), connect...) },
-		"mixed": func(i int) []byte {
-			return [][]byte{nil, hello[:1], hello, append(append([]byte{}, hello...), connect...)}[i%4]
-		},
+	silent := func(int) []byte { return nil }
+	mixed := func(i int) []byte {
+		return [][]byte{nil, hello[:1], hello, append(append([]byte{}, hello...), connect...)}[i%4]
+	}
+	public := func(i int) string { return fmt.Sprintf("11.%d.%d.1", 1+i/250, i%250) }
+	private := func(int) string { return "172.17.0.1" }
+	both := func(i int) string { return []func(int) string{public, private}[i%2](i) }
+
+	for name, test := range map[string]struct {
+		crowd   int
+		from    func(i int) string
+		says    func(i int) []byte
+		creator string
+	}{
+		"silent":                      {crowd, public, silent, "203.0.113.7"},
+		"polite":                      {crowd, public, func(int) []byte { return append(append([]byte{}, hello...), connect...) }, "203.0.113.7"},
+		"mixed":                       {crowd, public, mixed, "203.0.113.7"},
+		"all look private":            {crowd, private, mixed, "172.17.0.1"},
+		"both, with a public creator": {2 * crowd, both, mixed, "203.0.113.7"},
+		"both, with a private one":    {2 * crowd, both, mixed, "172.17.0.1"},
 	} {
 		t.Run(name, func(t *testing.T) {
+			crowd := test.crowd
 			s := newTestServer(t, func(s *Service) {
 				s.isProxy = net.IP.IsLoopback
 				s.maxGreetings = places
@@ -221,8 +265,8 @@ func TestCreatorGetsThroughACrowd(t *testing.T) {
 							}
 							_ = conn.Close()
 						}()
-						_, _ = fmt.Fprintf(conn, "PROXY TCP4 11.%d.%d.1 172.30.99.3 1 1936\r\n", 1+i/250, i%250)
-						_, _ = conn.Write(says(i))
+						_, _ = fmt.Fprintf(conn, "PROXY TCP4 %s 172.30.99.3 1 1936\r\n", test.from(i))
+						_, _ = conn.Write(test.says(i))
 						_, _ = io.Copy(io.Discard, conn)
 						close(over)
 					}
@@ -231,10 +275,10 @@ func TestCreatorGetsThroughACrowd(t *testing.T) {
 			eventually(t, "the crowd is there", func() bool {
 				s.mu.Lock()
 				defer s.mu.Unlock()
-				return len(s.greetings) >= places && connections.Load() > crowd+places
+				return max(s.countGreetings(false), s.countGreetings(true)) >= places && connections.Load() > int64(crowd+places)
 			})
 
-			line := startSlowLine(t, startProxy(t, target, "PROXY TCP4 203.0.113.7 172.30.99.3 51234 1936\r\n"), 30*time.Millisecond)
+			line := startSlowLine(t, startProxy(t, target, "PROXY TCP4 "+test.creator+" 172.30.99.3 51234 1936\r\n"), 30*time.Millisecond)
 			tries := 0
 			eventually(t, "the creator is live", func() bool {
 				tries++
