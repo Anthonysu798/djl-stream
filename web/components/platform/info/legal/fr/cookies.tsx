@@ -26,11 +26,11 @@ export const cookies: LegalDocument = {
             <code>__Host-</code>, ce qui empêche d’autres adresses de les déposer.
           </p>
           <LegalTable
-            head={['Nom', 'À quoi il sert', 'Combien de temps il dure']}
+            head={['Nom', 'À quoi il sert', 'Durée de conservation']}
             rows={[
               [
                 <code>djl_stream_account</code>,
-                'Vous garde connecté à votre compte',
+                'Vous permet de rester connecté à votre compte',
                 '30 jours après votre dernière visite, ou jusqu’à ce que vous vous déconnectiez',
               ],
               [
@@ -57,7 +57,7 @@ export const cookies: LegalDocument = {
               ],
               [
                 <code>djl_stream_admin_session</code>,
-                'Garde l’exploitant connecté à l’administration. Les visiteurs ne le reçoivent jamais',
+                'Permet à l’exploitant de rester connecté à l’administration. Les visiteurs ne le reçoivent jamais',
                 '8 heures après la dernière utilisation, 7 jours au maximum',
               ],
             ]}
@@ -77,15 +77,19 @@ export const cookies: LegalDocument = {
           </p>
           <ul>
             <li>
-              la langue, le mode clair ou sombre, si la liste des chaînes et le clavardage sont
-              ouverts, et le fait que vous avez fermé la note de la page d’accueil;
+              la langue, le mode clair ou sombre, le fait que la liste des chaînes et le clavardage
+              sont ouverts ou non, et le fait que vous avez fermé le message de la page d’accueil;
             </li>
-            <li>le volume, si le lecteur reste près du direct, et la largeur du clavardage;</li>
+            <li>
+              le volume, le fait que le lecteur reste près du direct ou non, et la largeur du
+              clavardage;
+            </li>
             <li>
               le fait que vous avez dit avoir 18 ans ou plus, si une diffusion vous l’a demandé;
             </li>
             <li>
-              pour le clavardage de la chaîne du site&nbsp;: la clé associée à votre nom là-bas;
+              pour le clavardage de la chaîne du site&nbsp;: la clé associée au nom que vous y
+              utilisez;
             </li>
             <li>
               le nombre de fois que vous avez ouvert la chaîne du site, et le fait qu’elle vous a
