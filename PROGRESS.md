@@ -52,8 +52,8 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 - [ ] Say in the dialog for deleting an account that backups can keep some data for a while, in all languages. The help and the privacy policy already do
 - [ ] Translate the operator pages, which are mostly in English in other languages
 - [ ] A form and a list for copyright notices. Until then they are handled by email with the templates
-- [ ] A choice to keep a channel out of search engines, on by default for people under 18
-- [ ] A setting for the privacy contact, apart from the general one
+- [x] A choice for each channel whether search engines may show it, off for new channels
+- [x] A setting for the privacy contact, apart from the general one
 - [ ] Reports for the site's own channel and for single messages
 - [ ] Store stream keys only as a hash, so that a backup doesn't hold them
 - [ ] Delete guests of the chat and unconfirmed accounts that nobody uses
