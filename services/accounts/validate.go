@@ -105,6 +105,12 @@ func parseEmail(typed string) (emailAddress, error) {
 	return emailAddress{address: address, key: strings.ToLower(address)}, nil
 }
 
+// ParseEmail returns an address in the form to write to, or ErrEmailInvalid.
+func ParseEmail(typed string) (string, error) {
+	email, err := parseEmail(typed)
+	return email.address, err
+}
+
 // parseNewEmail also refuses addresses that are thrown away.
 func parseNewEmail(typed string) (emailAddress, error) {
 	email, err := parseEmail(typed)
@@ -168,6 +174,12 @@ func cleanText(text string, multiline bool) string {
 		}
 		return r
 	}, text))
+}
+
+// CleanText is what the server keeps of a text that somebody typed: without control
+// characters and without the space around it.
+func CleanText(text string, multiline bool) string {
+	return cleanText(text, multiline)
 }
 
 // isDirectionOverride reports the characters that can turn the text around them

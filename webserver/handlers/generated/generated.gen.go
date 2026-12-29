@@ -716,6 +716,30 @@ type ServerInterface interface {
 	// SavePlatformCategory Add or rename a category
 	// (PUT /admin/platform/categories/{slug})
 	SavePlatformCategory(w http.ResponseWriter, r *http.Request, slug string)
+	// GetCopyrightNotices List the copyright notices
+	// (GET /admin/platform/copyright-notices)
+	GetCopyrightNotices(w http.ResponseWriter, r *http.Request, params GetCopyrightNoticesParams)
+	// EnterCopyrightNotice Enter a copyright notice that came by email
+	// (POST /admin/platform/copyright-notices)
+	EnterCopyrightNotice(w http.ResponseWriter, r *http.Request)
+	// CountCopyrightNotices Count the copyright notices that the operator has to do something about
+	// (GET /admin/platform/copyright-notices/count)
+	CountCopyrightNotices(w http.ResponseWriter, r *http.Request)
+	// GetCopyrightNotice Get a copyright notice with everything in it
+	// (GET /admin/platform/copyright-notices/{noticeId})
+	GetCopyrightNotice(w http.ResponseWriter, r *http.Request, noticeId string)
+	// KeepCopyrightNoticeForCourt Keep a notice and its record for a year because the claimant went to court
+	// (POST /admin/platform/copyright-notices/{noticeId}/court)
+	KeepCopyrightNoticeForCourt(w http.ResponseWriter, r *http.Request, noticeId string)
+	// ForwardCopyrightNotice Send a copyright notice to the owner of the channel and tell the claimant
+	// (POST /admin/platform/copyright-notices/{noticeId}/forward)
+	ForwardCopyrightNotice(w http.ResponseWriter, r *http.Request, noticeId string)
+	// RefuseCopyrightNotice Say why a copyright notice is not forwarded
+	// (POST /admin/platform/copyright-notices/{noticeId}/refuse)
+	RefuseCopyrightNotice(w http.ResponseWriter, r *http.Request, noticeId string)
+	// TellCopyrightClaimant Tell the claimant what became of a notice
+	// (POST /admin/platform/copyright-notices/{noticeId}/tell)
+	TellCopyrightClaimant(w http.ResponseWriter, r *http.Request, noticeId string)
 	// GetSiteNotice Get the notice on top of every page
 	// (GET /admin/platform/notice)
 	GetSiteNotice(w http.ResponseWriter, r *http.Request)
@@ -950,6 +974,9 @@ type ServerInterface interface {
 	// GetWebConfig Get the web config
 	// (GET /config)
 	GetWebConfig(w http.ResponseWriter, r *http.Request)
+	// SendCopyrightNotice Send the operator a notice of claimed infringement
+	// (POST /copyright-notices)
+	SendCopyrightNotice(w http.ResponseWriter, r *http.Request)
 	// GetCreatorChannel Get the details of one's own channel
 	// (GET /creator/channel)
 	GetCreatorChannel(w http.ResponseWriter, r *http.Request)
@@ -2418,6 +2445,54 @@ func (_ Unimplemented) SavePlatformCategory(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetCopyrightNotices List the copyright notices
+// (GET /admin/platform/copyright-notices)
+func (_ Unimplemented) GetCopyrightNotices(w http.ResponseWriter, r *http.Request, params GetCopyrightNoticesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EnterCopyrightNotice Enter a copyright notice that came by email
+// (POST /admin/platform/copyright-notices)
+func (_ Unimplemented) EnterCopyrightNotice(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CountCopyrightNotices Count the copyright notices that the operator has to do something about
+// (GET /admin/platform/copyright-notices/count)
+func (_ Unimplemented) CountCopyrightNotices(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCopyrightNotice Get a copyright notice with everything in it
+// (GET /admin/platform/copyright-notices/{noticeId})
+func (_ Unimplemented) GetCopyrightNotice(w http.ResponseWriter, r *http.Request, noticeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// KeepCopyrightNoticeForCourt Keep a notice and its record for a year because the claimant went to court
+// (POST /admin/platform/copyright-notices/{noticeId}/court)
+func (_ Unimplemented) KeepCopyrightNoticeForCourt(w http.ResponseWriter, r *http.Request, noticeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ForwardCopyrightNotice Send a copyright notice to the owner of the channel and tell the claimant
+// (POST /admin/platform/copyright-notices/{noticeId}/forward)
+func (_ Unimplemented) ForwardCopyrightNotice(w http.ResponseWriter, r *http.Request, noticeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RefuseCopyrightNotice Say why a copyright notice is not forwarded
+// (POST /admin/platform/copyright-notices/{noticeId}/refuse)
+func (_ Unimplemented) RefuseCopyrightNotice(w http.ResponseWriter, r *http.Request, noticeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TellCopyrightClaimant Tell the claimant what became of a notice
+// (POST /admin/platform/copyright-notices/{noticeId}/tell)
+func (_ Unimplemented) TellCopyrightClaimant(w http.ResponseWriter, r *http.Request, noticeId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetSiteNotice Get the notice on top of every page
 // (GET /admin/platform/notice)
 func (_ Unimplemented) GetSiteNotice(w http.ResponseWriter, r *http.Request) {
@@ -2867,6 +2942,12 @@ func (_ Unimplemented) UpdateUserTimeout(w http.ResponseWriter, r *http.Request,
 // GetWebConfig Get the web config
 // (GET /config)
 func (_ Unimplemented) GetWebConfig(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SendCopyrightNotice Send the operator a notice of claimed infringement
+// (POST /copyright-notices)
+func (_ Unimplemented) SendCopyrightNotice(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6816,6 +6897,210 @@ func (siw *ServerInterfaceWrapper) SavePlatformCategory(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// GetCopyrightNotices operation middleware
+func (siw *ServerInterfaceWrapper) GetCopyrightNotices(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCopyrightNoticesParams
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCopyrightNotices(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EnterCopyrightNotice operation middleware
+func (siw *ServerInterfaceWrapper) EnterCopyrightNotice(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EnterCopyrightNotice(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CountCopyrightNotices operation middleware
+func (siw *ServerInterfaceWrapper) CountCopyrightNotices(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CountCopyrightNotices(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCopyrightNotice operation middleware
+func (siw *ServerInterfaceWrapper) GetCopyrightNotice(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "noticeId" -------------
+	var noticeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "noticeId", chi.URLParam(r, "noticeId"), &noticeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "noticeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCopyrightNotice(w, r, noticeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// KeepCopyrightNoticeForCourt operation middleware
+func (siw *ServerInterfaceWrapper) KeepCopyrightNoticeForCourt(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "noticeId" -------------
+	var noticeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "noticeId", chi.URLParam(r, "noticeId"), &noticeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "noticeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.KeepCopyrightNoticeForCourt(w, r, noticeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ForwardCopyrightNotice operation middleware
+func (siw *ServerInterfaceWrapper) ForwardCopyrightNotice(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "noticeId" -------------
+	var noticeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "noticeId", chi.URLParam(r, "noticeId"), &noticeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "noticeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ForwardCopyrightNotice(w, r, noticeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefuseCopyrightNotice operation middleware
+func (siw *ServerInterfaceWrapper) RefuseCopyrightNotice(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "noticeId" -------------
+	var noticeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "noticeId", chi.URLParam(r, "noticeId"), &noticeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "noticeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefuseCopyrightNotice(w, r, noticeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TellCopyrightClaimant operation middleware
+func (siw *ServerInterfaceWrapper) TellCopyrightClaimant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "noticeId" -------------
+	var noticeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "noticeId", chi.URLParam(r, "noticeId"), &noticeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "noticeId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TellCopyrightClaimant(w, r, noticeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSiteNotice operation middleware
 func (siw *ServerInterfaceWrapper) GetSiteNotice(w http.ResponseWriter, r *http.Request) {
 
@@ -8652,6 +8937,20 @@ func (siw *ServerInterfaceWrapper) GetWebConfig(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetWebConfig(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendCopyrightNotice operation middleware
+func (siw *ServerInterfaceWrapper) SendCopyrightNotice(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendCopyrightNotice(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10540,6 +10839,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/account/password/forgot", wrapper.ForgotPassword)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/copyright-notices", wrapper.SendCopyrightNotice)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/account/password/reset", wrapper.ResetPassword)
 	})
 	r.Group(func(r chi.Router) {
@@ -10730,6 +11032,30 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/admin/platform/reports/{reportId}/resolve", wrapper.ResolvePlatformReport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/copyright-notices", wrapper.GetCopyrightNotices)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/copyright-notices", wrapper.EnterCopyrightNotice)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/copyright-notices/count", wrapper.CountCopyrightNotices)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/platform/copyright-notices/{noticeId}", wrapper.GetCopyrightNotice)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/copyright-notices/{noticeId}/forward", wrapper.ForwardCopyrightNotice)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/copyright-notices/{noticeId}/refuse", wrapper.RefuseCopyrightNotice)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/copyright-notices/{noticeId}/tell", wrapper.TellCopyrightClaimant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/copyright-notices/{noticeId}/court", wrapper.KeepCopyrightNoticeForCourt)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/admin/platform/notice", wrapper.GetSiteNotice)

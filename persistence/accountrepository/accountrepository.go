@@ -369,8 +369,9 @@ func (r *Repository) Restore(accountID string) error {
 // Its open reports about others stay as well, without who sent them, or nobody
 // would look at what they are about.
 //
-// When the account is suspended or somebody has reported its channel, a record
-// stays, whoever deletes it. Otherwise nothing does.
+// When the account is suspended, or somebody has reported its channel or sent a
+// notice about copyright that is still new, a record stays, whoever deletes it.
+// Otherwise nothing does.
 func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 	var last *models.Account
 	err := r.change(func(ctx context.Context, q *db.Queries) error {
@@ -386,10 +387,12 @@ func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 		if err != nil {
 			return err
 		}
-		if last.SuspendedAt != nil || openReports > 0 {
-			if _, err := keepRecord(ctx, q, account.ID, models.RecordSafety, models.RecordOfDeletion, ""); err != nil {
-				return err
-			}
+		newNotices, err := q.CountCopyrightNoticesWithoutRecord(ctx, account.ID)
+		if err != nil {
+			return err
+		}
+		if err := keepLastRecord(ctx, q, last, openReports > 0, newNotices > 0); err != nil {
+			return err
 		}
 		err = firstError(
 			q.DeleteChannelReports(ctx, db.DeleteChannelReportsParams{ChannelID: channelID, AccountID: account.ID}),
@@ -423,6 +426,23 @@ func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 		return nil, err
 	}
 	return last, nil
+}
+
+// keepLastRecord keeps what is known about an account that is about to be deleted,
+// if there is a reason to. A notice about copyright needs it for longer.
+func keepLastRecord(ctx context.Context, q *db.Queries, account *models.Account, isReported, hasNotice bool) error {
+	if account.SuspendedAt == nil && !isReported && !hasNotice {
+		return nil
+	}
+	kind := models.RecordSafety
+	if hasNotice {
+		kind = models.RecordCopyright
+	}
+	record, err := keepRecord(ctx, q, account.ID, kind, models.RecordOfDeletion, "")
+	if err != nil {
+		return err
+	}
+	return q.SetRecordOfNewCopyrightNotices(ctx, db.SetRecordOfNewCopyrightNoticesParams{RecordID: record.ID, AccountID: account.ID})
 }
 
 // endAccess ends every session of an account and voids everything that opens the

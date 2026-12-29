@@ -21,6 +21,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/authrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/copyrightrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/federatedserversrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/notificationsrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/safetyrepository"
@@ -48,6 +49,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/cache"
 	"github.com/Anthonysu798/djl-stream/services/channels"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/copyright"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 	"github.com/Anthonysu798/djl-stream/services/levels"
@@ -309,6 +311,17 @@ func main() {
 		Site:       configRepository,
 		SiteName:   func() string { return configrepository.PublicName(configRepository) },
 	})
+	copyrightSvc := copyright.New(copyright.Deps{
+		Repository:       copyrightrepository.New(dataStore),
+		Accounts:         accountsSvc,
+		ConfigRepository: configRepository,
+		Mailer:           mailerSvc,
+		Guard:            botguardSvc,
+		Alarm:            safetySvc,
+	})
+	if err := copyrightSvc.Start(ctx); err != nil {
+		log.Fatalln("failed to start the copyright notices", err)
+	}
 	levelsSvc := levels.New(levels.Deps{Repository: levelRepository})
 	channelsSvc := channels.New(channels.Deps{
 		Repository:       channelRepository,
@@ -541,6 +554,7 @@ func main() {
 		Media:                 mediaSvc,
 		Safety:                safetySvc,
 		Announcements:         announcementsSvc,
+		Copyright:             copyrightSvc,
 		Chat:                  chatSvc,
 		ChatMessageRepository: chatMessageRepository,
 		BroadcastRepository:   broadcastRepository,

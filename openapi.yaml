@@ -5049,6 +5049,103 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+  /copyright-notices:
+    post:
+      summary: Send the operator a notice of claimed infringement
+      description: 'For people without an account. The fields are those of section 41.25 of the Copyright Act of Canada. The operator reads the notice before anything happens with it.'
+      operationId: SendCopyrightNotice
+      tags: ['Internal', 'Platform']
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - address
+                - email
+                - work
+                - right
+                - channel
+                - claim
+                - date
+                - time
+                - timeZone
+                - noDemand
+                - proof
+              properties:
+                name:
+                  type: string
+                address:
+                  type: string
+                  description: The postal address of the claimant.
+                email:
+                  type: string
+                work:
+                  type: string
+                workLink:
+                  type: string
+                right:
+                  type: string
+                  description: What right the claimant has in the work.
+                channel:
+                  type: string
+                  description: The username or the address of the channel.
+                channelGone:
+                  type: boolean
+                  description: Sends the notice even though there is no such channel now.
+                claim:
+                  type: string
+                  description: What was done with the work.
+                date:
+                  type: string
+                  description: YYYY-MM-DD
+                time:
+                  type: string
+                  description: HH:MM
+                timeZone:
+                  type: string
+                  description: Such as America/Toronto.
+                noDemand:
+                  type: boolean
+                  description: 'Confirms that the notice has no offer to settle and no demand for payment or personal data, nor a link to one.'
+                website:
+                  type: string
+                  description: Has to be empty. People do not see this field.
+                proof:
+                  $ref: '#/components/schemas/ProofSolution'
+      responses:
+        '201':
+          description: The operator has the notice
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyrightNoticeReceipt'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '403':
+          description: Not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '413':
+          description: The request is too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '429':
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
   /account/password/reset:
     post:
       summary: Choose a new password with a code
@@ -7204,6 +7301,350 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+  /admin/platform/copyright-notices:
+    get:
+      summary: List the copyright notices
+      operationId: GetCopyrightNotices
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      parameters:
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyrightNoticeList'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+    post:
+      summary: Enter a copyright notice that came by email
+      operationId: EnterCopyrightNotice
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - channel
+                - receivedAt
+                - text
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                channel:
+                  type: string
+                  description: The username or the address of the channel.
+                channelGone:
+                  type: boolean
+                  description: Enters the notice even though there is no such channel now.
+                receivedAt:
+                  type: string
+                  format: date-time
+                text:
+                  type: string
+                  description: The whole notice. It is forwarded as it is.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyrightNoticeDetails'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/copyright-notices/count:
+    get:
+      summary: Count the copyright notices that the operator has to do something about
+      operationId: CountCopyrightNotices
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OpenCopyrightNotices'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/copyright-notices/{noticeId}:
+    parameters:
+      - in: path
+        name: noticeId
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Get a copyright notice with everything in it
+      operationId: GetCopyrightNotice
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyrightNoticeDetails'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/copyright-notices/{noticeId}/forward:
+    parameters:
+      - in: path
+        name: noticeId
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Send a copyright notice to the owner of the channel and tell the claimant
+      operationId: ForwardCopyrightNotice
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - byHand
+              properties:
+                byHand:
+                  type: boolean
+                  description: Whether the operator has sent the email already.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyrightNoticeDetails'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: This was done already
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/copyright-notices/{noticeId}/refuse:
+    parameters:
+      - in: path
+        name: noticeId
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Say why a copyright notice is not forwarded
+      operationId: RefuseCopyrightNotice
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+                - tellClaimant
+              properties:
+                reason:
+                  type: string
+                tellClaimant:
+                  type: boolean
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyrightNoticeDetails'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: This was done already
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/copyright-notices/{noticeId}/tell:
+    parameters:
+      - in: path
+        name: noticeId
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Tell the claimant what became of a notice
+      operationId: TellCopyrightClaimant
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - byHand
+              properties:
+                byHand:
+                  type: boolean
+                  description: Whether the operator has sent the email already.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyrightNoticeDetails'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: This was done already
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+  /admin/platform/copyright-notices/{noticeId}/court:
+    parameters:
+      - in: path
+        name: noticeId
+        required: true
+        schema:
+          type: string
+    post:
+      summary: Keep a notice and its record for a year because the claimant went to court
+      operationId: KeepCopyrightNoticeForCourt
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyrightNoticeDetails'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '409':
+          description: This was done already
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
   /admin/platform/notice:
     get:
       summary: Get the notice on top of every page
@@ -8767,6 +9208,158 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AccountRecord'
+    CopyrightNoticeReceipt:
+      description: What somebody gets who sent a copyright notice.
+      type: object
+      required:
+        - reference
+      properties:
+        reference:
+          type: string
+    OpenCopyrightNotices:
+      description: How many copyright notices the operator has to do something about.
+      type: object
+      required:
+        - open
+      properties:
+        open:
+          type: integer
+    CopyrightNotice:
+      description: A claim that a channel used the work of somebody else.
+      type: object
+      required:
+        - id
+        - reference
+        - source
+        - receivedAt
+        - claimant
+        - claimantEmail
+        - channel
+        - state
+        - untold
+        - keepUntil
+      properties:
+        id:
+          type: string
+        reference:
+          type: string
+          description: What the claimant calls the notice by.
+        source:
+          type: string
+          description: Whether it came through the form or the operator entered it.
+          enum: ['form', 'email']
+        receivedAt:
+          type: string
+          format: date-time
+        claimant:
+          type: string
+        claimantEmail:
+          type: string
+          description: Empty when it is not known.
+        channel:
+          type: string
+          description: The name of the channel when the notice came.
+        state:
+          type: string
+          enum: ['new', 'forwarded', 'refused']
+        handledAt:
+          type: string
+          format: date-time
+          description: When it was forwarded or refused.
+        untold:
+          type: boolean
+          description: Whether the claimant still has to hear what became of it.
+        toldAt:
+          type: string
+          format: date-time
+          description: When the claimant heard what became of it.
+        courtAt:
+          type: string
+          format: date-time
+          description: When the operator heard that the claimant went to court.
+        keepUntil:
+          type: string
+          format: date-time
+          description: 'It is deleted after this, unless it is still new.'
+    CopyrightNoticeList:
+      description: 'Some of the copyright notices, those first that the operator has to do something about.'
+      type: object
+      required:
+        - total
+        - notices
+      properties:
+        total:
+          type: integer
+        notices:
+          type: array
+          items:
+            $ref: '#/components/schemas/CopyrightNotice'
+    CopyrightLetter:
+      description: 'An email about a copyright notice, for the operator to read or to send by hand.'
+      type: object
+      required:
+        - to
+        - subject
+        - body
+      properties:
+        to:
+          type: string
+          description: Empty when no address is known.
+        subject:
+          type: string
+        body:
+          type: string
+    CopyrightNoticeOwner:
+      description: Whose channel it was when a copyright notice came.
+      type: object
+      required:
+        - username
+        - signedUpAt
+      properties:
+        username:
+          type: string
+        accountId:
+          type: string
+          description: Left out once the account was deleted.
+        signedUpAt:
+          type: string
+          format: date-time
+    CopyrightNoticeDetails:
+      description: Everything about one copyright notice. Only the operator sees it.
+      type: object
+      required:
+        - notice
+        - text
+        - reason
+        - emailEnabled
+        - isNewerAccount
+      properties:
+        notice:
+          $ref: '#/components/schemas/CopyrightNotice'
+        text:
+          type: string
+          description: The whole notice.
+        reason:
+          type: string
+          description: Why it was not forwarded.
+        owner:
+          description: Left out when nobody is known.
+          $ref: '#/components/schemas/CopyrightNoticeOwner'
+        isNewerAccount:
+          type: boolean
+          description: 'Whether the account was made after the time that the notice is about, so that the channel was not theirs then.'
+        ownerLetter:
+          description: What the owner gets when the notice is forwarded. Left out when that is done or not possible.
+          $ref: '#/components/schemas/CopyrightLetter'
+        claimantLetter:
+          description: What the claimant still has to get.
+          $ref: '#/components/schemas/CopyrightLetter'
+        emailEnabled:
+          type: boolean
+          description: Whether this server can send email.
+        mailProblem:
+          type: string
+          description: Why the claimant did not get an email just now.
     AdminAction:
       description: Something that the operator did.
       type: object

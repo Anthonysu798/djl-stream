@@ -64,7 +64,8 @@ type Service struct {
 	hasProxy         func(netip.Prefix) bool
 	now              func() time.Time
 
-	alarm alarm
+	// alarm is for urgent reports, notices for copyright notices.
+	alarm, notices alarm
 }
 
 var _ models.Gate = (*Service)(nil)
@@ -79,6 +80,7 @@ func New(deps Deps) *Service {
 		hasProxy:         deps.HasProxy,
 		now:              time.Now,
 		alarm:            alarm{pause: alarmPause},
+		notices:          alarm{pause: noticePause},
 	}
 }
 
@@ -87,6 +89,7 @@ func (s *Service) Start(ctx context.Context) error {
 	s.clean()
 	context.AfterFunc(ctx, utils.RunEvery(cleanInterval, s.clean))
 	context.AfterFunc(ctx, s.alarm.stop)
+	context.AfterFunc(ctx, s.notices.stop)
 	return nil
 }
 
