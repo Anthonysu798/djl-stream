@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -26,9 +25,10 @@ import (
 // guestUseInterval keeps a guest from writing to the database with every message.
 const guestUseInterval = 24 * time.Hour
 
-// GuestUnusedAfter is how long a guest is kept after they were last there. What is
-// stored can be guestUseInterval too early.
-const GuestUnusedAfter = 90*24*time.Hour + guestUseInterval
+// GuestUnusedAfter is how long a guest is kept after they were last there, while the
+// site is on. What is stored can be guestUseInterval too early, and some minutes as
+// the clock is not stored all the time.
+const GuestUnusedAfter = 90*24*time.Hour + guestUseInterval + 10*time.Minute
 
 // ErrHasAccount is the answer when somebody links another identity to the user of
 // an account, or takes one over with it. An account is entered with its password
@@ -52,9 +52,9 @@ type UserRepository interface {
 	GetModeratorUsers() []*models.User
 	GetUserByID(id string) *models.User
 	GetUserByToken(token string) *models.User
-	UseGuests(userIDs []string, now time.Time) error
-	DeleteUnusedGuests(now time.Time, limit int) (int, error)
-	MoveGuestsOn(by time.Duration, now time.Time, after string, limit int) (string, error)
+	UseGuests(userIDs []string) error
+	CountGuestsFromNow(limit int) (int, error)
+	DeleteUnusedGuests(siteTime time.Duration, limit int) (int, error)
 	InsertExternalAPIUser(token string, name string, color int, scopes []string) error
 	IsDisplayNameAvailable(displayName string) (bool, error)
 	SetAccessTokenToOwner(token, userID string) error
@@ -341,8 +341,8 @@ func (r *SqlUserRepository) GetUserByToken(token string) *models.User {
 	if err != nil {
 		return nil
 	}
-	if now := time.Now().UTC(); !u.AuthenticatedAt.Valid && !u.IsBot && now.Sub(u.LastUsed.Time) >= guestUseInterval {
-		if err := r.UseGuests([]string{u.ID}, now); err != nil {
+	if !u.AuthenticatedAt.Valid && !u.IsBot && (!u.UsedAt.Valid || u.SiteTime-u.UsedAt.Int64 >= int64(guestUseInterval.Seconds())) {
+		if err := r.UseGuests([]string{u.ID}); err != nil {
 			log.Errorln("unable to remember that a guest was there:", err)
 		}
 	}
@@ -351,20 +351,26 @@ func (r *SqlUserRepository) GetUserByToken(token string) *models.User {
 
 // UseGuests remembers that people without an account were there, which keeps them
 // from being deleted. The others among them are left out.
-func (r *SqlUserRepository) UseGuests(userIDs []string, now time.Time) error {
+func (r *SqlUserRepository) UseGuests(userIDs []string) error {
 	r.datastore.DbLock.Lock()
 	defer r.datastore.DbLock.Unlock()
-	return r.datastore.GetQueries().UseGuests(context.Background(), db.UseGuestsParams{
-		Now:     sql.NullTime{Time: now.UTC(), Valid: true},
-		UserIds: userIDs,
-	})
+	return r.datastore.GetQueries().UseGuests(context.Background(), userIDs)
+}
+
+// CountGuestsFromNow starts the time of up to limit guests of whom nobody knows when
+// they were last there, and returns how many there were.
+func (r *SqlUserRepository) CountGuestsFromNow(limit int) (int, error) {
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+	counted, err := r.datastore.GetQueries().CountGuestsFromNow(context.Background(), int64(limit))
+	return int(counted), err
 }
 
 // DeleteUnusedGuests deletes up to limit people without an account who were not
 // there for GuestUnusedAfter, with the tokens of their browsers, and returns how
 // many there were. Whoever has proven who they are, moderates, is blocked or timed
 // out, or wrote something that is still stored is not among them.
-func (r *SqlUserRepository) DeleteUnusedGuests(now time.Time, limit int) (int, error) {
+func (r *SqlUserRepository) DeleteUnusedGuests(siteTime time.Duration, limit int) (int, error) {
 	r.datastore.DbLock.Lock()
 	defer r.datastore.DbLock.Unlock()
 
@@ -376,8 +382,8 @@ func (r *SqlUserRepository) DeleteUnusedGuests(now time.Time, limit int) (int, e
 	q := r.datastore.GetQueries().WithTx(tx)
 
 	unused, err := q.GetUnusedGuests(context.Background(), db.GetUnusedGuestsParams{
-		UnusedSince: sql.NullTime{Time: now.UTC().Add(-GuestUnusedAfter), Valid: true},
-		Now:         sql.NullTime{Time: now.UTC(), Valid: true},
+		UnusedSince: sql.NullInt64{Int64: int64((siteTime - GuestUnusedAfter).Seconds()), Valid: true},
+		Now:         sql.NullTime{Time: time.Now().UTC(), Valid: true},
 		MaxCount:    int64(limit),
 	})
 	if err != nil || len(unused) == 0 {
@@ -393,24 +399,6 @@ func (r *SqlUserRepository) DeleteUnusedGuests(now time.Time, limit int) (int, e
 		return 0, err
 	}
 	return len(unused), nil
-}
-
-// MoveGuestsOn acts as if guests had been there later by some time, but not after
-// now. It takes up to limit of them whose id comes after another one, and returns the
-// last id that it had, or nothing at the end.
-func (r *SqlUserRepository) MoveGuestsOn(by time.Duration, now time.Time, after string, limit int) (string, error) {
-	r.datastore.DbLock.Lock()
-	defer r.datastore.DbLock.Unlock()
-	moved, err := r.datastore.GetQueries().MoveGuestsOn(context.Background(), db.MoveGuestsOnParams{
-		BySeconds: fmt.Sprintf("%d seconds", int64(by.Seconds())),
-		Now:       now.UTC(),
-		After:     after,
-		MaxCount:  int64(limit),
-	})
-	if err != nil || len(moved) == 0 {
-		return "", err
-	}
-	return slices.Max(moved), nil
 }
 
 // SetAccessTokenToOwner will reassign an access token to be owned by a

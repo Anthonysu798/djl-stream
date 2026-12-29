@@ -81,7 +81,7 @@ A server with a new data directory makes up its own admin password and stream ke
   - `accounts` (sign-up, sessions, codes, profile), `botguard` (proof of work), `mailer` (SMTP), `media` (uploaded pictures), `announcements` (emails to everybody)
   - `channels` (settings, follows, directory, moderators, bans, reports), `broadcasts` (one `stream.Service` per live channel, viewers), `levels` (XP, streaks)
   - `safety` (who can't sign up or go live, what the operator did, emails about urgent reports). Records of accounts, which outlive them, are made in `persistence/accountrepository/records.go` within the same transaction as a suspension or deletion
-  - `cleanup` (once a day deletes guests and unconfirmed accounts that nobody uses, a few rows in each transaction). A new table or folder that only grows needs a rule there or in the service that fills it
+  - `cleanup` (once a day deletes guests and unconfirmed accounts that nobody uses, a few rows in each transaction). It measures the time of people with `persistence/siteclockrepository`, which only counts while the server is on, and never with the time of day. A new table or folder that only grows needs a rule there or in the service that fills it
   - They meet through the interfaces in `models/platform.go`. The chat has a room per channel.
 - `models/reservedHandles.go`: names nobody can sign up with, because a channel lives at `/<username>`. A new top-level page or route has to be in it, and a test checks that.
 - `services/activitypub/`: federation (controllers, inbox/outbox, HTTP signatures, WebFinger, NodeInfo, delivery queue).

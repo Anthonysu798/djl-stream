@@ -504,7 +504,7 @@ func toAccount(row db.Account) *models.Account {
 		Username:        row.Username,
 		Email:           row.Email,
 		EmailVerifiedAt: timePointer(row.EmailVerifiedAt),
-		ConfirmBy:       timePointer(row.ConfirmBy),
+		ConfirmBy:       secondsPointer(row.ConfirmBy),
 		Bio:             row.Bio,
 		Links:           links,
 		Avatar:          row.Avatar,
@@ -515,6 +515,14 @@ func toAccount(row db.Account) *models.Account {
 		SuspendedAt:     timePointer(row.SuspendedAt),
 		SuspendedReason: row.SuspendedReason,
 	}
+}
+
+func secondsPointer(value sql.NullInt64) *time.Duration {
+	if !value.Valid {
+		return nil
+	}
+	seconds := time.Duration(value.Int64) * time.Second
+	return &seconds
 }
 
 func timePointer(value sql.NullTime) *time.Time {

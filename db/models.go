@@ -28,7 +28,9 @@ type Account struct {
 	SuspendedAt     sql.NullTime
 	SuspendedReason string
 	HasToConfirm    bool
-	ConfirmBy       sql.NullTime
+	ConfirmSince    sql.NullInt64
+	ConfirmBy       sql.NullInt64
+	ConfirmWaited   int64
 }
 
 type AccountCode struct {
@@ -344,6 +346,12 @@ type Notification struct {
 	Session     string
 }
 
+type SiteClock struct {
+	ID        int64
+	Seconds   int64
+	CleanedAt sql.NullInt64
+}
+
 type User struct {
 	ID              string
 	DisplayName     string
@@ -358,6 +366,7 @@ type User struct {
 	LastUsed        sql.NullTime
 	DisabledReason  sql.NullString
 	TimeoutUntil    sql.NullTime
+	UsedAt          sql.NullInt64
 }
 
 type UserAccessToken struct {

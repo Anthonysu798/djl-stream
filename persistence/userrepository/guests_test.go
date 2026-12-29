@@ -1,6 +1,7 @@
 package userrepository
 
 import (
+	"database/sql"
 	"slices"
 	"strings"
 	"testing"
@@ -55,10 +56,11 @@ func TestOnlyUnusedGuestsAreDeleted(t *testing.T) {
 	r.mustExec(t, "INSERT INTO messages (id, user_id, body, eventType, hidden_at, timestamp) VALUES ('m', ?, 'hello', 'CHAT', ?, ?)", ids["wrote"], now, now)
 	r.mustExec(t, "INSERT INTO accounts (id, user_id, username, username_key, email, email_key, password_hash) VALUES ('a', ?, 'a', 'a', 'a', 'a', '')", ids["account"])
 
-	r.mustExec(t, "UPDATE users SET last_used = ?", now.UTC().Add(-GuestUnusedAfter-time.Minute))
-	r.mustExec(t, "UPDATE users SET last_used = ? WHERE id = ?", now.UTC().Add(-GuestUnusedAfter+time.Minute), ids["recent"])
+	const siteTime = 1000 * 24 * time.Hour
+	r.mustExec(t, "UPDATE users SET used_at = ?", (siteTime - GuestUnusedAfter).Seconds())
+	r.mustExec(t, "UPDATE users SET used_at = ? WHERE id = ?", (siteTime - GuestUnusedAfter + time.Minute).Seconds(), ids["recent"])
 
-	if deleted, err := r.DeleteUnusedGuests(now, 100); err != nil || deleted != 2 {
+	if deleted, err := r.DeleteUnusedGuests(siteTime, 100); err != nil || deleted != 2 {
 		t.Fatalf("deleted %d, %v", deleted, err)
 	}
 	var gone []string
@@ -88,26 +90,32 @@ func TestATokenKeepsItsGuest(t *testing.T) {
 	r := newTestRepo(t)
 	r.datastore.DB.SetMaxOpenConns(1)
 	id, token := r.guest(t, "guest")
-	lastUsed := func() time.Time {
+	const now = 1000 * 24 * time.Hour
+	r.mustExec(t, "UPDATE site_clock SET seconds = ?", now.Seconds())
+	used := func(ago time.Duration) {
 		t.Helper()
-		var at time.Time
-		if err := r.datastore.DB.QueryRow("SELECT last_used FROM users WHERE id = ?", id).Scan(&at); err != nil {
-			t.Fatal(err)
+		r.mustExec(t, "UPDATE users SET used_at = ? WHERE id = ?", (now - ago).Seconds(), id)
+	}
+	expect := func(when string, ago time.Duration) {
+		t.Helper()
+		var at sql.NullInt64
+		if err := r.datastore.DB.QueryRow("SELECT used_at FROM users WHERE id = ?", id).Scan(&at); err != nil || now-time.Duration(at.Int64)*time.Second != ago {
+			t.Errorf("%s: used at %v, not %v before %v, %v", when, at, ago, now, err)
 		}
-		return at
 	}
 
+	if r.GetUserByToken(token) == nil {
+		t.Fatal("there is no guest")
+	}
+	expect("the first time", 0)
 	// Not with every message.
-	recent := time.Now().UTC().Add(-guestUseInterval + time.Hour).Truncate(time.Second)
-	r.mustExec(t, "UPDATE users SET last_used = ? WHERE id = ?", recent, id)
-	if r.GetUserByToken(token) == nil || !lastUsed().Equal(recent) {
-		t.Errorf("last used %v, not %v", lastUsed(), recent)
-	}
-	r.mustExec(t, "UPDATE users SET last_used = ? WHERE id = ?", time.Now().UTC().Add(-GuestUnusedAfter-time.Hour), id)
-	if r.GetUserByToken(token) == nil || time.Since(lastUsed()) > time.Minute {
-		t.Errorf("last used %v", lastUsed())
-	}
-	if deleted, err := r.DeleteUnusedGuests(time.Now(), 100); err != nil || deleted != 0 {
+	used(guestUseInterval - time.Hour)
+	r.GetUserByToken(token)
+	expect("soon after", guestUseInterval-time.Hour)
+	used(GuestUnusedAfter + time.Hour)
+	r.GetUserByToken(token)
+	expect("long after", 0)
+	if deleted, err := r.DeleteUnusedGuests(now, 100); err != nil || deleted != 0 {
 		t.Errorf("deleted %d, %v", deleted, err)
 	}
 
@@ -115,9 +123,32 @@ func TestATokenKeepsItsGuest(t *testing.T) {
 	if err := r.SetUserAsAuthenticated(id); err != nil {
 		t.Fatal(err)
 	}
-	r.mustExec(t, "UPDATE users SET last_used = ? WHERE id = ?", recent.AddDate(-1, 0, 0), id)
-	if err := r.UseGuests([]string{id}, time.Now()); err != nil || r.GetUserByToken(token) == nil || !lastUsed().Equal(recent.AddDate(-1, 0, 0)) {
-		t.Errorf("last used %v, %v", lastUsed(), err)
+	used(GuestUnusedAfter)
+	if err := r.UseGuests([]string{id}); err != nil || r.GetUserByToken(token) == nil {
+		t.Errorf("the user is gone, %v", err)
+	}
+	expect("with an identity", GuestUnusedAfter)
+}
+
+func TestTheTimeOfAGuestStartsWhenNobodyKnowsIt(t *testing.T) {
+	r := newTestRepo(t)
+	r.datastore.DB.SetMaxOpenConns(1)
+	r.guest(t, "one")
+	r.guest(t, "two")
+	other, _ := r.guest(t, "other")
+	r.mustExec(t, "UPDATE site_clock SET seconds = 500")
+	r.mustExec(t, "UPDATE users SET used_at = 7 WHERE id = ?", other)
+	if deleted, err := r.DeleteUnusedGuests(GuestUnusedAfter, 100); err != nil || deleted != 0 {
+		t.Errorf("deleted %d, %v", deleted, err)
+	}
+	for _, want := range []int{1, 1, 0} {
+		if counted, err := r.CountGuestsFromNow(1); err != nil || counted != want {
+			t.Errorf("counted %d and not %d, %v", counted, want, err)
+		}
+	}
+	var times string
+	if err := r.datastore.DB.QueryRow("SELECT group_concat(used_at) FROM (SELECT used_at FROM users ORDER BY used_at)").Scan(&times); err != nil || times != "7,500,500" {
+		t.Errorf("they were there at %s, %v", times, err)
 	}
 }
 
@@ -127,7 +158,7 @@ func TestUnusedGuestsAreFoundWithTheIndex(t *testing.T) {
 	r.datastore.DB.SetMaxOpenConns(1)
 	rows, err := r.datastore.DB.Query(`EXPLAIN QUERY PLAN SELECT guests.id FROM users AS guests INDEXED BY users_unused_guests
 		WHERE guests.authenticated_at IS NULL AND guests.disabled_at IS NULL AND guests.scopes IS NULL AND guests.type = 'STANDARD'
-		AND guests.last_used <= ? ORDER BY guests.last_used LIMIT ?`, time.Now().UTC(), 10)
+		AND guests.used_at <= ? ORDER BY guests.used_at LIMIT ?`, 10, 10)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -36,20 +36,25 @@ UPDATE accounts SET password_hash = ? WHERE id = ?;
 
 -- name: SetAccountEmail :exec
 -- Once an address was confirmed, the account stays also when the next one is not.
--- Nobody got a code at another address yet, so the time to confirm it starts anew.
+-- Nobody got a code at another address yet, so the time to confirm it starts anew,
+-- and what went by until now is added up.
 UPDATE accounts SET email = @email, email_key = @email_key, email_verified_at = @email_verified_at,
-	has_to_confirm = CASE WHEN @email_verified_at IS NULL THEN has_to_confirm ELSE 0 END, confirm_by = NULL
-WHERE id = @id;
+	has_to_confirm = CASE WHEN @email_verified_at IS NULL THEN has_to_confirm ELSE 0 END,
+	confirm_waited = confirm_waited + COALESCE((SELECT seconds FROM site_clock) - confirm_since, 0), confirm_since = NULL, confirm_by = NULL
+WHERE accounts.id = @id;
 
 -- name: SetAccountEmailVerified :exec
-UPDATE accounts SET email_verified_at = ?, has_to_confirm = 0, confirm_by = NULL WHERE id = ? AND email_verified_at IS NULL;
+UPDATE accounts SET email_verified_at = ?, has_to_confirm = 0, confirm_since = NULL, confirm_by = NULL WHERE id = ? AND email_verified_at IS NULL;
 
 -- name: StartTimeToConfirm :exec
 -- Only the first time, and not when the address is another one by now.
-UPDATE accounts SET confirm_by = @confirm_by WHERE id = @id AND email = @email AND has_to_confirm = 1 AND confirm_by IS NULL;
+UPDATE accounts SET confirm_since = (SELECT seconds FROM site_clock),
+	confirm_by = (SELECT seconds FROM site_clock) + max(0, min(CAST(@within AS INTEGER), CAST(@altogether AS INTEGER) - confirm_waited))
+WHERE accounts.id = @id AND email = @email AND has_to_confirm = 1 AND confirm_by IS NULL;
 
 -- name: StopTimeToConfirm :exec
-UPDATE accounts SET confirm_by = NULL WHERE id = @id AND email = @email;
+-- When there was no way to get a code, all of the time is given again.
+UPDATE accounts SET confirm_since = NULL, confirm_by = NULL, confirm_waited = 0 WHERE id = @id AND email = @email;
 
 -- name: SetAccountProfile :exec
 UPDATE accounts SET bio = ?, links = ? WHERE id = ?;

@@ -11,6 +11,48 @@ import (
 	"strings"
 )
 
+const advanceSiteClock = `-- name: AdvanceSiteClock :one
+
+UPDATE site_clock SET seconds = seconds + ?1 RETURNING seconds, cleaned_at
+`
+
+type AdvanceSiteClockRow struct {
+	Seconds   int64
+	CleanedAt sql.NullInt64
+}
+
+// What the daily job in services/cleanup deletes because nobody uses it. Used by
+// persistence/accountrepository, persistence/userrepository and
+// services/activitypub. Those that delete take a limited number of rows, so that
+// nothing else waits for the database for long.
+//
+// confirm_by, confirm_since and used_at are seconds of site_clock, which
+// only counts while the server is on. See the migration 00016.
+func (q *Queries) AdvanceSiteClock(ctx context.Context, bySeconds int64) (AdvanceSiteClockRow, error) {
+	row := q.db.QueryRowContext(ctx, advanceSiteClock, bySeconds)
+	var i AdvanceSiteClockRow
+	err := row.Scan(&i.Seconds, &i.CleanedAt)
+	return i, err
+}
+
+const countGuestsFromNow = `-- name: CountGuestsFromNow :execrows
+UPDATE users SET used_at = (SELECT seconds FROM site_clock) WHERE users.id IN (
+	SELECT guests.id FROM users AS guests INDEXED BY users_unused_guests
+	WHERE guests.authenticated_at IS NULL AND guests.disabled_at IS NULL AND guests.scopes IS NULL AND guests.type = 'STANDARD'
+		AND guests.used_at IS NULL
+	LIMIT ?1
+)
+`
+
+// For guests of whom nobody knows when they were last there.
+func (q *Queries) CountGuestsFromNow(ctx context.Context, maxCount int64) (int64, error) {
+	result, err := q.db.ExecContext(ctx, countGuestsFromNow, maxCount)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const deleteFailedDeliveries = `-- name: DeleteFailedDeliveries :execrows
 DELETE FROM ap_delivery_queue WHERE ap_delivery_queue.id IN (
 	SELECT failed.id FROM ap_delivery_queue AS failed
@@ -91,7 +133,7 @@ ORDER BY accounts.confirm_by LIMIT ?3
 `
 
 type GetAccountsToDeleteParams struct {
-	Now      sql.NullTime
+	Now      sql.NullInt64
 	OnlyID   string
 	MaxCount int64
 }
@@ -173,28 +215,34 @@ func (q *Queries) GetRetiredUsers(ctx context.Context, arg GetRetiredUsersParams
 	return items, nil
 }
 
-const getUnusedGuests = `-- name: GetUnusedGuests :many
+const getSiteTime = `-- name: GetSiteTime :one
+SELECT seconds FROM site_clock
+`
 
+func (q *Queries) GetSiteTime(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getSiteTime)
+	var seconds int64
+	err := row.Scan(&seconds)
+	return seconds, err
+}
+
+const getUnusedGuests = `-- name: GetUnusedGuests :many
 SELECT guests.id FROM users AS guests INDEXED BY users_unused_guests
 WHERE guests.authenticated_at IS NULL AND guests.disabled_at IS NULL AND guests.scopes IS NULL AND guests.type = 'STANDARD'
-	AND guests.last_used <= ?1
+	AND guests.used_at <= ?1
 	AND (guests.timeout_until IS NULL OR guests.timeout_until <= ?2)
 	AND NOT EXISTS (SELECT 1 FROM messages WHERE messages.user_id = guests.id)
 	AND NOT EXISTS (SELECT 1 FROM auth WHERE auth.user_id = guests.id)
 	AND NOT EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = guests.id)
-ORDER BY guests.last_used LIMIT ?3
+ORDER BY guests.used_at LIMIT ?3
 `
 
 type GetUnusedGuestsParams struct {
-	UnusedSince sql.NullTime
+	UnusedSince sql.NullInt64
 	Now         sql.NullTime
 	MaxCount    int64
 }
 
-// What the daily job in services/cleanup deletes because nobody uses it. Used by
-// persistence/accountrepository, persistence/userrepository and
-// services/activitypub. Those that delete take a limited number of rows, so that
-// nothing else waits for the database for long.
 // Guests of the server's own chat. The first four conditions are those of the
 // index users_unused_guests. SQLite would take the one for who is blocked, and
 // read and sort nearly everybody each time.
@@ -222,7 +270,7 @@ func (q *Queries) GetUnusedGuests(ctx context.Context, arg GetUnusedGuestsParams
 }
 
 const keepUnconfirmedAccounts = `-- name: KeepUnconfirmedAccounts :execrows
-UPDATE accounts SET has_to_confirm = 0, confirm_by = NULL WHERE id IN (
+UPDATE accounts SET has_to_confirm = 0, confirm_since = NULL, confirm_by = NULL WHERE id IN (
 	SELECT waiting.id FROM accounts AS waiting WHERE waiting.has_to_confirm = 1 LIMIT ?1
 )
 `
@@ -236,116 +284,41 @@ func (q *Queries) KeepUnconfirmedAccounts(ctx context.Context, maxCount int64) (
 	return result.RowsAffected()
 }
 
-const moveGuestsOn = `-- name: MoveGuestsOn :many
-UPDATE users SET last_used = min(strftime('%Y-%m-%d %H:%M:%S', users.last_used, CAST(?1 AS TEXT)), strftime('%Y-%m-%d %H:%M:%S', ?2))
-WHERE users.id IN (
-	SELECT guests.id FROM users AS guests
-	WHERE guests.id > ?3 AND guests.authenticated_at IS NULL AND guests.type = 'STANDARD' AND guests.last_used IS NOT NULL
-	ORDER BY guests.id LIMIT ?4
-) RETURNING users.id
+const restoreSiteClock = `-- name: RestoreSiteClock :exec
+INSERT INTO site_clock (id, seconds) SELECT 1, max(
+	(SELECT COALESCE(max(used_at), 0) FROM users),
+	(SELECT COALESCE(max(confirm_since), 0) FROM accounts)
+)
 `
 
-type MoveGuestsOnParams struct {
-	BySeconds string
-	Now       interface{}
-	After     string
-	MaxCount  int64
+// Nothing was stored with a later time than the clock had.
+func (q *Queries) RestoreSiteClock(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, restoreSiteClock)
+	return err
 }
 
-// Gives guests back the time that the server was off, but no more than all of it.
-// It goes through them by id and returns whom it had.
-func (q *Queries) MoveGuestsOn(ctx context.Context, arg MoveGuestsOnParams) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, moveGuestsOn,
-		arg.BySeconds,
-		arg.Now,
-		arg.After,
-		arg.MaxCount,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const moveTimeToConfirmOn = `-- name: MoveTimeToConfirmOn :many
-UPDATE accounts SET confirm_by = min(strftime('%Y-%m-%d %H:%M:%S', accounts.confirm_by, CAST(?1 AS TEXT)), strftime('%Y-%m-%d %H:%M:%S', ?2))
-WHERE accounts.id IN (
-	SELECT waiting.id FROM accounts AS waiting
-	WHERE waiting.id > ?3 AND waiting.has_to_confirm = 1 AND waiting.confirm_by IS NOT NULL
-	ORDER BY waiting.id LIMIT ?4
-) RETURNING accounts.id
+const setSiteCleaned = `-- name: SetSiteCleaned :exec
+UPDATE site_clock SET cleaned_at = seconds
 `
 
-type MoveTimeToConfirmOnParams struct {
-	BySeconds string
-	Latest    interface{}
-	After     string
-	MaxCount  int64
-}
-
-// The same for accounts that have to be confirmed.
-func (q *Queries) MoveTimeToConfirmOn(ctx context.Context, arg MoveTimeToConfirmOnParams) ([]string, error) {
-	rows, err := q.db.QueryContext(ctx, moveTimeToConfirmOn,
-		arg.BySeconds,
-		arg.Latest,
-		arg.After,
-		arg.MaxCount,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+func (q *Queries) SetSiteCleaned(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, setSiteCleaned)
+	return err
 }
 
 const useGuests = `-- name: UseGuests :exec
-UPDATE users SET last_used = ?1 WHERE id IN (/*SLICE:user_ids*/?) AND authenticated_at IS NULL AND type = 'STANDARD'
+UPDATE users SET used_at = (SELECT seconds FROM site_clock) WHERE users.id IN (/*SLICE:user_ids*/?) AND authenticated_at IS NULL AND type = 'STANDARD'
 `
 
-type UseGuestsParams struct {
-	Now     sql.NullTime
-	UserIds []string
-}
-
 // Remembers when guests were last there. Nothing needs to know that of others.
-func (q *Queries) UseGuests(ctx context.Context, arg UseGuestsParams) error {
+func (q *Queries) UseGuests(ctx context.Context, userIds []string) error {
 	query := useGuests
 	var queryParams []interface{}
-	queryParams = append(queryParams, arg.Now)
-	if len(arg.UserIds) > 0 {
-		for _, v := range arg.UserIds {
+	if len(userIds) > 0 {
+		for _, v := range userIds {
 			queryParams = append(queryParams, v)
 		}
-		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(arg.UserIds))[1:], 1)
+		query = strings.Replace(query, "/*SLICE:user_ids*/?", strings.Repeat(",?", len(userIds))[1:], 1)
 	} else {
 		query = strings.Replace(query, "/*SLICE:user_ids*/?", "NULL", 1)
 	}

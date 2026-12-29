@@ -24,6 +24,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/federatedserversrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/notificationsrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/safetyrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/siteclockrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
 
@@ -407,7 +408,7 @@ func main() {
 		Guests:     userRepository,
 		Chat:       chatSvc,
 		Deliveries: apSvc.Workerpool(),
-		Memory:     configRepository,
+		Clock:      siteclockrepository.New(dataStore),
 	})
 	cleanupSvc.Start(ctx)
 	ypSvc.SetGetStatus(streamSvc.GetStatus)

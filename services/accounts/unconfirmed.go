@@ -15,6 +15,10 @@ import (
 // server took the first email with a code. The privacy policy names it.
 const confirmWithin = 30 * 24 * time.Hour
 
+// confirmAltogether is for somebody who changes the address again and again before
+// confirming one. Each gets confirmWithin until then.
+const confirmAltogether = 90 * 24 * time.Hour
+
 // confirmGrace makes the last day count as a whole, wherever the person is. They
 // are told the day and not the hour.
 const confirmGrace = 24 * time.Hour
@@ -25,7 +29,7 @@ const confirmGrace = 24 * time.Hour
 func (s *Service) noteCodeSent(account *models.Account, sent bool) {
 	var err error
 	if sent {
-		err = s.repository.StartTimeToConfirm(account, time.Now().Add(confirmWithin))
+		err = s.repository.StartTimeToConfirm(account, confirmWithin, confirmAltogether)
 	} else {
 		err = s.repository.StopTimeToConfirm(account)
 	}
@@ -34,21 +38,36 @@ func (s *Service) noteCodeSent(account *models.Account, sent bool) {
 	}
 }
 
+// ConfirmBy returns the day until which an account has to confirm its address, or nil
+// for one that stays. That is if the server is on until then, and later otherwise.
+func (s *Service) ConfirmBy(account *models.Account) *time.Time {
+	if account.ConfirmBy == nil || s.EmailVerified(account) {
+		return nil
+	}
+	siteTime, err := s.repository.SiteTime()
+	if err != nil {
+		log.Errorln("unable to read how long the site has been on:", err)
+		return nil
+	}
+	day := time.Now().Add(*account.ConfirmBy - siteTime).UTC()
+	return &day
+}
+
 // Unconfirmed returns the ids of up to limit accounts to delete because nobody
 // confirmed their address in time. On a site without email there are none.
-func (s *Service) Unconfirmed(now time.Time, limit int) ([]string, error) {
+func (s *Service) Unconfirmed(siteTime time.Duration, limit int) ([]string, error) {
 	if !s.EmailRequired() {
 		return nil, nil
 	}
-	return s.repository.Unconfirmed(now.Add(-confirmGrace), limit)
+	return s.repository.Unconfirmed(siteTime-confirmGrace, limit)
 }
 
 // RemoveUnconfirmed deletes one of them and returns it. When there is a reason to
 // keep it by now, it returns nil. Closing its chats is up to the caller.
-func (s *Service) RemoveUnconfirmed(id string, now time.Time) (*models.Account, error) {
+func (s *Service) RemoveUnconfirmed(id string, siteTime time.Duration) (*models.Account, error) {
 	account, err := s.repository.ByID(id)
 	if err == nil && s.EmailRequired() {
-		account, err = s.repository.DeleteUnconfirmed(account, now.Add(-confirmGrace))
+		account, err = s.repository.DeleteUnconfirmed(account, siteTime-confirmGrace)
 	} else if err == nil {
 		return nil, nil
 	}
@@ -71,12 +90,6 @@ func (s *Service) KeepWithoutEmail(limit int) (int, error) {
 		return 0, nil
 	}
 	return s.repository.KeepUnconfirmed(limit)
-}
-
-// MoveTimeToConfirmOn gives people the time back that the server was off, but no more
-// than they have at the start. See the method of the repository for the rest.
-func (s *Service) MoveTimeToConfirmOn(by time.Duration, now time.Time, after string, limit int) (string, error) {
-	return s.repository.MoveTimeToConfirmOn(by, now.Add(confirmWithin), after, limit)
 }
 
 // RemoveRetired deletes up to limit entries that are left of accounts deleted

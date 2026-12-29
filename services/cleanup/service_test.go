@@ -15,6 +15,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/accountrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/siteclockrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/services/accounts"
 	"github.com/Anthonysu798/djl-stream/services/activitypub/workerpool"
@@ -63,7 +64,7 @@ func newSite(t *testing.T) *site {
 		Guests:     users,
 		Chat:       s.chat,
 		Deliveries: workerpool.New(workerpool.Deps{Datastore: ds}),
-		Memory:     config,
+		Clock:      siteclockrepository.New(ds),
 	})
 	return s
 }
@@ -83,15 +84,13 @@ func (s *site) count(query string) (count int) {
 	return count
 }
 
-func (s *site) sampleAccount(name string, confirmBy time.Time) *models.Account {
+func (s *site) sampleAccount(name string, confirmBy time.Duration) *models.Account {
 	s.t.Helper()
 	account, err := s.accounts.Create(accountrepository.NewAccount{Username: name, Email: name, EmailKey: name, HasToConfirm: true})
 	if err != nil {
 		s.t.Fatal(err)
 	}
-	if err := s.accounts.StartTimeToConfirm(account, confirmBy); err != nil {
-		s.t.Fatal(err)
-	}
+	s.exec("UPDATE accounts SET confirm_since = 0, confirm_by = ? WHERE id = ?", confirmBy.Seconds(), account.ID)
 	return account
 }
 
@@ -112,15 +111,17 @@ func TestCleaningUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.exec("UPDATE users SET last_used = ?", longAgo)
+	const siteTime = 1000 * day
+	s.exec("UPDATE site_clock SET seconds = ?", siteTime.Seconds())
+	s.exec("UPDATE users SET used_at = 0")
 	s.chat.connected = []string{idle.ID, idle.ID}
-	never := s.sampleAccount("never", now.Add(-48*time.Hour))
-	s.sampleAccount("waiting", now.Add(time.Hour))
+	never := s.sampleAccount("never", siteTime-day)
+	s.sampleAccount("waiting", siteTime)
 	for id, failedAt := range map[int]any{1: longAgo, 2: now, 3: nil} {
 		s.exec("INSERT INTO ap_delivery_queue (id, inbox, payload, actor_iri, activity_type, failed_at) VALUES (?, 'i', 'p', 'a', 'Create', ?)", id, failedAt)
 	}
 
-	s.clean(t.Context(), s.now())
+	s.clean(t.Context(), siteTime)
 	if s.users.GetUserByID(gone.ID) != nil || s.users.GetUserByID(idle.ID) == nil {
 		t.Error("the wrong guests are gone")
 	}
@@ -139,8 +140,7 @@ func TestCleaningUp(t *testing.T) {
 	logged.Reset()
 	s.exec("INSERT INTO user_access_tokens (token, user_id) VALUES ('left over', ?)", never.UserID)
 	s.now = func() time.Time { return now.Add(26 * time.Hour) }
-	s.exec("UPDATE accounts SET confirm_by = NULL")
-	s.clean(t.Context(), s.now())
+	s.clean(t.Context(), siteTime)
 	if entries := logged.AllEntries(); len(entries) != 1 || !strings.Contains(entries[0].Message, "0 accounts that were never confirmed, 1 entries of deleted accounts") {
 		t.Errorf("logged %v", entries)
 	}
@@ -148,7 +148,7 @@ func TestCleaningUp(t *testing.T) {
 		t.Errorf("%d tokens are left", left)
 	}
 	logged.Reset()
-	s.clean(t.Context(), s.now())
+	s.clean(t.Context(), siteTime)
 	if entries := logged.AllEntries(); len(entries) != 0 {
 		t.Errorf("there was nothing to do, and it logged %v", entries)
 	}
@@ -160,9 +160,9 @@ type refusing struct {
 	t *testing.T
 }
 
-func (refusing) UseGuests([]string, time.Time) error { return errors.New("no") }
+func (refusing) UseGuests([]string) error { return errors.New("no") }
 
-func (r refusing) DeleteUnusedGuests(time.Time, int) (int, error) {
+func (r refusing) DeleteUnusedGuests(time.Duration, int) (int, error) {
 	r.t.Error("deleted guests who may be there")
 	return 0, nil
 }
@@ -171,7 +171,7 @@ func TestGuestsStayWhenNobodyKnowsWhoIsThere(t *testing.T) {
 	s := newSite(t)
 	s.Guests = refusing{t: t}
 	s.chat.connected = []string{"somebody"}
-	s.clean(t.Context(), s.now())
+	s.clean(t.Context(), 1000*day)
 }
 
 func TestStopEndsTheWork(t *testing.T) {
@@ -193,13 +193,14 @@ func TestOthersGetTheDatabaseInBetween(t *testing.T) {
 	const guests = 100_000
 	s := newSite(t)
 	s.pause = time.Millisecond
-	longAgo := time.Now().UTC().Add(-200 * 24 * time.Hour)
+	const siteTime = 1000 * day
+	s.exec("UPDATE site_clock SET seconds = ?", siteTime.Seconds())
 	s.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
-		INSERT INTO users (id, display_name, display_color, previous_names, last_used) SELECT 'guest' || i, 'guest' || i, 1, 'guest' || i, ? FROM n`, guests, longAgo)
+		INSERT INTO users (id, display_name, display_color, previous_names, used_at) SELECT 'guest' || i, 'guest' || i, 1, 'guest' || i, 0 FROM n`, guests)
 	s.exec("INSERT INTO user_access_tokens (token, user_id) SELECT 'token of ' || id, id FROM users")
-	s.exec("UPDATE users SET last_used = CURRENT_TIMESTAMP WHERE CAST(substr(id, 6) AS INTEGER) % 10 = 0")
+	s.exec("UPDATE users SET used_at = CASE WHEN CAST(substr(id, 6) AS INTEGER) % 20 = 0 THEN ? END WHERE CAST(substr(id, 6) AS INTEGER) % 10 = 0", siteTime.Seconds())
 	for _, name := range []string{"one", "two", "three"} {
-		s.sampleAccount(name, longAgo)
+		s.sampleAccount(name, 0)
 	}
 
 	// Alone first, as the machine may be busy.
@@ -218,10 +219,7 @@ func TestOthersGetTheDatabaseInBetween(t *testing.T) {
 	done := make(chan time.Duration)
 	go func() {
 		start := time.Now()
-		if err := s.moveOn(t.Context(), time.Hour, s.now()); err != nil {
-			t.Error(err)
-		}
-		s.clean(t.Context(), s.now())
+		s.clean(t.Context(), siteTime)
 		done <- time.Since(start)
 	}()
 	var waits []time.Duration
