@@ -66,7 +66,7 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 - [x] Check with a keyboard and an automatic tool, page by page, see [docs/accessibility.md](docs/accessibility.md)
 - [ ] Have somebody who uses a screen reader try the site
 - [ ] Captions for live streams
-- [ ] Owner: decide about the two open code scanning alerts, 5 (password hashing) and 22 (email). Both were checked and are false alarms
+- [ ] Owner: decide about the two open code scanning alerts, 5 (password hashing) and 23 (email, before it was 22). Both were checked and are false alarms
 
 ### Hashing stream keys and tokens
 
