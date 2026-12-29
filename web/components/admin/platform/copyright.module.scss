@@ -1,5 +1,10 @@
 @use '../../../styles/mixins' as *;
 
+// It only has the focus so that it is read out, and the next key starts there.
+.title:focus-visible {
+  outline: 0;
+}
+
 .facts {
   display: grid;
   grid-template-columns: minmax(7rem, auto) minmax(0, 1fr);

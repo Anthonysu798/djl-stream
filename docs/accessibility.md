@@ -6,7 +6,7 @@ What was checked so that people can use the site with a keyboard, a screen reade
 
 In December 2026, on a production build with two live channels:
 
-- the start page, browse, a category, search, a live channel with its chat (as a guest, a viewer and the owner), an offline channel, following, sign-up with the code page, sign-in, password reset, all tabs of the settings and the dashboard, level, help, legal, and the operator's pages under `/admin/platform`;
+- the start page, browse, a category, search, a live channel with its chat (as a guest, a viewer and the owner), an offline channel, following, sign-up with the code page, sign-in, password reset, all tabs of the settings and the dashboard, level, help, legal, the form for copyright notices, the report of a chat message, and the operator's pages under `/admin/platform`;
 - in English and Arabic (mirrored), dark and light, at 1440, 390 and 320 px.
 
 ## How

@@ -23,17 +23,20 @@ export const SearchEngines: FC<SearchEnginesProps> = ({ details, onSaved }) => {
   const { t } = useTranslation();
   const { toast } = useToastStack();
   const id = useId();
-  const [busy, setBusy] = useState(false);
+  // What is being saved. The switch shows it at once and stays usable for the eye and
+  // the keyboard: a disabled one would lose the focus.
+  const [wanted, setWanted] = useState<boolean>();
 
   const save = async (searchEngines: boolean) => {
-    setBusy(true);
+    if (wanted !== undefined) return;
+    setWanted(searchEngines);
     try {
       onSaved(await platformApi.updateCreatorChannel({ ...details, searchEngines }));
       toast({ type: 'success', title: t(Account.saved) });
     } catch (error) {
       toast({ type: 'error', title: t(errorKey(error)) });
     }
-    setBusy(false);
+    setWanted(undefined);
   };
 
   return (
@@ -44,12 +47,7 @@ export const SearchEngines: FC<SearchEnginesProps> = ({ details, onSaved }) => {
         tip={t(Creator.searchEnginesHint)}
         labelId={id}
       >
-        <Switch
-          checked={details.searchEngines}
-          loading={busy}
-          aria-labelledby={id}
-          onChange={save}
-        />
+        <Switch checked={wanted ?? details.searchEngines} aria-labelledby={id} onChange={save} />
       </Field>
     </Panel>
   );
