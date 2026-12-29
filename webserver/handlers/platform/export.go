@@ -210,5 +210,5 @@ func toExportedBroadcast(broadcast models.Broadcast) generated.ExportedBroadcast
 }
 
 func toExportedMessage(message chatmessagerepository.WrittenMessage) generated.ExportedMessage {
-	return generated.ExportedMessage{Channel: message.Channel, Html: message.Body, SentAt: message.Timestamp, Hidden: message.Hidden}
+	return generated.ExportedMessage{Channel: message.Channel, Html: message.Body, SentAt: message.Timestamp.UTC(), Hidden: message.Hidden}
 }

@@ -125,6 +125,7 @@ func IsUserAgentABot(userAgent string) bool {
 		"mastodon",
 		"pleroma",
 		"applebot",
+		"facebookexternalhit",
 		"whatsapp",
 		"matrix",
 		"synapse",
