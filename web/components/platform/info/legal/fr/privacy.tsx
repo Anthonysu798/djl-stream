@@ -146,7 +146,7 @@ export const privacy: LegalDocument = {
           en gardons une copie avec le signalement&nbsp;: le texte, son auteur, l’heure et la
           chaîne. Si vous clavardez sans compte sur la chaîne du site, le serveur conserve les noms
           et la couleur que vous y recevez ou choisissez, le moment de votre première visite et, à
-          un jour près, celui de la dernière.
+          un jour près, le temps écoulé depuis la dernière.
         </p>
       ),
     },
@@ -417,7 +417,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Un compte dont l’adresse courriel n’a jamais été confirmée, si vous vous êtes inscrit alors que le site pouvait envoyer des courriels',
-                'Jusqu’à 30 jours après que notre serveur de courriel a accepté le premier courriel contenant un code pour cette adresse, et 2 jours de plus au maximum. Si un code ultérieur ne peut pas être envoyé, les 30 jours recommencent avec le prochain qui peut l’être. Le compte demeure si aucun code n’a pu être envoyé, si vous avez déjà diffusé, s’il est suspendu, si vous modérez une chaîne, ou s’il existe un dossier à son sujet ou un signalement envoyé par vous ou visant votre chaîne',
+                'Jusqu’à 30 jours après que notre serveur de courriel a accepté le premier courriel contenant un code pour cette adresse, et environ 2 jours de plus au maximum. Si un code ultérieur ne peut pas être envoyé, les 30 jours recommencent avec le prochain qui peut l’être. Ils recommencent aussi si vous changez l’adresse, mais tout cela prend fin après 90 jours. Le compte demeure si aucun code n’a pu être envoyé, si vous avez déjà diffusé, s’il est suspendu, si vous modérez une chaîne, ou s’il existe un dossier à son sujet ou un signalement envoyé par vous ou visant votre chaîne',
               ],
               [
                 'Un navigateur connecté',
@@ -433,7 +433,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Les noms dans le clavardage de la chaîne du site, sans compte',
-                'Jusqu’à 90 jours après votre dernière visite, et 2 jours de plus au maximum. Si vous y avez prouvé votre identité, ou si nous vous avons nommé modérateur ou bloqué, jusqu’à ce que nous les supprimions',
+                'Jusqu’à 90 jours après votre dernière visite, et environ 2 jours de plus au maximum. Si vous y avez prouvé votre identité, ou si nous vous avons nommé modérateur ou bloqué, jusqu’à ce que nous les supprimions',
               ],
               [
                 'Les adresses IP d’où provenaient vos diffusions',
@@ -494,8 +494,8 @@ export const privacy: LegalDocument = {
             ]}
           />
           <p>
-            Si le serveur a été arrêté pendant plus de deux jours, ce temps ne compte pas pour les
-            comptes jamais confirmés ni pour les noms sans compte.
+            Pour les comptes jamais confirmés et les noms sans compte, seul compte le temps pendant
+            lequel le serveur est en marche.
           </p>
           <p>
             Lorsque vous supprimez votre compte, ce qui s’y rattache est supprimé immédiatement,

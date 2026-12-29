@@ -133,7 +133,7 @@ export const privacy: LegalDocument = {
           minute. When somebody reports a message, we keep a copy of it with the report: the text,
           who wrote it, when, and in which channel. If you chat on the site’s own channel without an
           account, the server stores the names and the color that you get or choose there, when you
-          first came, and on about which day you were last there.
+          first came, and to about a day how long ago you were last there.
         </p>
       ),
     },
@@ -374,7 +374,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'An account whose email address was never confirmed, if you signed up while the site could send emails',
-                'Until 30 days after our mail server took the first email with a code for that address, and up to 2 days more. If a later code can’t be sent, the 30 days start again with the next one that can. The account stays if no code could be sent, if you ever streamed, if it is suspended, if you moderate a channel, or if there is a record of it or a report by you or about your channel',
+                'Until 30 days after our mail server took the first email with a code for that address, and up to about 2 days more. If a later code can’t be sent, the 30 days start again with the next one that can. They also start again if you change the address, but all of that ends after 90 days. The account stays if no code could be sent, if you ever streamed, if it is suspended, if you moderate a channel, or if there is a record of it or a report by you or about your channel',
               ],
               [
                 'A browser that is signed in',
@@ -387,7 +387,7 @@ export const privacy: LegalDocument = {
               ['Chat messages', 'About 2 hours. A report and a record can keep a copy for longer'],
               [
                 'Names in the chat of the site’s own channel, without an account',
-                'Until 90 days after you were last there, and up to 2 days more. If you proved there who you are, or we made you a moderator or blocked you, until we delete them',
+                'Until 90 days after you were last there, and up to about 2 days more. If you proved there who you are, or we made you a moderator or blocked you, until we delete them',
               ],
               [
                 'The IP addresses that your streams came from',
@@ -445,8 +445,8 @@ export const privacy: LegalDocument = {
             ]}
           />
           <p>
-            If the server was off for more than two days, that time does not count for accounts that
-            were never confirmed and for names without an account.
+            For accounts that were never confirmed and for names without an account, only the time
+            counts in which the server is on.
           </p>
           <p>
             When you delete your account, what belongs to it is deleted at once, except for what

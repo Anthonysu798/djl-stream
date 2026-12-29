@@ -71,7 +71,7 @@ func TestRun_FreshDatabase(t *testing.T) {
 		"channel_reports",
 		"account_records", "admin_actions", "blocked_sources",
 		"announcements", "announcement_recipients",
-		"copyright_notices",
+		"copyright_notices", "site_clock",
 		"goose_db_version",
 	}
 	for _, name := range expectedTables {
@@ -158,10 +158,11 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 
 	// goose_db_version, federated_servers, the durable ActivityPub delivery
 	// queue, the 12 tables of the platform, the 3 for its safety, the 2 of the
-	// announcements and the one for copyright notices are added to a legacy schema.
+	// announcements, the one for copyright notices and the clock of the site are
+	// added to a legacy schema.
 	var newTableCount int
 	mustScan(t, db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table'`), &newTableCount)
-	if newTableCount != tableCount+21 {
+	if newTableCount != tableCount+22 {
 		t.Errorf("table count changed from %d to %d (expected +21)", tableCount, newTableCount)
 	}
 
@@ -362,9 +363,9 @@ func mustScan(t *testing.T, row *sql.Row, dest ...any) {
 	}
 }
 
-// TestRun_GuestsStartAnew verifies that 00016 takes no guest for unused because of
-// what earlier versions did not write down, and leaves everybody else alone.
-func TestRun_GuestsStartAnew(t *testing.T) {
+// TestRun_TimeStartsWithTheSiteClock verifies that 00016 gives nobody of before a time
+// after which they are deleted, and that the clock can only hold a time.
+func TestRun_TimeStartsWithTheSiteClock(t *testing.T) {
 	db := openTestDB(t)
 	// Each connection to a database in memory gets one of its own.
 	db.SetMaxOpenConns(1)
@@ -375,24 +376,26 @@ func TestRun_GuestsStartAnew(t *testing.T) {
 	if err := goose.UpTo(db, ".", 13); err != nil {
 		t.Fatal(err)
 	}
-	mustExec(t, db, `INSERT INTO users (id, display_name, display_color, type, authenticated_at, last_used) VALUES
-		('guest', 'a', 1, 'STANDARD', NULL, '2020-01-01 00:00:00'), ('unknown', 'b', 1, 'STANDARD', NULL, NULL),
-		('member', 'c', 1, 'STANDARD', '2020-01-01 00:00:00', '2020-01-01 00:00:00'), ('bot', 'd', 1, 'API', NULL, '2020-01-01 00:00:00')`)
+	mustExec(t, db, `INSERT INTO users (id, display_name, display_color, last_used) VALUES ('guest', 'a', 1, '2020-01-01 00:00:00'), ('member', 'c', 1, '2020-01-01 00:00:00')`)
 	mustExec(t, db, `INSERT INTO accounts (id, user_id, username, username_key, email, email_key, password_hash) VALUES ('a', 'member', 'c', 'c', 'c', 'c', '')`)
 	if err := goose.Up(db, "."); err != nil {
 		t.Fatal(err)
 	}
-	var today string
-	var deadlines int
-	mustScan(t, db.QueryRow(`SELECT group_concat(id) FROM (SELECT id FROM users WHERE last_used > datetime('now', '-1 hour') ORDER BY id)`), &today)
-	mustScan(t, db.QueryRow(`SELECT count(confirm_by) + sum(has_to_confirm) FROM accounts`), &deadlines)
-	if today != "guest,unknown" || deadlines != 0 {
-		t.Errorf("%s were there today, and %d accounts have to be confirmed", today, deadlines)
+	var times, clock int
+	mustScan(t, db.QueryRow(`SELECT (SELECT count(used_at) FROM users) + (SELECT count(confirm_by) + sum(has_to_confirm) FROM accounts)`), &times)
+	mustScan(t, db.QueryRow(`SELECT seconds FROM site_clock WHERE cleaned_at IS NULL`), &clock)
+	if times != 0 || clock != 0 {
+		t.Errorf("there are %d times, and the clock says %d", times, clock)
+	}
+	for _, bad := range []string{"-1", "NULL", "'yesterday'"} {
+		if _, err := db.Exec("UPDATE site_clock SET seconds = " + bad); err == nil {
+			t.Errorf("the clock can say %s", bad)
+		}
 	}
 	if err := goose.DownTo(db, ".", 13); err != nil {
 		t.Errorf("going back: %v", err)
 	}
-	if columnExists(t, db, "accounts", "confirm_by") || columnExists(t, db, "accounts", "has_to_confirm") {
+	if columnExists(t, db, "accounts", "confirm_by") || columnExists(t, db, "users", "used_at") || tableExists(t, db, "site_clock") {
 		t.Error("going back left something behind")
 	}
 }

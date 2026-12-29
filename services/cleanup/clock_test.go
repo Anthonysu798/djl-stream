@@ -1,225 +1,342 @@
 package cleanup
 
 import (
-	"errors"
+	"fmt"
+	"math/rand/v2"
+	"strings"
 	"testing"
 	"time"
 
-	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
+	log "github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
+
+	"github.com/Anthonysu798/djl-stream/models"
 )
 
-const day = 24 * time.Hour
+const (
+	day = 24 * time.Hour
+	// tests look less often, as they go through years.
+	testLook = time.Hour
+)
 
-// server is a site whose clock the test moves.
+// server is a site that the test starts, stops and lets run.
 type server struct {
 	*site
-	clock time.Time
+	// wall is the time of day, and up how long the process has been running.
+	wall time.Time
+	up   time.Duration
+	// on is for how long people could really use the site.
+	on time.Duration
 }
 
 func newServer(t *testing.T) *server {
 	t.Helper()
-	s := &server{site: newSite(t), clock: time.Now().UTC().Truncate(time.Second)}
-	s.pause = 0
-	s.now = func() time.Time { return s.clock }
+	s := &server{site: newSite(t), wall: time.Now()}
+	s.pause, s.look = 0, testLook
+	s.now = func() time.Time { return s.wall }
+	s.uptime = func() time.Duration { return s.up }
 	return s
 }
 
-// start is for the first minutes after the server was started.
-func (s *server) start() {
-	s.t.Helper()
-	s.looks = 0
-	s.begin(s.t.Context())
-	s.on(usualLook)
-}
-
-// on lets the server run for some time.
-func (s *server) on(time time.Duration) {
-	for range int(time / usualLook) {
-		s.clock = s.clock.Add(usualLook)
+func (s *server) run(howLong time.Duration) {
+	for ; howLong >= testLook; howLong -= testLook {
+		s.goOn(testLook)
 		s.tick(s.t.Context())
 	}
+	s.goOn(howLong)
 }
 
-// guest was last there some time ago.
-func (s *server) guest(name string, ago time.Duration) {
+func (s *server) goOn(howLong time.Duration) {
+	s.up, s.on, s.wall = s.up+howLong, s.on+howLong, s.wall.Add(howLong)
+}
+
+// restart stops the server, or it crashes, and starts it again after some time.
+func (s *server) restart(crashes bool, off time.Duration) {
+	if !crashes {
+		s.end()
+	}
+	s.up, s.counted, s.warned, s.wall = 0, 0, false, s.wall.Add(off)
+}
+
+func (s *server) hasUser(id string) bool    { return s.users.GetUserByID(id) != nil }
+func (s *server) hasAccount(id string) bool { _, err := s.accounts.ByID(id); return err == nil }
+
+func (s *server) signUp(name string) *models.Account {
 	s.t.Helper()
-	s.exec("INSERT INTO users (id, display_name, display_color, last_used) VALUES (?, ?, 1, ?)", name, name, s.clock.Add(-ago))
+	account := s.sampleAccount(name, 0)
+	s.exec("UPDATE accounts SET confirm_by = NULL, confirm_since = NULL WHERE id = ?", account.ID)
+	s.sendCode(account)
+	return account
 }
 
-func (s *server) lastUsed(name string) (at time.Time) {
+func (s *server) sendCode(account *models.Account) {
 	s.t.Helper()
-	if err := s.ds.DB.QueryRow("SELECT last_used FROM users WHERE id = ?", name).Scan(&at); err != nil {
-		s.t.Fatalf("%s: %v", name, err)
+	if err := s.accounts.StartTimeToConfirm(account, 30*day, 90*day); err != nil {
+		s.t.Fatal(err)
 	}
-	return at
 }
 
-func (s *server) confirmBy(name string) time.Time {
+func (s *server) comeBy(token string) {
 	s.t.Helper()
-	account, err := s.accounts.ByUsername(name)
-	if err != nil || account.ConfirmBy == nil {
-		s.t.Fatalf("%s: %+v, %v", name, account, err)
+	if s.users.GetUserByToken(token) == nil {
+		s.t.Error("a guest who came back is gone")
 	}
-	return *account.ConfirmBy
 }
 
-func (s *server) expect(when string, guests, accounts int) {
+func (s *server) newGuest(name string) (id, token string) {
 	s.t.Helper()
-	if gotGuests, gotAccounts := s.count("users WHERE authenticated_at IS NULL"), s.count("accounts"); gotGuests != guests || gotAccounts != accounts {
-		s.t.Errorf("%s: there are %d guests and %d accounts, not %d and %d", when, gotGuests, gotAccounts, guests, accounts)
+	user, token, err := s.users.CreateAnonymousUser(name)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	s.comeBy(token)
+	return user.ID, token
+}
+
+func TestPeopleGoAfterTheirTime(t *testing.T) {
+	s := newServer(t)
+	guest, _ := s.newGuest("guest")
+	account := s.signUp("alice")
+	s.run(30 * day)
+	if !s.hasAccount(account.ID) {
+		t.Error("alice is gone early")
+	}
+	s.run(2*day + testLook)
+	if s.hasAccount(account.ID) {
+		t.Error("alice is still there")
+	}
+	s.run(58*day - testLook)
+	if !s.hasUser(guest) {
+		t.Error("the guest is gone early")
+	}
+	s.run(3 * day)
+	if s.hasUser(guest) {
+		t.Error("the guest is still there")
 	}
 }
 
-func near(a, b time.Time) bool { return a.Sub(b).Abs() < time.Hour }
-
-func TestFirstRunDeletesWhatIsDue(t *testing.T) {
-	s := newServer(t)
-	s.guest("old", 200*day)
-	s.guest("recent", day)
-	s.sampleAccount("late", s.clock.Add(-3*day))
-	s.sampleAccount("waiting", s.clock.Add(3*day))
-	s.looks = 0
-	s.begin(t.Context())
-	s.expect("right after the start", 2, 2)
-	s.on(usualLook)
-	s.expect("some minutes later", 1, 1)
-	// After that once a day.
-	s.guest("another", 200*day)
-	s.on(day - usualLook)
-	s.expect("before a day", 2, 1)
-	s.on(usualLook)
-	s.expect("after a day", 1, 1)
-}
-
-func TestTimeWithoutTheServerDoesNotCount(t *testing.T) {
-	s := newServer(t)
-	s.start()
-	s.on(day)
-	s.guest("early", 80*day)
-	s.guest("late", 10*day)
-	s.sampleAccount("early_one", s.clock.Add(2*day))
-	s.sampleAccount("late_one", s.clock.Add(20*day))
-
-	// Off for 40 days, or a backup from then.
-	off := s.clock
-	s.clock = s.clock.Add(40 * day)
-	s.guest("new", 0)
-	s.sampleAccount("new_one", s.clock.Add(30*day))
-	s.start()
-	s.expect("after the start", 3, 3)
-	if got, want := s.lastUsed("early"), off.Add(-40*day); !near(got, want) {
-		t.Errorf("early was there %v, not %v", got, want)
+// Each of these took time from people with the time of day.
+func TestOnlyTheTimeOfTheSiteCounts(t *testing.T) {
+	for name, happens := range map[string]func(*server){
+		"two hours off, again and again": func(s *server) {
+			for range 200 {
+				s.run(3 * time.Hour)
+				s.restart(false, 2*time.Hour)
+			}
+			s.run(4 * day)
+		},
+		"47 hours off":   func(s *server) { s.restart(false, 47*time.Hour); s.run(28 * day) },
+		"40 days off":    func(s *server) { s.restart(true, 40*day); s.run(28 * day) },
+		"47 hours ahead": func(s *server) { s.wall = s.wall.Add(47 * time.Hour); s.run(28 * day) },
+		"6 years ahead":  func(s *server) { s.wall = s.wall.Add(6 * 365 * day); s.run(28 * day) },
+		"back and forth": func(s *server) {
+			s.wall = s.wall.Add(-39 * time.Hour)
+			s.run(day)
+			s.wall = s.wall.Add(39 * time.Hour)
+			s.run(27 * day)
+		},
+		"paused for long": func(s *server) { s.up += 40 * day; s.wall = s.wall.Add(40 * day); s.run(28 * day) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newServer(t)
+			s.run(70 * day)
+			guest, _ := s.newGuest("guest")
+			s.run(60 * day)
+			account := s.signUp("alice")
+			s.run(day)
+			happens(s)
+			if !s.hasUser(guest) || !s.hasAccount(account.ID) {
+				t.Errorf("there is the guest: %v, and alice: %v", s.hasUser(guest), s.hasAccount(account.ID))
+			}
+			// Nobody stays for good because of it.
+			s.run(5 * day)
+			if s.hasUser(guest) || s.hasAccount(account.ID) {
+				t.Errorf("later there is the guest: %v, and alice: %v", s.hasUser(guest), s.hasAccount(account.ID))
+			}
+		})
 	}
-	if got, want := s.confirmBy("early_one"), off.Add(42*day); !near(got, want) {
-		t.Errorf("early_one has until %v, not %v", got, want)
+}
+
+// person is somebody in the random test.
+type person struct {
+	name, token string
+	account     *models.Account
+	// since is what on said when they were last there, or got a code.
+	since time.Duration
+	// waited is for how long they had codes for other addresses.
+	waited time.Duration
+}
+
+// due is how much time they have.
+func (p *person) due() time.Duration {
+	if p.account == nil {
+		return 90 * day
 	}
-	// Nobody gets more than there is at the start.
-	if s.lastUsed("new").After(s.clock) || !near(s.confirmBy("new_one"), off.Add(70*day)) {
-		t.Errorf("new was there %v, and new_one has until %v", s.lastUsed("new"), s.confirmBy("new_one"))
+	return max(0, min(30*day, 90*day-p.waited))
+}
+
+func (s *server) hasPerson(id string, p *person) bool {
+	if p.account == nil {
+		return s.hasUser(id)
 	}
-	s.on(day)
-	s.expect("the day after", 3, 3)
-	// What was left of their time still counts.
-	s.on(3 * day)
-	s.expect("after the rest of the 30 days", 3, 2)
-	s.on(9 * day)
-	s.expect("after the rest of the 90 days", 2, 2)
+	return s.hasAccount(id)
 }
 
-func TestAShortBreakIsNothingSpecial(t *testing.T) {
-	s := newServer(t)
-	s.start()
-	s.guest("old", 200*day)
-	s.clock = s.clock.Add(longestGap - usualLook)
-	s.start()
-	s.expect("after a short break", 0, 0)
-}
+func TestNobodyGoesBeforeTheirTime(t *testing.T) {
+	for seed := range uint64(12) {
+		t.Run(fmt.Sprint(seed), func(t *testing.T) {
+			t.Parallel()
+			random := rand.New(rand.NewPCG(seed, 16))
+			upTo := func(most time.Duration) time.Duration { return time.Duration(random.Int64N(int64(most))) }
+			s := newServer(t)
+			people := map[string]*person{}
+			gone := 0
+			look := func(what string) {
+				for id, p := range people {
+					if s.hasPerson(id, p) {
+						continue
+					}
+					if had := s.on - p.since; had < p.due() {
+						t.Fatalf("%s went after %v and not %v, after %s", p.name, had, p.due(), what)
+					}
+					delete(people, id)
+					gone++
+				}
+			}
 
-func TestAClockThatIsAhead(t *testing.T) {
-	s := newServer(t)
-	s.start()
-	s.guest("guest", 50*day)
-	s.sampleAccount("waiting", s.clock.Add(10*day))
-	right := s.clock
-
-	// The server starts with a wrong clock and goes on for some days.
-	s.clock = right.Add(400 * day)
-	s.start()
-	s.on(3 * day)
-	s.expect("with a wrong clock", 1, 1)
-
-	// Somebody corrects it.
-	s.clock = right.Add(3 * day)
-	s.on(usualLook)
-	if s.lastUsed("guest").After(s.clock) || s.confirmBy("waiting").After(s.clock.Add(30*day)) {
-		t.Errorf("the guest was there %v, and the account has until %v", s.lastUsed("guest"), s.confirmBy("waiting"))
+			for step := range 400 {
+				what := "running"
+				switch random.IntN(9) {
+				case 0:
+					what = "a stop"
+					s.restart(false, upTo([]time.Duration{time.Hour, 60 * time.Hour, 60 * day}[random.IntN(3)]))
+				case 1:
+					what = "a crash"
+					s.restart(true, upTo([]time.Duration{time.Hour, 60 * time.Hour, 60 * day}[random.IntN(3)]))
+				case 2:
+					what = "a clock that was set"
+					s.wall = s.wall.Add(upTo([]time.Duration{4 * time.Hour, 4 * day, 800 * day}[random.IntN(3)]) * time.Duration(1-2*random.IntN(2)))
+				case 3:
+					what = "a pause"
+					off := upTo(50 * day)
+					s.up, s.wall = s.up+off, s.wall.Add(off)
+				case 4:
+					name := fmt.Sprintf("guest%d", step)
+					id, token := s.newGuest(name)
+					people[id] = &person{name: name, token: token, since: s.on}
+				case 5:
+					name := fmt.Sprintf("account%d", step)
+					account := s.signUp(name)
+					people[account.ID] = &person{name: name, account: account, since: s.on}
+				case 6, 7:
+					for id, p := range people {
+						// The order of a map is random, and not from the seed. That is fine.
+						if p.account == nil {
+							s.comeBy(p.token)
+						} else {
+							email := fmt.Sprintf("%s-%d", p.name, step)
+							if err := s.accounts.SetEmail(id, email, email, false); err != nil {
+								t.Fatal(err)
+							}
+							p.account.Email = email
+							s.sendCode(p.account)
+							p.waited += s.on - p.since
+						}
+						p.since = s.on
+						break
+					}
+				}
+				s.run(upTo(3 * day))
+				look(what)
+			}
+			if gone == 0 {
+				t.Error("nobody went, so this says nothing")
+			}
+			s.run(100 * day)
+			look("a long time")
+			if len(people) > 0 {
+				t.Errorf("%d people are left after 100 days", len(people))
+			}
+		})
 	}
-	s.on(20 * day)
-	s.expect("with the right clock", 1, 1)
-	// And nothing stays for good because of it.
-	s.on(75 * day)
-	s.expect("much later", 0, 0)
 }
 
-// Some computers don't know the time until they are connected.
-func TestAClockThatIsBehind(t *testing.T) {
+func TestCleaningIsRemembered(t *testing.T) {
+	logged := logtest.NewLocal(log.StandardLogger())
+	defer log.StandardLogger().ReplaceHooks(log.LevelHooks{})
 	s := newServer(t)
-	s.start()
-	s.guest("old", 50*day)
-	right := s.clock
-
-	s.clock = right.Add(-6 * 365 * day)
-	s.begin(t.Context())
-	s.guest("came meanwhile", 0)
-	s.sampleAccount("signed_up", s.clock.Add(30*day))
-	s.clock = right
-	s.start()
-	s.expect("after the clock was set", 2, 1)
-	s.on(day)
-	s.expect("the day after", 2, 1)
-	if !near(s.confirmBy("signed_up"), right.Add(30*day)) {
-		t.Errorf("signed_up has until %v", s.confirmBy("signed_up"))
+	s.look = lookInterval
+	cleaned := func() (at int) {
+		if err := s.ds.DB.QueryRow("SELECT COALESCE(cleaned_at, -1) FROM site_clock").Scan(&at); err != nil {
+			t.Fatal(err)
+		}
+		return at
+	}
+	on := func(howLong time.Duration) {
+		for ; howLong > 0; howLong -= lookInterval {
+			s.goOn(lookInterval)
+			s.tick(t.Context())
+		}
+	}
+	on(firstWait - lookInterval)
+	if cleaned() != -1 {
+		t.Error("it did not wait after the start")
+	}
+	on(lookInterval)
+	first := cleaned()
+	if first != int(firstWait.Seconds()) {
+		t.Errorf("cleaned at %d", first)
+	}
+	s.restart(false, 0)
+	on(day - 2*firstWait)
+	if cleaned() != first {
+		t.Error("cleaned again on the same day")
+	}
+	on(2 * firstWait)
+	if cleaned() != first+int(day.Seconds()) {
+		t.Errorf("cleaned at %d after a day", cleaned())
 	}
 
-	// Some seconds are no reason to doubt.
-	s.guest("gone", 200*day)
-	s.clock = s.clock.Add(-time.Minute)
-	s.start()
-	s.expect("after some seconds", 2, 1)
+	// Always started again too soon. The time counts all the same.
+	warnings := func() (count int) {
+		for _, entry := range logged.AllEntries() {
+			if entry.Level == log.WarnLevel && strings.Contains(entry.Message, "not cleaned up for 7 days") {
+				count++
+			}
+		}
+		return count
+	}
+	last := cleaned()
+	for range int(7*day/(5*time.Minute)) - 1 {
+		s.restart(false, 0)
+		on(5 * time.Minute)
+	}
+	if cleaned() != last || warnings() != 0 {
+		t.Errorf("cleaned at %d, and there are %d warnings", cleaned(), warnings())
+	}
+	s.restart(false, 0)
+	on(5 * time.Minute)
+	if warnings() != 1 {
+		t.Errorf("there are %d warnings", warnings())
+	}
+	on(5 * time.Minute)
+	if cleaned() == last || warnings() != 1 {
+		t.Errorf("cleaned at %d, and there are %d warnings", cleaned(), warnings())
+	}
 }
 
-// forgetful can't tell when the server was last on.
-type forgetful struct{ Memory }
-
-func (forgetful) GetCleanupSeen() (time.Time, error) { return time.Time{}, errors.New("no") }
-
-type stuck struct{ userrepository.UserRepository }
-
-func (stuck) MoveGuestsOn(time.Duration, time.Time, string, int) (string, error) {
-	return "", errors.New("no")
-}
-
-func TestNothingIsDeletedInDoubt(t *testing.T) {
+// Seconds that are lost with every look would add up.
+func TestTheClockKeepsUp(t *testing.T) {
 	s := newServer(t)
-	s.guest("old", 200*day)
-	memory := s.Memory
-	s.Memory = forgetful{memory}
-	s.start()
-	s.expect("without a memory", 1, 0)
-
-	// When giving back the time fails, it is done with the next look.
-	s.Memory = memory
-	s.begin(t.Context())
-	s.exec("UPDATE users SET last_used = ?", s.clock.Add(-80*day))
-	s.clock = s.clock.Add(40 * day)
-	s.Guests = stuck{s.users}
-	s.start()
-	s.on(day)
-	s.expect("without the time back", 1, 0)
-	s.Guests = s.users
-	s.on(day)
-	s.expect("with the time back", 1, 0)
-	if ago := s.clock.Sub(s.lastUsed("old")); ago > 82*day || ago < 78*day {
-		t.Errorf("the guest was there %v ago", ago)
+	s.look = lookInterval
+	for range 1000 {
+		s.goOn(lookInterval + 900*time.Millisecond)
+		if _, _, err := s.Service.count(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	siteTime, err := s.accounts.SiteTime()
+	if behind := s.on - siteTime; err != nil || behind < 0 || behind > time.Second {
+		t.Errorf("the clock is %v behind, %v", behind, err)
 	}
 }

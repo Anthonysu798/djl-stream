@@ -2,6 +2,25 @@
 -- persistence/accountrepository, persistence/userrepository and
 -- services/activitypub. Those that delete take a limited number of rows, so that
 -- nothing else waits for the database for long.
+--
+-- confirm_by, confirm_since and used_at are seconds of site_clock, which
+-- only counts while the server is on. See the migration 00016.
+
+-- name: AdvanceSiteClock :one
+UPDATE site_clock SET seconds = seconds + @by_seconds RETURNING seconds, cleaned_at;
+
+-- name: RestoreSiteClock :exec
+-- Nothing was stored with a later time than the clock had.
+INSERT INTO site_clock (id, seconds) SELECT 1, max(
+	(SELECT COALESCE(max(used_at), 0) FROM users),
+	(SELECT COALESCE(max(confirm_since), 0) FROM accounts)
+);
+
+-- name: SetSiteCleaned :exec
+UPDATE site_clock SET cleaned_at = seconds;
+
+-- name: GetSiteTime :one
+SELECT seconds FROM site_clock;
 
 -- name: GetUnusedGuests :many
 -- Guests of the server's own chat. The first four conditions are those of the
@@ -9,12 +28,12 @@
 -- read and sort nearly everybody each time.
 SELECT guests.id FROM users AS guests INDEXED BY users_unused_guests
 WHERE guests.authenticated_at IS NULL AND guests.disabled_at IS NULL AND guests.scopes IS NULL AND guests.type = 'STANDARD'
-	AND guests.last_used <= @unused_since
+	AND guests.used_at <= @unused_since
 	AND (guests.timeout_until IS NULL OR guests.timeout_until <= @now)
 	AND NOT EXISTS (SELECT 1 FROM messages WHERE messages.user_id = guests.id)
 	AND NOT EXISTS (SELECT 1 FROM auth WHERE auth.user_id = guests.id)
 	AND NOT EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = guests.id)
-ORDER BY guests.last_used LIMIT @max_count;
+ORDER BY guests.used_at LIMIT @max_count;
 
 -- name: GetRetiredUsers :many
 -- What is left of deleted accounts, see RetireAccountUser, once the messages they
@@ -36,26 +55,16 @@ DELETE FROM users WHERE id IN (sqlc.slice('user_ids'));
 
 -- name: UseGuests :exec
 -- Remembers when guests were last there. Nothing needs to know that of others.
-UPDATE users SET last_used = @now WHERE id IN (sqlc.slice('user_ids')) AND authenticated_at IS NULL AND type = 'STANDARD';
+UPDATE users SET used_at = (SELECT seconds FROM site_clock) WHERE users.id IN (sqlc.slice('user_ids')) AND authenticated_at IS NULL AND type = 'STANDARD';
 
--- name: MoveGuestsOn :many
--- Gives guests back the time that the server was off, but no more than all of it.
--- It goes through them by id and returns whom it had.
-UPDATE users SET last_used = min(strftime('%Y-%m-%d %H:%M:%S', users.last_used, CAST(@by_seconds AS TEXT)), strftime('%Y-%m-%d %H:%M:%S', @now))
-WHERE users.id IN (
-	SELECT guests.id FROM users AS guests
-	WHERE guests.id > @after AND guests.authenticated_at IS NULL AND guests.type = 'STANDARD' AND guests.last_used IS NOT NULL
-	ORDER BY guests.id LIMIT @max_count
-) RETURNING users.id;
-
--- name: MoveTimeToConfirmOn :many
--- The same for accounts that have to be confirmed.
-UPDATE accounts SET confirm_by = min(strftime('%Y-%m-%d %H:%M:%S', accounts.confirm_by, CAST(@by_seconds AS TEXT)), strftime('%Y-%m-%d %H:%M:%S', @latest))
-WHERE accounts.id IN (
-	SELECT waiting.id FROM accounts AS waiting
-	WHERE waiting.id > @after AND waiting.has_to_confirm = 1 AND waiting.confirm_by IS NOT NULL
-	ORDER BY waiting.id LIMIT @max_count
-) RETURNING accounts.id;
+-- name: CountGuestsFromNow :execrows
+-- For guests of whom nobody knows when they were last there.
+UPDATE users SET used_at = (SELECT seconds FROM site_clock) WHERE users.id IN (
+	SELECT guests.id FROM users AS guests INDEXED BY users_unused_guests
+	WHERE guests.authenticated_at IS NULL AND guests.disabled_at IS NULL AND guests.scopes IS NULL AND guests.type = 'STANDARD'
+		AND guests.used_at IS NULL
+	LIMIT @max_count
+);
 
 -- name: GetAccountsToDelete :many
 -- Accounts whose address was not confirmed in time. They stay when they ever
@@ -83,7 +92,7 @@ ORDER BY accounts.confirm_by LIMIT @max_count;
 
 -- name: KeepUnconfirmedAccounts :execrows
 -- For a site that can't send emails anymore, where nobody can confirm anything.
-UPDATE accounts SET has_to_confirm = 0, confirm_by = NULL WHERE id IN (
+UPDATE accounts SET has_to_confirm = 0, confirm_since = NULL, confirm_by = NULL WHERE id IN (
 	SELECT waiting.id FROM accounts AS waiting WHERE waiting.has_to_confirm = 1 LIMIT @max_count
 );
 

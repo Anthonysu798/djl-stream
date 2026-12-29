@@ -8,8 +8,6 @@ import (
 )
 
 type ConfigRepository interface {
-	GetCleanupSeen() (time.Time, error)
-	SetCleanupSeen(at time.Time) error
 	GetExtraPageBodyContent() string
 	SetExtraPageBodyContent(content string) error
 	GetStreamTitle() string

@@ -415,7 +415,7 @@ func TestAdminDeletesASuspendedAccount(t *testing.T) {
 
 func TestPeopleAreToldUntilWhenToConfirm(t *testing.T) {
 	site := newChannelSite(t, "alice")
-	until := time.Now().Add(time.Hour)
+	until := 48 * time.Hour
 	waiting := &models.Account{Username: "bob", ConfirmBy: &until}
 	if answer := site.toAccount(waiting); answer.ConfirmBy != nil {
 		t.Errorf("without email it says %v", answer.ConfirmBy)
@@ -426,7 +426,7 @@ func TestPeopleAreToldUntilWhenToConfirm(t *testing.T) {
 	if err := site.ConfigRepository.SetPlatformSettings(settings); err != nil {
 		t.Fatal(err)
 	}
-	if answer := site.toAccount(waiting); answer.ConfirmBy == nil || !answer.ConfirmBy.Equal(until) {
+	if answer := site.toAccount(waiting); answer.ConfirmBy == nil || time.Until(*answer.ConfirmBy).Round(time.Hour) != until {
 		t.Errorf("with email it says %v", answer.ConfirmBy)
 	}
 }
