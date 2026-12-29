@@ -312,7 +312,7 @@ func TestRun_TimeStartsWithTheSiteClock(t *testing.T) {
 	if times != 0 || clock != 0 {
 		t.Errorf("there are %d times, and the clock says %d", times, clock)
 	}
-	for _, bad := range []string{"-1", "NULL", "'yesterday'"} {
+	for _, bad := range []string{"-1", "NULL", "'yesterday'", "3000000001"} {
 		if _, err := db.Exec("UPDATE site_clock SET seconds = " + bad); err == nil {
 			t.Errorf("the clock can say %s", bad)
 		}

@@ -13,8 +13,18 @@ import (
 
 const advanceSiteClock = `-- name: AdvanceSiteClock :one
 
-UPDATE site_clock SET seconds = seconds + ?1 RETURNING seconds, cleaned_at
+UPDATE site_clock SET
+	seconds = seconds + max(0, min(CAST(?1 AS INTEGER), COALESCE(CAST(?2 AS INTEGER) - looked_at, CAST(?1 AS INTEGER)))),
+	looked_at = CASE WHEN looked_at <= CAST(?2 AS INTEGER)
+		THEN max(looked_at + min(CAST(?1 AS INTEGER), CAST(?2 AS INTEGER) - looked_at), CAST(?2 AS INTEGER) - 2)
+		ELSE CAST(?2 AS INTEGER) END
+RETURNING seconds, cleaned_at
 `
+
+type AdvanceSiteClockParams struct {
+	BySeconds int64
+	Now       int64
+}
 
 type AdvanceSiteClockRow struct {
 	Seconds   int64
@@ -28,8 +38,12 @@ type AdvanceSiteClockRow struct {
 //
 // confirm_by, confirm_since and used_at are seconds of site_clock, which
 // only counts while the server is on. See the migration 00016.
-func (q *Queries) AdvanceSiteClock(ctx context.Context, bySeconds int64) (AdvanceSiteClockRow, error) {
-	row := q.db.QueryRowContext(ctx, advanceSiteClock, bySeconds)
+// Adds what the server counted, but not more than went by since the last time. So two
+// servers together don't add more than one. The time of day can only make it less, and
+// only once after it was set back, because looked_at follows it then. It stays up to
+// two seconds behind, as both numbers are rounded.
+func (q *Queries) AdvanceSiteClock(ctx context.Context, arg AdvanceSiteClockParams) (AdvanceSiteClockRow, error) {
+	row := q.db.QueryRowContext(ctx, advanceSiteClock, arg.BySeconds, arg.Now)
 	var i AdvanceSiteClockRow
 	err := row.Scan(&i.Seconds, &i.CleanedAt)
 	return i, err
@@ -114,6 +128,15 @@ func (q *Queries) DeleteUsersByID(ctx context.Context, userIds []string) (int64,
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const forgetImpossibleWaiting = `-- name: ForgetImpossibleWaiting :exec
+UPDATE accounts SET confirm_waited = 0, confirm_since = NULL, confirm_by = NULL WHERE confirm_waited > CAST(?1 AS INTEGER)
+`
+
+func (q *Queries) ForgetImpossibleWaiting(ctx context.Context, seconds int64) error {
+	_, err := q.db.ExecContext(ctx, forgetImpossibleWaiting, seconds)
+	return err
 }
 
 const getAccountsToDelete = `-- name: GetAccountsToDelete :many
@@ -285,15 +308,24 @@ func (q *Queries) KeepUnconfirmedAccounts(ctx context.Context, maxCount int64) (
 }
 
 const restoreSiteClock = `-- name: RestoreSiteClock :exec
-INSERT INTO site_clock (id, seconds) SELECT 1, max(
+INSERT INTO site_clock (id, seconds, cleaned_at) SELECT 1, latest, latest FROM (SELECT max(
 	(SELECT COALESCE(max(used_at), 0) FROM users),
 	(SELECT COALESCE(max(confirm_since), 0) FROM accounts)
-)
+) AS latest)
 `
 
 // Nothing was stored with a later time than the clock had.
 func (q *Queries) RestoreSiteClock(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, restoreSiteClock)
+	return err
+}
+
+const setGuestsBack = `-- name: SetGuestsBack :exec
+UPDATE users SET used_at = CAST(?1 AS INTEGER) WHERE used_at > CAST(?1 AS INTEGER)
+`
+
+func (q *Queries) SetGuestsBack(ctx context.Context, seconds int64) error {
+	_, err := q.db.ExecContext(ctx, setGuestsBack, seconds)
 	return err
 }
 
@@ -303,6 +335,28 @@ UPDATE site_clock SET cleaned_at = seconds
 
 func (q *Queries) SetSiteCleaned(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, setSiteCleaned)
+	return err
+}
+
+const setSiteClockBack = `-- name: SetSiteClockBack :exec
+
+UPDATE site_clock SET seconds = ?1 WHERE seconds > ?1
+`
+
+// The four after this take the clock back, when it can't be right. What was stored
+// with it in the meantime comes along, so that all of the time is given again.
+func (q *Queries) SetSiteClockBack(ctx context.Context, seconds int64) error {
+	_, err := q.db.ExecContext(ctx, setSiteClockBack, seconds)
+	return err
+}
+
+const setTimeToConfirmBack = `-- name: SetTimeToConfirmBack :exec
+UPDATE accounts SET confirm_by = CAST(?1 AS INTEGER) + confirm_by - confirm_since, confirm_since = CAST(?1 AS INTEGER)
+WHERE confirm_since > CAST(?1 AS INTEGER)
+`
+
+func (q *Queries) SetTimeToConfirmBack(ctx context.Context, seconds int64) error {
+	_, err := q.db.ExecContext(ctx, setTimeToConfirmBack, seconds)
 	return err
 }
 

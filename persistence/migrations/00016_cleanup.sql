@@ -8,9 +8,13 @@
 -- the site is there, and a wrong clock must not take that time from them.
 CREATE TABLE IF NOT EXISTS site_clock (
 	"id" INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
-	"seconds" INTEGER NOT NULL CHECK (typeof(seconds) = 'integer' AND seconds >= 0),
-	-- When the daily job last ran.
-	"cleaned_at" INTEGER
+	-- At most about 95 years, as Go counts in nanoseconds.
+	"seconds" INTEGER NOT NULL CHECK (typeof(seconds) = 'integer' AND seconds BETWEEN 0 AND 3000000000),
+	-- The time of day when something was last added, in Unix seconds. No more is added
+	-- than went by since then, also when two servers use the database.
+	"looked_at" INTEGER CHECK (typeof(looked_at) IN ('integer', 'null')),
+	-- What the clock said when the daily job last ran.
+	"cleaned_at" INTEGER CHECK (typeof(cleaned_at) IN ('integer', 'null') AND cleaned_at BETWEEN 0 AND seconds)
 );
 INSERT OR IGNORE INTO site_clock (id, seconds) VALUES (1, 0);
 

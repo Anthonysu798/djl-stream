@@ -349,6 +349,7 @@ type Notification struct {
 type SiteClock struct {
 	ID        int64
 	Seconds   int64
+	LookedAt  sql.NullInt64
 	CleanedAt sql.NullInt64
 }
 
