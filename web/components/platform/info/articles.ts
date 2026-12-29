@@ -115,7 +115,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: 'report-channel',
     topic: 'chat',
     title: Info.reportTitle,
-    body: [Info.reportHow, Info.reportWho, Info.reportDanger],
+    body: [Info.reportHow, Info.reportMessage, Info.reportWho, Info.reportDanger],
     action: { href: '/legal/guidelines', label: Shell.guidelines },
     related: ['moderators', 'chat-rules'],
   },

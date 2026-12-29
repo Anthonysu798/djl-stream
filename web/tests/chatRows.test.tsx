@@ -1,5 +1,5 @@
 import { ReactNode, useEffect } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ChatContainer } from '../components/chat/ChatContainer/ChatContainer';
 import {
   ChatUserMessage,
@@ -95,4 +95,69 @@ test('the menu of a message is made when somebody opens it, and holds the chat s
   expect(onHold).toHaveBeenLastCalledWith('1', true);
   unmount();
   expect(onHold).toHaveBeenLastCalledWith('1', false);
+});
+
+describe('people who can only report', () => {
+  const chatMessage = (id: string, user = 'bea') => {
+    const base = message(id, MessageType.CHAT);
+    return { ...base, user: { ...base.user, id: `u-${user}`, displayName: user } } as ChatMessage;
+  };
+  const menuOf = (name: string) =>
+    screen.queryAllByRole('button', { name: `More about the message from ${name}` });
+
+  test('have the menu on the messages of others, and one stop for the Tab key', () => {
+    render(
+      <ChatContainer
+        messages={[chatMessage('1'), chatMessage('2'), chatMessage('3', 'anna')]}
+        usernameToHighlight="anna"
+        chatUserId="u-anna"
+        isModerator={false}
+        canReport
+        messageMenu={() => null}
+        chatAvailable
+      />,
+    );
+    expect(menuOf('anna')).toHaveLength(0);
+    expect(menuOf('bea').map(({ tabIndex }) => tabIndex)).toEqual([-1, 0]);
+    // Whoever is at a message can go to the others from there.
+    act(() => menuOf('bea')[1].focus());
+    expect(menuOf('bea').map(({ tabIndex }) => tabIndex)).toEqual([0, 0]);
+  });
+
+  test('get it with a tap where nothing can hover, for a while', () => {
+    jest.useFakeTimers();
+    const { matchMedia } = window;
+    window.matchMedia = ((query: string) => ({
+      matches: query === '(hover: none)',
+    })) as unknown as typeof window.matchMedia;
+    const onHold = jest.fn();
+    const { container } = render(
+      <ChatUserMessage
+        message={chatMessage('1')}
+        showModeratorMenu={false}
+        canReport
+        messageMenu={() => null}
+        highlightString="anna"
+        sentBySelf={false}
+        sameUserAsLast={false}
+        isAuthorModerator={false}
+        isAuthorAuthenticated
+        isAuthorBot={false}
+        onHold={onHold}
+      />,
+    );
+    const row = container.querySelector('.chat-message_user');
+    fireEvent.click(screen.getByText('message 1'));
+    expect(row).toHaveClass('picked');
+    expect(onHold).toHaveBeenLastCalledWith('1', true);
+    act(() => jest.advanceTimersByTime(4000));
+    expect(row).not.toHaveClass('picked');
+    expect(onHold).toHaveBeenLastCalledWith('1', false);
+
+    fireEvent.click(screen.getByText('message 1'));
+    fireEvent.pointerDown(document.body);
+    expect(row).not.toHaveClass('picked');
+    window.matchMedia = matchMedia;
+    jest.useRealTimers();
+  });
 });

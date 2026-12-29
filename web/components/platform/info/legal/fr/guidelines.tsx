@@ -70,7 +70,7 @@ export const guidelines: LegalDocument = {
           Ne montrez pas et n’encouragez pas le suicide, l’automutilation ou les troubles
           alimentaires. Vous pouvez parler de ce que vous avez vécu. Si vous ou une personne dans un
           clavardage êtes en danger, appelez immédiatement le numéro d’urgence de votre pays, puis
-          signalez la chaîne.
+          signalez la chaîne ou le message.
         </p>
       ),
     },
@@ -182,15 +182,17 @@ export const guidelines: LegalDocument = {
       body: ({ contact }) => (
         <>
           <p>
-            Ouvrez la chaîne et choisissez Signaler la chaîne. Il faut un compte pour cela. Si vous
-            n’en avez pas, ou s’il s’agit de la chaîne du site, écrivez à {contact}. Dites ce qui
-            s’est passé et quand, car les diffusions ne sont pas enregistrées et il se peut que nous
-            ne l’ayons pas vu. L’<Link href="/help/report-channel">aide</Link> en dit plus.
+            Ouvrez la chaîne et choisissez Signaler la chaîne. Pour un message dans un clavardage,
+            ouvrez son menu et choisissez Signaler le message. Il faut un compte pour cela. Si vous
+            n’en avez pas, écrivez à {contact}. Dites ce qui s’est passé et quand, car les
+            diffusions ne sont pas enregistrées et il se peut que nous ne l’ayons pas vu. L’
+            <Link href="/help/report-channel">aide</Link> en dit plus.
           </p>
           <p>
-            Pour les messages dans un clavardage, les modérateurs de la chaîne sont les plus
-            rapides. Ne signalez pas une chaîne seulement parce que vous n’êtes pas d’accord avec
-            elle.
+            Les modérateurs d’une chaîne sont les plus rapides pour faire masquer un message.
+            Signalez-nous ce qui enfreint ces règles&nbsp;: nous examinons qui l’a écrit, et les
+            modérateurs ne sont pas prévenus. Ne signalez pas une chaîne ou un message seulement
+            parce que vous n’êtes pas d’accord.
           </p>
         </>
       ),

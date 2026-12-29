@@ -66,6 +66,7 @@ export const Info = {
   modsAppeal: 'Platform.Info.modsAppeal',
   reportTitle: 'Platform.Info.reportTitle',
   reportHow: 'Platform.Info.reportHow',
+  reportMessage: 'Platform.Info.reportMessage',
   reportWho: 'Platform.Info.reportWho',
   reportDanger: 'Platform.Info.reportDanger',
   levelTitle: 'Platform.Info.levelTitle',

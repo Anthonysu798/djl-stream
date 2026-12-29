@@ -17,7 +17,7 @@ import { Modal } from '../../ui/Modal/Modal';
 import { ChatModerationDetailsModal } from '../ChatModerationDetailsModal/ChatModerationDetailsModal';
 import { banUser, getUserTimeout, setMessageVisibility, timeOutUser } from '../moderationActions';
 import { Localization } from '../../../types/localization';
-import { keepEnter, MessageMenuButton } from './MessageMenuButton';
+import { keepEnter, menuId, MessageMenuButton } from './MessageMenuButton';
 import styles from './ChatModerationActionMenu.module.scss';
 
 const copy = Localization.Frontend.Moderation;
@@ -215,11 +215,11 @@ export const ChatModerationActionMenu: FC<ChatModerationActionMenuProps> = ({
         autoFocus
         open={isOpen}
         onOpenChange={onOpenChange}
-        menu={{ items, onClick: keepEnter }}
+        menu={{ id: menuId(messageID), items, onClick: keepEnter }}
         trigger={['click']}
         placement="bottomRight"
       >
-        <MessageMenuButton name={userDisplayName} />
+        <MessageMenuButton name={userDisplayName} messageId={messageID} />
       </Dropdown>
       <Modal
         title={userDisplayName}

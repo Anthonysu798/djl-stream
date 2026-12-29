@@ -333,12 +333,15 @@ export type AdminAccountList = {
   accounts: AdminAccount[];
 };
 
-// A complaint about a channel.
+// A complaint about a channel, or about a message in its chat.
 export type ChannelReport = {
   id: string;
+  // Where it was. Empty when the channel of a message is gone.
   channel: string;
-  // The account that the channel belongs to.
+  // Whom it is about: the owner of the channel, or the author of the message. Empty
+  // for the server's own channel.
   accountId: string;
+  username: string;
   // Empty once the account of the reporter was deleted.
   reporter: string;
   reason: string;
@@ -349,6 +352,13 @@ export type ChannelReport = {
   // Of the broadcast that was live. Missing if the channel was not.
   broadcastTitle?: string;
   broadcastStartedAt?: string;
+  // A copy of the message. Missing if it is about the channel.
+  message?: {
+    html: string;
+    sentAt?: string;
+    // Whether it was hidden in the chat before the report.
+    hidden: boolean;
+  };
 };
 
 // How many reports the operator has not handled.

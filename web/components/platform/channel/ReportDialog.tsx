@@ -1,6 +1,8 @@
 import { FC, useId, useState } from 'react';
+import { ChatMessage } from '../../../interfaces/chat-message.model';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
+import { messageText } from '../../../utils/messageText';
 import { useTranslation } from '../../../utils/useTranslation';
 import { useToastStack } from '../../arc/toast-stack/toast-stack';
 import { Modal } from '../../ui/Modal/Modal';
@@ -19,14 +21,17 @@ const REASONS = Object.keys(Channel.Reasons) as Reason[];
 const MOST_DETAILS = 1000;
 
 export type ReportDialogProps = {
+  // The channel, and its name or that of who wrote the message.
   handle: string;
   name: string;
+  // A message in the chat of the channel, if it is about that.
+  message?: ChatMessage;
   open: boolean;
   onClose: () => void;
 };
 
-// Tells the operator what is wrong with a channel.
-export const ReportDialog: FC<ReportDialogProps> = ({ handle, name, open, onClose }) => {
+// Tells the operator what is wrong with a channel, or with a message.
+export const ReportDialog: FC<ReportDialogProps> = ({ handle, name, message, open, onClose }) => {
   const { t } = useTranslation();
   const { account } = useSession();
   const { toast } = useToastStack();
@@ -47,7 +52,11 @@ export const ReportDialog: FC<ReportDialogProps> = ({ handle, name, open, onClos
     setBusy(true);
     setError(undefined);
     try {
-      await platformApi.reportChannel(handle, { reason, details: details.trim() || undefined });
+      await platformApi.reportChannel(handle, {
+        reason,
+        details: details.trim() || undefined,
+        messageId: message?.id,
+      });
       toast({ type: 'success', title: t(Channel.reportSent) });
       close();
     } catch (failure) {
@@ -59,7 +68,7 @@ export const ReportDialog: FC<ReportDialogProps> = ({ handle, name, open, onClos
   return (
     <Modal
       open={open}
-      title={t(Channel.reportTitle, { name })}
+      title={t(message ? Channel.reportMessageTitle : Channel.reportTitle, { name })}
       width="440px"
       handleCancel={close}
       footer={
@@ -79,8 +88,13 @@ export const ReportDialog: FC<ReportDialogProps> = ({ handle, name, open, onClos
     >
       {account ? (
         <div className={styles.form}>
+          {message && (
+            <blockquote className={styles.quote}>
+              <bdi>{messageText(message.body)}</bdi>
+            </blockquote>
+          )}
           <fieldset className={styles.reasons}>
-            <legend>{t(Channel.reportQuestion)}</legend>
+            <legend>{t(message ? Channel.reportMessageQuestion : Channel.reportQuestion)}</legend>
             {REASONS.map(value => (
               <label key={value}>
                 <input
@@ -106,6 +120,7 @@ export const ReportDialog: FC<ReportDialogProps> = ({ handle, name, open, onClos
               />
             )}
           </Field>
+          {message && <p className={styles.hint}>{t(Channel.reportMessageHint)}</p>}
         </div>
       ) : (
         <p className={styles.guest}>{t(Errors.signed_out)}</p>

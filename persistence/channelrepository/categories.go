@@ -58,7 +58,12 @@ func reportedMessage(row db.ChannelReport) *ReportedMessage {
 	if row.MessageID == "" {
 		return nil
 	}
-	return &ReportedMessage{Body: row.MessageBody, SentAt: toTime(row.MessageAt), Hidden: row.MessageHidden}
+	message := &ReportedMessage{Body: row.MessageBody, Hidden: row.MessageHidden}
+	if row.MessageAt.Valid {
+		sentAt := row.MessageAt.Time.UTC()
+		message.SentAt = &sentAt
+	}
+	return message
 }
 
 // reportedHandle returns the address of the channel that a report has. owner is

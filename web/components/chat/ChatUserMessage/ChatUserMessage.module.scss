@@ -197,7 +197,8 @@
 }
 
 // Without a pointer that hovers there is nothing to reveal: the time sits in
-// the header and moderators see their button on every message.
+// the header and moderators see their button on every message. Everybody else gets
+// theirs with a tap on the message, and screen readers find it without one.
 @media (hover: none) {
   .message:hover {
     background: none;
@@ -238,6 +239,31 @@
 
     .time {
       display: none;
+    }
+  }
+
+  .reportable {
+    .tools {
+      top: 50%;
+      display: flex;
+      transform: translateY(-50%);
+    }
+
+    // In the middle of what floats, rather than up at the name.
+    .menu > button {
+      margin: 0;
+    }
+
+    .time {
+      display: none;
+    }
+  }
+
+  .picked,
+  .reportable:has(:global(.ant-dropdown-open)) {
+    .tools {
+      opacity: 1;
+      pointer-events: auto;
     }
   }
 }

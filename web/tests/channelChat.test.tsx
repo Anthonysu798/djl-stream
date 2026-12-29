@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ChannelChat } from '../components/platform/channel/ChannelChat';
 import { Session } from '../components/platform/session';
 import { ToastStackProvider } from '../components/arc/toast-stack/toast-stack';
@@ -15,6 +15,7 @@ jest.mock('../services/platform-api', () => ({
     hideChannelMessages: jest.fn(async () => undefined),
     banFromChannel: jest.fn(async () => undefined),
     unbanFromChannel: jest.fn(async () => undefined),
+    reportChannel: jest.fn(async () => undefined),
   },
 }));
 
@@ -50,14 +51,14 @@ let shown: ChatContainerProps;
 jest.mock('../components/chat/ChatContainer/ChatContainer', () => ({
   ChatContainer: (props: ChatContainerProps) => {
     shown = props;
-    const { messages, messageMenu: Menu, isModerator, notice, insteadOfField } = props;
+    const { messages, messageMenu: Menu, isModerator, canReport, notice, insteadOfField } = props;
     return (
       <>
         <ul>
           {messages.map(message => (
             <li key={message.id}>
               {message.body}
-              {isModerator && <Menu message={message} />}
+              {(isModerator || canReport) && <Menu message={message} />}
             </li>
           ))}
         </ul>
@@ -306,11 +307,14 @@ describe('moderation', () => {
     await screen.findByText('Hide message');
   };
 
-  test('only the people who run the chat get the menu', () => {
+  test('only the people who run the chat can hide something', async () => {
     render(chat());
     room();
     write('m1', 'bea', 'hello');
-    expect(screen.queryByRole('button', { name: 'Moderate bea' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More about the message from bea' }));
+    expect(await screen.findByText('Report message')).toBeInTheDocument();
+    expect(screen.queryByText('Hide message')).toBeNull();
+    expect(screen.queryByText('Ban from this chat')).toBeNull();
     room({ role: 'moderator' });
     expect(screen.getByRole('button', { name: 'Moderate bea' })).toBeInTheDocument();
   });
@@ -339,6 +343,46 @@ describe('moderation', () => {
         visible: false,
       }),
     );
+  });
+
+  test('nobody reports what they wrote themselves', async () => {
+    render(chat());
+    room({ role: 'moderator' });
+    write('m1', 'anna', 'my words');
+    await openMenu('anna');
+    expect(screen.queryByText('Report message')).toBeNull();
+  });
+
+  test('a report outlives the message, and says which one it was', async () => {
+    render(chat());
+    room();
+    write('m1', 'bea', '<p>rude <img class="emoji" alt=":frog:"></p>');
+    fireEvent.click(screen.getByRole('button', { name: 'More about the message from bea' }));
+    fireEvent.click(await screen.findByText('Report message'));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText('rude :frog:')).toBeInTheDocument();
+    fireEvent.click(dialog.getByLabelText('Hate or harassment'));
+
+    // A moderator was faster.
+    say({ type: MessageType.VISIBILITY_UPDATE, ids: ['m1'], visible: false });
+    fireEvent.click(dialog.getByRole('button', { name: 'Send report' }));
+    await waitFor(() =>
+      expect(platformApi.reportChannel).toHaveBeenCalledWith('nightowl', {
+        reason: 'hate',
+        details: undefined,
+        messageId: 'm1',
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test('an embed is only for reading', () => {
+    render(
+      <ToastStackProvider>
+        <ChannelChat channel={{ id: 'c1', handle: 'nightowl' }} />
+      </ToastStackProvider>,
+    );
+    expect(shown.canReport).toBe(false);
   });
 
   test('a hidden message is gone for everybody, and back when it is shown again', () => {

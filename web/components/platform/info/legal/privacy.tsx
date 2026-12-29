@@ -103,7 +103,10 @@ export const privacy: LegalDocument = {
               already gave you points for following them. Days older than a week are deleted when
               you next claim a daily reward;
             </li>
-            <li>reports that you send, with your name;</li>
+            <li>
+              reports that you send, with your name, and reports about your channel or about
+              messages that you wrote;
+            </li>
             <li>
               which emails to everybody were meant for you, whether and when they were sent, and
               what the mail server answered;
@@ -126,8 +129,9 @@ export const privacy: LegalDocument = {
         <p>
           Messages are public. They are stored with your account and the time, and deleted after
           about two hours. To find spam, the server compares new messages with those of the last
-          minute. If you chat on the site’s own channel without an account, it stores the names and
-          the color that you get or choose there.
+          minute. When somebody reports a message, we keep a copy of it with the report: the text,
+          who wrote it, when, and in which channel. If you chat on the site’s own channel without an
+          account, the server stores the names and the color that you get or choose there.
         </p>
       ),
     },
@@ -170,7 +174,10 @@ export const privacy: LegalDocument = {
             <li>
               the channel and its streams, with their times and the IP addresses they came from;
             </li>
-            <li>reports about the channel, with the name of who sent them;</li>
+            <li>
+              reports about the channel and about messages that the person wrote in any chat, with
+              the text of the message and the name of who sent the report;
+            </li>
             <li>
               the chat messages that were still there: those in the channel, also by others, and
               those that the person wrote in other channels, with the usernames.
@@ -324,7 +331,7 @@ export const privacy: LegalDocument = {
                 'Codes that we send by email',
                 'Until they are used, or about a day after they expire',
               ],
-              ['Chat messages', 'About 2 hours. A record can keep a copy for longer'],
+              ['Chat messages', 'About 2 hours. A report and a record can keep a copy for longer'],
               [
                 'Names in the chat of the site’s own channel, without an account',
                 'Until we delete them',
@@ -334,12 +341,12 @@ export const privacy: LegalDocument = {
                 'Until 90 days after the stream ended, or until you delete the account',
               ],
               [
-                'An open report',
-                'Until we have handled it or the reported account is deleted. If you sent it and delete your account, it stays without your name, but with what you wrote',
+                'An open report, with a copy of the message if it is about one',
+                'Until we have handled it or the reported account is deleted. If it is about a message, that is the account of who wrote it, so it stays when the channel is deleted, without the name of the channel. If you sent it and delete your account, it stays without your name, but with what you wrote',
               ],
               [
                 'A report that we have handled, with our note and which stream was on',
-                '1 year, or until your account or that of the channel is deleted',
+                '1 year, or until your account or the one that it is about is deleted',
               ],
               [
                 'A record of an account',
@@ -423,9 +430,11 @@ export const privacy: LegalDocument = {
           <p>
             The download is a JSON file, and you can get it up to 3 times an hour. It leaves out
             what would let others into your account: passwords, tokens and your stream key. It also
-            doesn’t have who decided about a ban, reports about your channel, records, or our list
-            of what we did. Write to us about those. We can’t always give you all of it, for example
-            when it would expose somebody else.
+            doesn’t have who decided about a ban, reports about your channel or your messages,
+            records, or our list of what we did. Of a report that you sent about a message, it has
+            the message, unless that was already hidden when you sent it. Write to us about what is
+            missing. We can’t always give you all of it, for example when it would expose somebody
+            else.
           </p>
           <p>
             If you can’t sign in, for example because your account is suspended or you lost access
