@@ -52,6 +52,8 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 - [x] Say in the dialog for deleting an account that backups can keep some data for a while, in all languages. The help and the privacy policy already do
 - [x] Translate the operator pages
 - [x] A form and a list for copyright notices
+- [x] Emails about an account in French for accounts in French, and those about copyright notices in French and English
+- [ ] A French reader checks the texts of the emails, in `services/accounts/texts.go` and `services/copyright/texts.go`
 - [x] A choice for each channel whether search engines may show it, off for new channels
 - [x] A setting for the privacy contact, apart from the general one
 - [x] Reports for the site's own channel and for single messages

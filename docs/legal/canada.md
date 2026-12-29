@@ -108,7 +108,7 @@ You do not have to take anything down because of a notice. A host loses its prot
   - Nothing is forwarded without you, and nobody checks the content for you. The site can't know whether an offer to settle is hidden in a text.
 - **You:** read new notices on the day they come. If your contact is an email address, the site writes to you about them. Look whether the notice is complete and has no offer or demand, then forward it or say why not. Enter notices that come by email or post with **Enter a notice**, so that they get the same steps, and delete the email from your mailbox when the time is over.
 - The site deletes a notice 6 months after it came, and at the earliest 30 days after you are done with it. The text of one that you throw out as spam is gone at once, and you owe an answer to a complete notice, so read it first. That is what the act needs for the owner of the channel. For your own defense, a claim that you did not forward a notice can come later than that. Ask whether you should keep a proof for longer, and change the privacy policy if you do. **[Lawyer]**
-- The texts of the emails are in English only. Quebec can ask for French. **[Lawyer]**
+- The emails to the owner of the channel and to the sender are in French and English, with the language of the owner first. Your reason for not forwarding goes out as you write it, so write it in both. The notice stays as it was sent, and the form puts English labels in front of its parts, also when somebody fills it in on the French site. Ask whether that is enough. **[Lawyer]**
 - A service that is mainly there to make infringement possible is itself liable (s. 27(2.3)). Act on repeated cases. **[Lawyer]**
 
 Source: [Copyright Act](https://laws-lois.justice.gc.ca/eng/acts/C-42/)
@@ -207,8 +207,10 @@ Sources: [Ontario act of 2002](https://www.ontario.ca/laws/statute/02c30) (secti
 - Terms that people can only accept as they are count as a contract of adhesion. In Quebec a French version has to be given **before** anybody can choose another language. Online it is enough when the site is in French and its contract can be read in French there.
 - Commercial websites have to be available in French.
 - **Product:** the site and all legal pages are in French (`web/components/platform/info/legal/fr/`), and French is there before anybody signs up. Other languages show the English legal pages.
+- **Product:** codes and notes about an account are in French for everybody whose account is in French, and in both languages when the server doesn't know the language (`services/accounts/texts.go`). The emails about copyright notices are always in both (`services/copyright/texts.go`). The emails to you as the operator are in English.
+- **You:** what you send to everybody under **Announcements** goes out as you write it. Write it in French and in English.
 - **[Lawyer]** Both versions say that the one that is better for the user counts if they differ ("c'est celle qui vous est la plus favorable qui s'applique"). Have a lawyer confirm that sentence, in the terms under "Law and disputes" and in the note above each page in every language except English.
-- **You:** the French texts were written by a language model. Have a professional translator or a Quebec lawyer read them. When you change a text, change it in both languages. A test compares sections and dates, but not the meaning.
+- **You:** the French texts, also those of the emails, were written by a language model. Have a professional translator or a Quebec lawyer read them. When you change a text, change it in both languages. A test compares sections and dates, but not the meaning.
 - The law that you enter under **Platform settings** is in English. The French pages translate it when it is like "the laws of Ontario, Canada", and quote it otherwise.
 
 Sources: [duties of businesses](https://www.quebec.ca/culture/langue-francaise/exercer-droits-langue-francaise/obligations), [Charter of the French language, C-11](https://www.legisquebec.gouv.qc.ca/en/document/cs/C-11) (sections 52 and 55)
@@ -294,14 +296,14 @@ Refused or later, and why:
 
 ### Copyright notice
 
-The site sends these texts itself, and shows them for you to send when it has no mail server (`services/copyright/letters.go`). To the owner of the channel:
+The site sends these texts itself, and shows them for you to send when it has no mail server (`services/copyright/texts.go`). Each email has the text in both languages, one below the other. The name and contact of the operator, the notice and the reason come once, at the end. In English, to the owner of the channel:
 
 ```text
 Subject: Somebody says that your stream on [site] used their work
 
 Hello [username],
 
-we got the notice below on [date]. It is about your channel [address]
+we got the copyright notice below on [date]. It is about your channel [address]
 
 Canadian law makes us pass it on to you. It is a claim by the sender. We did not
 decide whether it is right, and we did not tell the sender who you are.
@@ -329,7 +331,7 @@ Subject: Your copyright notice [reference] to [site]
 
 Hello,
 
-we got your notice [reference] about the channel [address] on [date].
+on [date] we got your notice [reference] about the channel [address]
 
 We forwarded it to the owner of the channel on [date].
 
@@ -338,16 +340,76 @@ notice. If you go to court about it, tell us within that time, and we keep the
 record for a year from that day. We only say who it is when a court orders it or
 the law asks for it.
 
-[or: We could not forward it to the owner of the channel. The reason: ...]
+[or: We could not forward it to the owner of the channel. The reason is at the end
+of this email, as we wrote it.]
+
+[The reason: ...]
 
 [name and contact of the operator]
 ```
 
+In French, to the owner of the channel:
+
+```text
+Objet : Quelqu’un affirme que votre diffusion sur [site] a utilisé son œuvre
+
+Bonjour [nom d’utilisateur],
+
+Nous avons reçu l’avis de prétendue violation du droit d’auteur ci-dessous le [date].
+Il concerne votre chaîne [adresse]
+
+La loi canadienne nous oblige à vous le transmettre. Il s’agit d’une allégation de
+l’expéditeur. Nous n’avons pas décidé si elle est fondée, et nous n’avons pas dit à
+l’expéditeur qui vous êtes.
+
+Si vous avez utilisé l’œuvre sans permission, veuillez cesser de le faire. Si vous
+croyez que l’allégation n’est pas fondée, vous n’êtes pas obligé de répondre à
+l’expéditeur. Vous pouvez nous dire pourquoi, et vous pouvez consulter un avocat. Pour
+en savoir plus : [adresse de la page sur le droit d’auteur]
+
+Nous devons conserver un registre indiquant à qui appartient cette chaîne, pendant six
+mois à compter du jour où nous avons reçu l’avis, ou pendant un an si l’expéditeur
+s’adresse au tribunal.
+
+Notre référence : [référence]
+
+[nom et contact de l’exploitant]
+
+L’avis, avec un trait devant tout ce que l’expéditeur a écrit :
+
+| [l’avis en entier, sans changement]
+```
+
+To the sender:
+
+```text
+Objet : Votre avis sur le droit d’auteur [référence] à [site]
+
+Bonjour,
+
+Le [date], nous avons reçu votre avis [référence] concernant la chaîne [adresse]
+
+Nous l’avons transmis au propriétaire de la chaîne le [date].
+
+Nous conservons un registre indiquant à qui appartenait la chaîne, pendant six mois à
+compter du jour où nous avons reçu votre avis. Si vous vous adressez au tribunal à ce
+sujet, dites-le-nous dans ce délai, et nous conserverons le registre pendant un an à
+compter de ce même jour. Nous ne révélons l’identité de cette personne que si un
+tribunal l’ordonne ou si la loi l’exige.
+
+[ou : Nous n’avons pas pu le transmettre au propriétaire de la chaîne. La raison se
+trouve à la fin de ce courriel, telle que nous l’avons écrite.]
+
+[La raison : ...]
+
+[nom et contact de l’exploitant]
+```
+
 Good reasons are for example:
 
-- "It does not say which right you have in the work. Section 41.25 of the Copyright Act asks for that. Please send it again with this."
-- "It has an offer to settle. Section 41.25(3) of the Copyright Act does not allow that in a notice."
-- "There is no such channel, and we have no data about one."
+- "It does not say which right you have in the work. Section 41.25 of the Copyright Act asks for that. Please send it again with this." / « L’avis n’indique pas quel droit vous avez sur l’œuvre. L’article 41.25 de la Loi sur le droit d’auteur l’exige. Veuillez le renvoyer avec cette précision. »
+- "It has an offer to settle. Section 41.25(3) of the Copyright Act does not allow that in a notice." / « L’avis contient une offre de règlement. Le paragraphe 41.25(3) de la Loi sur le droit d’auteur ne le permet pas. »
+- "There is no such channel, and we have no data about one." / « Cette chaîne n’existe pas, et nous n’avons aucune donnée à son sujet. »
 
 ### Privacy impact assessment, outline
 
