@@ -31,15 +31,17 @@ export const RowActions: FC<RowActionsProps> = ({ pinned = false, children }) =>
 export type RowActionProps = Omit<ButtonProps, 'icon' | 'children' | 'type'> & {
   icon: IconProps['icon'];
   label: string;
+  // Whose row it is in, where the label does not say so.
+  about?: string;
 };
 
-export const RowAction: FC<RowActionProps> = ({ icon, label, className, ...rest }) => (
+export const RowAction: FC<RowActionProps> = ({ icon, label, about, className, ...rest }) => (
   <Tooltip title={label} mouseEnterDelay={0.3}>
     <Button
       {...rest}
       type="text"
       className={cn(styles.action, className)}
-      aria-label={label}
+      aria-label={about ? `${label}: ${about}` : label}
       icon={<Icon icon={icon} size={17} />}
     />
   </Tooltip>

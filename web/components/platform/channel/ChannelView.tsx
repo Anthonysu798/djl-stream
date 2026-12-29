@@ -138,6 +138,22 @@ const Tabs: FC<TabsProps> = ({ id, tabs, value, onChange }) => {
   );
 };
 
+// Tells screen readers when the stream begins or ends while somebody is here.
+const LiveNews: FC<{ name: string; isLive: boolean }> = ({ name, isLive }) => {
+  const { t } = useTranslation();
+  const before = useRef(isLive);
+  const [hasChanged, setHasChanged] = useState(false);
+  useEffect(() => {
+    if (before.current !== isLive) setHasChanged(true);
+    before.current = isLive;
+  }, [isLive]);
+  return (
+    <p role="status" className="visually-hidden">
+      {hasChanged && t(isLive ? Channel.isLiveNow : Channel.offlineTitle, { name })}
+    </p>
+  );
+};
+
 // What the page looks like before the server has answered.
 export const ChannelSkeleton: FC = () => (
   <div className={styles.page} aria-busy="true">
@@ -239,6 +255,7 @@ export const ChannelView: FC<{ handle: string }> = ({ handle }) => {
         description={channel.title || page.bio}
         image={channel.thumbnailUrl ?? channel.avatarUrl}
       />
+      <LiveNews name={channel.name} isLive={channel.isLive} />
       <div className={styles.column}>
         <div className={styles.stage}>
           <ChannelStage

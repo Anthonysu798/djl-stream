@@ -212,6 +212,9 @@ export const ChatContainer: FC<ChatContainerProps> = ({
           scrollerRef={scrollerRef}
           data={messages}
           components={LIST_PARTS}
+          // The keyboard stops here to scroll.
+          role="group"
+          aria-label={t(Localization.Frontend.Chat.messagesLabel)}
           itemContent={renderRow}
           initialTopMostItemIndex={{ index: 'LAST', align: 'end' }}
           followOutput={() => followOutput(arrivals.added.length)}
@@ -220,7 +223,7 @@ export const ChatContainer: FC<ChatContainerProps> = ({
           alignToBottom
         />
       ),
-    [messages, arrivals, usernameToHighlight, chatUserId, isModerator, messageMenu],
+    [messages, arrivals, usernameToHighlight, chatUserId, isModerator, messageMenu, t],
   );
 
   useEffect(() => {
@@ -249,9 +252,12 @@ export const ChatContainer: FC<ChatContainerProps> = ({
   const { spoken, announce, announceMention } = useAnnouncer();
   const socket = useAtomValue(websocketServiceAtom);
   const heard = useRef(messages);
+  // Somebody whose focus is on the list itself is there to read.
+  const isListening = useRef(false);
 
-  // What a screen reader hears of the chat is only what concerns the reader. All
-  // the rest is in the list.
+  // What a screen reader hears of the chat is only what concerns the reader, and
+  // while they are at the list the latest of what the others write. All the rest is
+  // in the list.
   useEffect(() => {
     const before = heard.current;
     heard.current = messages;
@@ -270,7 +276,10 @@ export const ChatContainer: FC<ChatContainerProps> = ({
         announce(t(Localization.Frontend.Chat.moderatorNotification));
       }
     });
-    const mention = latestMention(added, { id: chatUserId, name: usernameToHighlight });
+    const mention =
+      latestMention(added, { id: chatUserId, name: usernameToHighlight }) ??
+      (isListening.current &&
+        added.findLast(({ type, user }) => type === MessageType.CHAT && user?.id !== chatUserId));
     if (mention) {
       const message = messageText(mention.body);
       announceMention(
@@ -346,6 +355,12 @@ export const ChatContainer: FC<ChatContainerProps> = ({
           aria-live="off"
           aria-label={t(Localization.Frontend.Chat.messagesLabel)}
           onClickCapture={openLinksInNewTab}
+          onFocus={({ target }) => {
+            isListening.current = target.hasAttribute('data-virtuoso-scroller');
+          }}
+          onBlur={() => {
+            isListening.current = false;
+          }}
         >
           {hasMessages ? messageList : <ChatPlaceholder state={getPlaceholderState()} />}
           {hasMessages && !isFollowing && (!isHeld || unread > 0) && (

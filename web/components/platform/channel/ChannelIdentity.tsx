@@ -3,6 +3,7 @@ import { Dropdown, MenuProps } from 'antd';
 import {
   DashboardSquare01Icon,
   Flag01Icon,
+  KeyboardIcon,
   MoreHorizontalIcon,
   Share08Icon,
   UserIcon,
@@ -13,6 +14,7 @@ import { intlLocale } from '../../../utils/format';
 import { useSelectedLanguage } from '../../../utils/i18n';
 import { returnMenuFocus } from '../../../utils/returnMenuFocus';
 import { shareLink } from '../../../utils/shareLink';
+import { setShortcutsOn, useShortcutsOn } from '../../../utils/shortcuts';
 import { useTranslation } from '../../../utils/useTranslation';
 import { ShareButton } from '../../action-buttons/ShareButton/ShareButton';
 import { useToastStack } from '../../arc/toast-stack/toast-stack';
@@ -28,7 +30,7 @@ import { ReportDialog } from './ReportDialog';
 import { Follow } from './useFollow';
 import styles from './ChannelIdentity.module.scss';
 
-const { Channel, Shell } = Localization.Platform;
+const { Account, Channel, Shell } = Localization.Platform;
 const { Page } = Localization.Frontend;
 
 export type ChannelIdentityProps = {
@@ -64,11 +66,17 @@ export const ChannelIdentity: FC<ChannelIdentityProps> = ({ page, follow, compac
   const categoryName = useCategoryName();
   const { toast } = useToastStack();
   const [isReporting, setIsReporting] = useState(false);
+  const hasShortcuts = useShortcutsOn();
   const { channel, viewer } = page;
   const { handle, name, avatarUrl, title, category, language, tags, mature, isLive } = channel;
 
   const share = async () => {
     if (await shareLink()) toast({ type: 'success', title: t(Page.linkCopied) });
+  };
+
+  const switchShortcuts = () => {
+    setShortcutsOn(!hasShortcuts);
+    toast({ type: 'success', title: t(Account.saved) });
   };
 
   const menuItems: MenuProps['items'] = [
@@ -92,6 +100,12 @@ export const ChannelIdentity: FC<ChannelIdentityProps> = ({ page, follow, compac
             onClick: () => setIsReporting(true),
           },
         ]),
+    {
+      key: 'shortcuts',
+      icon: <Icon icon={KeyboardIcon} size={16} />,
+      label: t(hasShortcuts ? Channel.shortcutsOff : Channel.shortcutsOn),
+      onClick: switchShortcuts,
+    },
   ];
 
   const audience = isLive && (
@@ -107,6 +121,7 @@ export const ChannelIdentity: FC<ChannelIdentityProps> = ({ page, follow, compac
       </span>
       {channel.startedAt && (
         <span className={styles.uptime} title={t(Channel.uptime)}>
+          <span className="visually-hidden">{t(Channel.uptime)}: </span>
           <OnAirClock since={channel.startedAt} />
         </span>
       )}
@@ -181,17 +196,15 @@ export const ChannelIdentity: FC<ChannelIdentityProps> = ({ page, follow, compac
             <FollowButton handle={handle} name={name} follow={follow} compact={compact} />
           )}
           {!compact && <ShareButton />}
-          {menuItems.length > 0 && (
-            <Dropdown
-              autoFocus
-              onOpenChange={returnMenuFocus}
-              trigger={['click']}
-              placement="bottomRight"
-              menu={{ items: menuItems }}
-            >
-              <Button variant="quiet" icon={MoreHorizontalIcon} aria-label={t(Page.moreActions)} />
-            </Dropdown>
-          )}
+          <Dropdown
+            autoFocus
+            onOpenChange={returnMenuFocus}
+            trigger={['click']}
+            placement="bottomRight"
+            menu={{ items: menuItems }}
+          >
+            <Button variant="quiet" icon={MoreHorizontalIcon} aria-label={t(Page.moreActions)} />
+          </Dropdown>
         </div>
         {!compact && audience}
       </div>

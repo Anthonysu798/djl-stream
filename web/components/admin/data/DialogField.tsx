@@ -1,4 +1,5 @@
 import { FC, ReactNode } from 'react';
+import { describeControl } from '../ui/describeControl';
 import styles from './DialogField.module.scss';
 
 export type DialogFieldProps = {
@@ -25,7 +26,7 @@ export const DialogField: FC<DialogFieldProps> = ({
       {label}
       {optional && <span className={styles.optional}>{optional}</span>}
     </label>
-    {children}
+    {describeControl(children, error || hint ? `${id}-error` : undefined, !!error)}
     {(error || hint) && (
       <div
         id={`${id}-error`}

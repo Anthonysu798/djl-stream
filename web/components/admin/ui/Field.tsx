@@ -1,5 +1,6 @@
-import { FC, ReactNode } from 'react';
+import { FC, ReactNode, useId } from 'react';
 import cn from 'classnames';
+import { describeControl } from './describeControl';
 import styles from './Field.module.scss';
 
 export type FieldProps = {
@@ -33,38 +34,46 @@ export const Field: FC<FieldProps> = ({
   footer,
   className,
   children,
-}) => (
-  <div className={cn(styles.field, className)}>
-    <div
-      className={cn(
-        styles.grid,
-        stacked && styles.stacked,
-        compact && styles.compact,
-        !label && !tip && styles.bare,
-      )}
-    >
-      {(label || tip) && (
-        <div className={styles.text}>
-          {label && (
-            <label htmlFor={htmlFor} id={labelId} className={styles.label}>
-              {label}
-              {required && (
-                <span className={styles.required} aria-hidden="true">
-                  *
-                </span>
-              )}
-            </label>
-          )}
-          {tip && <div className={styles.tip}>{tip}</div>}
+}) => {
+  const id = useId();
+  const tipId = tip && (htmlFor || labelId) ? `${id}-tip` : undefined;
+  return (
+    <div className={cn(styles.field, className)}>
+      <div
+        className={cn(
+          styles.grid,
+          stacked && styles.stacked,
+          compact && styles.compact,
+          !label && !tip && styles.bare,
+        )}
+      >
+        {(label || tip) && (
+          <div className={styles.text}>
+            {label && (
+              <label htmlFor={htmlFor} id={labelId} className={styles.label}>
+                {label}
+                {required && (
+                  <span className={styles.required} aria-hidden="true">
+                    *
+                  </span>
+                )}
+              </label>
+            )}
+            {tip && (
+              <div id={tipId} className={styles.tip}>
+                {tip}
+              </div>
+            )}
+          </div>
+        )}
+        <div className={styles.control}>
+          {describeControl(children, tipId)}
+          {footer}
         </div>
-      )}
-      <div className={styles.control}>
-        {children}
-        {footer}
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 // Shows and hides the save row under a field without the page jumping.
 export const FieldFooter: FC<{ open: boolean; children: ReactNode }> = ({ open, children }) => (

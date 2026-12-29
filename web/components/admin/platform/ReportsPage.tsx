@@ -128,6 +128,7 @@ export const ReportsPage: FC = () => {
             <RowAction
               icon={ArrowUpRight01Icon}
               label={t(Operator.openChannel)}
+              about={report.channel}
               href={`/${encodeURIComponent(report.channel)}/`}
               target="_blank"
             />
@@ -135,17 +136,28 @@ export const ReportsPage: FC = () => {
               <RowAction
                 icon={UserAccountIcon}
                 label={t(Safety.openAccount)}
+                about={report.channel}
                 href={`/admin/platform/accounts/?id=${encodeURIComponent(report.accountId)}`}
               />
             )}
           </RowActions>
           {/* The server's own channel has no account. */}
           {report.accountId && (
-            <Button type="text" danger onClick={() => setSuspending(report)}>
+            <Button
+              type="text"
+              danger
+              aria-label={`${t(Operator.suspend)}: ${report.channel}`}
+              onClick={() => setSuspending(report)}
+            >
               {t(Operator.suspend)}
             </Button>
           )}
-          <Button onClick={() => setHandling(report)}>{t(Operator.markHandled)}</Button>
+          <Button
+            aria-label={`${t(Operator.markHandled)}: ${report.channel}`}
+            onClick={() => setHandling(report)}
+          >
+            {t(Operator.markHandled)}
+          </Button>
         </span>
       ),
     },

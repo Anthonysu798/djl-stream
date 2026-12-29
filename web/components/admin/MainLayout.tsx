@@ -104,6 +104,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
     upgradeVersion: `${upgradeVersion || ''}`,
   });
   const activeKey = activeNavKey(groups, route, router?.query?.id as string);
+  const pageName = groups.flatMap(({ items }) => items).find(({ key }) => key === activeKey)?.label;
 
   const copyStreamUrl = async () => {
     const url = streamUrl(rtmpServerPort);
@@ -211,7 +212,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
   return (
     <div id="admin-page" className={classNames('app-container', styles.shell, { online })}>
       <Head>
-        <title>DJL Stream</title>
+        <title>{[pageName, 'DJL Stream'].filter(Boolean).join(' - ')}</title>
         <link rel="icon" href="/favicon.ico" />
       </Head>
 

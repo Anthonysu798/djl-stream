@@ -299,6 +299,7 @@ export const Localization = {
       play: 'Frontend.Player.play',
       pause: 'Frontend.Player.pause',
       mute: 'Frontend.Player.mute',
+      name: 'Frontend.Player.name',
       fullscreen: 'Frontend.Player.fullscreen',
       exitFullscreen: 'Frontend.Player.exitFullscreen',
       pictureInPicture: 'Frontend.Player.pictureInPicture',

@@ -161,8 +161,8 @@ export const LegalPage: FC<LegalPageProps> = ({ document: english, title }) => {
           </div>
         </article>
 
-        <aside className={styles.contents}>
-          <h2>{t(Info.onThisPage)}</h2>
+        <aside className={styles.contents} aria-labelledby="on-this-page">
+          <h2 id="on-this-page">{t(Info.onThisPage)}</h2>
           <div lang={textLang} dir="ltr">
             <ContentsList label={t(Info.onThisPage)} sections={shown.sections} current={current} />
           </div>
