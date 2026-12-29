@@ -14,7 +14,7 @@ import { terms } from './terms';
 //   email                  courriel, adresse courriel
 //   the operator           l’exploitant du site
 //   cookie                 témoin (cookie)
-//   record                 dossier
+//   record                 dossier. Registre for whose channel it was, as the act says
 //   open report            signalement en attente
 //   spam, bot, tag         message indésirable, robot, mot-clé
 //   copyright              droit d’auteur, in the singular
