@@ -248,7 +248,7 @@ If a backup fails, only the log says so. To be told, make a check at a service t
 
 Try this once before you need it, on another server that you delete afterwards. For the test, leave out the DNS record and the certificate: it is enough to see that the commands work.
 
-1. Go through steps 1 to 4 and 6 of this page, with the `.env` you kept, but don't start anything. **While the old server is still running, take `backup` out of `COMPOSE_PROFILES`.** Two servers would mix their backups.
+1. Go through steps 1 to 4 and 6 of this page, with the `.env` you kept, but don't start anything. If the passwords are in [files](#settings-from-the-environment), you need `compose.override.yaml` and the files in `secrets` too, with the same owner and mode. **While the old server is still running, take `backup` out of `COMPOSE_PROFILES`.** Two servers would mix their backups. Take out `rtmps` as well until the domain points at the new server, because there is no certificate before that.
 2. Create the empty volume, fill it, and restore the database from the copy in it:
 
    ```bash
@@ -264,7 +264,7 @@ Try this once before you need it, on another server that you delete afterwards. 
    sudo docker compose exec server wget -qO- http://127.0.0.1:8080/api/status
    ```
 
-3. Point the domain at the new server.
+3. Point the domain at the new server, and put back into `COMPOSE_PROFILES` what you took out.
 
 `docker compose run --rm restore restore <snapshot>` takes an older one from the list of `backup snapshots`. A restore only goes into an empty volume, so it never overwrites a site.
 
@@ -323,7 +323,7 @@ Set `SERVER_MEMORY` to the memory of the machine less 1 GB, or less 2 GB from 8 
 
 The default of `SERVER_PIDS` is enough for 48 channels on 48 processors. On a larger machine, set it to 12 times the processors times the channels, and some more. A stream that finds no room breaks off.
 
-On a machine with 2 GB, set `PROXY_MEMORY` and `BACKUP_MEMORY` to `512m`.
+On a machine with 2 GB, set `PROXY_MEMORY` and `BACKUP_MEMORY` to `512m`, and `BACKUP_CACHE` to `128m`.
 
 ### Upgrade
 
@@ -499,7 +499,7 @@ secrets:
     file: ./secrets/aws_secret_access_key
 ```
 
-Then keep a copy of these files in your password manager as well, not only of `.env`.
+Then keep a copy of these files and of `compose.override.yaml` in your password manager as well, not only of `.env`.
 
 ## Streaming over TLS
 

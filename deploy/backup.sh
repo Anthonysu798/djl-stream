@@ -27,7 +27,7 @@ for name in RESTIC_PASSWORD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
 	unset "${name}_FILE"
 	[ -n "$file" ] || continue
 	[ -z "$value" ] || stop "Set $name or ${name}_FILE in .env, not both."
-	value="$(cat "$file")" || stop "The file of ${name}_FILE can't be read. It has to belong to the user 101."
+	value="$(cat "$file")" || stop "The file of ${name}_FILE is missing or can't be read. It has to belong to the user 101."
 	export "$name=$value"
 done
 
