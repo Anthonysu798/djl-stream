@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	log "github.com/sirupsen/logrus"
@@ -194,6 +195,38 @@ func TestStopEndsTheWork(t *testing.T) {
 	}
 }
 
+func TestPartsGetSmallerOnASlowDisk(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := &Service{pause: usualPause}
+		var limits []int
+		left := 3 * atOnce
+		start := time.Now()
+		var busy time.Duration
+		total := s.inParts(t.Context(), "something", func(limit int) (int, error) {
+			limits = append(limits, limit)
+			count := min(limit, left)
+			left -= count
+			// Slow at first, and fast later.
+			each := time.Millisecond
+			if left < atOnce {
+				each = time.Microsecond
+			}
+			busy += time.Duration(count) * each
+			time.Sleep(time.Duration(count) * each)
+			return count, nil
+		})
+		if total != 3*atOnce {
+			t.Errorf("%d are gone", total)
+		}
+		if limits[0] != atOnce || slices.Min(limits) > 100 || limits[len(limits)-1] <= slices.Min(limits) {
+			t.Errorf("the parts were %v", limits)
+		}
+		if took := time.Since(start); busy > took*6/10 {
+			t.Errorf("others had to wait for %v of %v", busy, took)
+		}
+	})
+}
+
 // Everything else waits while a transaction runs, because the database has one
 // connection. So this looks at the longest time that a request has to wait.
 func TestOthersGetTheDatabaseInBetween(t *testing.T) {
@@ -247,8 +280,9 @@ func TestOthersGetTheDatabaseInBetween(t *testing.T) {
 			if median := waits[len(waits)/2]; median > 100*time.Millisecond {
 				t.Errorf("requests waited %v", median)
 			}
-			if longest > 2*time.Second {
-				t.Errorf("a request waited %v", longest)
+			// Not the longest: once in a while a disk makes everybody wait.
+			if most := waits[len(waits)*99/100]; most > time.Second {
+				t.Errorf("one request in a hundred waited %v", most)
 			}
 			return
 		default:

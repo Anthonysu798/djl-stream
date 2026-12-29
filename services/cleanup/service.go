@@ -35,6 +35,8 @@ const (
 	atOnce = 200
 	// usualPause is between two transactions, for whoever was waiting.
 	usualPause = 20 * time.Millisecond
+	// longPart is how long others may have to wait for one of them.
+	longPart = 100 * time.Millisecond
 
 	// retiredKept is how long the user of a deleted account stays at least. The
 	// messages it signed are gone after some hours.
@@ -223,16 +225,16 @@ func (s *Service) clean(ctx context.Context, siteTime time.Duration) {
 	if err := s.useConnected(ctx); err != nil {
 		log.Errorln("unable to remember which guests are there, so none are deleted today:", err)
 	} else {
-		s.inParts(ctx, "the time of new guests", func() (int, error) { return s.Guests.CountGuestsFromNow(atOnce) })
-		guests = s.inParts(ctx, "guests of the chat", func() (int, error) { return s.Guests.DeleteUnusedGuests(siteTime, atOnce) })
+		s.inParts(ctx, "the time of new guests", s.Guests.CountGuestsFromNow)
+		guests = s.inParts(ctx, "guests of the chat", func(limit int) (int, error) { return s.Guests.DeleteUnusedGuests(siteTime, limit) })
 	}
-	s.inParts(ctx, "the time to confirm an email address", func() (int, error) { return s.Accounts.KeepWithoutEmail(atOnce) })
+	s.inParts(ctx, "the time to confirm an email address", s.Accounts.KeepWithoutEmail)
 	accounts := s.cleanAccounts(ctx, siteTime)
-	retired := s.inParts(ctx, "what is left of deleted accounts", func() (int, error) {
-		return s.Accounts.RemoveRetired(now.Add(-retiredKept), atOnce)
+	retired := s.inParts(ctx, "what is left of deleted accounts", func(limit int) (int, error) {
+		return s.Accounts.RemoveRetired(now.Add(-retiredKept), limit)
 	})
-	deliveries := s.inParts(ctx, "failed deliveries to the Fediverse", func() (int, error) {
-		return s.Deliveries.DeleteFailed(now.Add(-failedKept), atOnce)
+	deliveries := s.inParts(ctx, "failed deliveries to the Fediverse", func(limit int) (int, error) {
+		return s.Deliveries.DeleteFailed(now.Add(-failedKept), limit)
 	})
 
 	if guests+accounts+retired+deliveries > 0 {
@@ -257,8 +259,8 @@ func (s *Service) useConnected(ctx context.Context) error {
 // cleanAccounts deletes the accounts whose address was not confirmed in time, each
 // in a transaction of its own because much belongs to them.
 func (s *Service) cleanAccounts(ctx context.Context, siteTime time.Duration) (deleted int) {
-	s.inParts(ctx, "accounts that were never confirmed", func() (int, error) {
-		ids, err := s.Accounts.Unconfirmed(siteTime, atOnce)
+	s.inParts(ctx, "accounts that were never confirmed", func(limit int) (int, error) {
+		ids, err := s.Accounts.Unconfirmed(siteTime, limit)
 		removed := 0
 		for _, id := range ids {
 			if ctx.Err() != nil {
@@ -280,11 +282,15 @@ func (s *Service) cleanAccounts(ctx context.Context, siteTime time.Duration) (de
 	return deleted
 }
 
-// inParts calls deletePart until there is nothing left, with a pause after each, and
-// returns how many there were.
-func (s *Service) inParts(ctx context.Context, what string, deletePart func() (int, error)) (total int) {
+// inParts calls deletePart until there is nothing left, and returns how many there
+// were. Everybody else waits during a part, so on a slow disk the parts get smaller,
+// and the pause after each is as long as the part was.
+func (s *Service) inParts(ctx context.Context, what string, deletePart func(limit int) (int, error)) (total int) {
+	limit := atOnce
 	for ctx.Err() == nil {
-		count, err := deletePart()
+		start := time.Now()
+		count, err := deletePart(limit)
+		took := time.Since(start)
 		total += count
 		if err != nil {
 			log.Errorf("unable to clean up %s: %v", what, err)
@@ -293,14 +299,21 @@ func (s *Service) inParts(ctx context.Context, what string, deletePart func() (i
 		if count == 0 {
 			return total
 		}
-		s.wait(ctx)
+		if took > longPart {
+			limit = max(1, limit/2)
+		} else if took < longPart/4 {
+			limit = min(atOnce, limit*2)
+		}
+		s.waitFor(ctx, max(s.pause, took))
 	}
 	return total
 }
 
-func (s *Service) wait(ctx context.Context) {
+func (s *Service) wait(ctx context.Context) { s.waitFor(ctx, s.pause) }
+
+func (s *Service) waitFor(ctx context.Context, pause time.Duration) {
 	select {
-	case <-time.After(s.pause):
+	case <-time.After(pause):
 	case <-ctx.Done():
 	}
 }
