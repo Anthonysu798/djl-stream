@@ -59,6 +59,8 @@ type guard struct {
 	// onPublish is called when the software said what it wants to publish, which
 	// is not checked yet.
 	onPublish func()
+	// onStep is called when a greeting got further, see stepConnected. It can be nil.
+	onStep func(step int)
 
 	// pending is what arrived of a header so far.
 	pending   []byte
@@ -111,10 +113,21 @@ func (g *guard) Read(b []byte) (int, error) {
 	return n, err
 }
 
+func (g *guard) reached(step int) {
+	if g.onStep != nil {
+		g.onStep(step)
+	}
+}
+
 func (g *guard) look(b []byte) error {
 	if g.handshake > 0 {
 		skipped := min(g.handshake, len(b))
-		g.handshake -= skipped
+		if before := g.handshake; before > handshakeBytes/2 && before-skipped <= handshakeBytes/2 {
+			g.reached(stepFirstHalf)
+		}
+		if g.handshake -= skipped; g.handshake == 0 {
+			g.reached(stepHandshake)
+		}
 		b = b[skipped:]
 	}
 	if !g.isPublished {
@@ -308,6 +321,9 @@ func (g *guard) endChunk() error {
 			return err
 		}
 		isCommand := stream.kind == messageCommandAMF0 || stream.kind == messageCommandAMF3
+		if isCommand && name == "connect" {
+			g.reached(stepCommand)
+		}
 		if isCommand && !g.isPublished && (name == "publish" || name == "play") {
 			g.isPublished = true
 			g.onPublish()

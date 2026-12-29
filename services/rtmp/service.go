@@ -38,10 +38,12 @@ type Service struct {
 	// any video yet, by address.
 	waiting map[string]int
 
-	// greeting counts the connections that did not say yet what they want to
-	// publish by address, and greetings all of them.
-	greeting  map[string]int
-	greetings int
+	// greetings are the connections that did not say yet what they want to publish,
+	// and greetingsOf counts them by address.
+	greetings   map[*greeting]struct{}
+	greetingsOf map[string]int
+	// maxGreetings is lower in tests.
+	maxGreetings int
 
 	// configRepository is consulted at listener bind for the RTMP port and at
 	// connect time for the list of valid stream keys.
