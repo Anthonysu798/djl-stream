@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -39,8 +40,14 @@ type chat struct{ connected, disconnected []string }
 func (c *chat) ConnectedUsers() []string     { return c.connected }
 func (c *chat) DisconnectUser(userID string) { c.disconnected = append(c.disconnected, userID) }
 
+// settingUp is held while a database is made. The migrations use variables of their
+// package, and tests run at the same time. A real server only has one database.
+var settingUp sync.Mutex
+
 func newSite(t *testing.T) *site {
 	t.Helper()
+	settingUp.Lock()
+	defer settingUp.Unlock()
 	ds, err := datastore.SetupPersistence(filepath.Join(t.TempDir(), "djl-stream.db"), t.TempDir())
 	if err != nil {
 		t.Fatal(err)
