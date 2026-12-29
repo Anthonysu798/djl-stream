@@ -1,0 +1,96 @@
+@use '../../../styles/mixins' as *;
+
+.facts {
+  display: grid;
+  grid-template-columns: minmax(7rem, auto) minmax(0, 1fr);
+  gap: 0.5rem 1.25rem;
+  margin: 1rem 0;
+  font-size: 0.875rem;
+
+  dt {
+    color: var(--ui-text-2);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @include screen(mobile) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem;
+
+    dd + dt {
+      margin-block-start: 0.625rem;
+    }
+  }
+}
+
+.aside {
+  display: block;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+}
+
+// Text of somebody else, or an email as it goes out.
+.text {
+  max-height: 22rem;
+  margin: 0 0 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-raised);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+
+  &:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+}
+
+.check,
+.spam {
+  margin: 0;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.spam {
+  padding-inline-start: 1.5rem;
+}
+
+.handled {
+  display: grid;
+  gap: 0.25rem;
+  margin-block-end: 1rem;
+  color: var(--ui-text-2);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+  }
+}
+
+.heading.heading {
+  margin: 1.5rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+// What is rarely needed stays away from the rest.
+.footer .court {
+  margin-inline-end: auto;
+}

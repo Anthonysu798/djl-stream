@@ -29,7 +29,10 @@ export const copyright: LegalDocument = {
       title: 'What a notice has to say',
       body: ({ contact }) => (
         <>
-          <p>Write to {contact} and include:</p>
+          <p>
+            Use <Link href="/legal/copyright-notice">the form</Link>, for which you don’t need an
+            account, or write to {contact}. A notice needs:
+          </p>
           <ol>
             <li>
               your name, your address and how else to reach you, and for whom you act if it is not
@@ -49,10 +52,10 @@ export const copyright: LegalDocument = {
             Under Canadian law, a notice with any of these is not valid, and we don’t pass it on.
           </p>
           <p>
-            If you act under the law of the United States, add a statement that you believe in good
-            faith that the use is not allowed by the owner, an agent or the law; a statement that
-            the notice is correct and, under penalty of perjury, that you may act for the owner; and
-            your signature. Your typed name is enough.
+            If you act under the law of the United States, write to us instead of using the form,
+            and add a statement that you believe in good faith that the use is not allowed by the
+            owner, an agent or the law; a statement that the notice is correct and, under penalty of
+            perjury, that you may act for the owner; and your signature. Your typed name is enough.
           </p>
           <p>
             Consider whether the use may be allowed, for example as criticism, news, teaching or
@@ -75,7 +78,8 @@ export const copyright: LegalDocument = {
           <p>
             We also keep a record of whose channel it was, for six months from the day we got the
             notice. If you go to court about it and tell us within that time, we keep it for a year
-            from that day. We only say who it is when a court orders it or the law asks for it.
+            from that day. We only say who it is when a court orders it or the law asks for it. The
+            notice itself is deleted after the same time.
           </p>
           <p>
             A notice is a claim and not a judgment. We look at it ourselves as well. When it

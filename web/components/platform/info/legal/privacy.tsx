@@ -161,8 +161,9 @@ export const privacy: LegalDocument = {
         <>
           <p>
             We keep a record of an account when we suspend it, when it is deleted while it is
-            suspended or has open reports, and when we think that it can be needed as evidence, for
-            example after a copyright notice. The record says what was known at that moment:
+            suspended, has open reports or a copyright notice about it waits for us, and when we
+            think that it can be needed as evidence, for example after a copyright notice. The
+            record says what was known at that moment:
           </p>
           <ul>
             <li>username, email address, day of the sign-up, language, description and links;</li>
@@ -185,8 +186,38 @@ export const privacy: LegalDocument = {
             there is one. Write to {contact} to ask, and we tell you unless the law forbids it.
           </p>
           <p>
-            We also keep a list of what we did about accounts, reports and settings. It has the
-            time, the username, our reason or note, and our own IP address.
+            We also keep a list of what we did about accounts, reports, copyright notices and
+            settings. It has the time, the username, our reason or note, and our own IP address.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'notices',
+      title: 'When there is a copyright notice',
+      body: () => (
+        <>
+          <p>
+            If you send us a <Link href="/legal/copyright">copyright notice</Link>, with the form or
+            by email, we store what is in it. That is what Canadian law asks for: your name, your
+            address, your email address, the work, your right in it, the channel, and what happened
+            there and when. We also store when the notice came, what became of it, and when we told
+            you. The form uses your IP address only for the limits, and does not store it with the
+            notice.
+          </p>
+          <p>
+            The law makes us send the whole notice to the owner of the channel. We do that by email,
+            so the owner learns your name and how to reach you. We don’t tell you who the owner is.
+          </p>
+          <p>
+            If the notice is about your channel, we store it with your account and make a record of
+            the account when we send it to you, or when the account is deleted before that. Then we
+            send the notice to the email address in the record.
+          </p>
+          <p>
+            We keep a notice for 6 months from the day it came, or for a year if the sender goes to
+            court and tells us. One that we have not handled by then stays until we have. After that
+            it is deleted by itself.
           </p>
         </>
       ),
@@ -208,6 +239,10 @@ export const privacy: LegalDocument = {
               'Who moderates that channel, and who is banned from its chat, for how long and why',
             ],
             [
+              'The owner of a channel that your copyright notice is about',
+              'The whole notice, with your name, your address and your email address',
+            ],
+            [
               'We',
               'Everything on this page except your password. We look at it when it is needed to run the site, to handle a report or to answer you',
             ],
@@ -223,11 +258,11 @@ export const privacy: LegalDocument = {
           <p>
             We use data only for what this page says. Where the law asks for your consent, as the
             privacy laws of Canada and its provinces do, you give it when you create an account,
-            fill in your profile, chat or stream after you could read this page. You can take it
-            back at any time: delete what you entered, or your account. Without the data that an
-            account needs, we can’t offer you one. Records, reports and logs are there to look into
-            violations and for claims. As far as the law allows it, they stay for their time even if
-            you take your consent back.
+            fill in your profile, chat, stream or send a copyright notice after you could read this
+            page. You can take it back at any time: delete what you entered, or your account.
+            Without the data that an account needs, we can’t offer you one. Records, reports and
+            logs are there to look into violations and for claims. As far as the law allows it, they
+            stay for their time even if you take your consent back.
           </p>
           <p>
             Where the data protection law of the EU, the UK or a similar law applies, we rely on:
@@ -239,7 +274,8 @@ export const privacy: LegalDocument = {
             </li>
             <li>
               <strong>our legitimate interest</strong> in a site that works and is safe, for limits,
-              sessions, viewer counts, logs, bans, blocks, reports, records and backups;
+              sessions, viewer counts, logs, bans, blocks, reports, copyright notices, records and
+              backups;
             </li>
             <li>
               <strong>the law</strong>, when an authority or a court can require data from us.
@@ -346,7 +382,11 @@ export const privacy: LegalDocument = {
                 '30 days, or 6 months when it is about copyright. Longer only if the law or a claim needs it. Also if the account is deleted. The name of who sent a report stays in it as long, even if that account is deleted',
               ],
               [
-                'What we did about accounts, reports and settings',
+                'A copyright notice, with the name and address of who sent it and what became of it',
+                '6 months from the day it came, or 1 year if there is a court case. One that we have not handled stays until we have. Also if the account is deleted',
+              ],
+              [
+                'What we did about accounts, reports, copyright notices and settings',
                 '1 year, also if the account is deleted',
               ],
               ['Blocked networks and email domains, with our note', 'Until we remove them'],
@@ -371,18 +411,18 @@ export const privacy: LegalDocument = {
                 'About a day on the server. A copy from before an update stays until we know that the update works, usually a few days. Encrypted copies elsewhere, if we keep any, up to about 30 days. All of them can hold data that was deleted in the meantime',
               ],
               [
-                'What the law tells us to keep: copyright notices and whose channel they were about, what we reported to the police, and our notes about security incidents',
-                'As long as the law says, for example 6 or 12 months for a copyright notice in Canada. We keep this in a record or in notes of our own, also if you delete your account in the meantime',
+                'What else the law tells us to keep: what we reported to the police, and our notes about security incidents',
+                'As long as the law says. We keep this in a record or in notes of our own, also if you delete your account in the meantime',
               ],
             ]}
           />
           <p>
             When you delete your account, what belongs to it is deleted at once, except for what
-            stays longer according to this table: records, an open report without your name, what we
-            did about the account, logs and backups. Messages that you wrote in other channels lose
-            your name and are deleted with the other messages, after about two hours. An entry stays
-            that says that there was an account: a number that is made up, the time it was created
-            and deleted, and a color. It has no name or address.
+            stays longer according to this table: records, copyright notices, an open report without
+            your name, what we did about the account, logs and backups. Messages that you wrote in
+            other channels lose your name and are deleted with the other messages, after about two
+            hours. An entry stays that says that there was an account: a number that is made up, the
+            time it was created and deleted, and a color. It has no name or address.
           </p>
           <p>
             While an account is suspended, its pictures are not shown. A browser or a network in
@@ -423,9 +463,9 @@ export const privacy: LegalDocument = {
           <p>
             The download is a JSON file, and you can get it up to 3 times an hour. It leaves out
             what would let others into your account: passwords, tokens and your stream key. It also
-            doesn’t have who decided about a ban, reports about your channel, records, or our list
-            of what we did. Write to us about those. We can’t always give you all of it, for example
-            when it would expose somebody else.
+            doesn’t have who decided about a ban, reports and copyright notices about your channel,
+            records, or our list of what we did. Write to us about those. We can’t always give you
+            all of it, for example when it would expose somebody else.
           </p>
           <p>
             If you can’t sign in, for example because your account is suspended or you lost access

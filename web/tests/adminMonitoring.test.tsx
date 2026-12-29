@@ -21,6 +21,7 @@ const navigation = (overrides = {}) =>
     federationEnabled: true,
     pendingFeatureRequests: 0,
     openReports: 0,
+    openNotices: 0,
     plugins: [],
     upgradeVersion: '',
     ...overrides,

@@ -69,4 +69,10 @@ export const Errors = {
   email_unverified: 'Platform.Errors.email_unverified',
   too_many_moderators: 'Platform.Errors.too_many_moderators',
   email_failed: 'Platform.Errors.email_failed',
+  too_long: 'Platform.Errors.too_long',
+  notice_demand: 'Platform.Errors.notice_demand',
+  channel_unknown: 'Platform.Errors.channel_unknown',
+  channel_address: 'Platform.Errors.channel_address',
+  link_invalid: 'Platform.Errors.link_invalid',
+  date_invalid: 'Platform.Errors.date_invalid',
 } as const;
