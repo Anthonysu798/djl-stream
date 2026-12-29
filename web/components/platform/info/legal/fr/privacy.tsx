@@ -116,8 +116,9 @@ export const privacy: LegalDocument = {
               quotidienne;
             </li>
             <li>
-              les signalements que vous envoyez, avec votre nom, et ceux qui visent votre chaîne ou
-              des messages que vous avez écrits;
+              les signalements que vous envoyez, avec votre nom et l’indication que votre adresse
+              courriel était alors confirmée ou non, et ceux qui visent votre chaîne ou des messages
+              que vous avez écrits;
             </li>
             <li>
               quels courriels envoyés à tout le monde vous étaient destinés, s’ils ont été envoyés
@@ -450,7 +451,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Un signalement en attente, avec une copie du message s’il en vise un',
-                'Jusqu’à ce que nous l’ayons traité ou que le compte signalé soit supprimé. S’il vise un message, il s’agit du compte de son auteur\u00a0: le signalement demeure donc lorsque la chaîne est supprimée, sans le nom de celle-ci. Si vous l’avez envoyé et supprimez votre compte, il demeure sans votre nom, mais avec ce que vous avez écrit',
+                'Jusqu’à ce que nous l’ayons traité ou que le compte signalé soit supprimé. S’il vise un message, il s’agit du compte de son auteur\u00a0: le signalement demeure donc lorsque la chaîne est supprimée, sans le nom de celle-ci. Si ce compte a été supprimé avant le signalement, celui-ci demeure sans nom jusqu’à ce que nous l’ayons traité. Si vous l’avez envoyé et supprimez votre compte, il demeure sans votre nom, mais avec ce que vous avez écrit et l’indication que votre adresse courriel était confirmée ou non',
               ],
               [
                 'Un signalement que nous avons traité, avec notre note et la diffusion qui était en cours',
@@ -512,9 +513,10 @@ export const privacy: LegalDocument = {
             de prétendue violation du droit d’auteur, un signalement en attente sans votre nom, ce
             que nous avons fait au sujet du compte, les journaux et les sauvegardes. Les messages
             que vous avez écrits sur d’autres chaînes perdent votre nom et sont supprimés avec les
-            autres messages, après environ deux heures. Pendant 2 jours au maximum, il reste une
-            entrée indiquant qu’un compte a existé&nbsp;: un numéro aléatoire, le moment de sa
-            création et de sa suppression, et une couleur. Elle ne contient ni nom ni adresse.
+            autres messages, après environ deux heures. Si quelqu’un signale l’un d’eux pendant ce
+            temps, le signalement en garde une copie sans votre nom. Pendant 2 jours au maximum, il
+            reste une entrée indiquant qu’un compte a existé&nbsp;: un numéro aléatoire, le moment
+            de sa création et de sa suppression, et une couleur. Elle ne contient ni nom ni adresse.
           </p>
           <p>
             Pendant qu’un compte est suspendu, ses images ne sont pas affichées. Un navigateur ou un

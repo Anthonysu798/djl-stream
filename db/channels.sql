@@ -217,8 +217,8 @@ DELETE FROM categories WHERE id = ?;
 -- Somebody can have one open report about a channel, and one more for each
 -- urgent reason: those must not get lost behind an earlier one about spam. The
 -- server's own channel has no row in channels and no account.
-INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, details, created_at, broadcast_id, urgent)
-SELECT sqlc.arg('id'), sqlc.arg('channel_id'), sqlc.arg('account_id'), accounts.id, sqlc.arg('reason'), sqlc.arg('details'), sqlc.arg('created_at'), sqlc.arg('broadcast_id'), sqlc.arg('urgent') FROM accounts
+INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, details, created_at, broadcast_id, urgent, reporter_confirmed)
+SELECT sqlc.arg('id'), sqlc.arg('channel_id'), sqlc.arg('account_id'), accounts.id, sqlc.arg('reason'), sqlc.arg('details'), sqlc.arg('created_at'), sqlc.arg('broadcast_id'), sqlc.arg('urgent'), sqlc.arg('reporter_confirmed') FROM accounts
 WHERE accounts.id = sqlc.arg('reporter_id')
 AND (sqlc.arg('channel_id') = '' OR EXISTS (SELECT 1 FROM channels WHERE channels.id = sqlc.arg('channel_id')))
 AND NOT EXISTS (
@@ -228,16 +228,24 @@ AND NOT EXISTS (
 );
 
 -- name: GetMessageAuthor :one
--- The account of who wrote a message in a channel.
-SELECT accounts.id FROM messages JOIN accounts ON accounts.user_id = messages.user_id
-WHERE messages.id = @message_id AND messages.channel_id = @channel_id AND messages.eventType = 'CHAT';
+-- The account of who wrote a message in a channel, or empty once it was deleted. In
+-- the server's own chat there are guests, who never had one, and they are left out.
+SELECT COALESCE(accounts.id, '') AS id FROM messages LEFT JOIN accounts ON accounts.user_id = messages.user_id
+WHERE messages.id = @message_id AND messages.channel_id = @channel_id AND messages.eventType = 'CHAT'
+	AND (accounts.id IS NOT NULL OR messages.channel_id <> '');
+
+-- name: HasConfirmedAddress :one
+SELECT count(*) FROM accounts WHERE id = ? AND email_verified_at IS NOT NULL;
+
+-- name: CountOpenReportsOfReporter :one
+SELECT count(*) FROM channel_reports WHERE reporter_id = ? AND resolved_at IS NULL;
 
 -- name: AddMessageReport :execrows
 -- With a copy of the message. For each message the same goes as for a channel.
-INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, details, created_at, broadcast_id, urgent, message_id, message_body, message_at, message_hidden)
-SELECT sqlc.arg('id'), messages.channel_id, authors.id, reporters.id, sqlc.arg('reason'), sqlc.arg('details'), sqlc.arg('created_at'), sqlc.arg('broadcast_id'), sqlc.arg('urgent'),
-	messages.id, COALESCE(messages.body, ''), messages.timestamp, messages.hidden_at IS NOT NULL
-FROM messages JOIN accounts AS authors ON authors.user_id = messages.user_id JOIN accounts AS reporters ON reporters.id = sqlc.arg('reporter_id')
+INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, details, created_at, broadcast_id, urgent, message_id, message_body, message_at, message_hidden, reporter_confirmed)
+SELECT sqlc.arg('id'), messages.channel_id, COALESCE(authors.id, ''), reporters.id, sqlc.arg('reason'), sqlc.arg('details'), sqlc.arg('created_at'), sqlc.arg('broadcast_id'), sqlc.arg('urgent'),
+	messages.id, COALESCE(messages.body, ''), messages.timestamp, messages.hidden_at IS NOT NULL, sqlc.arg('reporter_confirmed')
+FROM messages LEFT JOIN accounts AS authors ON authors.user_id = messages.user_id JOIN accounts AS reporters ON reporters.id = sqlc.arg('reporter_id')
 WHERE messages.id = sqlc.arg('message_id') AND NOT EXISTS (
 	SELECT 1 FROM channel_reports
 	WHERE channel_reports.message_id = messages.id AND channel_reports.reporter_id = reporters.id AND channel_reports.resolved_at IS NULL
@@ -245,8 +253,9 @@ WHERE messages.id = sqlc.arg('message_id') AND NOT EXISTS (
 );
 
 -- name: GetOpenChannelReports :many
--- The urgent ones first, then the oldest. The reporter is empty once their
--- account was deleted, and the channel once it is gone.
+-- The urgent ones first, then those of people with a confirmed address, then the
+-- oldest. The reporter is empty once their account was deleted, and the channel once
+-- it is gone. The page is found first, so that the rest is only read for that.
 SELECT sqlc.embed(channel_reports), COALESCE(owners.username, '') AS channel, COALESCE(reported.username, '') AS username,
 	COALESCE(reporters.username, '') AS reporter, COALESCE(broadcasts.title, '') AS broadcast_title, broadcasts.started_at AS broadcast_started_at
 FROM channel_reports
@@ -255,8 +264,11 @@ LEFT JOIN accounts AS owners ON owners.id = channels.account_id
 LEFT JOIN accounts AS reported ON reported.id = channel_reports.account_id
 LEFT JOIN accounts AS reporters ON reporters.id = channel_reports.reporter_id
 LEFT JOIN broadcasts ON broadcasts.id = channel_reports.broadcast_id
-WHERE channel_reports.resolved_at IS NULL
-ORDER BY channel_reports.urgent DESC, channel_reports.created_at LIMIT ?;
+WHERE channel_reports.id IN (
+	SELECT listed.id FROM channel_reports AS listed WHERE listed.resolved_at IS NULL
+	ORDER BY listed.urgent DESC, listed.reporter_confirmed DESC, listed.created_at, listed.id LIMIT @max_count OFFSET @start
+)
+ORDER BY channel_reports.urgent DESC, channel_reports.reporter_confirmed DESC, channel_reports.created_at, channel_reports.id;
 
 -- name: CountOpenChannelReports :one
 SELECT count(*) AS total, count(CASE WHEN urgent THEN 1 END) AS urgent FROM channel_reports WHERE resolved_at IS NULL;
@@ -266,8 +278,9 @@ UPDATE channel_reports SET resolved_at = sqlc.arg('resolved_at'), resolution = s
 WHERE id = sqlc.arg('id') AND resolved_at IS NULL;
 
 -- name: GetReportedAccount :one
--- The username of whom a report is about, or empty for the server's own channel.
-SELECT COALESCE(accounts.username, '') AS username FROM channel_reports
+-- The username of whom a report is about. It is empty for the server's own channel,
+-- and for a message of somebody who had deleted their account.
+SELECT COALESCE(accounts.username, '') AS username, channel_reports.message_id FROM channel_reports
 LEFT JOIN accounts ON accounts.id = channel_reports.account_id
 WHERE channel_reports.id = ?;
 

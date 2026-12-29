@@ -118,7 +118,7 @@ func TestRun_FreshDatabase(t *testing.T) {
 	if !columnExists(t, db, "channels", "search_engines") {
 		t.Error("channels table is missing search_engines column")
 	}
-	for _, column := range []string{"broadcast_id", "urgent", "resolution", "account_id", "message_id", "message_body", "message_at", "message_hidden"} {
+	for _, column := range []string{"broadcast_id", "urgent", "resolution", "account_id", "message_id", "message_body", "message_at", "message_hidden", "reporter_confirmed"} {
 		if !columnExists(t, db, "channel_reports", column) {
 			t.Errorf("channel_reports table is missing %s column", column)
 		}
@@ -415,10 +415,18 @@ func TestRun_ReportsKnowWhomTheyAreAbout(t *testing.T) {
 	}
 	mustExec(t, db, `INSERT INTO channels (id, account_id, stream_key, stream_key_hash) VALUES ('c', 'a', 'k', 'h')`)
 	mustExec(t, db, `INSERT INTO channel_reports (id, channel_id, reporter_id, reason, details, created_at, urgent, broadcast_id) VALUES ('old', 'c', 'r', 'minors', 'Look', CURRENT_TIMESTAMP, 1, 'b')`)
+	mustExec(t, db, `INSERT INTO accounts (id, user_id, username, username_key, email, email_key, password_hash, email_verified_at) VALUES
+		('yes', 'u1', 'yes', 'yes', 'yes', 'yes', '', CURRENT_TIMESTAMP), ('no', 'u2', 'no', 'no', 'no', 'no', '', NULL)`)
+	mustExec(t, db, `INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at) VALUES ('from yes', 'c', 'yes', 'spam', CURRENT_TIMESTAMP), ('from no', 'c', 'no', 'spam', CURRENT_TIMESTAMP)`)
 	if err := goose.Up(db, "."); err != nil {
 		t.Fatal(err)
 	}
 	var about string
+	mustScan(t, db.QueryRow(`SELECT group_concat(id) FROM (SELECT id FROM channel_reports WHERE NOT reporter_confirmed)`), &about)
+	if about != "from no" {
+		t.Errorf("these are without a confirmed address: %q", about)
+	}
+	mustExec(t, db, `DELETE FROM channel_reports WHERE id <> 'old'`)
 	mustScan(t, db.QueryRow(`SELECT account_id || ' ' || details || ' ' || urgent || ' ' || broadcast_id || message_id FROM channel_reports`), &about)
 	if about != "a Look 1 b" {
 		t.Errorf("the report is %q", about)

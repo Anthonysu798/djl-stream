@@ -299,7 +299,7 @@ func TestUrgentReportsAreAnnounced(t *testing.T) {
 		}
 	}
 
-	s.UrgentReport()
+	s.UrgentReport(true)
 	expectWaits("the first report", 0)
 	clock.ring(s)
 	eventually(t, "the first email", func() bool { return mail.count() == 1 })
@@ -309,36 +309,70 @@ func TestUrgentReportsAreAnnounced(t *testing.T) {
 
 	clock.now = clock.now.Add(time.Minute)
 	for range 5 {
-		s.UrgentReport()
+		s.UrgentReport(true)
 	}
 	expectWaits("five more a minute later", 0, alarmPause-time.Minute)
 	clock.ring(s)
 	eventually(t, "one email for the rest", func() bool { return mail.count() == 2 })
 
 	clock.now = clock.now.Add(alarmPause + time.Minute)
-	s.UrgentReport()
+	s.UrgentReport(true)
 	expectWaits("a later report", 0, alarmPause-time.Minute, 0)
 	clock.ring(s)
 	eventually(t, "an email about a later report", func() bool { return mail.count() == 3 })
 
-	s.UrgentReport()
+	s.UrgentReport(true)
 	s.alarm.stop()
 	if clock.next.Stop() {
 		t.Error("an email still waits after the end")
 	}
-	s.UrgentReport()
+	s.UrgentReport(true)
 	expectWaits("a report after the end", 0, alarmPause-time.Minute, 0, alarmPause)
 	if got := mail.count(); got != 3 {
 		t.Errorf("%d emails in the end", got)
 	}
 }
 
+// Anybody can make many accounts without a confirmed address.
+func TestAFloodDoesNotUseUpTheEmails(t *testing.T) {
+	s := newSite(t)
+	clock := s.setAlarmClock()
+	mail := s.openMailbox(t, "operator@example.com")
+	expectWaits := func(what string, want ...time.Duration) {
+		t.Helper()
+		if !slices.Equal(clock.waits, want) {
+			t.Errorf("%s: emails were planned after %v, want %v", what, clock.waits, want)
+		}
+	}
+	s.UrgentReport(false)
+	clock.ring(s)
+	eventually(t, "the first email", func() bool { return mail.count() == 1 })
+	for range 5 {
+		s.UrgentReport(false)
+	}
+	expectWaits("a flood", 0, unconfirmedPause)
+	// The real one is not kept waiting with it, and is not announced twice.
+	clock.now = clock.now.Add(2 * time.Minute)
+	first := clock.next
+	s.UrgentReport(true)
+	s.UrgentReport(false)
+	s.UrgentReport(true)
+	expectWaits("a report with a confirmed address", 0, unconfirmedPause, alarmPause-2*time.Minute)
+	if first.Stop() {
+		t.Error("two emails wait")
+	}
+	clock.ring(s)
+	eventually(t, "an email about it", func() bool { return mail.count() == 2 })
+	s.UrgentReport(false)
+	expectWaits("the flood goes on", 0, unconfirmedPause, alarmPause-2*time.Minute, unconfirmedPause)
+}
+
 func TestNoEmailWithoutAnAddress(t *testing.T) {
 	s := newSite(t)
-	s.UrgentReport()
+	s.UrgentReport(true)
 	for _, contact := range []string{"", "https://example.com/contact"} {
 		mail := s.openMailbox(t, contact)
-		s.UrgentReport()
+		s.UrgentReport(true)
 		time.Sleep(50 * time.Millisecond)
 		if mail.count() != 0 || s.alarm.next != nil {
 			t.Errorf("an email to %q", contact)
@@ -360,7 +394,7 @@ func TestCopyrightNoticesAreAnnounced(t *testing.T) {
 		t.Errorf("the email: %s", text)
 	}
 	// These have a pause of their own.
-	s.UrgentReport()
+	s.UrgentReport(true)
 	eventually(t, "an email about a report", func() bool { return mail.count() == 2 })
 	s.NewCopyrightNotice()
 	time.Sleep(100 * time.Millisecond)

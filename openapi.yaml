@@ -7241,19 +7241,29 @@ paths:
   /admin/platform/reports:
     get:
       summary: List open reports
+      description: The urgent ones first, then those of people with a confirmed email address, then the oldest.
       operationId: GetPlatformReports
       tags: ['Internal', 'Admin']
       security:
         - BasicAuth: []
+      parameters:
+        - in: query
+          name: offset
+          required: false
+          schema:
+            type: integer
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
       responses:
         '200':
           description: Success
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ChannelReport'
+                $ref: '#/components/schemas/ChannelReportList'
         '401':
           description: 'Nobody is signed in, or the password or code is wrong'
           content:
@@ -9209,7 +9219,7 @@ components:
           description: Where it was. Empty when the channel of a message is gone.
         accountId:
           type: string
-          description: The account that the report is about, which is the owner of the channel or the author of the message. Empty for the server's own channel.
+          description: The account that the report is about, which is the owner of the channel or the author of the message. Empty for the server's own channel, and for a message whose author had deleted their account.
         username:
           type: string
           description: The name of that account.
@@ -9235,6 +9245,19 @@ components:
           description: When that broadcast started. Left out if the channel was not live.
         message:
           $ref: '#/components/schemas/ReportedMessage'
+    ChannelReportList:
+      description: Some of the open reports, and how many there are.
+      type: object
+      required:
+        - total
+        - reports
+      properties:
+        total:
+          type: integer
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelReport'
     ReportedMessage:
       description: A copy of the chat message that a report is about. Left out if it is about the channel.
       type: object

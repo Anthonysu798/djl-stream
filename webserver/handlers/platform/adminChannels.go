@@ -8,16 +8,19 @@ import (
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
 )
 
+const reportsPerPage = 25
+
 // GetPlatformReports answers GET /admin/platform/reports.
-func (h *Handler) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
-	reports, err := h.Channels.OpenReports()
+func (h *Handler) GetPlatformReports(w http.ResponseWriter, _ *http.Request, params generated.GetPlatformReportsParams) {
+	offset, limit := pageOf(params.Offset, params.Limit, reportsPerPage, maxPerPage)
+	reports, total, err := h.Channels.OpenReports(offset, limit)
 	if err != nil {
 		writeInternalError(w, err)
 		return
 	}
-	answer := make([]generated.ChannelReport, 0, len(reports))
+	answer := generated.ChannelReportList{Total: total, Reports: make([]generated.ChannelReport, 0, len(reports))}
 	for _, report := range reports {
-		answer = append(answer, generated.ChannelReport{
+		answer.Reports = append(answer.Reports, generated.ChannelReport{
 			Id:        report.ID,
 			Channel:   report.Channel,
 			AccountId: report.AccountID,
