@@ -146,7 +146,7 @@ export const privacy: LegalDocument = {
           en gardons une copie avec le signalement&nbsp;: le texte, son auteur, l’heure et la
           chaîne. Si vous clavardez sans compte sur la chaîne du site, le serveur conserve les noms
           et la couleur que vous y recevez ou choisissez, le moment de votre première visite et, à
-          un jour près, le temps écoulé depuis la dernière.
+          environ un jour près, celui de la dernière.
         </p>
       ),
     },
@@ -168,15 +168,15 @@ export const privacy: LegalDocument = {
             longtemps.
           </p>
           <p>
-            Nous conservons si les moteurs de recherche peuvent montrer votre chaîne. Vous le
-            choisissez dans votre tableau de bord. S’ils ne le peuvent pas, nous le leur disons,
-            aussi pour son image en direct, et nous laissons la chaîne hors de la liste de pages que
-            nous leur donnons. Nous leur demandons de ne jamais répertorier seules les images de
-            profil et les bannières. La plupart en tiennent compte, mais il peut falloir des
-            semaines pour que l’un d’eux oublie une chaîne qu’il connaissait. Sur ce site, tout le
-            monde peut trouver la chaîne dans tous les cas, et un lien vers elle que quelqu’un
-            partage ailleurs montre toujours un aperçu avec votre nom, votre image et votre
-            description.
+            Nous conservons votre choix de laisser ou non les moteurs de recherche afficher votre
+            chaîne. Vous le faites dans votre tableau de bord. Si vous ne le permettez pas, nous le
+            leur indiquons, y compris pour l’image en direct, et nous ne mettons pas la chaîne dans
+            la liste de pages que nous leur fournissons. Nous leur demandons de ne jamais
+            répertorier séparément les photos de profil et les bannières. La plupart respectent ces
+            demandes, mais il peut falloir des semaines pour que l’un d’eux oublie une chaîne qu’il
+            connaissait. Sur ce site, tout le monde peut trouver la chaîne dans tous les cas, et un
+            lien vers elle que quelqu’un partage ailleurs affiche quand même un aperçu avec votre
+            nom, votre photo de profil et votre description.
           </p>
           <p>
             Nous conservons aussi les adresses IP d’où provenaient vos diffusions. Elles ne servent
@@ -192,10 +192,10 @@ export const privacy: LegalDocument = {
         <>
           <p>
             Nous conservons un dossier sur un compte lorsque nous le suspendons, lorsqu’il est
-            supprimé alors qu’il est suspendu, visé par des signalements en attente ou par un avis
-            de prétendue violation du droit d’auteur qui attend d’être traité, et lorsque nous
-            croyons qu’il peut servir de preuve, par exemple après un tel avis. Le dossier indique
-            ce qui était connu à ce moment-là&nbsp;:
+            supprimé alors qu’il est suspendu ou qu’il est visé par des signalements en attente ou
+            par un avis de prétendue violation du droit d’auteur que nous n’avons pas encore traité,
+            et lorsque nous croyons qu’il peut servir de preuve, par exemple après un tel avis. Le
+            dossier indique ce qui était connu à ce moment-là&nbsp;:
           </p>
           <ul>
             <li>
@@ -208,8 +208,8 @@ export const privacy: LegalDocument = {
               provenaient;
             </li>
             <li>
-              les signalements visant la chaîne et les messages que la personne a écrits dans
-              n’importe quel clavardage, avec le texte du message et le nom de l’auteur du
+              les signalements visant la chaîne et ceux visant des messages que la personne a écrits
+              dans n’importe quel clavardage, avec le texte du message et le nom de l’auteur du
               signalement;
             </li>
             <li>
@@ -225,10 +225,11 @@ export const privacy: LegalDocument = {
             d’une ordonnance d’un tribunal. Nous le conservons pendant 30 jours, ou pendant 6 mois
             lorsqu’il porte sur le droit d’auteur, à compter du jour où nous avons reçu un avis de
             prétendue violation du droit d’auteur, et plus longtemps seulement si la loi ou une
-            réclamation l’exige, chaque fois pour au plus 2 ans à compter de ce moment. Il est
-            ensuite supprimé automatiquement. Il demeure lorsque le compte est supprimé. Le site ne
-            vous avertit pas lorsqu’il en existe un. Écrivez à {privacyContact} pour le demander, et
-            nous vous le disons, à moins que la loi l’interdise.
+            réclamation l’exige, chaque fois pour au plus 2 ans à compter du jour où nous
+            prolongeons ce délai. Il est ensuite supprimé automatiquement. Il demeure lorsque le
+            compte est supprimé. Le site ne vous avertit pas lorsqu’il en existe un. Écrivez à{' '}
+            {privacyContact} pour le demander, et nous vous le disons, à moins que la loi
+            l’interdise.
           </p>
           <p>
             Nous tenons aussi une liste de ce que nous avons fait au sujet des comptes, des
@@ -262,11 +263,11 @@ export const privacy: LegalDocument = {
           <p>
             Si l’avis vise votre chaîne, nous le conservons avec votre compte et nous créons un
             dossier sur le compte lorsque nous vous l’envoyons, ou lorsque le compte est supprimé
-            avant. Nous envoyons alors l’avis à l’adresse courriel qui figure dans le dossier. Le
-            dossier ne contient pas de messages de clavardage. Il est supprimé 6 mois après la
-            réception de l’avis, ou un an après ce jour s’il y a une procédure judiciaire. Si l’avis
-            se révèle être un message indésirable, un dossier qui n’existe qu’à cause de lui est
-            supprimé immédiatement.
+            avant. Dans ce dernier cas, nous envoyons l’avis à l’adresse courriel qui figure dans le
+            dossier. Le dossier ne contient pas de messages de clavardage. Il est supprimé 6 mois
+            après la réception de l’avis, ou un an après ce jour s’il y a une procédure judiciaire.
+            Si l’avis se révèle être un message indésirable, un dossier qui n’existe qu’à cause de
+            lui est supprimé immédiatement.
           </p>
           <p>
             Nous conservons un avis pendant 6 mois à compter du jour de sa réception, ou pendant un
@@ -284,7 +285,7 @@ export const privacy: LegalDocument = {
           head={['Qui', 'Quoi']}
           rows={[
             [
-              'Tout le monde, et les moteurs de recherche si vous leur permettez de montrer votre chaîne',
+              'Tout le monde, et les moteurs de recherche si vous leur permettez d’afficher votre chaîne',
               'Votre nom d’utilisateur, votre photo de profil, votre bannière, votre description, vos liens, votre niveau et votre nombre d’abonnés, la date de création de votre chaîne, ce que vous dites de votre diffusion, vos diffusions passées avec leur nombre de spectateurs, et vos messages dans les clavardages, avec une mention si vous êtes propriétaire ou modérateur de la chaîne',
             ],
             [
@@ -440,7 +441,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Les noms dans le clavardage de la chaîne du site, sans compte',
-                'Jusqu’à 90 jours après votre dernière visite, et environ 2 jours de plus au maximum. Si vous y avez prouvé votre identité, ou si nous vous avons nommé modérateur ou bloqué, jusqu’à ce que nous les supprimions',
+                'Jusqu’à 90 jours après votre dernière visite, et environ 2 jours de plus au maximum. Si vous vous y êtes authentifié, ou si nous vous avons nommé modérateur ou bloqué, jusqu’à ce que nous les supprimions',
               ],
               [
                 'Les adresses IP d’où provenaient vos diffusions',
@@ -484,7 +485,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Ce que nous n’avons pas pu livrer au serveur d’un tel abonné',
-                'Jusqu’à environ 30 jours après que nous avons abandonné',
+                'Jusqu’à environ 30 jours après l’abandon de nos tentatives',
               ],
               [
                 'Le journal',
@@ -501,8 +502,8 @@ export const privacy: LegalDocument = {
             ]}
           />
           <p>
-            Pour les comptes jamais confirmés et les noms sans compte, seul compte le temps pendant
-            lequel le serveur est en marche.
+            Pour les comptes jamais confirmés et les noms sans compte, seul le temps pendant lequel
+            le serveur est en marche est pris en compte.
           </p>
           <p>
             Lorsque vous supprimez votre compte, ce qui s’y rattache est supprimé immédiatement,
@@ -545,8 +546,8 @@ export const privacy: LegalDocument = {
             <li>
               d’exiger que nous cessions de montrer un renseignement à votre sujet, ou que nous
               empêchions les moteurs de recherche de le trouver, si cela vous cause un préjudice
-              grave ou enfreint la loi. Pour votre chaîne, vous pouvez faire vous-même la seconde
-              chose dans votre tableau de bord;
+              grave ou enfreint la loi. Dans votre tableau de bord, vous pouvez vous-même empêcher
+              les moteurs de recherche d’afficher votre chaîne;
             </li>
             <li>
               de vous opposer à une utilisation que nous fondons sur notre intérêt légitime, ou de
@@ -568,11 +569,11 @@ export const privacy: LegalDocument = {
             mots de passe, les jetons et votre clé de diffusion. Il n’indique pas non plus qui a
             décidé d’un bannissement, et ne contient ni les signalements visant votre chaîne ou vos
             messages, ni les avis de prétendue violation du droit d’auteur visant votre chaîne, ni
-            les dossiers, ni notre liste de ce que nous avons fait. D’un signalement que vous avez
-            envoyé au sujet d’un message, il contient le message, sauf si celui-ci était déjà masqué
-            lorsque vous l’avez envoyé. Écrivez-nous au sujet de ce qui manque. Nous ne pouvons pas
-            toujours tout vous donner, par exemple lorsque cela révélerait des renseignements sur
-            quelqu’un d’autre.
+            les dossiers, ni notre liste de ce que nous avons fait. Si vous avez signalé un message,
+            le fichier contient ce message, sauf s’il était déjà masqué au moment de votre
+            signalement. Écrivez-nous au sujet de ce qui manque. Nous ne pouvons pas toujours tout
+            vous donner, par exemple lorsque cela révélerait des renseignements sur quelqu’un
+            d’autre.
           </p>
           <p>
             Si vous ne pouvez pas vous connecter, par exemple parce que votre compte est suspendu ou
@@ -602,11 +603,11 @@ export const privacy: LegalDocument = {
             Les chaînes, les profils et les clavardages sont publics pour tout le monde, quel que
             soit l’âge. Il n’y a aucun moyen de rendre les vôtres privés, et nous ne savons pas qui
             a moins de 18 ans. C’est pourquoi nous demandons aux moteurs de recherche de ne pas
-            montrer une nouvelle chaîne tant que son propriétaire ne l’a pas permis dans le tableau
-            de bord. Les chaînes d’avant ce choix sont montrées jusqu’à ce que leur propriétaire le
-            désactive. Si vous avez moins de 18 ans, laissez-le désactivé, n’utilisez pas votre vrai
-            nom, et ne montrez ni n’écrivez où vous habitez ou quelle école vous fréquentez. Vos
-            parents peuvent nous écrire au sujet de votre compte.
+            afficher une nouvelle chaîne tant que son propriétaire ne l’a pas permis dans le tableau
+            de bord. Les chaînes créées avant l’arrivée de cette option sont affichées jusqu’à ce
+            que leur propriétaire la désactive. Si vous avez moins de 18 ans, laissez-la désactivée,
+            n’utilisez pas votre vrai nom, et ne montrez ni n’écrivez où vous habitez ou quelle
+            école vous fréquentez. Vos parents peuvent nous écrire au sujet de votre compte.
           </p>
         </>
       ),
