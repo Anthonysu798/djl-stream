@@ -18,6 +18,10 @@ import { terms } from './terms';
 //   open report            signalement en attente
 //   spam, bot, tag         message indésirable, robot, mot-clé
 //   copyright              droit d’auteur, in the singular
+//   copyright notice       avis de prétendue violation du droit d’auteur, as in the
+//                          act. Avis sur le droit d’auteur in short labels
+//   court case             procédure judiciaire, s’adresser au tribunal
+//   profile picture        photo de profil
 //   Fediverse              Fédivers
 //   viewer                 spectateur
 //   plugin                 module d’extension, then module

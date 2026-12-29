@@ -34,8 +34,8 @@ export const copyright: LegalDocument = {
       body: ({ contact }) => (
         <>
           <p>
-            Utilisez <Link href="/legal/copyright-notice">le formulaire</Link>, pour lequel il ne
-            faut pas de compte, ou écrivez à {contact}. Un avis doit indiquer&nbsp;:
+            Utilisez <Link href="/legal/copyright-notice">le formulaire</Link>, qui n’exige pas de
+            compte, ou écrivez à {contact}. Un avis doit indiquer&nbsp;:
           </p>
           <ol>
             <li>

@@ -189,9 +189,9 @@ export const guidelines: LegalDocument = {
             <Link href="/help/report-channel">aide</Link> en dit plus.
           </p>
           <p>
-            Les modérateurs d’une chaîne sont les plus rapides pour faire masquer un message.
-            Signalez-nous ce qui enfreint ces règles&nbsp;: nous examinons qui l’a écrit, et les
-            modérateurs ne sont pas prévenus. Ne signalez pas une chaîne ou un message seulement
+            Pour faire masquer un message, le plus rapide est de vous adresser aux modérateurs de la
+            chaîne. Signalez-nous ce qui enfreint ces règles&nbsp;: nous examinons qui l’a écrit, et
+            les modérateurs ne sont pas prévenus. Ne signalez pas une chaîne ou un message seulement
             parce que vous n’êtes pas d’accord.
           </p>
         </>
