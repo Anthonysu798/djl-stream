@@ -1080,6 +1080,17 @@ func (q *Queries) ResetAccountUserName(ctx context.Context, id string) error {
 	return err
 }
 
+const restartTimeToConfirm = `-- name: RestartTimeToConfirm :exec
+UPDATE accounts SET confirm_since = NULL, confirm_by = NULL WHERE id = ?
+`
+
+// For an account that was suspended. Nobody could confirm anything then, so that time
+// does not count, and the next code starts it anew.
+func (q *Queries) RestartTimeToConfirm(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, restartTimeToConfirm, id)
+	return err
+}
+
 const retireAccountUser = `-- name: RetireAccountUser :exec
 UPDATE users SET display_name = ?, previous_names = '', namechanged_at = NULL, scopes = NULL, timeout_until = NULL, disabled_at = ?, disabled_reason = ? WHERE id = ?
 `

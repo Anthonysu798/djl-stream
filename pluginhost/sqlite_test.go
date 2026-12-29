@@ -174,14 +174,11 @@ func TestPluginSQLStoreRefusesOversizedValuesCheaply(t *testing.T) {
 	store, _ := newTestSQLStore(t)
 	ctx := context.Background()
 
-	start := time.Now()
+	// SQLite's own refusal, and not the time limit or the check of the result.
+	const refusal = "string or blob too big"
 	result := store.query(ctx, "plugin", plugins.SQLRequest{SQL: "SELECT randomblob(100000000)"})
-	elapsed := time.Since(start)
-	if result.Error == "" {
-		t.Fatal("expected a 100 MB blob to be refused")
-	}
-	if elapsed > plugins.SQLCallTimeout {
-		t.Fatalf("refusing the blob took %s; it should fail before materializing", elapsed)
+	if !strings.Contains(result.Error, refusal) {
+		t.Fatalf("a 100 MB blob was not refused by SQLite: %q", result.Error)
 	}
 	if result := store.query(ctx, "plugin", plugins.SQLRequest{SQL: "SELECT hex(randomblob(10000000))"}); result.Error == "" {
 		t.Fatal("expected a 20 MB hex string to be refused")
@@ -193,31 +190,29 @@ func TestPluginSQLStoreRefusesOversizedValuesCheaply(t *testing.T) {
 }
 
 // The timeout starts before database/sql waits for the plugin's sole
-// connection. Two concurrent runaway calls must therefore expire together
-// rather than each getting a fresh timeout after the previous call finishes.
+// connection. A call must therefore end while another one still has that
+// connection, rather than get a fresh timeout once it is free.
 func TestPluginSQLStoreTimeoutIncludesConnectionWait(t *testing.T) {
 	store, _ := newTestSQLStore(t)
-	const runaway = "WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c) SELECT sum(i) FROM c"
+	entry, err := store.get("plugin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	busy, err := entry.db.Conn(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer busy.Close()
 
-	start := make(chan struct{})
-	results := make(chan plugins.SQLQueryResult, 2)
-	for range 2 {
-		go func() {
-			<-start
-			results <- store.query(context.Background(), "plugin", plugins.SQLRequest{SQL: runaway})
-		}()
-	}
-	started := time.Now()
-	close(start)
-	for range 2 {
-		if result := <-results; result.Error == "" {
-			t.Fatal("runaway query completed without a timeout")
+	results := make(chan plugins.SQLQueryResult, 1)
+	go func() { results <- store.query(t.Context(), "plugin", plugins.SQLRequest{SQL: "SELECT 1"}) }()
+	select {
+	case result := <-results:
+		if !strings.Contains(result.Error, context.DeadlineExceeded.Error()) {
+			t.Fatalf("a call without a connection ended with %q", result.Error)
 		}
-	}
-	// One after the other, they take at least twice the timeout. Anything below
-	// that is a slow machine.
-	if elapsed := time.Since(started); elapsed >= 2*plugins.SQLCallTimeout {
-		t.Fatalf("serialized calls took %s; timeout did not include the connection wait", elapsed)
+	case <-time.After(plugins.SQLCallTimeout + 20*time.Second):
+		t.Fatal("the timeout does not include the wait for the connection")
 	}
 }
 

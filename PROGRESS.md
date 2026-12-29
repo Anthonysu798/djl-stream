@@ -49,18 +49,20 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 
 - [ ] Native speakers check the translations. A language model wrote them. Start with Oromo, Tigrinya, Central Kurdish, Uyghur, Kinyarwanda, Maori, Igbo, Yoruba and Pashto
 - [ ] A French speaker reads the legal pages. The French help uses some other words than they do
-- [ ] Say in the dialog for deleting an account that backups can keep some data for a while, in all languages. The help and the privacy policy already do
-- [ ] Translate the operator pages, which are mostly in English in other languages
-- [ ] A form and a list for copyright notices. Until then they are handled by email with the templates
+- [x] Say in the dialog for deleting an account that backups can keep some data for a while, in all languages. The help and the privacy policy already do
+- [x] Translate the operator pages
+- [x] A form and a list for copyright notices
 - [x] A choice for each channel whether search engines may show it, off for new channels
 - [x] A setting for the privacy contact, apart from the general one
 - [x] Reports for the site's own channel and for single messages
 - [ ] Report single messages in the chat of the site's own channel. Until then only the channel as a whole can be reported there
 - [ ] Send the email about an urgent report also when the server restarts within the 10 minutes that it can wait. The report itself is always in the admin
 - [ ] Store stream keys only as a hash, so that a backup doesn't hold them
-- [ ] Delete guests of the chat and unconfirmed accounts that nobody uses
+- [x] Delete guests of the chat and unconfirmed accounts that nobody uses
 - [ ] Own admin accounts for each person, if more than one runs the site
-- [ ] Check with a keyboard and a screen reader, page by page
+- [x] Check with a keyboard and an automatic tool, page by page, see [docs/accessibility.md](docs/accessibility.md)
+- [ ] Have somebody who uses a screen reader try the site
+- [ ] Captions for live streams
 - [ ] Owner: decide about the two open code scanning alerts, 5 (password hashing) and 22 (email). Both were checked and are false alarms
 
 ## Watch

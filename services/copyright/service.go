@@ -251,7 +251,11 @@ func (s *Service) Enter(r *http.Request, entry Entry) (*Details, error) {
 func (s *Service) add(notice models.CopyrightNotice) (*models.CopyrightNotice, error) {
 	notice.Reference = newReference()
 	notice.KeepUntil = models.CopyrightRecordUntil(notice.ReceivedAt, false)
-	return s.repository.Add(notice)
+	added, err := s.repository.Add(notice)
+	if errors.Is(err, models.ErrAccountNotFound) {
+		return nil, ErrChannelUnknown
+	}
+	return added, err
 }
 
 func newReference() string {

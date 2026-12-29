@@ -52,6 +52,11 @@ UPDATE accounts SET confirm_since = (SELECT seconds FROM site_clock),
 	confirm_by = (SELECT seconds FROM site_clock) + max(0, min(CAST(@within AS INTEGER), CAST(@altogether AS INTEGER) - confirm_waited))
 WHERE accounts.id = @id AND email = @email AND has_to_confirm = 1 AND confirm_by IS NULL;
 
+-- name: RestartTimeToConfirm :exec
+-- For an account that was suspended. Nobody could confirm anything then, so that time
+-- does not count, and the next code starts it anew.
+UPDATE accounts SET confirm_since = NULL, confirm_by = NULL WHERE id = ?;
+
 -- name: StopTimeToConfirm :exec
 -- What went by with a code is still added up, or somebody could go on forever.
 UPDATE accounts SET confirm_waited = confirm_waited + COALESCE((SELECT seconds FROM site_clock) - confirm_since, 0),

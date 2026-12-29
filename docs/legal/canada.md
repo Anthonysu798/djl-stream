@@ -77,7 +77,7 @@ Sources: [the act of 2021, chapter 25](https://www.publicationsduquebec.gouv.qc.
 
 **Applies?** To messages that encourage a commercial activity. A code that somebody asked for, on a site that sells nothing, is most likely not one. Messages about an account need no consent even when they are commercial (s. 6(6)).
 
-- **Product:** sends codes and a note about a new address (`services/accounts/email.go`, `password.go`), and what you write to everybody under [**Announcements**](../guide.md#telling-everybody), with your name and contact below it. These emails have no way to unsubscribe. So use them only for what concerns the site or the accounts, such as new terms or a breach, and never for advertising.
+- **Product:** sends codes and a note about a new address (`services/accounts/email.go`, `password.go`), copyright notices to the owner of a channel and an answer to their sender (`services/copyright/letters.go`), and what you write to everybody under [**Announcements**](../guide.md#telling-everybody), with your name and contact below it. These emails have no way to unsubscribe. So use them only for what concerns the site or the accounts, such as new terms or a breach, and never for advertising.
 - **You:** the day you send news or offers, you need consent first, and in each message your name, mailing address, another way to reach you, and a way to unsubscribe that works for 60 days and takes effect within 10 business days. Don't add a slogan or an offer to the emails with codes. Penalties go up to $1 million for a person and $10 million for a company.
 - **Installing programs (s. 8):** cookies, HTML and JavaScript count as agreed to when somebody's conduct shows it. The site installs nothing else.
 
@@ -217,7 +217,7 @@ Sources: [duties of businesses](https://www.quebec.ca/culture/langue-francaise/e
 
 **Applies?** The rule of Ontario for websites (WCAG 2.0 AA) is for organizations with 50 or more employees there. The duties to plan and report of the Accessible Canada Act don't apply below 10 employees, and only to businesses under federal law. Human rights law applies to everybody. **[Lawyer]**
 
-- **Product:** the pages use headings, labels, landmarks and a link past the navigation. There are no captions for live streams, and nobody has checked the site against WCAG as a whole.
+- **Product:** the pages use headings, labels, landmarks and a link past the navigation. There are no captions for live streams. The pages were checked against WCAG with a tool and a keyboard, see [what was found](../accessibility.md), but not by an auditor or by people who use a screen reader.
 - **You:** answer when somebody can't use something, and help them.
 
 Sources: [O. Reg. 191/11](https://www.ontario.ca/laws/regulation/110191) (section 14), [Accessible Canada Regulations](https://laws-lois.justice.gc.ca/eng/regulations/SOR-2021-241/) (section 3)

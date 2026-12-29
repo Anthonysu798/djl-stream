@@ -216,7 +216,7 @@ export const privacy: LegalDocument = {
               les messages de clavardage qui existaient encore&nbsp;: ceux de la chaîne, y compris
               ceux d’autres personnes, et ceux que la personne a écrits sur d’autres chaînes, avec
               les noms d’utilisateur. Un dossier qui porte sur le droit d’auteur ne les contient
-              pas.
+              pas, ni les signalements visant des messages.
             </li>
           </ul>
           <p>
@@ -426,7 +426,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Un compte dont l’adresse courriel n’a jamais été confirmée, si vous vous êtes inscrit alors que le site pouvait envoyer des courriels',
-                'Jusqu’à 30 jours après que notre serveur de courriel a accepté le premier courriel contenant un code pour cette adresse, et environ 2 jours de plus au maximum. Si un code ultérieur ne peut pas être envoyé, les 30 jours recommencent avec le prochain qui peut l’être. Ils recommencent aussi si vous changez l’adresse, mais tout cela prend fin après 90 jours pendant lesquels vous aviez un code. Le compte demeure si aucun code n’a pu être envoyé, si vous avez déjà diffusé, s’il est suspendu, si vous modérez une chaîne, ou s’il existe un dossier à son sujet ou un signalement envoyé par vous ou visant votre chaîne',
+                'Jusqu’à 30 jours après que notre serveur de courriel a accepté le premier courriel contenant un code pour cette adresse, et environ 2 jours de plus au maximum. Si un code ultérieur ne peut pas être envoyé, les 30 jours recommencent avec le prochain qui peut l’être. Ils recommencent aussi si vous changez l’adresse, mais tout cela prend fin après 90 jours pendant lesquels vous aviez un code. Le compte demeure si aucun code n’a pu être envoyé, si vous avez déjà diffusé, s’il est suspendu, si vous modérez une chaîne, ou s’il existe un dossier à son sujet, un signalement envoyé par vous ou visant votre chaîne ou un de vos messages, ou un avis de prétendue violation du droit d’auteur visant votre chaîne',
               ],
               [
                 'Un navigateur connecté',

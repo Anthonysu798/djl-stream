@@ -125,6 +125,28 @@ func TestConfirmingKeepsAnAccountForGood(t *testing.T) {
 	}
 }
 
+// Nobody can confirm anything while an account is suspended.
+func TestRestoredAccountsGetTheirTimeAgain(t *testing.T) {
+	s := newSiteWithEmail(t)
+	account := s.createWaiting("alice")
+	if err := s.Suspend(account, "spam"); err != nil {
+		t.Fatal(err)
+	}
+	// The record of it would keep the account.
+	if _, err := s.repository.DeleteExpiredRecords(time.Now().AddDate(1, 0, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if removed := s.removeUnconfirmed(late); removed != 0 {
+		t.Errorf("deleted %d while suspended", removed)
+	}
+	if err := s.Restore(account.ID); err != nil {
+		t.Fatal(err)
+	}
+	if removed := s.removeUnconfirmed(late); removed != 0 {
+		t.Errorf("deleted %d after it was restored", removed)
+	}
+}
+
 func TestUnconfirmedAccountsThatStay(t *testing.T) {
 	s := newSiteWithEmail(t)
 	now := time.Now().UTC()

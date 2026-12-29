@@ -46,7 +46,7 @@ func (s *Service) ring(a *alarm, send func()) {
 	if !a.last.IsZero() {
 		wait = max(0, a.pause-s.now().Sub(a.last))
 	}
-	a.next = time.AfterFunc(wait, func() {
+	a.next = a.after(wait, func() {
 		a.mu.Lock()
 		a.last = s.now()
 		a.next = nil

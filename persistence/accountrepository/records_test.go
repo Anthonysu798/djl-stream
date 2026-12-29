@@ -144,6 +144,24 @@ func TestWhichDeletionLeavesARecord(t *testing.T) {
 	}
 }
 
+// It only has to say whose channel it is.
+func TestRecordAboutCopyrightHasNoMessages(t *testing.T) {
+	r := newRepository(t)
+	alice, channelID := reported(t, r)
+	r.mustExec(t, `INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, created_at, message_id, message_body)
+		VALUES ('r2', ?, ?, 'b', 'spam', ?, 'm', 'a rude word')`, channelID, alice.ID, time.Now().UTC())
+	for kind, messages := range map[models.RecordKind]int{models.RecordCopyright: 0, models.RecordSafety: 1} {
+		record, err := r.KeepRecord(alice.ID, kind, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, content, err := r.Record(record.ID)
+		if err != nil || strings.Count(string(content), "a rude word") != messages || !strings.Contains(string(content), "minors") {
+			t.Errorf("the record about %s: %s, %v", kind, content, err)
+		}
+	}
+}
+
 func TestRecordsHaveAnEnd(t *testing.T) {
 	r := newRepository(t)
 	alice := create(t, r, "alice")

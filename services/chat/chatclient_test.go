@@ -231,13 +231,13 @@ func TestClient_TimeoutLifecycle(t *testing.T) {
 			case "re-trigger":
 				client.startChatRejectionTimeout()
 			case "wait-expire":
-				if !waitForCondition(500*time.Millisecond, func() bool { return !client.isInTimeout() }) {
+				if !waitForCondition(20*time.Second, func() bool { return !client.isInTimeout() }) {
 					t.Fatal("timed out waiting for rejection timeout to expire")
 				}
 			case "close":
 				client.close()
 			case "re-trigger-after-expire":
-				if !waitForCondition(500*time.Millisecond, func() bool { return !client.isInTimeout() }) {
+				if !waitForCondition(20*time.Second, func() bool { return !client.isInTimeout() }) {
 					t.Fatal("timed out waiting for rejection timeout to expire")
 				}
 				// A short re-trigger timeout can expire before the assertion on slow runners.

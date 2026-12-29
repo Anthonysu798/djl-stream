@@ -3,6 +3,8 @@ package rtmp
 import (
 	"fmt"
 	"net"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,8 +44,10 @@ func TestStrangersWithWrongStreamKeys(t *testing.T) {
 	if n := len(s.refusals.streamKeys); n > maxRefusedAddresses {
 		t.Errorf("%d addresses are kept", n)
 	}
-	if n := len(hook.AllEntries()); n != 1 || hook.LastEntry().Level != log.InfoLevel {
-		t.Errorf("%d lines in the log, the last one %v; want one that is no warning", n, hook.LastEntry().Level)
+	// Connections of other tests can still be ending, which is in the log too.
+	lines := slices.DeleteFunc(hook.AllEntries(), func(line *log.Entry) bool { return !strings.HasPrefix(line.Message, "Refused ") })
+	if len(lines) != 1 || lines[0].Level != log.InfoLevel {
+		t.Errorf("%d lines in the log about this, want one that is no warning: %v", len(lines), lines)
 	}
 	if r := s.RefusedStreamKey("192.0.2.1"); r.Address != "192.0.2.1" {
 		t.Errorf("the streamer's own attempt is hidden by one from %s", r.Address)

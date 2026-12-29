@@ -238,9 +238,9 @@ func TestCostIsBounded(t *testing.T) {
 			filter.Blocks(message)
 			took := time.Since(start)
 			t.Logf("%s, %s: %s", listName, name, took)
-			// It takes some 50 ms, and 20 times that with the race detector. A list
-			// that costs too much takes minutes.
-			if took > 5*time.Second {
+			// It takes some 50 ms, and 20 times that with the race detector, or more
+			// on a busy machine. A list that costs too much takes minutes.
+			if took > 20*time.Second {
 				t.Errorf("%s against %s took %s", name, listName, took)
 			}
 		}

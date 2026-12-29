@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -261,7 +262,9 @@ func takeSnapshot(ctx context.Context, q *db.Queries, accountID string, kind mod
 		snapshot.addReports(ctx, q, accountID),
 	)
 	if kind == models.RecordCopyright {
-		snapshot.LeftOut = append(snapshot.LeftOut, "chat messages")
+		// These have a copy of the message.
+		snapshot.Reports = slices.DeleteFunc(snapshot.Reports, func(report SnapshotReport) bool { return report.Message != nil })
+		snapshot.LeftOut = append(snapshot.LeftOut, "chat messages and reports about them")
 		return snapshot, err
 	}
 	return snapshot, firstError(err, snapshot.addMessages(ctx, q, channel.ID, account.UserID))

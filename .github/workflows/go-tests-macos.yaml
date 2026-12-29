@@ -1,0 +1,49 @@
+# Runs the Go tests on macOS: on develop, every night and on demand. A release
+# runs them too, before its archives for macOS are built (release.yml).
+#
+# Not on every branch, because GitHub often has no Mac for this repository. Of the
+# 181 jobs that asked for one from 23 to 28 December 2026, 26 ran. For 126 GitHub
+# gave up after 15 to 30 minutes, and naming another version of macOS did not
+# help. It calls such a job cancelled and its run failed, although nothing was
+# tested. The job at the end says so.
+
+name: Go Tests on macOS
+
+on:
+  push:
+    branches: [develop]
+  schedule:
+    - cron: '10 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/go
+        with:
+          cache: tests
+
+      - name: Run tests
+        run: go test -timeout 30m ./...
+
+  not-tested:
+    name: Nothing was tested on macOS
+    needs: test
+    if: always() && needs.test.result == 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Say so
+        run: |
+          MSG="The Go tests did not run on macOS. Unless somebody cancelled them, GitHub had no machine. This says nothing about the code. Run this workflow again, or wait for the next night."
+          echo "::warning title=Not tested on macOS::$MSG"
+          echo ":warning: $MSG" >> "$GITHUB_STEP_SUMMARY"

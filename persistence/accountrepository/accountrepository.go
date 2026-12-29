@@ -363,10 +363,13 @@ func (r *Repository) Restore(accountID string) error {
 		if changed == 0 {
 			return models.ErrAccountNotFound
 		}
-		return q.EnableRestoredUser(ctx, db.EnableRestoredUserParams{
-			AccountID:      accountID,
-			DisabledReason: sql.NullString{String: suspendedUserReason, Valid: true},
-		})
+		return firstError(
+			q.RestartTimeToConfirm(ctx, accountID),
+			q.EnableRestoredUser(ctx, db.EnableRestoredUserParams{
+				AccountID:      accountID,
+				DisabledReason: sql.NullString{String: suspendedUserReason, Valid: true},
+			}),
+		)
 	})
 }
 

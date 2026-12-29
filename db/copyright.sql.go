@@ -11,10 +11,12 @@ import (
 	"time"
 )
 
-const addCopyrightNotice = `-- name: AddCopyrightNotice :exec
+const addCopyrightNotice = `-- name: AddCopyrightNotice :execrows
 
 INSERT INTO copyright_notices (id, reference, source, received_at, claimant, claimant_email, channel, account_id, happened_at, content, keep_until)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+SELECT ?1, ?2, ?3, ?4, ?5, ?6,
+	?7, ?8, ?9, ?10, ?11
+WHERE ?8 = '' OR EXISTS (SELECT 1 FROM accounts WHERE accounts.id = ?8)
 `
 
 type AddCopyrightNoticeParams struct {
@@ -33,8 +35,10 @@ type AddCopyrightNoticeParams struct {
 
 // Copyright notices. Used by persistence/copyrightrepository, and by
 // persistence/accountrepository when an account is deleted.
-func (q *Queries) AddCopyrightNotice(ctx context.Context, arg AddCopyrightNoticeParams) error {
-	_, err := q.db.ExecContext(ctx, addCopyrightNotice,
+// Not about an account that was deleted a moment ago, because no record of it would
+// say whose channel it was.
+func (q *Queries) AddCopyrightNotice(ctx context.Context, arg AddCopyrightNoticeParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, addCopyrightNotice,
 		arg.ID,
 		arg.Reference,
 		arg.Source,
@@ -47,7 +51,10 @@ func (q *Queries) AddCopyrightNotice(ctx context.Context, arg AddCopyrightNotice
 		arg.Content,
 		arg.KeepUntil,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const countCopyrightNotices = `-- name: CountCopyrightNotices :one

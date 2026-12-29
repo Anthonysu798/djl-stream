@@ -247,6 +247,16 @@ func TestLimitForANetwork(t *testing.T) {
 	}
 }
 
+func TestNoNoticeAboutAnAccountThatIsJustGone(t *testing.T) {
+	s := newSite(t, "mara")
+	if _, err := s.add(models.CopyrightNotice{Source: models.CopyrightNoticeByForm, ReceivedAt: time.Now(), Channel: "mara", AccountID: "gone"}); !errors.Is(err, ErrChannelUnknown) {
+		t.Errorf("the answer is %v", err)
+	}
+	if waiting, err := s.repository.CountWaiting(); waiting != 0 || err != nil {
+		t.Errorf("%d notices wait, %v", waiting, err)
+	}
+}
+
 func TestNobodyIsRefusedBecauseOfOthers(t *testing.T) {
 	s := newSite(t, "mara")
 	s.Service.now = s.now0
@@ -401,7 +411,7 @@ func TestForward(t *testing.T) {
 		t.Errorf("the claimant reads %s", emails[1].body)
 	}
 	record, content, err := s.accounts.Record(done.RecordID)
-	if !strings.Contains(string(content), `"messages":[]`) || !strings.Contains(string(content), `"leftOut":["chat messages"]`) {
+	if !strings.Contains(string(content), `"messages":[]`) || !strings.Contains(string(content), `"leftOut":["chat messages and reports about them"]`) {
 		t.Errorf("the record has %s", content)
 	}
 	if err != nil || record.Kind != models.RecordCopyright || record.Username != "mara" || !record.KeepUntil.Equal(notice.ReceivedAt.AddDate(0, 6, 0)) {

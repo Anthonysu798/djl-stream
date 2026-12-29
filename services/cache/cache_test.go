@@ -3,27 +3,32 @@ package cache
 import (
 	"strconv"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 )
 
 func TestExpiration(t *testing.T) {
-	ttl := 500 * time.Millisecond
-	c := New()
-	defer c.Stop()
+	// With a clock of its own, a busy machine makes no difference.
+	synctest.Test(t, func(t *testing.T) {
+		const ttl = 500 * time.Millisecond
+		c := New()
+		defer c.Stop()
 
-	inst := c.GetOrCreate("expiring", ttl)
-	inst.Set("k", []byte("v"))
+		inst := c.GetOrCreate("expiring", ttl)
+		inst.Set("k", []byte("v"))
 
-	if got := inst.Get("k"); string(got) != "v" {
-		t.Fatalf("immediate read: got %q want %q", got, "v")
-	}
+		time.Sleep(ttl - time.Millisecond)
+		if got := inst.Get("k"); string(got) != "v" {
+			t.Fatalf("read before the end: got %q want %q", got, "v")
+		}
 
-	time.Sleep(ttl + 250*time.Millisecond)
-	if got := inst.Get("k"); got != nil {
-		t.Errorf("after TTL: expected nil, got %q", got)
-	}
+		time.Sleep(2 * time.Millisecond)
+		if got := inst.Get("k"); got != nil {
+			t.Errorf("after TTL: expected nil, got %q", got)
+		}
+	})
 }
 
 func TestGetOrCreateReusesInstance(t *testing.T) {
@@ -47,7 +52,7 @@ func TestConcurrentSetAndGet(t *testing.T) {
 	c := New()
 	defer c.Stop()
 
-	inst := c.GetOrCreate("concurrent", 5*time.Second)
+	inst := c.GetOrCreate("concurrent", time.Hour)
 	const goroutines = 10
 
 	done := make(chan struct{})
@@ -58,7 +63,6 @@ func TestConcurrentSetAndGet(t *testing.T) {
 			key := "key" + strconv.Itoa(idx)
 			val := "val" + strconv.Itoa(idx)
 			inst.Set(key, []byte(val))
-			time.Sleep(50 * time.Millisecond)
 			assert.Equal(t, val, string(inst.Get(key)))
 		}(i)
 	}

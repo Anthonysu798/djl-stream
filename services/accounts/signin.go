@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/botguard"
@@ -199,7 +198,7 @@ func (a *attempt) forgive() {
 // hangs up: having no answer yet is an answer. It takes no slot meanwhile.
 func (a *attempt) holdUp() {
 	if a.isHeldUp {
-		time.Sleep(a.service.wrongDelay)
+		a.service.sleep(a.service.wrongDelay)
 	}
 }
 

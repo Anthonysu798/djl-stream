@@ -1,9 +1,13 @@
 -- Copyright notices. Used by persistence/copyrightrepository, and by
 -- persistence/accountrepository when an account is deleted.
 
--- name: AddCopyrightNotice :exec
+-- name: AddCopyrightNotice :execrows
+-- Not about an account that was deleted a moment ago, because no record of it would
+-- say whose channel it was.
 INSERT INTO copyright_notices (id, reference, source, received_at, claimant, claimant_email, channel, account_id, happened_at, content, keep_until)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+SELECT sqlc.arg('id'), sqlc.arg('reference'), sqlc.arg('source'), sqlc.arg('received_at'), sqlc.arg('claimant'), sqlc.arg('claimant_email'),
+	sqlc.arg('channel'), sqlc.arg('account_id'), sqlc.narg('happened_at'), sqlc.arg('content'), sqlc.arg('keep_until')
+WHERE sqlc.arg('account_id') = '' OR EXISTS (SELECT 1 FROM accounts WHERE accounts.id = sqlc.arg('account_id'));
 
 -- name: GetCopyrightNotice :one
 SELECT * FROM copyright_notices WHERE id = ?;

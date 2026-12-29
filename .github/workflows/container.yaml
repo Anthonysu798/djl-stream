@@ -41,7 +41,8 @@ jobs:
           load: true
           tags: djl-stream:test
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Only develop, like in .github/actions/go.
+          cache-to: ${{ github.ref == 'refs/heads/develop' && 'type=gha,mode=max' || '' }}
 
       - name: Start the container
         run: |

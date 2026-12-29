@@ -12,6 +12,10 @@ import (
 	"time"
 )
 
+// waitLimit ends a test that waits for something that never happens. It is that
+// long because of slow machines.
+const waitLimit = 20 * time.Second
+
 // captureEnv returns a HostEnv whose OnChat records every send, plus the slice
 // it records into. Enough to exercise the shared-engine dispatch path.
 func captureEnv() (*HostEnv, *[]ChatSendRequest, *sync.Mutex) {
@@ -326,6 +330,12 @@ module.exports = definePlugin({
 // would block on that mutex forever (and, from the tick, freeze onTick for
 // every plugin). Notify skips self-delivery on the emit chain.
 func TestEmitSelfSubscriptionDoesNotDeadlock(t *testing.T) {
+	// A blocked call gives up when its time is over. Make that much longer than
+	// this test waits, so that a slow machine doesn't look like a deadlock.
+	orig := NotifyTimeout
+	NotifyTimeout = 5 * time.Minute
+	defer func() { NotifyTimeout = orig }()
+
 	ctx := context.Background()
 	compiledEngines.resetForTest(ctx)
 	t.Cleanup(func() { compiledEngines.resetForTest(ctx) })
@@ -352,7 +362,7 @@ module.exports = definePlugin({
 	}()
 	select {
 	case <-done:
-	case <-time.After(NotifyTimeout / 2):
+	case <-time.After(waitLimit):
 		t.Fatal("Dispatch deadlocked on a re-entrant self-subscribed emit")
 	}
 }

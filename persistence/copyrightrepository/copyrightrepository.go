@@ -27,7 +27,8 @@ func New(ds *datastore.Datastore) *Repository {
 	return &Repository{datastore: ds}
 }
 
-// Add stores a new notice, and returns it with its ID.
+// Add stores a new notice, and returns it with its ID. It returns
+// models.ErrAccountNotFound when the account that it is about is gone.
 func (r *Repository) Add(notice models.CopyrightNotice) (*models.CopyrightNotice, error) {
 	id, err := shortid.Generate()
 	if err != nil {
@@ -39,7 +40,7 @@ func (r *Repository) Add(notice models.CopyrightNotice) (*models.CopyrightNotice
 
 	r.datastore.DbLock.Lock()
 	defer r.datastore.DbLock.Unlock()
-	return &notice, r.datastore.GetQueries().AddCopyrightNotice(context.Background(), db.AddCopyrightNoticeParams{
+	added, err := r.datastore.GetQueries().AddCopyrightNotice(context.Background(), db.AddCopyrightNoticeParams{
 		ID:            notice.ID,
 		Reference:     notice.Reference,
 		Source:        string(notice.Source),
@@ -52,6 +53,13 @@ func (r *Repository) Add(notice models.CopyrightNotice) (*models.CopyrightNotice
 		Content:       notice.Content,
 		KeepUntil:     notice.KeepUntil.UTC(),
 	})
+	if err != nil {
+		return nil, err
+	}
+	if added == 0 {
+		return nil, models.ErrAccountNotFound
+	}
+	return &notice, nil
 }
 
 // Notice returns models.ErrCopyrightNoticeNotFound when there is none.

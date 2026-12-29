@@ -82,11 +82,11 @@ Enter an SMTP server under **Platform settings**, with the address your emails c
 
 You can also give the server these settings when you start it, as `DJL_STREAM_SMTP_HOST`, `DJL_STREAM_SMTP_FROM` and so on, see [Settings from the environment](deploy.md#settings-from-the-environment).
 
-The server sends codes: to confirm an email address, to change it, and to choose a new password. When somebody changes a confirmed address, the old one gets a note about it. You get one yourself when there is an urgent report. Beyond that it only sends what you write to everybody under **Announcements**.
+The server sends codes: to confirm an email address, to change it, and to choose a new password. When somebody changes a confirmed address, the old one gets a note about it. You get one yourself when there is an urgent report or a new [copyright notice](#copyright-notices). When you forward a notice, or say why you don't, the owner of the channel and the sender get one. Beyond that it only sends what you write to everybody under **Announcements**.
 
 With email, people have to confirm their address before they can chat, stream or follow somebody. Without it nobody has to, which makes it easier for bots, and nobody can get back into an account with a forgotten password. If you add email later, accounts that did not confirm yet are asked to.
 
-Who signs up while a mail server is set has 30 days to confirm the address. Another address starts them again, and so does a later code that can't be sent, until there were 90 days with a code altogether. The time starts when the mail server takes the first email with a code, and the page that asks for the code says until when. As long as it refuses the emails or can't be reached, nobody is deleted for that. An address that the mail server always refuses keeps its account too, so look at the log for emails that can't be sent. When the time is over, the account is deleted and its username is free again. It stays if somebody streamed with it or moderates a channel, if it is suspended, or if there are reports or a record. Accounts from before you installed a version that does this stay, and so do all others if the server can't send email in the meantime. Guests of the chat of `/main` are deleted 90 days after they were last there, unless you made them a moderator or blocked them. This happens once a day, the first time some minutes after the start, and the log says how many there were. Only the time in which the server is on counts. So nobody is deleted because it was off, you restored an older backup, or its clock was wrong. The server has to be on for 10 minutes at a time to clean up, and the log says when it could not for a week.
+Who signs up while a mail server is set has 30 days to confirm the address. Another address starts them again, and so does a later code that can't be sent, until there were 90 days with a code altogether. The time starts when the mail server takes the first email with a code, and the page that asks for the code says until when. As long as it refuses the emails or can't be reached, nobody is deleted for that. An address that the mail server always refuses keeps its account too, so look at the log for emails that can't be sent. When the time is over, the account is deleted and its username is free again. It stays if somebody streamed with it or moderates a channel, if it is suspended, or if there are reports, a record or a copyright notice. Accounts from before you installed a version that does this stay, and so do all others if the server can't send email in the meantime. Guests of the chat of `/main` are deleted 90 days after they were last there, unless you made them a moderator or blocked them. This happens once a day, the first time some minutes after the start, and the log says how many there were. Only the time in which the server is on counts. So nobody is deleted because it was off, you restored an older backup, or its clock was wrong. The server has to be on for 10 minutes at a time to clean up, and the log says when it could not for a week.
 
 ### How much the server carries
 
@@ -146,7 +146,7 @@ Nothing is forwarded without you. A notice with an offer to settle, or a demand 
 
 #### Records
 
-A stream that is not recorded is gone when it ends, and chat messages are deleted after 2 hours. A record keeps what is known about an account at one moment: name, email address, the browsers that are signed in with their IP addresses, the channel, its streams with the address they came from, the reports about it and about messages it wrote, with their text, and the chat messages that are still there. A record about copyright leaves the chat messages out, because it only has to say who has the channel. It has no video and no pictures, and the address of a stream only for 90 days after its end. Only you can see it, under **Records**, and download it as a file.
+A stream that is not recorded is gone when it ends, and chat messages are deleted after 2 hours. A record keeps what is known about an account at one moment: name, email address, the browsers that are signed in with their IP addresses, the channel, its streams with the address they came from, the reports about it and about messages it wrote, with their text, and the chat messages that are still there. A record about copyright leaves the chat messages and the reports about them out, because it only has to say who has the channel. It has no video and no pictures, and the address of a stream only for 90 days after its end. Only you can see it, under **Records**, and download it as a file.
 
 | When                                                                       | Kept for                        |
 | -------------------------------------------------------------------------- | ------------------------------- |
@@ -419,8 +419,17 @@ Players such as VLC can open `https://your-server/hls/stream.m3u8` directly. For
 Put the player or the chat on another website with an iframe:
 
 ```html
-<iframe src="https://your-server/embed/video" width="720" height="405" allowfullscreen></iframe>
-<iframe src="https://your-server/embed/chat/readwrite" width="360" height="600"></iframe>
+<iframe
+	src="https://your-server/embed/video"
+	width="720"
+	height="405"
+	allowfullscreen
+></iframe>
+<iframe
+	src="https://your-server/embed/chat/readwrite"
+	width="360"
+	height="600"
+></iframe>
 ```
 
 `/embed/chat/readonly` shows the messages without a way to write, which suits an overlay in your broadcast.
