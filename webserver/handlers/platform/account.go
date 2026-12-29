@@ -3,6 +3,7 @@ package platform
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	log "github.com/sirupsen/logrus"
 
@@ -361,8 +362,13 @@ func (h *Handler) toAccount(account *models.Account) generated.PlatformAccount {
 	if pending := h.Accounts.PendingEmail(account); pending != "" {
 		pendingEmail = &pending
 	}
+	var confirmBy *time.Time
+	if !h.Accounts.EmailVerified(account) {
+		confirmBy = account.ConfirmBy
+	}
 	return generated.PlatformAccount{
 		PendingEmail:  pendingEmail,
+		ConfirmBy:     confirmBy,
 		Id:            account.ID,
 		Username:      account.Username,
 		Email:         account.Email,

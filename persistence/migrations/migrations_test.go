@@ -91,8 +91,8 @@ func TestRun_FreshDatabase(t *testing.T) {
 		t.Error("fresh install should not have legacy config table")
 	}
 
-	if v := gooseVersion(t, db); v != 13 {
-		t.Errorf("goose version = %d, want 13", v)
+	if v := gooseVersion(t, db); v != 16 {
+		t.Errorf("goose version = %d, want 16", v)
 	}
 
 	if !columnExists(t, db, "federated_servers", "priority") {
@@ -108,6 +108,9 @@ func TestRun_FreshDatabase(t *testing.T) {
 	}
 	if !columnExists(t, db, "broadcasts", "ip_address") {
 		t.Error("broadcasts table is missing ip_address column")
+	}
+	if !columnExists(t, db, "accounts", "confirm_by") {
+		t.Error("accounts table is missing confirm_by column")
 	}
 	for _, column := range []string{"broadcast_id", "urgent", "resolution"} {
 		if !columnExists(t, db, "channel_reports", column) {
@@ -136,8 +139,8 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// Goose should record the latest migration.
-	if v := gooseVersion(t, db); v != 13 {
-		t.Errorf("goose version = %d, want 13", v)
+	if v := gooseVersion(t, db); v != 16 {
+		t.Errorf("goose version = %d, want 16", v)
 	}
 
 	// Config version should still be 9, the legacy bridge was not invoked.
@@ -191,8 +194,8 @@ func TestRun_LegacyDatabasePreV9(t *testing.T) {
 	}
 
 	// Goose should have recorded the latest migration.
-	if v := gooseVersion(t, db); v != 13 {
-		t.Errorf("goose version = %d, want 13", v)
+	if v := gooseVersion(t, db); v != 16 {
+		t.Errorf("goose version = %d, want 16", v)
 	}
 }
 
@@ -278,6 +281,41 @@ func TestRun_UrgentReportsOfBefore(t *testing.T) {
 		t.Errorf("going back: %v", err)
 	}
 	if columnExists(t, db, "channel_reports", "urgent") || tableExists(t, db, "account_records") {
+		t.Error("going back left something behind")
+	}
+}
+
+// TestRun_GuestsStartAnew verifies that 00016 takes no guest for unused because of
+// what earlier versions did not write down, and leaves everybody else alone.
+func TestRun_GuestsStartAnew(t *testing.T) {
+	db := openTestDB(t)
+	// Each connection to a database in memory gets one of its own.
+	db.SetMaxOpenConns(1)
+	goose.SetBaseFS(embedMigrations)
+	if err := goose.SetDialect("sqlite3"); err != nil {
+		t.Fatal(err)
+	}
+	if err := goose.UpTo(db, ".", 13); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, db, `INSERT INTO users (id, display_name, display_color, type, authenticated_at, last_used) VALUES
+		('guest', 'a', 1, 'STANDARD', NULL, '2020-01-01 00:00:00'), ('unknown', 'b', 1, 'STANDARD', NULL, NULL),
+		('member', 'c', 1, 'STANDARD', '2020-01-01 00:00:00', '2020-01-01 00:00:00'), ('bot', 'd', 1, 'API', NULL, '2020-01-01 00:00:00')`)
+	mustExec(t, db, `INSERT INTO accounts (id, user_id, username, username_key, email, email_key, password_hash) VALUES ('a', 'member', 'c', 'c', 'c', 'c', '')`)
+	if err := goose.Up(db, "."); err != nil {
+		t.Fatal(err)
+	}
+	var today string
+	var deadlines int
+	mustScan(t, db.QueryRow(`SELECT group_concat(id) FROM (SELECT id FROM users WHERE last_used > datetime('now', '-1 hour') ORDER BY id)`), &today)
+	mustScan(t, db.QueryRow(`SELECT count(confirm_by) FROM accounts`), &deadlines)
+	if today != "guest,unknown" || deadlines != 0 {
+		t.Errorf("%s were there today, and %d accounts have to be confirmed", today, deadlines)
+	}
+	if err := goose.DownTo(db, ".", 13); err != nil {
+		t.Errorf("going back: %v", err)
+	}
+	if columnExists(t, db, "accounts", "confirm_by") {
 		t.Error("going back left something behind")
 	}
 }

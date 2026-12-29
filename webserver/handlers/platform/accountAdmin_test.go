@@ -402,6 +402,24 @@ func TestAdminDeletesASuspendedAccount(t *testing.T) {
 	site.signUp("alice")
 }
 
+func TestPeopleAreToldUntilWhenToConfirm(t *testing.T) {
+	site := newChannelSite(t, "alice")
+	until := time.Now().Add(time.Hour)
+	waiting := &models.Account{Username: "bob", ConfirmBy: &until}
+	if answer := site.toAccount(waiting); answer.ConfirmBy != nil {
+		t.Errorf("without email it says %v", answer.ConfirmBy)
+	}
+
+	settings := models.DefaultPlatformSettings()
+	settings.SMTP = models.SMTPSettings{Host: "127.0.0.1", Port: 25, From: "hello@example.com", Security: models.SMTPSecurityNone}
+	if err := site.ConfigRepository.SetPlatformSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	if answer := site.toAccount(waiting); answer.ConfirmBy == nil || !answer.ConfirmBy.Equal(until) {
+		t.Errorf("with email it says %v", answer.ConfirmBy)
+	}
+}
+
 func TestEveryBrowserHasItsOwnChatToken(t *testing.T) {
 	site := newChannelSite(t, "alice")
 	site.signInAnotherBrowser("alice", "another browser")

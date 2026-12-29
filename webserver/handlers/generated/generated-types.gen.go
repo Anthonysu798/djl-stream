@@ -1758,9 +1758,12 @@ type PaginatedUsers struct {
 
 // PlatformAccount The signed-in person.
 type PlatformAccount struct {
-	AvatarUrl     *string      `json:"avatarUrl,omitempty"`
-	BannerUrl     *string      `json:"bannerUrl,omitempty"`
-	Bio           string       `json:"bio"`
+	AvatarUrl *string `json:"avatarUrl,omitempty"`
+	BannerUrl *string `json:"bannerUrl,omitempty"`
+	Bio       string  `json:"bio"`
+
+	// ConfirmBy The day until which the email address has to be verified, or the account is deleted. Missing for an account that stays.
+	ConfirmBy     *time.Time   `json:"confirmBy,omitempty"`
 	CreatedAt     time.Time    `json:"createdAt"`
 	Email         string       `json:"email"`
 	EmailVerified bool         `json:"emailVerified"`

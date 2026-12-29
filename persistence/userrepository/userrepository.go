@@ -22,6 +22,13 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
+// guestUseInterval keeps a guest from writing to the database with every message.
+const guestUseInterval = 24 * time.Hour
+
+// GuestUnusedAfter is how long a guest is kept after they were last there. What is
+// stored can be guestUseInterval too early.
+const GuestUnusedAfter = 90*24*time.Hour + guestUseInterval
+
 // ErrHasAccount is the answer when somebody links another identity to the user of
 // an account, or takes one over with it. An account is entered with its password
 // alone. Anything else would outlast a new password, and sessions that were ended.
@@ -44,6 +51,8 @@ type UserRepository interface {
 	GetModeratorUsers() []*models.User
 	GetUserByID(id string) *models.User
 	GetUserByToken(token string) *models.User
+	UseGuests(userIDs []string, now time.Time) error
+	DeleteUnusedGuests(now time.Time, limit int) (int, error)
 	InsertExternalAPIUser(token string, name string, color int, scopes []string) error
 	IsDisplayNameAvailable(displayName string) (bool, error)
 	SetAccessTokenToOwner(token, userID string) error
@@ -330,7 +339,52 @@ func (r *SqlUserRepository) GetUserByToken(token string) *models.User {
 	if err != nil {
 		return nil
 	}
+	if now := time.Now().UTC(); !u.AuthenticatedAt.Valid && !u.IsBot && now.Sub(u.LastUsed.Time) >= guestUseInterval {
+		if err := r.UseGuests([]string{u.ID}, now); err != nil {
+			log.Errorln("unable to remember that a guest was there:", err)
+		}
+	}
 	return userFromColumns(u.ID, u.DisplayName, u.DisplayColor, u.CreatedAt, u.DisabledAt, u.DisabledReason, u.PreviousNames, u.NamechangedAt, u.AuthenticatedAt, u.Scopes, u.TimeoutUntil, u.IsBot)
+}
+
+// UseGuests remembers that people without an account were there, which keeps them
+// from being deleted. The others among them are left out.
+func (r *SqlUserRepository) UseGuests(userIDs []string, now time.Time) error {
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+	return r.datastore.GetQueries().UseGuests(context.Background(), db.UseGuestsParams{
+		Now:     sql.NullTime{Time: now.UTC(), Valid: true},
+		UserIds: userIDs,
+	})
+}
+
+// DeleteUnusedGuests deletes up to limit people without an account who were not
+// there for GuestUnusedAfter, with the tokens of their browsers, and returns how
+// many there were. Whoever has proven who they are, moderates, is blocked or timed
+// out, or wrote something that is still stored is not among them.
+func (r *SqlUserRepository) DeleteUnusedGuests(now time.Time, limit int) (int, error) {
+	r.datastore.DbLock.Lock()
+	defer r.datastore.DbLock.Unlock()
+
+	tx, err := r.datastore.DB.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback() //nolint:errcheck
+	q := r.datastore.GetQueries().WithTx(tx)
+
+	deleted, err := q.DeleteUnusedGuests(context.Background(), db.DeleteUnusedGuestsParams{
+		UnusedSince: sql.NullTime{Time: now.UTC().Add(-GuestUnusedAfter), Valid: true},
+		Now:         sql.NullTime{Time: now.UTC(), Valid: true},
+		MaxCount:    int64(limit),
+	})
+	if err != nil || len(deleted) == 0 {
+		return 0, err
+	}
+	if err := q.DeleteTokensOfUsers(context.Background(), deleted); err != nil {
+		return 0, err
+	}
+	return len(deleted), tx.Commit()
 }
 
 // SetAccessTokenToOwner will reassign an access token to be owned by a

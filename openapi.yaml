@@ -7588,6 +7588,10 @@ components:
         pendingEmail:
           type: string
           description: A new address that replaces the one above once it is verified.
+        confirmBy:
+          type: string
+          format: date-time
+          description: The day until which the email address has to be verified, or the account is deleted. Missing for an account that stays.
         avatarUrl:
           type: string
         bannerUrl:

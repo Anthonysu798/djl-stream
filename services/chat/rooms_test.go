@@ -703,6 +703,11 @@ func TestDisconnectToken(t *testing.T) {
 	}
 	eventually(t, func() bool { return len(s.GetClients()) == 1 })
 
+	// Guests in the chat of a channel are nobody.
+	if connected := s.ConnectedUsers(); !slices.Equal(connected, []string{user.ID, user.ID, user.ID, user.ID}) {
+		t.Errorf("%v are connected, and not ann with four connections", connected)
+	}
+
 	s.DisconnectToken("")
 	s.DisconnectToken("nobody has this")
 	s.DisconnectToken(token)

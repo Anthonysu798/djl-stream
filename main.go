@@ -48,6 +48,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/cache"
 	"github.com/Anthonysu798/djl-stream/services/channels"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/cleanup"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 	"github.com/Anthonysu798/djl-stream/services/levels"
@@ -401,6 +402,13 @@ func main() {
 	if err := announcementsSvc.Start(ctx); err != nil {
 		log.Fatalln("failed to start the announcements", err)
 	}
+	cleanupSvc := cleanup.New(cleanup.Deps{
+		Accounts:   accountsSvc,
+		Guests:     userRepository,
+		Chat:       chatSvc,
+		Deliveries: apSvc.Workerpool(),
+	})
+	cleanupSvc.Start(ctx)
 	ypSvc.SetGetStatus(streamSvc.GetStatus)
 	channelsSvc.SetLive(broadcastsSvc)
 	rtmpSvc.SetChannels(broadcastsSvc)
@@ -586,7 +594,7 @@ func main() {
 	// caused and finish the recording. The deferred calls above stop the rest.
 	finish(ctx, endBroadcastLimit, streamSvc.Stop, broadcastsSvc.Stop)
 
-	finish(ctx, finishLimit, webhooksSvc.Stop, recordingsSvc.Stop, announcementsSvc.Stop)
+	finish(ctx, finishLimit, webhooksSvc.Stop, recordingsSvc.Stop, announcementsSvc.Stop, cleanupSvc.Stop)
 }
 
 // finish stops services at the same time, each within the limit.

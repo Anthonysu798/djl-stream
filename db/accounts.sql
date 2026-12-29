@@ -20,7 +20,7 @@ SELECT count(*) FROM users WHERE lower(display_name) = @name_key AND (type = 'AP
 INSERT INTO users(id, display_name, display_color, previous_names, created_at, authenticated_at) VALUES (?, ?, ?, ?, ?, ?);
 
 -- name: CreateAccount :exec
-INSERT INTO accounts(id, user_id, username, username_key, email, email_key, password_hash, language, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO accounts(id, user_id, username, username_key, email, email_key, password_hash, language, created_at, confirm_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: CreateAccountChannel :exec
 INSERT INTO channels(id, account_id, stream_key, stream_key_hash, chat_settings, created_at) VALUES (?, ?, ?, ?, ?, ?);
@@ -35,10 +35,13 @@ SELECT id FROM channels WHERE account_id = ?;
 UPDATE accounts SET password_hash = ? WHERE id = ?;
 
 -- name: SetAccountEmail :exec
-UPDATE accounts SET email = ?, email_key = ?, email_verified_at = ? WHERE id = ?;
+-- Once an address was confirmed, the account stays also when the next one is not.
+UPDATE accounts SET email = @email, email_key = @email_key, email_verified_at = @email_verified_at,
+	confirm_by = CASE WHEN @email_verified_at IS NULL THEN confirm_by END
+WHERE id = @id;
 
 -- name: SetAccountEmailVerified :exec
-UPDATE accounts SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL;
+UPDATE accounts SET email_verified_at = ?, confirm_by = NULL WHERE id = ? AND email_verified_at IS NULL;
 
 -- name: SetAccountProfile :exec
 UPDATE accounts SET bio = ?, links = ? WHERE id = ?;
