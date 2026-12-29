@@ -1,6 +1,7 @@
 package channels
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 
@@ -13,7 +14,6 @@ import (
 const (
 	maxReportLength       = 1000
 	maxResolutionLength   = 500
-	maxOpenReports        = 500
 	maxCategoryNameLength = 60
 )
 
@@ -36,8 +36,7 @@ func (s *Service) Report(accountID string, channel *models.Channel, reason, deta
 	}
 	report.AccountID = channel.AccountID
 	added, err := s.repository.AddReport(channel.ID, accountID, *report)
-	s.raiseAlarm(added, report)
-	return err
+	return s.finish(report, added, err)
 }
 
 // ReportMessage tells the operator about a message in the chat of a channel. That
@@ -50,8 +49,7 @@ func (s *Service) ReportMessage(accountID string, channel *models.Channel, messa
 		return err
 	}
 	added, err := s.repository.AddMessageReport(channel.ID, messageID, accountID, *report)
-	s.raiseAlarm(added, report)
-	return err
+	return s.finish(report, added, err)
 }
 
 func (s *Service) newReport(accountID string, channel *models.Channel, reason, details string) (*channelrepository.Report, error) {
@@ -66,12 +64,19 @@ func (s *Service) newReport(accountID string, channel *models.Channel, reason, d
 	if err != nil {
 		return nil, err
 	}
+	confirmed := !s.accounts.EmailRequired()
+	if !confirmed {
+		if confirmed, err = s.repository.HasConfirmedAddress(accountID); err != nil {
+			return nil, err
+		}
+	}
 	report := &channelrepository.Report{
 		ID:        id,
 		Reason:    reason,
 		Details:   details,
 		CreatedAt: s.now(),
 		Urgent:    urgentReasons[reason],
+		Confirmed: confirmed,
 	}
 	if live, isLive := s.live.LiveChannel(channel.ID); isLive {
 		report.BroadcastID = live.BroadcastID
@@ -79,16 +84,26 @@ func (s *Service) newReport(accountID string, channel *models.Channel, reason, d
 	return report, nil
 }
 
-func (s *Service) raiseAlarm(added bool, report *channelrepository.Report) {
+// finish raises the alarm if the report needs it and was saved.
+func (s *Service) finish(report *channelrepository.Report, added bool, err error) error {
 	if added && report.Urgent && s.alarm != nil {
-		s.alarm.UrgentReport()
+		s.alarm.UrgentReport(report.Confirmed)
 	}
+	if errors.Is(err, channelrepository.ErrTooManyReports) {
+		return ErrTooMany
+	}
+	return err
 }
 
-// OpenReports returns what the operator has not handled: the urgent ones
-// first, then the oldest.
-func (s *Service) OpenReports() ([]channelrepository.Report, error) {
-	return s.repository.OpenReports(maxOpenReports)
+// OpenReports returns some of what the operator has not handled, and how much there
+// is: the urgent ones first, then those of people with a confirmed address, then the
+// oldest.
+func (s *Service) OpenReports(offset, limit int) (reports []channelrepository.Report, total int, err error) {
+	if total, _, err = s.repository.CountOpenReports(); err != nil {
+		return nil, 0, err
+	}
+	reports, err = s.repository.OpenReports(offset, limit)
+	return reports, total, err
 }
 
 // CountOpenReports returns how many reports the operator has not handled, and how

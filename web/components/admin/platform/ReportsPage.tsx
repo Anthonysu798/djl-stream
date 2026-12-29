@@ -1,4 +1,4 @@
-import { FC, useCallback, useEffect, useState } from 'react';
+import { FC, useState } from 'react';
 import { Button } from 'antd';
 import { ArrowUpRight01Icon, Flag02Icon, UserAccountIcon } from '@hugeicons/core-free-icons';
 import { REPORTS_CHANGED_EVENT } from '../../../hooks/useOpenReports';
@@ -16,37 +16,32 @@ import { RowAction, RowActions } from '../data/RowActions';
 import { EmptyState, PageHeader, Panel } from '../ui/AdminPage';
 import { HandleReportDialog } from './HandleReportDialog';
 import { SuspendDialog } from './SuspendDialog';
-import { noticeSignedOut, usePlatformRequest } from './usePlatformRequest';
+import { usePages } from './usePages';
+import { usePlatformRequest } from './usePlatformRequest';
 import styles from './platform.module.scss';
 
 const { Channel, Operator, Safety } = Localization.Platform;
 const { Reasons } = Channel;
 
+const PAGE_SIZE = 25;
+
 // What people reported and nobody has looked at yet.
 export const ReportsPage: FC = () => {
   const { t } = useTranslation();
   const run = usePlatformRequest();
-  // Null until the server has answered.
-  const [reports, setReports] = useState<ChannelReport[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const [suspending, setSuspending] = useState<ChannelReport | null>(null);
   const [handling, setHandling] = useState<ChannelReport | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      setReports(await platformApi.getPlatformReports());
-      setFailed(false);
-      // The sidebar has their number.
-      window.dispatchEvent(new Event(REPORTS_CHANGED_EVENT));
-    } catch (error) {
-      noticeSignedOut(error);
-      setFailed(true);
-    }
-  }, []);
+  const { rows, isLoading, failed, load, pagination } = usePages<ChannelReport>(async query => {
+    const { total, reports } = await platformApi.getPlatformReports(query);
+    // The sidebar has their number.
+    window.dispatchEvent(new Event(REPORTS_CHANGED_EVENT));
+    return { total, rows: reports };
+  }, PAGE_SIZE);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  // Empty for a message whose author had deleted their account.
+  const nameOf = ({ username, channel, message }: ChannelReport) =>
+    username || (message ? '' : channel);
 
   const reasonOf = ({ reason }: ChannelReport) =>
     t(Reasons[reason as keyof typeof Reasons] ?? Reasons.other);
@@ -94,17 +89,21 @@ export const ReportsPage: FC = () => {
       narrow: 'lead',
       // Whom it is about, which for a message is not the owner of the channel.
       render: (_, report) => {
-        const name = report.username || report.channel;
+        const name = nameOf(report);
         return (
           <span className={styles.stack}>
-            <a
-              className={styles.link}
-              href={`/${encodeURIComponent(name)}/`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {name}
-            </a>
+            {name ? (
+              <a
+                className={styles.link}
+                href={`/${encodeURIComponent(name)}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {name}
+              </a>
+            ) : (
+              <strong>{t(Safety.Actions.account_deleted)}</strong>
+            )}
             <span>{report.message ? t(Safety.chatMessage) : t(Operator.channel)}</span>
             <span>{formatWhen(report.createdAt)}</span>
           </span>
@@ -167,7 +166,7 @@ export const ReportsPage: FC = () => {
               />
             )}
           </RowActions>
-          {/* The server's own channel has no account. */}
+          {/* The server's own channel has no account, and that of an author can be gone. */}
           {report.accountId && (
             <Button
               type="text"
@@ -179,7 +178,7 @@ export const ReportsPage: FC = () => {
             </Button>
           )}
           <Button
-            aria-label={`${t(Operator.markHandled)}: ${report.username || report.channel || 'main'}`}
+            aria-label={`${t(Operator.markHandled)}: ${nameOf(report) || t(Safety.Actions.account_deleted)}`}
             onClick={() => setHandling(report)}
           >
             {t(Operator.markHandled)}
@@ -198,9 +197,10 @@ export const ReportsPage: FC = () => {
         ) : (
           <DataTable
             columns={columns}
-            dataSource={reports ?? []}
-            loading={!reports}
+            dataSource={rows}
+            loading={isLoading}
             rowKey="id"
+            pagination={pagination}
             empty={
               <EmptyState icon={<Icon icon={Flag02Icon} size={20} />} title={t(Operator.noReports)}>
                 {t(Operator.noReportsHint)}

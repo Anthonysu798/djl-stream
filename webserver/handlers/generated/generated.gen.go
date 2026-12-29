@@ -763,7 +763,7 @@ type ServerInterface interface {
 	DownloadAccountRecord(w http.ResponseWriter, r *http.Request, recordId string)
 	// GetPlatformReports List open reports
 	// (GET /admin/platform/reports)
-	GetPlatformReports(w http.ResponseWriter, r *http.Request)
+	GetPlatformReports(w http.ResponseWriter, r *http.Request, params GetPlatformReportsParams)
 	// CountPlatformReports Count open reports
 	// (GET /admin/platform/reports/count)
 	CountPlatformReports(w http.ResponseWriter, r *http.Request)
@@ -2540,7 +2540,7 @@ func (_ Unimplemented) DownloadAccountRecord(w http.ResponseWriter, r *http.Requ
 
 // GetPlatformReports List open reports
 // (GET /admin/platform/reports)
-func (_ Unimplemented) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
+func (_ Unimplemented) GetPlatformReports(w http.ResponseWriter, r *http.Request, params GetPlatformReportsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -7279,8 +7279,40 @@ func (siw *ServerInterfaceWrapper) DownloadAccountRecord(w http.ResponseWriter, 
 // GetPlatformReports operation middleware
 func (siw *ServerInterfaceWrapper) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPlatformReportsParams
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetPlatformReports(w, r)
+		siw.Handler.GetPlatformReports(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {

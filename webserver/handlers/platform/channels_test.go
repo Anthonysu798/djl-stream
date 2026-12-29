@@ -452,6 +452,18 @@ func TestOwnChannel(t *testing.T) {
 	}
 }
 
+// openReports returns the first page of what the operator has to handle.
+func (s *channelSite) openReports() []generated.ChannelReport {
+	s.t.Helper()
+	list := readAnswer[generated.ChannelReportList](s.t, s.ask("", "", func(w http.ResponseWriter, r *http.Request) {
+		s.GetPlatformReports(w, r, generated.GetPlatformReportsParams{})
+	}))
+	if list.Total < len(list.Reports) {
+		s.t.Errorf("%d of %d reports", len(list.Reports), list.Total)
+	}
+	return list.Reports
+}
+
 func TestReportsForTheOperator(t *testing.T) {
 	s := newChannelSite(t, "anna", "bob")
 	expectAnswer(t, "a wrong reason", s.ask("bob", `{"reason": "boring"}`, onChannel("anna", s.ReportChannel)), http.StatusBadRequest, "invalid")
@@ -461,13 +473,13 @@ func TestReportsForTheOperator(t *testing.T) {
 	for range 2 {
 		expectAnswer(t, "a report", s.ask("bob", `{"reason": "spam", "details": "Ads"}`, onChannel("anna", s.ReportChannel)), http.StatusNoContent, "")
 	}
-	reports := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports))
+	reports := s.openReports()
 	if len(reports) != 1 || reports[0].Channel != "anna" || reports[0].Reporter != "bob" || reports[0].Details != "Ads" {
 		t.Fatalf("reports = %+v", reports)
 	}
 	expectAnswer(t, "handled", s.ask("", "", onChannel(reports[0].Id, s.ResolvePlatformReport)), http.StatusNoContent, "")
 	expectAnswer(t, "unknown", s.ask("", "", onChannel("nothing", s.ResolvePlatformReport)), http.StatusNotFound, "not_found")
-	if left := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports)); len(left) != 0 {
+	if left := s.openReports(); len(left) != 0 {
 		t.Errorf("left = %+v", left)
 	}
 
@@ -485,7 +497,7 @@ func TestReportsAboutTheServersOwnChannel(t *testing.T) {
 	for range 2 {
 		expectAnswer(t, "a report", s.ask("bob", `{"reason": "minors", "details": "Look"}`, onChannel("Main", s.ReportChannel)), http.StatusNoContent, "")
 	}
-	reports := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports))
+	reports := s.openReports()
 	if len(reports) != 1 || reports[0].Channel != "main" || reports[0].AccountId != "" || reports[0].Username != "" || !reports[0].Urgent || reports[0].Message != nil {
 		t.Fatalf("reports = %+v", reports)
 	}
@@ -526,7 +538,7 @@ func TestReportsAboutMessages(t *testing.T) {
 		t.Fatal(err)
 	}
 	expectAnswer(t, "a message that is gone", report("mia", "olga", spam), http.StatusNotFound, "message_gone")
-	reports := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports))
+	reports := s.openReports()
 	if len(reports) != 4 {
 		t.Fatalf("reports = %+v", reports)
 	}
@@ -561,15 +573,50 @@ func TestReportsAboutMessages(t *testing.T) {
 	if err := s.Accounts.Remove(s.accountOf("olga")); err != nil {
 		t.Fatal(err)
 	}
-	left := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports))
+	left := s.openReports()
 	if len(left) != 2 || left[0].Channel != "" || left[0].Username != "paul" || left[1].Reporter != "" {
 		t.Errorf("left = %+v", left)
 	}
 	if err := s.Accounts.Remove(s.accountOf("paul")); err != nil {
 		t.Fatal(err)
 	}
-	if left := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports)); len(left) != 0 {
+	if left := s.openReports(); len(left) != 0 {
 		t.Errorf("left = %+v", left)
+	}
+}
+
+// Somebody writes something terrible and deletes the account before anybody can
+// report it.
+func TestReportOfAMessageWhoseAuthorIsGone(t *testing.T) {
+	s, olga, paul := newChatSite(t)
+	s.write(olga.ID, "m1", paul)
+	s.write(models.MainChannelID, "m2", &models.Channel{OwnerUserID: "a guest"})
+	if err := s.Accounts.Remove(s.accountOf("paul")); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		expectAnswer(t, "a report", s.ask("vic", `{"reason": "minors", "messageId": "m1"}`, onChannel("olga", s.ReportChannel)), http.StatusNoContent, "")
+	}
+	expectAnswer(t, "a guest never had an account", s.ask("vic", `{"reason": "minors", "messageId": "m2"}`, onChannel("main", s.ReportChannel)), http.StatusNotFound, "message_gone")
+
+	reports := s.openReports()
+	if len(reports) != 1 || reports[0].AccountId != "" || reports[0].Username != "" || reports[0].Channel != "olga" || reports[0].Message == nil || reports[0].Message.Html != "<p>m1</p>" || !reports[0].Urgent {
+		t.Fatalf("reports = %+v", reports)
+	}
+	export := readAnswer[generated.AccountExport](t, s.ask("vic", "", s.ExportAccount))
+	if len(export.Reports) != 1 || export.Reports[0].Channel != "olga" || export.Reports[0].Message.Author != nil || *export.Reports[0].Message.Html != "<p>m1</p>" {
+		t.Errorf("the export has %+v", export.Reports)
+	}
+	expectAnswer(t, "handled", s.ask("", `{"note": "Told the police"}`, onChannel(reports[0].Id, s.ResolvePlatformReport)), http.StatusNoContent, "")
+	if did := s.did(); did != "report_resolved  Told the police" {
+		t.Errorf("the operator did %q", did)
+	}
+	// Nothing of it is about olga, and nothing was kept of paul.
+	if err := s.Accounts.Remove(s.accountOf("olga")); err != nil {
+		t.Fatal(err)
+	}
+	if records := s.records(); len(records) != 0 {
+		t.Errorf("records = %+v", records)
 	}
 }
 

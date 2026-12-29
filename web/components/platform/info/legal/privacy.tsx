@@ -105,8 +105,8 @@ export const privacy: LegalDocument = {
               you next claim a daily reward;
             </li>
             <li>
-              reports that you send, with your name, and reports about your channel or about
-              messages that you wrote;
+              reports that you send, with your name and whether your email address was confirmed
+              then, and reports about your channel or about messages that you wrote;
             </li>
             <li>
               which emails to everybody were meant for you, whether and when they were sent, and
@@ -400,7 +400,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'An open report, with a copy of the message if it is about one',
-                'Until we have handled it or the reported account is deleted. If it is about a message, that is the account of who wrote it, so it stays when the channel is deleted, without the name of the channel. If you sent it and delete your account, it stays without your name, but with what you wrote',
+                'Until we have handled it or the reported account is deleted. If it is about a message, that is the account of who wrote it, so it stays when the channel is deleted, without the name of the channel. If that account was deleted before the report, it stays until we have handled it, without the name. If you sent it and delete your account, it stays without your name, but with what you wrote and whether your email address was confirmed',
               ],
               [
                 'A report that we have handled, with our note and which stream was on',
@@ -458,7 +458,8 @@ export const privacy: LegalDocument = {
             stays longer according to this table: records, copyright notices, an open report without
             your name, what we did about the account, logs and backups. Messages that you wrote in
             other channels lose your name and are deleted with the other messages, after about two
-            hours. For up to 2 days an entry stays that says that there was an account: a number
+            hours. If somebody reports one of them in that time, the report keeps a copy without
+            your name. For up to 2 days an entry stays that says that there was an account: a number
             that is made up, the time it was created and deleted, and a color. It has no name or
             address.
           </p>

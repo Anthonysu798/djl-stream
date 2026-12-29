@@ -509,7 +509,7 @@ func (q *Queries) GetRecordMessages(ctx context.Context, arg GetRecordMessagesPa
 }
 
 const getRecordReports = `-- name: GetRecordReports :many
-SELECT channel_reports.id, channel_reports.channel_id, channel_reports.account_id, channel_reports.reporter_id, channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.resolved_at, channel_reports.broadcast_id, channel_reports.urgent, channel_reports.resolution, channel_reports.message_id, channel_reports.message_body, channel_reports.message_at, channel_reports.message_hidden, COALESCE(accounts.username, '') AS reporter, COALESCE(owners.username, '') AS handle
+SELECT channel_reports.id, channel_reports.channel_id, channel_reports.account_id, channel_reports.reporter_id, channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.resolved_at, channel_reports.broadcast_id, channel_reports.urgent, channel_reports.resolution, channel_reports.message_id, channel_reports.message_body, channel_reports.message_at, channel_reports.message_hidden, channel_reports.reporter_confirmed, COALESCE(accounts.username, '') AS reporter, COALESCE(owners.username, '') AS handle
 FROM channel_reports
 LEFT JOIN accounts ON accounts.id = channel_reports.reporter_id
 LEFT JOIN channels ON channels.id = channel_reports.channel_id
@@ -555,6 +555,7 @@ func (q *Queries) GetRecordReports(ctx context.Context, arg GetRecordReportsPara
 			&i.ChannelReport.MessageBody,
 			&i.ChannelReport.MessageAt,
 			&i.ChannelReport.MessageHidden,
+			&i.ChannelReport.ReporterConfirmed,
 			&i.Reporter,
 			&i.Handle,
 		); err != nil {

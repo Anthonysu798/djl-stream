@@ -16,7 +16,11 @@ var (
 	ErrReportNotFound   = errors.New("there is no such report")
 	ErrMessageNotFound  = errors.New("there is no such message")
 	ErrOwnMessage       = errors.New("the message is by the reporter")
+	ErrTooManyReports   = errors.New("the reporter has too many open reports")
 )
+
+// MaxOpenReportsOfOne is how many open reports one account can have.
+const MaxOpenReportsOfOne = 20
 
 // Report is a complaint about a channel, or about a message in its chat.
 type Report struct {
@@ -26,7 +30,7 @@ type Report struct {
 	Channel string
 	// AccountID is the account that it is about, and Username its name: the owner
 	// of the channel, or the author of the message. They are empty for the server's
-	// own channel.
+	// own channel, and for a message whose author had deleted their account.
 	AccountID string
 	Username  string
 	// Reporter is a username.
@@ -36,6 +40,9 @@ type Report struct {
 	CreatedAt time.Time
 	// Urgent is set for a reason that can't wait.
 	Urgent bool
+	// Confirmed is set when the reporter had a confirmed address, or nobody needed
+	// one. It is not read back.
+	Confirmed bool
 	// BroadcastID is the broadcast that was live, or empty. Reports that are read
 	// have its title and start instead, unless it is gone.
 	BroadcastID        string
@@ -126,64 +133,89 @@ func (r *Repository) DeleteCategory(slug string) error {
 }
 
 // AddReport saves a report about a channel and tells whether it did. Somebody can
-// have one open report about a channel, and one more for each urgent reason.
-// channelID and reporterID are ids, unlike the names in a Report. The AccountID is
-// that of the owner.
+// have one open report about a channel, and one more for each urgent reason, but
+// not more than MaxOpenReportsOfOne altogether. channelID and reporterID are ids,
+// unlike the names in a Report. The AccountID is that of the owner.
 func (r *Repository) AddReport(channelID, reporterID string, report Report) (added bool, err error) {
-	r.datastore.DbLock.Lock()
-	defer r.datastore.DbLock.Unlock()
-	count, err := r.datastore.GetQueries().AddChannelReport(context.Background(), db.AddChannelReportParams{
-		ID:          report.ID,
-		ChannelID:   channelID,
-		AccountID:   report.AccountID,
-		Reason:      report.Reason,
-		Details:     report.Details,
-		CreatedAt:   report.CreatedAt.UTC(),
-		BroadcastID: report.BroadcastID,
-		Urgent:      report.Urgent,
-		ReporterID:  reporterID,
+	return r.addReport(reporterID, func(ctx context.Context, queries *db.Queries) (int64, error) {
+		return queries.AddChannelReport(ctx, db.AddChannelReportParams{
+			ID:                report.ID,
+			ChannelID:         channelID,
+			AccountID:         report.AccountID,
+			Reason:            report.Reason,
+			Details:           report.Details,
+			CreatedAt:         report.CreatedAt.UTC(),
+			BroadcastID:       report.BroadcastID,
+			Urgent:            report.Urgent,
+			ReporterConfirmed: report.Confirmed,
+			ReporterID:        reporterID,
+		})
 	})
-	return count > 0, err
 }
 
 // AddMessageReport saves a report about a message in the chat of a channel, with a
 // copy of the message, and tells whether it did. Somebody can have as many about a
-// message as AddReport allows about a channel. It returns ErrMessageNotFound for a
-// message that is not stored, or whose author has no account anymore, and
+// message as AddReport allows about a channel. The author can have deleted their
+// account since. It returns ErrMessageNotFound for a message that is not stored, and
 // ErrOwnMessage for one of the reporter.
 func (r *Repository) AddMessageReport(channelID, messageID, reporterID string, report Report) (added bool, err error) {
-	err = r.transaction(func(queries *db.Queries) error {
-		ctx := context.Background()
+	return r.addReport(reporterID, func(ctx context.Context, queries *db.Queries) (int64, error) {
 		author, err := queries.GetMessageAuthor(ctx, db.GetMessageAuthorParams{MessageID: messageID, ChannelID: channelID})
 		if errors.Is(err, sql.ErrNoRows) {
-			return ErrMessageNotFound
+			return 0, ErrMessageNotFound
 		}
+		if err != nil {
+			return 0, err
+		}
+		if author == reporterID {
+			return 0, ErrOwnMessage
+		}
+		return queries.AddMessageReport(ctx, db.AddMessageReportParams{
+			ID:                report.ID,
+			Reason:            report.Reason,
+			Details:           report.Details,
+			CreatedAt:         report.CreatedAt.UTC(),
+			BroadcastID:       report.BroadcastID,
+			Urgent:            report.Urgent,
+			ReporterConfirmed: report.Confirmed,
+			ReporterID:        reporterID,
+			MessageID:         messageID,
+		})
+	})
+}
+
+// addReport takes back what add did if it is one too many. One that is there already
+// changes nothing, so it is never too many.
+func (r *Repository) addReport(reporterID string, add func(context.Context, *db.Queries) (int64, error)) (added bool, err error) {
+	err = r.transaction(func(queries *db.Queries) error {
+		ctx := context.Background()
+		count, err := add(ctx, queries)
+		if err != nil || count == 0 {
+			return err
+		}
+		open, err := queries.CountOpenReportsOfReporter(ctx, reporterID)
 		if err != nil {
 			return err
 		}
-		if author == reporterID {
-			return ErrOwnMessage
+		if open > MaxOpenReportsOfOne {
+			return ErrTooManyReports
 		}
-		count, err := queries.AddMessageReport(ctx, db.AddMessageReportParams{
-			ID:          report.ID,
-			Reason:      report.Reason,
-			Details:     report.Details,
-			CreatedAt:   report.CreatedAt.UTC(),
-			BroadcastID: report.BroadcastID,
-			Urgent:      report.Urgent,
-			ReporterID:  reporterID,
-			MessageID:   messageID,
-		})
-		added = count > 0
-		return err
+		added = true
+		return nil
 	})
-	return added, err
+	return added && err == nil, err
 }
 
-// OpenReports returns the reports nobody has handled: the urgent ones first, then
-// the oldest.
-func (r *Repository) OpenReports(limit int) ([]Report, error) {
-	rows, err := r.datastore.GetQueries().GetOpenChannelReports(context.Background(), int64(limit))
+// HasConfirmedAddress tells whether an account has confirmed its email address.
+func (r *Repository) HasConfirmedAddress(accountID string) (bool, error) {
+	count, err := r.datastore.GetQueries().HasConfirmedAddress(context.Background(), accountID)
+	return count > 0, err
+}
+
+// OpenReports returns some of the reports nobody has handled: the urgent ones first,
+// then those of people with a confirmed address, then the oldest.
+func (r *Repository) OpenReports(offset, limit int) ([]Report, error) {
+	rows, err := r.datastore.GetQueries().GetOpenChannelReports(context.Background(), db.GetOpenChannelReportsParams{Start: int64(offset), MaxCount: int64(limit)})
 	reports := make([]Report, 0, len(rows))
 	for _, row := range rows {
 		reports = append(reports, Report{
@@ -212,17 +244,20 @@ func (r *Repository) CountOpenReports() (total, urgent int, err error) {
 }
 
 // ResolveReport marks a report as handled and returns the username of whom it was
-// about, or the handle of the server's own channel. It is fine if it was handled already, which changed says.
+// about, or the handle of the server's own channel. The name is empty for a message of
+// somebody who had deleted their account. It is fine if it was handled already, which changed says.
 func (r *Repository) ResolveReport(id, resolution string, now time.Time) (username string, changed bool, err error) {
 	err = r.transaction(func(queries *db.Queries) error {
 		ctx := context.Background()
 		var err error
-		if username, err = queries.GetReportedAccount(ctx, id); errors.Is(err, sql.ErrNoRows) {
+		reported, err := queries.GetReportedAccount(ctx, id)
+		if errors.Is(err, sql.ErrNoRows) {
 			return ErrReportNotFound
 		} else if err != nil {
 			return err
 		}
-		if username == "" {
+		username = reported.Username
+		if username == "" && reported.MessageID == "" {
 			username = models.MainChannelHandle
 		}
 		resolved, err := queries.ResolveChannelReport(ctx, db.ResolveChannelReportParams{
