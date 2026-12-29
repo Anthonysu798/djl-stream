@@ -39,6 +39,11 @@ jobs:
 
       - uses: ./.github/actions/web-bundle
 
+      # Pushes don't have this for macOS, see go-tests-macos.yaml.
+      - name: Run the Go tests
+        if: runner.os == 'macOS'
+        run: go test -timeout 30m ./...
+
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: runner.os == 'Linux'
 
