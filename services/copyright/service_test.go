@@ -40,6 +40,7 @@ func (a *countingAlarm) NewCopyrightNotice() { *a++ }
 type site struct {
 	*Service
 	t      *testing.T
+	ds     *datastore.Datastore
 	people *accountrepository.Repository
 	config configrepository.ConfigRepository
 	alarm  *countingAlarm
@@ -64,7 +65,7 @@ func newSite(t *testing.T, usernames ...string) *site {
 	people := accountrepository.New(ds)
 	mail := mailer.New(mailer.Deps{ConfigRepository: config})
 	alarm := new(countingAlarm)
-	s := &site{t: t, people: people, config: config, alarm: alarm, Service: New(Deps{
+	s := &site{t: t, ds: ds, people: people, config: config, alarm: alarm, Service: New(Deps{
 		Repository:       copyrightrepository.New(ds),
 		Accounts:         accounts.New(accounts.Deps{Repository: people, ConfigRepository: config, Mailer: mail, Guard: guard}),
 		ConfigRepository: config,
@@ -179,9 +180,59 @@ func TestSubmit(t *testing.T) {
 	for range noticesPerHour - 1 {
 		s.notices.Allow(utils.RateLimitKey(request()))
 	}
-	if _, err := s.Submit(request(), typed); !errors.Is(err, accounts.ErrTooManyAttempts) {
+	if _, err := s.Submit(request(), typed); !errors.Is(err, ErrTooManyNotices) {
 		t.Errorf("too many: %v", err)
 	}
+}
+
+func TestChannelsTakeAProofToFindOut(t *testing.T) {
+	s := newSite(t, "mara", "gone_dj")
+	s.Service.now = s.now0
+	suspended, err := s.people.ByUsername("gone_dj")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.people.Suspend(suspended, "music"); err != nil {
+		t.Fatal(err)
+	}
+	for _, channel := range []string{"nobody", "gone_dj"} {
+		if _, err := s.Submit(request(), form(channel)); !errors.Is(err, accounts.ErrProofInvalid) {
+			t.Errorf("%s without a proof: %v", channel, err)
+		}
+		typed := form(channel)
+		typed.Proof = s.solve()
+		if _, err := s.Submit(request(), typed); !errors.Is(err, ErrChannelUnknown) {
+			t.Errorf("%s: %v", channel, err)
+		}
+	}
+	if s.notices.Allow(utils.RateLimitKey(request())); s.all.Exhausted(everybody) {
+		t.Error("refused notices count for everybody")
+	}
+	typed := form("gone_dj")
+	typed.ChannelGone, typed.Proof = true, s.solve()
+	if _, err := s.Submit(request(), typed); err != nil {
+		t.Fatal(err)
+	}
+	notices, _, err := s.Notices(0, 1)
+	if err != nil || notices[0].AccountID != suspended.ID {
+		t.Fatalf("the notice is %+v, %v", notices, err)
+	}
+	if done, err := s.Forward(notices[0].ID, true); err != nil || done.State != models.CopyrightNoticeForwarded {
+		t.Errorf("forwarding: %+v, %v", done, err)
+	}
+}
+
+func TestLimitForEverybody(t *testing.T) {
+	s := newSite(t, "mara")
+	s.Service.now = s.now0
+	for range noticesOfAllPerHour {
+		s.all.Allow(everybody)
+	}
+	if _, err := s.Submit(request(), form("mara")); !errors.Is(err, ErrTooManyNotices) {
+		t.Errorf("the next one: %v", err)
+	}
+	// It does not concern the operator.
+	s.receive("mara")
 }
 
 func TestSubmitRefuses(t *testing.T) {
@@ -198,7 +249,6 @@ func TestSubmitRefuses(t *testing.T) {
 		"too_long name":           func(f *Form) { f.Name = strings.Repeat("a", 200_000) },
 		"email_invalid email":     func(f *Form) { f.Email = "a@example.com\r\nBcc: b@example.com" },
 		"link_invalid workLink":   func(f *Form) { f.WorkLink = "javascript:alert(1)" },
-		"channel_unknown channel": func(f *Form) { f.Channel = "nobody" },
 		"channel_address channel": func(f *Form) { f.Channel = "https://elsewhere.example/mara" },
 		"date_invalid date":       func(f *Form) { f.Date = "2026-12-30" },
 		"notice_demand noDemand":  func(f *Form) { f.NoDemand = false },
@@ -229,22 +279,16 @@ func TestSubmitRefuses(t *testing.T) {
 	}
 }
 
-func TestFindChannel(t *testing.T) {
-	s := newSite(t, "mara")
+func TestHandleIn(t *testing.T) {
+	s := newSite(t)
 	for typed, want := range map[string]string{
-		"mara": "mara", "@MARA": "mara", " mara ": "mara", "/mara/": "mara", "stream.example/mara": "mara",
+		"mara": "mara", "@MARA": "MARA", " mara ": "mara", "/mara/": "mara", "stream.example/mara": "mara",
 		"https://STREAM.example/mara/?x=1#chat": "mara", "http://proxy.internal/mara": "mara", "main": "main",
 		"https://stream.example/": "", "https://stream.example.evil.example/mara": "", "ma ra": "", "javascript:alert(1)//mara": "",
 	} {
-		r := request()
-		r.Host = "proxy.internal"
-		handle, accountID, err := s.findChannel(r, typed, false)
-		if handle != want || (err == nil) != (want != "") || (accountID != "") != (want == "mara") {
-			t.Errorf("%q is %q of %q, %v", typed, handle, accountID, err)
+		if handle, err := s.handleIn(typed, "proxy.internal"); handle != want || (err == nil) != (want != "") {
+			t.Errorf("%q is %q, %v", typed, handle, err)
 		}
-	}
-	if handle, accountID, err := s.findChannel(request(), "gone_dj", true); handle != "gone_dj" || accountID != "" || err != nil {
-		t.Errorf("one that is gone: %q, %q, %v", handle, accountID, err)
 	}
 }
 
@@ -272,8 +316,11 @@ func TestForward(t *testing.T) {
 	if strings.Contains(emails[1].body+emails[1].subject, "owner.example") || !strings.Contains(emails[1].body, notice.Reference) {
 		t.Errorf("the claimant reads %s", emails[1].body)
 	}
-	record, _, err := s.accounts.Record(done.RecordID)
-	if err != nil || record.Kind != models.RecordCopyright || record.Username != "mara" || record.KeepUntil.Before(time.Now().AddDate(0, 6, -1)) {
+	record, content, err := s.accounts.Record(done.RecordID)
+	if !strings.Contains(string(content), `"messages":[]`) || !strings.Contains(string(content), `"leftOut":["chat messages"]`) {
+		t.Errorf("the record has %s", content)
+	}
+	if err != nil || record.Kind != models.RecordCopyright || record.Username != "mara" || !record.KeepUntil.Equal(notice.ReceivedAt.AddDate(0, 6, 0)) {
 		t.Errorf("the record is %+v, %v", record, err)
 	}
 	if _, err := s.Forward(notice.ID, false); !errors.Is(err, ErrHandled) {
@@ -502,6 +549,9 @@ func TestOldNoticesAreDeleted(t *testing.T) {
 		if _, err := s.Forward(id, true); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := s.Tell(id, true); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if _, err := s.Court(inCourt); err != nil {
 		t.Fatal(err)
@@ -530,6 +580,188 @@ func TestOldNoticesAreDeleted(t *testing.T) {
 		if !slices.Equal(got, step.want) {
 			t.Errorf("after %d months there are %d notices, want %d", step.months, len(got), len(step.want))
 		}
+	}
+}
+
+// receivedBefore puts a notice into the list that came some time ago.
+func (s *site) receivedBefore(months, days int) *Details {
+	s.t.Helper()
+	details, err := s.Enter(request(), Entry{Name: "Rita", Email: "rita@claims.example", Channel: "mara", ReceivedAt: s.now().AddDate(0, -months, -days), Text: "Stop"})
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return details
+}
+
+func TestRecordsEndWithTheNotices(t *testing.T) {
+	s := newSite(t, "mara")
+	old, latest := s.receivedBefore(5, 0), s.receivedBefore(1, 0)
+	s.deleteAccount("mara")
+	recordOf := func(id string) *models.AccountRecord {
+		t.Helper()
+		notice, err := s.Notice(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		record, _, err := s.accounts.Record(notice.RecordID)
+		if errors.Is(err, models.ErrRecordNotFound) {
+			return nil
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return record
+	}
+	until := func(id string, want time.Time) {
+		t.Helper()
+		if record := recordOf(id); record == nil || !record.KeepUntil.Equal(want) {
+			t.Errorf("the record is %+v, want it until %v", record, want)
+		}
+	}
+	until(old.ID, latest.ReceivedAt.AddDate(0, 6, 0))
+	record := recordOf(old.ID).ID
+
+	if done, err := s.Refuse(old.ID, "No work", true); err != nil || done.RecordID != record {
+		t.Fatalf("refused: %+v, %v", done, err)
+	}
+	until(old.ID, latest.ReceivedAt.AddDate(0, 6, 0))
+	if done, err := s.Refuse(latest.ID, "Spam", false); err != nil || done.RecordID != "" {
+		t.Fatalf("spam: %+v, %v", done, err)
+	}
+	until(old.ID, old.ReceivedAt.AddDate(0, 6, 0))
+	if _, err := s.Court(old.ID); err != nil {
+		t.Fatal(err)
+	}
+	until(old.ID, old.ReceivedAt.AddDate(1, 0, 1))
+}
+
+func TestSpamTakesItsRecordAlong(t *testing.T) {
+	s := newSite(t, "mara", "bob", "cleo")
+	spam, extended, reported := s.receive("mara"), s.receive("bob"), s.receive("cleo")
+	cleo, err := s.people.ByUsername("cleo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.people.Suspend(cleo, "rude"); err != nil {
+		t.Fatal(err)
+	}
+	for _, username := range []string{"mara", "bob", "cleo"} {
+		s.deleteAccount(username)
+	}
+	details, err := s.Notice(extended.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.accounts.ExtendRecord(details.RecordID, time.Now().AddDate(1, 0, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if done, err := s.Spam([]string{spam.ID, extended.ID, reported.ID, spam.ID, "nothing"}); err != nil || len(done) != 3 || done[0].Reason != "Spam" {
+		t.Fatalf("spam: %+v, %v", done, err)
+	}
+	records, _, err := s.accounts.Records(0, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	left := []string{}
+	for _, record := range records {
+		left = append(left, record.Username+" "+string(record.Kind)+" "+string(record.Cause))
+	}
+	slices.Sort(left)
+	// What was kept for safety, and what the operator kept for longer.
+	if want := []string{"bob copyright deleted", "cleo safety deleted", "cleo safety suspended"}; !slices.Equal(left, want) {
+		t.Errorf("the records are %q, want %q", left, want)
+	}
+	if _, err := s.Spam(make([]string, maxSpam+1)); !errors.Is(err, ErrTooManyAtOnce) {
+		t.Errorf("too many: %v", err)
+	}
+}
+
+func TestLateNoticesStay(t *testing.T) {
+	s := newSite(t, "mara")
+	untold, late := s.receive("mara").ID, s.receive("mara").ID
+	if _, err := s.Refuse(untold, "No work", true); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	left := func(days int) int {
+		t.Helper()
+		s.Service.now = func() time.Time { return start.AddDate(0, 7, days) }
+		s.clean()
+		_, total, err := s.Notices(0, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return total
+	}
+	if got := left(0); got != 2 {
+		t.Fatalf("%d notices are left of 2 with something to do", got)
+	}
+	// The law does not want a record anymore.
+	if done, err := s.Forward(late, true); err != nil || done.RecordID != "" {
+		t.Errorf("forwarded late: %+v, %v", done, err)
+	}
+	for _, id := range []string{untold, late} {
+		if _, err := s.Tell(id, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := left(29); got != 2 {
+		t.Errorf("%d notices after 29 days", got)
+	}
+	if got := left(31); got != 0 {
+		t.Errorf("%d notices after 31 days", got)
+	}
+}
+
+func TestWhatIsLeftToDo(t *testing.T) {
+	s := newSite(t, "mara")
+	box := s.openMailbox()
+	broken := func(column string) (repair func()) {
+		t.Helper()
+		if _, err := s.ds.DB.Exec(`CREATE TRIGGER broken BEFORE UPDATE OF ` + column + ` ON copyright_notices BEGIN SELECT RAISE(ABORT, 'disk full'); END`); err != nil {
+			t.Fatal(err)
+		}
+		return func() {
+			if _, err := s.ds.DB.Exec(`DROP TRIGGER broken`); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	id := s.receive("mara").ID
+	var unfinished *UnfinishedError
+
+	repair := broken("state")
+	if _, err := s.Forward(id, false); !errors.As(err, &unfinished) || !strings.Contains(unfinished.Left, "The owner of the channel got the email") {
+		t.Errorf("not stored that it was forwarded: %v", err)
+	}
+	repair()
+	repair = broken("told_at")
+	if _, err := s.Forward(id, true); !errors.As(err, &unfinished) || !strings.Contains(unfinished.Left, "The sender of the notice got the email") ||
+		unfinished.Notice.State != models.CopyrightNoticeForwarded {
+		t.Errorf("not stored that the claimant knows: %v", err)
+	}
+	repair()
+	if notice, err := s.Notice(id); err != nil || notice.State != models.CopyrightNoticeForwarded || !notice.Untold() {
+		t.Errorf("then it is %+v, %v", notice, err)
+	}
+	if _, err := s.Tell(id, true); err != nil {
+		t.Error(err)
+	}
+	if got := len(box.all()); got != 2 {
+		t.Errorf("%d emails", got)
+	}
+}
+
+func TestEveryLineIsMarked(t *testing.T) {
+	s := newSite(t, "mara")
+	details, err := s.Enter(request(), Entry{
+		Name: "Rita\u2028Rights", Channel: "mara", ReceivedAt: s.now(), Text: "a\r\nb\rc\vd\fe\u0085f\u2028g\u2029h",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if details.Claimant != "Rita Rights" || !strings.HasSuffix(details.OwnerLetter.Body, "\n| a\n| b\n| c\n| d\n| e\n| f\n| g\n| h\n") {
+		t.Errorf("%q sent %q", details.Claimant, details.OwnerLetter.Body)
 	}
 }
 

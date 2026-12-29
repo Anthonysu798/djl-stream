@@ -1,12 +1,18 @@
 import { ReactNode } from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { Provider, createStore } from 'jotai';
+import { Modal } from 'antd';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { CopyrightPage } from '../components/admin/platform/CopyrightPage';
 import { CopyrightNoticePage } from '../components/platform/copyright/CopyrightNoticePage';
 import { ToastStack, ToastStackProvider } from '../components/arc/toast-stack/toast-stack';
+import { platformInfoAtom } from '../components/platform/session';
 import { NOTICES_CHANGED_EVENT, useOpenNoticeCount } from '../hooks/useOpenReports';
 
 jest.mock('next/router', () => ({ useRouter: () => ({ pathname: '/', query: {} }) }));
 jest.mock('../components/ui/Loader/Loader', () => ({ Loader: () => null }));
+jest.mock('../components/ui/RollingNumber/RollingNumber', () => ({
+  RollingNumber: ({ value }: { value: number }) => value,
+}));
 jest.mock('../components/platform/account/proof', () => ({
   useProof: () => ({
     prepare: () => undefined,
@@ -47,6 +53,9 @@ const show = (page: ReactNode) =>
 beforeAll(() => {
   window.scrollTo = jest.fn();
 });
+
+// A question is not part of the page that asked it.
+afterEach(() => act(() => Modal.destroyAll()));
 
 describe('the form for a copyright notice', () => {
   const FIELDS: [RegExp, string][] = [
@@ -106,6 +115,41 @@ describe('the form for a copyright notice', () => {
       website: '',
       proof: 'proof',
     });
+  });
+});
+
+describe('too many notices', () => {
+  it('asks to write by email instead', async () => {
+    serve({ 'POST /copyright-notices': { status: 429, body: { code: 'too_many_notices' } } });
+    const store = createStore();
+    store.set(platformInfoAtom, {
+      name: 'Site',
+      signupsOpen: true,
+      emailEnabled: true,
+      streaming: 0,
+      watching: 0,
+      operator: { name: '', address: '', contact: 'operator@example.com', law: '' },
+    });
+    show(
+      <Provider store={store}>
+        <CopyrightNoticePage />
+      </Provider>,
+    );
+    ['Name', 'Postal address', 'Address of the channel', 'Time'].forEach(label =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value: '10:00' } }),
+    );
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'a@b.example' } });
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-01' } });
+    [/^Which work is it/, /^What right do you have/, /^What was done with the work/].forEach(
+      label => fireEvent.change(screen.getByLabelText(label), { target: { value: 'x' } }),
+    );
+    fireEvent.click(screen.getByLabelText(/^This notice has no offer/));
+    fireEvent.click(screen.getByRole('button', { name: 'Send the notice' }));
+    expect(await screen.findByText(/^A lot of notices are coming in/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Write to operator@example.com' })).toHaveAttribute(
+      'href',
+      'mailto:operator@example.com',
+    );
   });
 });
 
@@ -218,6 +262,61 @@ describe('the notices of the operator', () => {
       reason: 'No work',
       tellClaimant: true,
     });
+  });
+
+  it('says what is left to do when only a part worked', async () => {
+    let current: unknown = details;
+    serve({
+      ...LIST,
+      [`GET ${NOTICES}/n1`]: () => ({ body: current }),
+      [`POST ${NOTICES}/n1/forward`]: () => {
+        current = {
+          ...forwarded,
+          claimantLetter: { to: 'rita@example.com', subject: 'Your notice', body: 'We did it' },
+        };
+        return { status: 500, body: { code: 'unfinished', message: 'The sender got the email.' } };
+      },
+    });
+    const dialog = await read();
+    fireEvent.click(dialog.getByRole('button', { name: 'Forward' }));
+    fireEvent.click(await dialog.findByRole('button', { name: 'Forward' }));
+    expect(await dialog.findByText('Only part of this worked')).toBeTruthy();
+    expect(dialog.getByText('The sender got the email.')).toBeTruthy();
+    expect(dialog.getByText('Forwarded to the owner on Dec 2, 2026.')).toBeTruthy();
+    expect(dialog.getByText('We did it')).toBeTruthy();
+  });
+
+  it('throws out several as spam, but none that was handled', async () => {
+    let notices = [
+      notice,
+      { ...notice, id: 'n2', reference: 'CN-2222-2222' },
+      { ...notice, id: 'n3', reference: 'CN-3333-3333', state: 'forwarded' },
+    ];
+    const requests = serve({
+      [`GET ${NOTICES}`]: () => ({ body: { total: notices.length, notices } }),
+      [`POST ${NOTICES}/spam`]: () => {
+        notices = notices.map(each => ({ ...each, state: 'refused' }));
+        return { body: { count: 2 } };
+      },
+    });
+    show(<CopyrightPage />);
+    const select = (reference: string) =>
+      screen.getByRole('checkbox', { name: `Select the notice ${reference}` });
+    await screen.findByRole('checkbox', { name: 'Select the notice CN-2222-2222' });
+    expect(select('CN-3333-3333')).toBeDisabled();
+    fireEvent.click(select('CN-7KQ4-M2XD'));
+    fireEvent.click(select('CN-2222-2222'));
+    fireEvent.click(
+      within(await screen.findByRole('toolbar')).getByRole('button', { name: 'Spam' }),
+    );
+    const question = within(await screen.findByRole('dialog'));
+    expect(question.getAllByText('Throw out 2 notices as spam?').length).toBeGreaterThan(0);
+    fireEvent.click(question.getByRole('button', { name: 'Spam' }));
+    expect(await screen.findByText('2 notices were thrown out')).toBeTruthy();
+    expect(requests.find(({ name }) => name.startsWith('POST')).body).toEqual({
+      ids: ['n1', 'n2'],
+    });
+    await waitFor(() => expect(screen.queryByRole('toolbar')).toBeNull());
   });
 
   it('can only refuse one that is about nobody', async () => {

@@ -419,6 +419,9 @@ export const platformApi = {
     receivedAt: string;
     text: string;
   }) => request<CopyrightNoticeDetails>('POST', '/admin/platform/copyright-notices', body),
+  // Throw out several copyright notices without telling anybody.
+  markCopyrightNoticesAsSpam: (body: { ids: string[] }) =>
+    request<{ count: number }>('POST', '/admin/platform/copyright-notices/spam', body),
   // Forward a copyright notice to the owner of the channel.
   forwardCopyrightNotice: (noticeId: string, body: { byHand: boolean }) =>
     request<CopyrightNoticeDetails>(

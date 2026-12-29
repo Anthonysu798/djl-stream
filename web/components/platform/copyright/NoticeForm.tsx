@@ -8,6 +8,7 @@ import { FormProblem } from '../account/FormProblem';
 import { useProof } from '../account/proof';
 import { TextWithLinks } from '../account/TextWithLinks';
 import { useFormErrors } from '../account/useFormErrors';
+import { useOperator } from '../info/useOperator';
 import { Button } from '../Button/Button';
 import { Field, TextInput } from '../Field/Field';
 import { LIMITS } from './limits';
@@ -15,7 +16,7 @@ import { timeZones } from './timeZones';
 import forms from '../account/forms/forms.module.scss';
 import styles from './copyright.module.scss';
 
-const { Account, Copyright, Errors } = Localization.Platform;
+const { Account, Copyright, Errors, Info } = Localization.Platform;
 
 const EMPTY = {
   name: '',
@@ -51,6 +52,9 @@ export const NoticeForm: FC<NoticeFormProps> = ({ onSent }) => {
   // The name of a channel that the server does not know, and whether to go on.
   const [unknown, setUnknown] = useState('');
   const [channelGone, setChannelGone] = useState(false);
+  const { contact, link } = useOperator();
+  // Whether there are too many notices, so that this one has to come by email.
+  const [isFull, setIsFull] = useState(false);
   const [website, setWebsite] = useState('');
   const [isBusy, setIsBusy] = useState(false);
 
@@ -100,9 +104,9 @@ export const NoticeForm: FC<NoticeFormProps> = ({ onSent }) => {
       );
       onSent(reference, typed.email.trim());
     } catch (error) {
-      if (error instanceof PlatformApiError && error.code === 'channel_unknown') {
-        setUnknown(typed.channel);
-      }
+      const code = error instanceof PlatformApiError ? error.code : '';
+      if (code === 'channel_unknown') setUnknown(typed.channel);
+      setIsFull(code === 'too_many_notices');
       fail(error);
       setIsBusy(false);
       // The solution is used, whatever the answer was.
@@ -279,7 +283,15 @@ export const NoticeForm: FC<NoticeFormProps> = ({ onSent }) => {
         <TextWithLinks text={t(Copyright.kept)} links={{ privacy: '/legal/privacy#notices' }} />
       </p>
       {/* Next to the button: the top of this form is a long way up. */}
-      <FormProblem>{errors.form}</FormProblem>
+      <FormProblem>
+        {errors.form && isFull && link ? (
+          <>
+            {errors.form} <a href={link}>{t(Info.writeOperator, { contact })}</a>
+          </>
+        ) : (
+          errors.form
+        )}
+      </FormProblem>
       <Button type="submit" variant="primary" size="large" busy={isBusy} className={styles.send}>
         {t(Copyright.send)}
       </Button>

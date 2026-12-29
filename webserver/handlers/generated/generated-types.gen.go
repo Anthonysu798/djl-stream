@@ -1410,6 +1410,11 @@ type CopyrightNoticeReceipt struct {
 	Reference string `json:"reference"`
 }
 
+// CopyrightSpam How many copyright notices were thrown out. Those that were not new anymore are left out.
+type CopyrightSpam struct {
+	Count int `json:"count"`
+}
+
 // CreatorChannel What the owner says about the channel.
 type CreatorChannel struct {
 	CategorySlug string   `json:"categorySlug"`
@@ -2821,6 +2826,11 @@ type EnterCopyrightNoticeJSONBody struct {
 	Text string `json:"text"`
 }
 
+// MarkCopyrightNoticesAsSpamJSONBody defines parameters for MarkCopyrightNoticesAsSpam.
+type MarkCopyrightNoticesAsSpamJSONBody struct {
+	Ids []string `json:"ids"`
+}
+
 // ForwardCopyrightNoticeJSONBody defines parameters for ForwardCopyrightNotice.
 type ForwardCopyrightNoticeJSONBody struct {
 	// ByHand Whether the operator has sent the email already.
@@ -3415,6 +3425,9 @@ type SavePlatformCategoryJSONRequestBody SavePlatformCategoryJSONBody
 
 // EnterCopyrightNoticeJSONRequestBody defines body for EnterCopyrightNotice for application/json ContentType.
 type EnterCopyrightNoticeJSONRequestBody EnterCopyrightNoticeJSONBody
+
+// MarkCopyrightNoticesAsSpamJSONRequestBody defines body for MarkCopyrightNoticesAsSpam for application/json ContentType.
+type MarkCopyrightNoticesAsSpamJSONRequestBody MarkCopyrightNoticesAsSpamJSONBody
 
 // ForwardCopyrightNoticeJSONRequestBody defines body for ForwardCopyrightNotice for application/json ContentType.
 type ForwardCopyrightNoticeJSONRequestBody ForwardCopyrightNoticeJSONBody

@@ -124,7 +124,51 @@ func (r *Repository) KeepRecord(accountID string, kind models.RecordKind, note s
 // nothing can get lost in between.
 func keepRecord(ctx context.Context, q *db.Queries, accountID string, kind models.RecordKind, cause models.RecordCause, note string) (*models.AccountRecord, error) {
 	now := time.Now().UTC()
-	snapshot, err := takeSnapshot(ctx, q, accountID, now)
+	return keepRecordUntil(ctx, q, accountID, kind, cause, note, now, kind.KeptUntil(now))
+}
+
+// KeepOwnerRecord stores who has a channel that a notice about copyright is about.
+func (r *Repository) KeepOwnerRecord(accountID, note string, until time.Time) (*models.AccountRecord, error) {
+	var record *models.AccountRecord
+	err := r.change(func(ctx context.Context, q *db.Queries) error {
+		var err error
+		record, err = keepRecordUntil(ctx, q, accountID, models.RecordCopyright, models.RecordOnRequest, note, time.Now().UTC(), until)
+		return err
+	})
+	return record, err
+}
+
+// keepLastOwnerRecord stores who had the channel when an account is about to be
+// deleted and there are new notices about copyright that nothing would be left for.
+// It is a record of its own next to one for safety, because each has its own time.
+func keepLastOwnerRecord(ctx context.Context, q *db.Queries, accountID string) error {
+	notices, err := q.GetCopyrightNoticesWithoutRecord(ctx, accountID)
+	if err != nil {
+		return err
+	}
+	until := time.Time{}
+	for i := range notices {
+		if own := models.CopyrightRecordUntil(notices[i].ReceivedAt, notices[i].CourtAt.Valid); own.After(until) {
+			until = own
+		}
+	}
+	if !until.After(time.Now()) {
+		return nil
+	}
+	record, err := keepRecordUntil(ctx, q, accountID, models.RecordCopyright, models.RecordOfDeletion, "", time.Now().UTC(), until)
+	if err != nil {
+		return err
+	}
+	for i := range notices {
+		if err := q.SetCopyrightNoticeRecord(ctx, db.SetCopyrightNoticeRecordParams{RecordID: record.ID, ID: notices[i].ID}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func keepRecordUntil(ctx context.Context, q *db.Queries, accountID string, kind models.RecordKind, cause models.RecordCause, note string, now, until time.Time) (*models.AccountRecord, error) {
+	snapshot, err := takeSnapshot(ctx, q, accountID, kind, now)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +184,7 @@ func keepRecord(ctx context.Context, q *db.Queries, accountID string, kind model
 		Cause:      cause,
 		Note:       note,
 		CreatedAt:  now,
-		KeepUntil:  kind.KeptUntil(now),
+		KeepUntil:  until.UTC(),
 		HasAccount: cause != models.RecordOfDeletion,
 	}
 	return record, q.AddAccountRecord(ctx, db.AddAccountRecordParams{
@@ -156,7 +200,9 @@ func keepRecord(ctx context.Context, q *db.Queries, accountID string, kind model
 	})
 }
 
-func takeSnapshot(ctx context.Context, q *db.Queries, accountID string, now time.Time) (*Snapshot, error) {
+// takeSnapshot reads what is known. A record about copyright only has to say who has
+// the channel, so it does without the messages, many of which are from others.
+func takeSnapshot(ctx context.Context, q *db.Queries, accountID string, kind models.RecordKind, now time.Time) (*Snapshot, error) {
 	account, err := accountFrom(q.GetAccountByID(ctx, accountID))
 	if err != nil {
 		return nil, err
@@ -190,16 +236,21 @@ func takeSnapshot(ctx context.Context, q *db.Queries, accountID string, now time
 			Followers:  int(channel.Followers),
 			LastLiveAt: utcPointer(channel.LastLiveAt),
 		},
+		Messages: []SnapshotMessage{},
 	}
 	if err := json.Unmarshal([]byte(channel.Tags), &snapshot.Channel.Tags); err != nil {
 		return nil, err
 	}
-	return snapshot, firstError(
+	err = firstError(
 		snapshot.addSessions(ctx, q, accountID),
 		snapshot.addBroadcasts(ctx, q, channel.ID),
 		snapshot.addReports(ctx, q, channel.ID),
-		snapshot.addMessages(ctx, q, channel.ID, account.UserID),
 	)
+	if kind == models.RecordCopyright {
+		snapshot.LeftOut = append(snapshot.LeftOut, "chat messages")
+		return snapshot, err
+	}
+	return snapshot, firstError(err, snapshot.addMessages(ctx, q, channel.ID, account.UserID))
 }
 
 func (s *Snapshot) addSessions(ctx context.Context, q *db.Queries, accountID string) error {

@@ -89,7 +89,7 @@ func (s *Service) signature() string {
 // quoted marks every line, so that nothing in a notice can look like a word of the
 // operator. Mail programs hide what is behind a ">".
 func quoted(text string) string {
-	return "| " + strings.ReplaceAll(text, "\n", "\n| ")
+	return "| " + strings.ReplaceAll(lineBreaks.Replace(text), "\n", "\n| ")
 }
 
 func (s *Service) ownerLetter(notice *models.CopyrightNotice, owner *Owner) *Letter {
@@ -105,7 +105,7 @@ Canadian law makes us pass it on to you. It is a claim by the sender. We did not
 
 If you used the work without permission, please stop. If you think that the claim is wrong, you don't have to answer the sender. You can tell us why, and you can ask a lawyer. More about this: %s
 
-We have to keep a record of whose channel this is for six months, or for a year if the sender goes to court.
+We have to keep a record of whose channel this is for six months from the day we got the notice, or for a year if the sender goes to court.
 
 Our reference: %s
 

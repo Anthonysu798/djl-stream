@@ -7405,6 +7405,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlatformError'
+  /admin/platform/copyright-notices/spam:
+    post:
+      summary: Throw out several new copyright notices without telling anybody
+      operationId: MarkCopyrightNoticesAsSpam
+      tags: ['Internal', 'Admin']
+      security:
+        - BasicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ids
+              properties:
+                ids:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopyrightSpam'
+        '400':
+          description: The request is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
+        '401':
+          description: 'Nobody is signed in, or the password or code is wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
   /admin/platform/copyright-notices/{noticeId}:
     parameters:
       - in: path
@@ -9309,6 +9349,14 @@ components:
           type: string
         body:
           type: string
+    CopyrightSpam:
+      description: How many copyright notices were thrown out. Those that were not new anymore are left out.
+      type: object
+      required:
+        - count
+      properties:
+        count:
+          type: integer
     CopyrightNoticeOwner:
       description: Whose channel it was when a copyright notice came.
       type: object

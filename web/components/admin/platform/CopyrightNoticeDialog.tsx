@@ -1,7 +1,7 @@
 import { FC, ReactNode, useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Checkbox, Input, Modal } from 'antd';
 import { CopyrightNoticeDetails } from '../../../interfaces/platform';
-import { platformApi } from '../../../services/platform-api';
+import { platformApi, PlatformApiError } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
 import { formatDateOnly } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';
@@ -48,6 +48,8 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
   const [problem, setProblem] = useState('');
   // The button that waits for an answer.
   const [busy, setBusy] = useState('');
+  // What is left to do when only a part of something worked.
+  const [left, setLeft] = useState('');
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -71,12 +73,26 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
   ) => {
     if (busy) return false;
     setBusy(button);
+    setLeft('');
+    let isUnfinished = false;
     const worked = await run(async () => {
-      setDetails(await action());
-      setStep('read');
+      try {
+        setDetails(await action());
+        setStep('read');
+      } catch (error) {
+        if (error instanceof PlatformApiError && error.code === 'unfinished') {
+          isUnfinished = true;
+          setLeft(error.message);
+        }
+        throw error;
+      }
     }, done);
+    if (isUnfinished) {
+      await load();
+      setStep('read');
+    }
     setBusy('');
-    if (worked) onChanged();
+    if (worked || isUnfinished) onChanged();
     return worked;
   };
 
@@ -285,6 +301,7 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
         </div>
       }
     >
+      {left && <Alert type="warning" showIcon title={t(Copyright.unfinished)} description={left} />}
       {handled().length > 0 && (
         <div className={styles.handled}>
           {handled().map(line => (

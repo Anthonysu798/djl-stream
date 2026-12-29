@@ -75,4 +75,5 @@ export const Errors = {
   channel_address: 'Platform.Errors.channel_address',
   link_invalid: 'Platform.Errors.link_invalid',
   date_invalid: 'Platform.Errors.date_invalid',
+  too_many_notices: 'Platform.Errors.too_many_notices',
 } as const;

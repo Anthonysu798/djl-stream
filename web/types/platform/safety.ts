@@ -179,6 +179,14 @@ export const Safety = {
     wholeNotice: 'Platform.Safety.Copyright.wholeNotice',
     wholeNoticeHint: 'Platform.Safety.Copyright.wholeNoticeHint',
     enterDone: 'Platform.Safety.Copyright.enterDone',
+    unfinished: 'Platform.Safety.Copyright.unfinished',
+    select: 'Platform.Safety.Copyright.select',
+    markSpam: 'Platform.Safety.Copyright.markSpam',
+    spamTitle: 'Platform.Safety.Copyright.spamTitle',
+    spamTitle_one: 'Platform.Safety.Copyright.spamTitle_one',
+    spamBody: 'Platform.Safety.Copyright.spamBody',
+    spamDone: 'Platform.Safety.Copyright.spamDone',
+    spamDone_one: 'Platform.Safety.Copyright.spamDone_one',
   },
 
   // On the page with everybody who used the chat.

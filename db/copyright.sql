@@ -25,21 +25,24 @@ SELECT count(*) FROM copyright_notices WHERE state = 'new' OR (tell_claimant AND
 UPDATE copyright_notices SET record_id = ? WHERE id = ?;
 
 -- name: SetCopyrightNoticeHandled :execrows
-UPDATE copyright_notices SET state = @state, handled_at = @handled_at, reason = @reason, tell_claimant = @tell_claimant
+UPDATE copyright_notices SET state = @state, handled_at = @handled_at, reason = @reason, tell_claimant = @tell_claimant, keep_until = @keep_until
 WHERE id = @id AND state = 'new';
 
 -- name: SetCopyrightNoticeTold :exec
-UPDATE copyright_notices SET told_at = ? WHERE id = ?;
+UPDATE copyright_notices SET told_at = ?, keep_until = ? WHERE id = ?;
 
 -- name: SetCopyrightNoticeCourt :exec
 UPDATE copyright_notices SET court_at = ?, keep_until = ? WHERE id = ?;
 
 -- name: DeleteExpiredCopyrightNotices :execrows
-DELETE FROM copyright_notices WHERE keep_until <= ? AND state <> 'new';
+-- None that the operator still has to do something about.
+DELETE FROM copyright_notices WHERE keep_until <= ? AND state <> 'new' AND NOT (tell_claimant AND told_at IS NULL);
 
--- name: CountCopyrightNoticesWithoutRecord :one
+-- name: GetCopyrightNoticesWithoutRecord :many
 -- The new ones about an account that nothing would be left of.
-SELECT count(*) FROM copyright_notices WHERE account_id = ? AND state = 'new' AND record_id = '';
+SELECT * FROM copyright_notices
+WHERE copyright_notices.account_id = ? AND copyright_notices.state = 'new'
+	AND copyright_notices.record_id NOT IN (SELECT account_records.id FROM account_records);
 
--- name: SetRecordOfNewCopyrightNotices :exec
-UPDATE copyright_notices SET record_id = ? WHERE account_id = ? AND state = 'new' AND record_id = '';
+-- name: GetCopyrightNoticesOfRecord :many
+SELECT * FROM copyright_notices WHERE record_id = ?;

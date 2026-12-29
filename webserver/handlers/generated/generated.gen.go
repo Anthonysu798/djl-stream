@@ -725,6 +725,9 @@ type ServerInterface interface {
 	// CountCopyrightNotices Count the copyright notices that the operator has to do something about
 	// (GET /admin/platform/copyright-notices/count)
 	CountCopyrightNotices(w http.ResponseWriter, r *http.Request)
+	// MarkCopyrightNoticesAsSpam Throw out several new copyright notices without telling anybody
+	// (POST /admin/platform/copyright-notices/spam)
+	MarkCopyrightNoticesAsSpam(w http.ResponseWriter, r *http.Request)
 	// GetCopyrightNotice Get a copyright notice with everything in it
 	// (GET /admin/platform/copyright-notices/{noticeId})
 	GetCopyrightNotice(w http.ResponseWriter, r *http.Request, noticeId string)
@@ -2460,6 +2463,12 @@ func (_ Unimplemented) EnterCopyrightNotice(w http.ResponseWriter, r *http.Reque
 // CountCopyrightNotices Count the copyright notices that the operator has to do something about
 // (GET /admin/platform/copyright-notices/count)
 func (_ Unimplemented) CountCopyrightNotices(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// MarkCopyrightNoticesAsSpam Throw out several new copyright notices without telling anybody
+// (POST /admin/platform/copyright-notices/spam)
+func (_ Unimplemented) MarkCopyrightNoticesAsSpam(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6971,6 +6980,20 @@ func (siw *ServerInterfaceWrapper) CountCopyrightNotices(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// MarkCopyrightNoticesAsSpam operation middleware
+func (siw *ServerInterfaceWrapper) MarkCopyrightNoticesAsSpam(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MarkCopyrightNoticesAsSpam(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetCopyrightNotice operation middleware
 func (siw *ServerInterfaceWrapper) GetCopyrightNotice(w http.ResponseWriter, r *http.Request) {
 
@@ -11041,6 +11064,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/admin/platform/copyright-notices/count", wrapper.CountCopyrightNotices)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/platform/copyright-notices/spam", wrapper.MarkCopyrightNoticesAsSpam)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/admin/platform/copyright-notices/{noticeId}", wrapper.GetCopyrightNotice)

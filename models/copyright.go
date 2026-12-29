@@ -60,6 +60,16 @@ type CopyrightNotice struct {
 	KeepUntil time.Time
 }
 
+// CopyrightRecordUntil returns until when the law wants the operator to know whose
+// channel a notice is about: six months that begin on the day it was received, or a
+// year after that day when the claimant went to court.
+func CopyrightRecordUntil(receivedAt time.Time, isInCourt bool) time.Time {
+	if isInCourt {
+		return receivedAt.UTC().AddDate(1, 0, 1)
+	}
+	return receivedAt.UTC().AddDate(0, 6, 0)
+}
+
 // Untold reports whether the claimant still has to hear what became of a notice.
 func (n *CopyrightNotice) Untold() bool {
 	return n.State != CopyrightNoticeNew && n.TellClaimant && n.ToldAt == nil

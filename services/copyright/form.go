@@ -51,6 +51,7 @@ const (
 // The reasons for refusing a notice.
 var (
 	ErrDemand          = &accounts.Problem{Code: "notice_demand", Field: "noDemand", Message: "A notice with an offer to settle, or a demand for payment or personal data, is not valid."}
+	ErrTooManyNotices  = &accounts.Problem{Code: "too_many_notices", Message: "That is a lot of notices. Write to the operator by email instead, or wait an hour."}
 	ErrChannelUnknown  = &accounts.Problem{Code: "channel_unknown", Field: fieldChannel, Message: "There is no channel at this address."}
 	ErrChannelInvalid  = &accounts.Problem{Code: "channel_address", Field: fieldChannel, Message: "This is not the address of a channel on this site."}
 	ErrLinkInvalid     = &accounts.Problem{Code: "link_invalid", Field: "workLink", Message: "A link has to begin with https:// or http://."}
@@ -97,8 +98,17 @@ type Entry struct {
 	Text string
 }
 
+// lineBreaks are all the characters that a program can show as the start of a new
+// line. A notice has only one kind, so that every line can be marked as a word of the
+// claimant, see quoted.
+var lineBreaks = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\v", "\n", "\f", "\n", "\u0085", "\n", "\u2028", "\n", "\u2029", "\n")
+
 // checkText cleans a text that can't be empty, or says what is wrong with it.
 func checkText(field, typed string, limit int, multiline bool) (string, error) {
+	typed = lineBreaks.Replace(strings.ToValidUTF8(typed, ""))
+	if !multiline {
+		typed = strings.ReplaceAll(typed, "\n", " ")
+	}
 	text := accounts.CleanText(typed, multiline)
 	if text == "" {
 		return "", &accounts.Problem{Code: codeRequired, Field: field, Message: "This can't be empty."}
@@ -109,8 +119,10 @@ func checkText(field, typed string, limit int, multiline bool) (string, error) {
 	return text, nil
 }
 
-func (s *Service) fromForm(r *http.Request, form Form) (models.CopyrightNotice, error) {
-	none := models.CopyrightNotice{}
+// checkForm cleans a form and returns when the work was used. It says nothing about
+// which channels there are.
+func (s *Service) checkForm(r *http.Request, form *Form) (time.Time, error) {
+	none := time.Time{}
 	if form.Website != "" {
 		return none, accounts.ErrInvalid
 	}
@@ -145,20 +157,8 @@ func (s *Service) fromForm(r *http.Request, form Form) (models.CopyrightNotice, 
 	if !form.NoDemand {
 		return none, ErrDemand
 	}
-	handle, accountID, err := s.findChannel(r, form.Channel, form.ChannelGone)
-	if err != nil {
-		return none, err
-	}
-	return models.CopyrightNotice{
-		Source:        models.CopyrightNoticeByForm,
-		ReceivedAt:    s.now(),
-		Claimant:      form.Name,
-		ClaimantEmail: form.Email,
-		Channel:       handle,
-		AccountID:     accountID,
-		HappenedAt:    &happenedAt,
-		Content:       s.write(form, handle, happenedAt),
-	}, nil
+	form.Channel, err = s.handleIn(form.Channel, r.Host)
+	return happenedAt, err
 }
 
 func (s *Service) fromEntry(r *http.Request, entry Entry) (models.CopyrightNotice, error) {
@@ -182,9 +182,16 @@ func (s *Service) fromEntry(r *http.Request, entry Entry) (models.CopyrightNotic
 	if entry.ReceivedAt.After(now.AddDate(0, 0, 1)) || !entry.ReceivedAt.AddDate(0, 6, 0).After(now) {
 		return none, ErrReceivedInvalid
 	}
-	handle, accountID, err := s.findChannel(r, entry.Channel, entry.ChannelGone)
+	handle, err := s.handleIn(entry.Channel, r.Host)
 	if err != nil {
 		return none, err
+	}
+	handle, accountID, err := s.findChannel(handle)
+	if err != nil {
+		return none, err
+	}
+	if accountID == "" && handle != models.MainChannelHandle && !entry.ChannelGone {
+		return none, ErrChannelUnknown
 	}
 	return models.CopyrightNotice{
 		Source:        models.CopyrightNoticeByEmail,
@@ -210,7 +217,7 @@ func checkLink(typed string) (string, error) {
 }
 
 // timeOf reads when the work was used.
-func (s *Service) timeOf(form Form) (time.Time, error) {
+func (s *Service) timeOf(form *Form) (time.Time, error) {
 	// "Local" is the zone of this server, which says nothing.
 	if form.TimeZone == "" || form.TimeZone == "Local" {
 		return time.Time{}, ErrDateInvalid
@@ -226,25 +233,16 @@ func (s *Service) timeOf(form Form) (time.Time, error) {
 	return at, nil
 }
 
-// findChannel returns the handle of a channel and whose it is. A suspended channel
-// is found as well.
-func (s *Service) findChannel(r *http.Request, typed string, mayBeGone bool) (handle, accountID string, err error) {
-	if typed, err = checkText(fieldChannel, typed, maxChannel, false); err != nil {
-		return "", "", err
-	}
-	handle, ok := s.handleIn(typed, r.Host)
-	if !ok {
-		return "", "", ErrChannelInvalid
-	}
+// findChannel returns the handle of a channel as its owner writes it, and whose it is.
+// The account is empty for the server's own channel and when there is none. It finds a
+// suspended channel as well.
+func (s *Service) findChannel(handle string) (own, accountID string, err error) {
 	if strings.EqualFold(handle, models.MainChannelHandle) {
 		return models.MainChannelHandle, "", nil
 	}
 	account, err := s.accounts.AccountByUsername(handle)
 	if errors.Is(err, models.ErrAccountNotFound) {
-		if mayBeGone {
-			return handle, "", nil
-		}
-		return "", "", ErrChannelUnknown
+		return handle, "", nil
 	}
 	if err != nil {
 		return "", "", err
@@ -252,13 +250,42 @@ func (s *Service) findChannel(r *http.Request, typed string, mayBeGone bool) (ha
 	return account.Username, account.ID, nil
 }
 
+// isPublic returns ErrChannelUnknown for a channel that visitors can't see: nobody
+// has it, or its owner is suspended. The answer is the same, as it is on the site.
+func (s *Service) isPublic(accountID, handle string) error {
+	if handle == models.MainChannelHandle {
+		return nil
+	}
+	if accountID == "" {
+		return ErrChannelUnknown
+	}
+	account, err := s.accounts.AccountByID(accountID)
+	if errors.Is(err, models.ErrAccountNotFound) || (err == nil && account.SuspendedAt != nil) {
+		return ErrChannelUnknown
+	}
+	return err
+}
+
 // handleIn takes the username out of what somebody typed: the name itself, or the
 // address of the channel with or without https://. host is where the request went.
-func (s *Service) handleIn(typed, host string) (string, bool) {
-	if !strings.Contains(typed, "/") {
-		handle := strings.TrimPrefix(typed, "@")
-		return handle, usernameForm.MatchString(handle)
+func (s *Service) handleIn(typed, host string) (string, error) {
+	typed, err := checkText(fieldChannel, typed, maxChannel, false)
+	if err != nil {
+		return "", err
 	}
+	handle := strings.TrimPrefix(typed, "@")
+	if strings.Contains(typed, "/") {
+		handle = s.handleOf(typed, host)
+	}
+	if !usernameForm.MatchString(handle) {
+		return "", ErrChannelInvalid
+	}
+	return handle, nil
+}
+
+// handleOf returns the first part of an address of this site, or nothing for that of
+// another.
+func (s *Service) handleOf(typed, host string) string {
 	if strings.HasPrefix(typed, "/") {
 		typed = "https://" + host + typed
 	} else if !strings.Contains(typed, "://") {
@@ -266,12 +293,12 @@ func (s *Service) handleIn(typed, host string) (string, bool) {
 	}
 	address, err := url.Parse(typed)
 	if err != nil {
-		return "", false
+		return ""
 	}
 	own, err := url.Parse(s.configRepository.GetServerURL())
 	if !strings.EqualFold(address.Host, host) && (err != nil || !strings.EqualFold(address.Host, own.Host)) {
-		return "", false
+		return ""
 	}
 	handle, _, _ := strings.Cut(strings.TrimPrefix(address.Path, "/"), "/")
-	return handle, usernameForm.MatchString(handle)
+	return handle
 }

@@ -73,7 +73,8 @@
 			"channel_unknown": "There is no such channel. Check the address.",
 			"channel_address": "This is not the address of a channel on this site.",
 			"link_invalid": "A link has to begin with https:// or http://.",
-			"date_invalid": "Enter a date and a time that have passed."
+			"date_invalid": "Enter a date and a time that have passed.",
+			"too_many_notices": "A lot of notices are coming in. Send yours by email instead, or wait an hour."
 		},
 		"Discover": {
 			"liveNow": "Live now",
@@ -739,7 +740,7 @@
 			"recordBody": "It holds what is known now: the email address, the browsers with their IP addresses, the channel, its streams, the reports about it, and the chat messages that are still there. Only you can see it.",
 			"recordKind": "What is it about?",
 			"keptDays": "It is kept for 30 days. Under Records you can make that longer.",
-			"keptMonths": "It is kept for 6 months. Under Records you can make that longer.",
+			"keptMonths": "It is kept for 6 months and leaves out the chat messages, because it only has to say who has the channel. Under Records you can make the time longer.",
 			"recordDone": "There is a record of {{name}} now",
 			"note": "Note",
 			"records": "Records",
@@ -830,7 +831,7 @@
 			"manageAccount": "Open the account",
 			"Copyright": {
 				"title": "Copyright notices",
-				"description": "Canadian law asks you to pass a complete notice on to the owner of the channel as soon as you can, and to tell the sender. Nothing is forwarded without you. Notices are deleted 6 months after they came, or a year if there is a court case.",
+				"description": "Canadian law asks you to pass a complete notice on to the owner of the channel as soon as you can, and to tell the sender. Nothing is forwarded without you. A notice is deleted 6 months after it came, or a year if there is a court case, but not before you have been done with it for 30 days.",
 				"open": "{{count}} notices to handle",
 				"open_one": "{{count}} notice to handle",
 				"empty": "No copyright notices",
@@ -862,7 +863,7 @@
 				"court": "Court case",
 				"back": "Back",
 				"forwardTitle": "Forward to the owner",
-				"forwardBody": "The owner gets this email. A record of the account is kept for 6 months. The sender hears that the notice was forwarded, but not to whom.",
+				"forwardBody": "The owner gets this email. A record says whose channel it is until 6 months after the notice came. The sender hears that the notice was forwarded, but not to whom.",
 				"forwardDone": "The notice was forwarded",
 				"noMail": "This site can't send email. Send this text yourself, then say so here.",
 				"to": "To",
@@ -893,7 +894,15 @@
 				"receivedOn": "Received on",
 				"wholeNotice": "The whole notice",
 				"wholeNoticeHint": "Paste it as it came. The owner gets exactly this.",
-				"enterDone": "The notice is in the list"
+				"enterDone": "The notice is in the list",
+				"unfinished": "Only part of this worked",
+				"select": "Select the notice {{reference}}",
+				"markSpam": "Spam",
+				"spamTitle": "Throw out {{count}} notices as spam?",
+				"spamTitle_one": "Throw out {{count}} notice as spam?",
+				"spamBody": "They are not forwarded, and nobody gets an email. A complete notice needs an answer, so read them first.",
+				"spamDone": "{{count}} notices were thrown out",
+				"spamDone_one": "{{count}} notice was thrown out"
 			}
 		}
 	},
