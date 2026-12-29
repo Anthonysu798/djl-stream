@@ -123,7 +123,24 @@ Channels look after their own chats: the owner and the moderators they choose ca
 - **Suspending** an account signs the person out, ends the stream at once, hides the channel, and takes its pictures off the web. Write down the reason. **Restore** takes it back, and nothing is lost. A browser or a cache in front of your server can still have a picture for up to an hour.
 - **Deleting** an account is something people do themselves, in the settings of the account. Under **Accounts** you can do it for somebody who can't sign in, for example because the account is suspended. Check first that the request comes from the owner, best with an email from the address of the account. It can't be undone: channel, followers, level and past streams are gone. The chat user of an account can't be deleted under **Users**, because the account could never chat again. People choose the name that the chat shows, and it can be the username of somebody else. Where it is not the username of the account, that is shown below it.
 
-**History** lists what you did about accounts, reports, records, announcements and settings, for one year. Of settings it has only the names, never the values.
+**History** lists what you did about accounts, reports, copyright notices, records, announcements and settings, for one year. Of settings it has only the names, never the values.
+
+#### Copyright notices
+
+Whoever owns the rights in a work can send you a notice with the form at `/legal/copyright-notice`, without an account. The copyright page links to it. The form asks for what the Canadian Copyright Act wants to see in a notice, is protected like the sign-up, and takes 5 notices an hour from one address. The sender gets a reference on the page, and no email yet.
+
+You find the notices under **Copyright notices** in the admin, with the number of open ones next to it. If your contact under **Platform settings** is an email address and the site can send email, you get an email about new ones, once an hour at most. Open a notice, read it, and choose:
+
+- **Forward** shows the email to the owner of the channel first, and then sends it. A [record](#records) of the account is made, and the sender hears that you forwarded the notice, but not to whom.
+- **Can't forward** asks for a reason, which goes to the sender. Say what is missing, and never who the owner is. For something that is not a notice at all, tick **Spam**, and nobody gets an email.
+- **Court case** keeps the notice and the record for a year from the day the notice came. Choose it when the sender tells you about the case.
+
+Nothing is forwarded without you. A notice with an offer to settle, or a demand for payment or personal data, is not valid in Canada. The sender has to confirm that there is none, but look yourself.
+
+- A notice that came by email or post goes into the same list with **Enter a notice**. Paste all of it, because the owner gets exactly that text.
+- Without a mail server, or when an email fails, the page shows the text and the address. Send it yourself, then choose **I sent it myself**.
+- The notice belongs to whoever had the channel when it came. If that account is deleted before you forward it, a record is made, and the email goes to the address in it. Somebody who takes the username later has nothing to do with it. The page warns you when the account is newer than the time in the notice.
+- A notice is deleted 6 months after it came, or a year if there is a court case. One that you have not handled stays until you have.
 
 #### Records
 
@@ -133,12 +150,14 @@ A stream that is not recorded is gone when it ends, and chat messages are delete
 | -------------------------------------------------------------------------- | ------------------------------- |
 | You suspend an account                                                     | 30 days                         |
 | Somebody deletes an account that is suspended or has open reports about it | 30 days                         |
+| Somebody deletes an account that a new copyright notice is about           | 6 months                        |
+| You forward a copyright notice                                             | 6 months                        |
 | You choose **Keep a record** in the menu of an account                     | 30 days, for copyright 6 months |
 
 After that it is deleted by itself. You can keep a record for longer, up to 2 years from now, or delete it. An ordinary deletion of an account leaves no record.
 
 - After a report to the police, the law can tell you to keep what belongs to it. In Canada, whoever reports child sexual abuse material under the law for internet providers has to keep the related data for 21 days, and for one year once an amendment that has been passed is in force. Keep the record for longer then.
-- A copyright notice can turn into a claim. In Canada the identity of the owner of the channel has to be kept for 6 months after a notice, and for 12 if the claimant goes to court. Choose **Copyright** when you keep the record.
+- A copyright notice can turn into a claim. In Canada the identity of the owner of the channel has to be kept for 6 months after a notice, and for 12 if the claimant goes to court. [**Copyright notices**](#copyright-notices) does both. If you make the record yourself, choose **Copyright**.
 - Keep it only for as long as there is a reason, and hand it only to somebody who has a right to it.
 
 A record is made before anything is lost, but it can only have what is still there. When a report is serious, open the menu of the account and keep a record at once, before you do anything else, and write down what you saw. Laws in many places say what to do with illegal content, and whom to tell. Find out before you need it, and never copy illegal pictures or videos of children yourself.
@@ -173,7 +192,7 @@ Don't advertise with it. The anti-spam laws of Canada and many other places allo
 
 Everybody with an account can download a copy of its data, in the settings under **Security**, as a JSON file. It also has the reason of a ban from the chat of somebody else, but not who decided it. Privacy laws give people a right to that. If somebody who can't sign in asks for theirs, check first that the request comes from the address of the account.
 
-The file leaves out what only you can see: [records](#records) of the account, your **History**, reports from others about the channel, your notes on reports, and what your email provider answered. A request can be about that as well. Look under **Records** and **History** for the username and answer by hand, and ask a lawyer when the law or the safety of somebody else speaks against telling, for example who sent a report or that there is an investigation.
+The file leaves out what only you can see: [records](#records) of the account, your **History**, reports and copyright notices from others about the channel, your notes on reports, and what your email provider answered. A request can be about that as well. Look under **Records** and **History** for the username and answer by hand, and ask a lawyer when the law or the safety of somebody else speaks against telling, for example who sent a report or that there is an investigation.
 
 ### Legal pages
 

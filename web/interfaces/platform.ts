@@ -377,6 +377,65 @@ export type AccountRecordList = {
   records: AccountRecord[];
 };
 
+// A claim that a channel used the work of somebody else.
+export type CopyrightNotice = {
+  id: string;
+  // What the claimant calls it by.
+  reference: string;
+  source: 'form' | 'email';
+  receivedAt: string;
+  claimant: string;
+  // Empty when it is not known.
+  claimantEmail: string;
+  // The name of the channel when the notice came.
+  channel: string;
+  state: 'new' | 'forwarded' | 'refused';
+  handledAt?: string;
+  // Whether the claimant still has to hear what became of it.
+  untold: boolean;
+  toldAt?: string;
+  courtAt?: string;
+  keepUntil: string;
+};
+
+export type CopyrightNoticeList = {
+  total: number;
+  // Those first that the operator has to do something about.
+  notices: CopyrightNotice[];
+};
+
+// An email about a notice, to read or to send by hand.
+export type CopyrightLetter = {
+  // Empty when no address is known.
+  to: string;
+  subject: string;
+  body: string;
+};
+
+export type CopyrightNoticeDetails = {
+  notice: CopyrightNotice;
+  // The whole notice.
+  text: string;
+  // Why it was not forwarded.
+  reason: string;
+  // Whose channel it was when the notice came. Missing when nobody is known.
+  owner?: {
+    username: string;
+    // Missing once the account was deleted.
+    accountId?: string;
+    signedUpAt: string;
+  };
+  // Whether the account was made after the time that the notice is about.
+  isNewerAccount: boolean;
+  // Missing when it was forwarded, or can't be.
+  ownerLetter?: CopyrightLetter;
+  // What the claimant still has to get.
+  claimantLetter?: CopyrightLetter;
+  emailEnabled: boolean;
+  // Why the claimant did not get an email just now.
+  mailProblem?: string;
+};
+
 // Something that the operator did.
 export type AdminAction = {
   id: number;

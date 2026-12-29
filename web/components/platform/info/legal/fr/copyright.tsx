@@ -33,7 +33,10 @@ export const copyright: LegalDocument = {
       title: 'Ce qu’un avis doit contenir',
       body: ({ contact }) => (
         <>
-          <p>Écrivez à {contact} et indiquez&nbsp;:</p>
+          <p>
+            Utilisez <Link href="/legal/copyright-notice">le formulaire</Link>, pour lequel il ne
+            faut pas de compte, ou écrivez à {contact}. Un avis doit indiquer&nbsp;:
+          </p>
           <ol>
             <li>
               votre nom, votre adresse et un autre moyen de vous joindre, ainsi que le nom de la
@@ -56,11 +59,11 @@ export const copyright: LegalDocument = {
             valide, et nous ne le transmettons pas.
           </p>
           <p>
-            Si vous agissez en vertu du droit des États-Unis, ajoutez une déclaration selon laquelle
-            vous croyez de bonne foi que l’utilisation n’est pas permise par le titulaire, son
-            mandataire ou la loi; une déclaration selon laquelle l’avis est exact et, sous peine de
-            parjure, que vous êtes autorisé à agir pour le titulaire; et votre signature. Votre nom
-            tapé suffit.
+            Si vous agissez en vertu du droit des États-Unis, écrivez-nous au lieu d’utiliser le
+            formulaire et ajoutez une déclaration selon laquelle vous croyez de bonne foi que
+            l’utilisation n’est pas permise par le titulaire, son mandataire ou la loi; une
+            déclaration selon laquelle l’avis est exact et, sous peine de parjure, que vous êtes
+            autorisé à agir pour le titulaire; et votre signature. Votre nom tapé suffit.
           </p>
           <p>
             Demandez-vous si l’utilisation peut être permise, par exemple à des fins de critique, de
@@ -86,7 +89,7 @@ export const copyright: LegalDocument = {
             mois à compter du jour où nous avons reçu l’avis. Si vous vous adressez au tribunal à ce
             sujet et nous en informez dans ce délai, nous le conservons pendant un an à compter de
             ce même jour. Nous ne révélons l’identité de cette personne que si un tribunal l’ordonne
-            ou si la loi l’exige.
+            ou si la loi l’exige. L’avis lui-même est supprimé après le même délai.
           </p>
           <p>
             Un avis est une allégation, et non un jugement. Nous l’examinons aussi nous-mêmes.

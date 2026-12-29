@@ -28,6 +28,7 @@ const Navigation = ({ rail = false }: { rail?: boolean }) => {
     chatDisabled: false,
     pendingFeatureRequests: 3,
     openReports: 2,
+    openNotices: 1,
     plugins: [],
     upgradeVersion: '0.5.0',
   });

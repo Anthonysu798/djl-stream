@@ -6,6 +6,7 @@ import {
   BubbleChatEditIcon,
   BubbleChatIcon,
   Clock04Icon,
+  CopyrightIcon,
   CpuIcon,
   CursorMagicSelection01Icon,
   Film01Icon,
@@ -60,6 +61,7 @@ export type NavigationOptions = {
   federationEnabled: boolean;
   pendingFeatureRequests: number;
   openReports: number;
+  openNotices: number;
   plugins: Plugin[];
   upgradeVersion: string;
 };
@@ -75,6 +77,7 @@ export const buildNavigation = ({
   federationEnabled,
   pendingFeatureRequests,
   openReports,
+  openNotices,
   plugins,
   upgradeVersion,
 }: NavigationOptions): NavGroup[] => {
@@ -156,6 +159,13 @@ export const buildNavigation = ({
           count: openReports,
           countLabel: t(openReports === 1 ? Safety.openReports_one : Safety.openReports, {
             count: openReports,
+          }),
+        }),
+        page('/admin/platform/copyright', Safety.Copyright.title, CopyrightIcon, {
+          keywords: ['claim', 'infringement', 'dmca', 'court', 'music'],
+          count: openNotices,
+          countLabel: t(openNotices === 1 ? Safety.Copyright.open_one : Safety.Copyright.open, {
+            count: openNotices,
           }),
         }),
         page('/admin/platform/blocked', Safety.blocked, UnavailableIcon, {

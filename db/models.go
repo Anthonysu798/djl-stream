@@ -283,6 +283,27 @@ type ChannelReport struct {
 	Resolution  string
 }
 
+type CopyrightNotice struct {
+	ID            string
+	Reference     string
+	Source        string
+	ReceivedAt    time.Time
+	Claimant      string
+	ClaimantEmail string
+	Channel       string
+	AccountID     string
+	HappenedAt    sql.NullTime
+	Content       string
+	State         string
+	HandledAt     sql.NullTime
+	Reason        string
+	TellClaimant  bool
+	ToldAt        sql.NullTime
+	CourtAt       sql.NullTime
+	RecordID      string
+	KeepUntil     time.Time
+}
+
 type Datastore struct {
 	Key       string
 	Value     []byte

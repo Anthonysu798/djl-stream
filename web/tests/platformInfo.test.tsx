@@ -147,7 +147,7 @@ describe('the legal pages', () => {
       ]),
     );
     HELP_ARTICLES.forEach(({ slug }) => addresses.add(`/help/${slug}`));
-    ['/browse', '/main/'].forEach(address => addresses.add(address));
+    ['/browse', '/main/', '/legal/copyright-notice'].forEach(address => addresses.add(address));
 
     LEGAL_DOCUMENTS.forEach(({ document: { slug, sections } }) => {
       expect(new Set(sections.map(({ id }) => id)).size).toBe(sections.length);

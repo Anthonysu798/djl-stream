@@ -13,7 +13,7 @@
 - [ ] Decide who is in charge of privacy, copyright notices and serious reports, and who stands in for them
 - [ ] Ask the Canadian Centre for Child Protection how a provider reports ([steps](#child-sexual-abuse-material)). The system gives each provider its own number, so do it before you need it
 - [ ] Write the [privacy impact assessment](#privacy-impact-assessment-outline) and keep it
-- [ ] Start the [records](#templates) for breaches, copyright notices and privacy requests, even if they are empty
+- [ ] Start the [records](#templates) for breaches and privacy requests, even if they are empty. Copyright notices have a list in the admin
 - [ ] List your companies (hosting, email, backups, network in front of the server) with their countries, and keep the contract about personal data with each
 - [ ] Decide with a lawyer whether Quebec law reaches the site, and have the French legal pages read by a professional **[Lawyer]**
 - [ ] Ask SOCAN and Re:Sound in writing which tariff they think applies to you **[Lawyer]**
@@ -99,8 +99,15 @@ The price of not doing this is $5,000 to $10,000 for a notice. A notice is compl
 
 You do not have to take anything down because of a notice. A host loses its protection for stored content when it **knows of a court decision** that the content infringes (s. 31.1(5)). Taking down on your own judgment is allowed by the [terms](../../web/components/platform/info/legal/terms.tsx).
 
-- **Product:** the copyright page says all this (`web/components/platform/info/legal/copyright.tsx`). **Keep a record**, in the menu of an account in the admin, stores who the owner is. With the kind **Copyright** it stays for 6 months, also when the person deletes the account. There is no form for notices, and nothing is forwarded by itself.
-- **You:** on the day a notice comes, make that record, forward the notice by hand, and write both into your [list of notices](#copyright-notice). If the sender goes to court, open **Records** and keep the record until a year after the notice. Without a record, everything that shows who it was is gone when the person deletes the account.
+- **Product** (`services/copyright`): the copyright page says all this (`web/components/platform/info/legal/copyright.tsx`) and leads to a form at `/legal/copyright-notice`, which asks for what the act asks for. [**Copyright notices**](../guide.md#copyright-notices) in the admin has every notice, the new ones first.
+  - **Forward** sends the notice to the owner of the channel, makes a record of kind **Copyright** for 6 months, stores the time, and tells the sender. The sender never learns who the owner is.
+  - **Can't forward** sends your reason to the sender.
+  - **Court case** keeps the notice and the record for a year from the day the notice came.
+  - When somebody deletes an account that a new notice is about, a record is made first, and the notice can still be forwarded.
+  - Nothing is forwarded without you, and nobody checks the content for you. The site can't know whether an offer to settle is hidden in a text.
+- **You:** read new notices on the day they come. If your contact is an email address, the site writes to you about them. Look whether the notice is complete and has no offer or demand, then forward it or say why not. Enter notices that come by email or post with **Enter a notice**, so that they get the same steps, and delete the email from your mailbox when the time is over.
+- The site deletes a notice 6 months after it came. That is what the act needs for the owner of the channel. For your own defense, a claim that you did not forward a notice can come later than that. Ask whether you should keep a proof for longer, and change the privacy policy if you do. **[Lawyer]**
+- The texts of the emails are in English only. Quebec can ask for French. **[Lawyer]**
 - A service that is mainly there to make infringement possible is itself liable (s. 27(2.3)). Act on repeated cases. **[Lawyer]**
 
 Source: [Copyright Act](https://laws-lois.justice.gc.ca/eng/acts/C-42/)
@@ -271,7 +278,7 @@ Written by, on:
 4. **For somebody who can't sign in,** choose **Keep a record** in the menu of the account and download it. What it doesn't have, such as follows, bans, level and points, is in a copy of the database: `channel_follows`, `channel_moderators`, `channel_bans`, `account_levels`, `account_xp_days`. Delete the record afterwards if there is no other reason for it.
 5. **Take out what is about others** before you send it: who reported or banned the person, and the messages of other people. Never send passwords, tokens or keys. If there is a report to the police, ask a lawyer first.
 6. **Answer in writing,** in plain words. Say who got the data and how long it is kept.
-7. **To correct or delete:** do it, and say when it is gone from the backups. Don't delete what you have to keep for a copyright notice, an authority or a court.
+7. **To correct or delete:** do it, and say when it is gone from the backups. Don't delete what you have to keep for a copyright notice, an authority or a court. Somebody without an account can ask as well: look for their name under **Copyright notices**.
 8. **If you say no,** give the reason and say that the person can complain to the Privacy Commissioner, or the authority of the province.
 
 ```text
@@ -286,57 +293,60 @@ Refused or later, and why:
 
 ### Copyright notice
 
-To the owner of the channel:
+The site sends these texts itself, and shows them for you to send when it has no mail server (`services/copyright/letters.go`). To the owner of the channel:
 
 ```text
 Subject: Somebody says that your stream on [site] used their work
 
 Hello [username],
 
-we got the notice below on [date]. It is about your channel [address] and the
-stream of [date, time, time zone].
+we got the notice below on [date]. It is about your channel [address]
 
 Canadian law makes us pass it on to you. It is a claim by the sender. We did not
 decide whether it is right, and we did not tell the sender who you are.
 
 If you used the work without permission, please stop. If you think that the claim
 is wrong, you don't have to answer the sender. You can tell us why, and you can ask
-a lawyer.
+a lawyer. More about this: [address of the copyright page]
 
 We have to keep a record of whose channel this is for six months, or for a year if
 the sender goes to court.
 
-[name of the operator]
+Our reference: [reference]
 
----- Notice ----
-[the whole notice, unchanged]
+[name and contact of the operator]
+
+The notice, with a line in front of everything that the sender wrote:
+
+| [the whole notice, unchanged]
 ```
 
 To the sender:
 
 ```text
-Subject: Your notice of [date] about [address of the channel]
+Subject: Your copyright notice [reference] to [site]
 
-We forwarded your notice to the owner of the channel on [date].
+Hello,
 
-[or: We could not forward it, because ...]
-[or: It is missing ..., which section 41.25 of the Copyright Act asks for.]
+we got your notice [reference] about the channel [address] on [date].
 
-[name of the operator]
+We forwarded it to the owner of the channel on [date].
+
+We keep a record of whose channel it was for six months from the day we got your
+notice. If you go to court about it, tell us within that time, and we keep the
+record for a year from that day. We only say who it is when a court orders it or
+the law asks for it.
+
+[or: We could not forward it to the owner of the channel. The reason: ...]
+
+[name and contact of the operator]
 ```
 
-```text
-Copyright notice no. ____
+Good reasons are for example:
 
-Came on:                        From:
-Work and channel:
-Complete?  yes / no, missing:
-Forwarded on:                   Sender told on:
-Record made in the admin on (kind: Copyright):
-Keep until (6 months from the day it came):
-Went to court, told us on:      Keep until (1 year from the day it came):
-Destroyed on:
-```
+- "It does not say which right you have in the work. Section 41.25 of the Copyright Act asks for that. Please send it again with this."
+- "It has an offer to settle. Section 41.25(3) of the Copyright Act does not allow that in a notice."
+- "There is no such channel, and we have no data about one."
 
 ### Privacy impact assessment, outline
 

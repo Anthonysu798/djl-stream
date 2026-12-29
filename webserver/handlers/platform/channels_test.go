@@ -21,13 +21,16 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/channelrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/copyrightrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/levelrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/safetyrepository"
 	"github.com/Anthonysu798/djl-stream/services/accounts"
 	"github.com/Anthonysu798/djl-stream/services/announcements"
+	"github.com/Anthonysu798/djl-stream/services/botguard"
 	"github.com/Anthonysu798/djl-stream/services/broadcasts"
 	"github.com/Anthonysu798/djl-stream/services/channels"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/copyright"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/levels"
 	"github.com/Anthonysu798/djl-stream/services/mailer"
@@ -72,6 +75,10 @@ func newChannelSite(t *testing.T, usernames ...string) *channelSite {
 	history := broadcastrepository.New(ds)
 	live := broadcasts.New(broadcasts.Deps{Repository: history, Channels: directory, Activity: level, ConfigRepository: settings, Config: config.NewDefault(), Gate: keeper})
 	directory.SetLive(live)
+	guard, err := botguard.New()
+	if err != nil {
+		t.Fatal(err)
+	}
 	messages := chatmessagerepository.New(ds)
 	site.Handler = New(Deps{
 		Accounts:   people,
@@ -83,6 +90,10 @@ func newChannelSite(t *testing.T, usernames ...string) *channelSite {
 		Safety:     keeper,
 		Announcements: announcements.New(announcements.Deps{
 			Repository: announcementrepository.New(ds), Mailer: mail, Site: settings, SiteName: func() string { return "Site" },
+		}),
+		Guard: guard,
+		Copyright: copyright.New(copyright.Deps{
+			Repository: copyrightrepository.New(ds), Accounts: people, ConfigRepository: settings, Mailer: mail, Guard: guard, Alarm: keeper,
 		}),
 		Chat:                  chat.New(chat.Deps{ConfigRepository: settings, ChatMessageRepository: messages, Rooms: directory, Activity: level}),
 		ChatMessageRepository: messages,

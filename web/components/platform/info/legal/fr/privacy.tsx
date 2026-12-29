@@ -175,9 +175,10 @@ export const privacy: LegalDocument = {
         <>
           <p>
             Nous conservons un dossier sur un compte lorsque nous le suspendons, lorsqu’il est
-            supprimé alors qu’il est suspendu ou visé par des signalements en attente, et lorsque
-            nous croyons qu’il peut servir de preuve, par exemple après un avis de prétendue
-            violation du droit d’auteur. Le dossier indique ce qui était connu à ce moment-là&nbsp;:
+            supprimé alors qu’il est suspendu, visé par des signalements en attente ou par un avis
+            de prétendue violation du droit d’auteur qui attend d’être traité, et lorsque nous
+            croyons qu’il peut servir de preuve, par exemple après un tel avis. Le dossier indique
+            ce qui était connu à ce moment-là&nbsp;:
           </p>
           <ul>
             <li>
@@ -208,8 +209,41 @@ export const privacy: LegalDocument = {
           </p>
           <p>
             Nous tenons aussi une liste de ce que nous avons fait au sujet des comptes, des
-            signalements et des paramètres. Elle contient l’heure, le nom d’utilisateur, notre
-            raison ou notre note, et notre propre adresse IP.
+            signalements, des avis de droit d’auteur et des paramètres. Elle contient l’heure, le
+            nom d’utilisateur, notre raison ou notre note, et notre propre adresse IP.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'notices',
+      title: 'Lorsqu’il y a un avis de droit d’auteur',
+      body: () => (
+        <>
+          <p>
+            Si vous nous envoyez un <Link href="/legal/copyright">avis de droit d’auteur</Link>,
+            avec le formulaire ou par courriel, nous conservons ce qu’il contient. C’est ce que la
+            loi canadienne demande&nbsp;: votre nom, votre adresse, votre adresse courriel, l’œuvre,
+            votre droit sur elle, la chaîne, ainsi que ce qui s’y est passé et quand. Nous
+            conservons aussi la date de réception de l’avis, ce qu’il en est advenu et le moment où
+            nous vous en avons informé. Le formulaire n’utilise votre adresse IP que pour les
+            limites et ne la conserve pas avec l’avis.
+          </p>
+          <p>
+            La loi nous oblige à transmettre l’avis en entier au propriétaire de la chaîne. Nous le
+            faisons par courriel, et le propriétaire apprend donc votre nom et la façon de vous
+            joindre. Nous ne vous disons pas qui est le propriétaire.
+          </p>
+          <p>
+            Si l’avis vise votre chaîne, nous le conservons avec votre compte et nous créons un
+            dossier sur le compte lorsque nous vous l’envoyons, ou lorsque le compte est supprimé
+            avant. Nous envoyons alors l’avis à l’adresse courriel qui figure dans le dossier.
+          </p>
+          <p>
+            Nous conservons un avis pendant 6 mois à compter du jour de sa réception, ou pendant un
+            an si l’expéditeur s’adresse au tribunal et nous en informe. Un avis que nous n’avons
+            pas encore traité à ce moment-là demeure jusqu’à ce que nous l’ayons fait. Il est
+            ensuite supprimé automatiquement.
           </p>
         </>
       ),
@@ -234,6 +268,10 @@ export const privacy: LegalDocument = {
               'Qui modère cette chaîne, et qui est banni de son clavardage, pour combien de temps et pourquoi',
             ],
             [
+              'Le propriétaire d’une chaîne visée par votre avis de droit d’auteur',
+              'L’avis en entier, avec votre nom, votre adresse et votre adresse courriel',
+            ],
+            [
               'Nous',
               'Tout ce qui figure sur cette page, sauf votre mot de passe. Nous le consultons lorsque c’est nécessaire pour faire fonctionner le site, traiter un signalement ou vous répondre',
             ],
@@ -250,12 +288,13 @@ export const privacy: LegalDocument = {
             Nous n’utilisons les renseignements que pour ce que cette page indique. Lorsque la loi
             exige votre consentement, comme le font les lois du Canada et de ses provinces sur la
             protection des renseignements personnels, vous le donnez en créant un compte, en
-            remplissant votre profil, en clavardant ou en diffusant après avoir pu lire cette page.
-            Vous pouvez le retirer à tout moment&nbsp;: supprimez ce que vous avez entré, ou votre
-            compte. Sans les renseignements nécessaires à un compte, nous ne pouvons pas vous en
-            offrir un. Les dossiers, les signalements et les journaux servent à examiner des
-            violations et à traiter des réclamations. Dans la mesure permise par la loi, ils sont
-            conservés pendant la durée prévue même si vous retirez votre consentement.
+            remplissant votre profil, en clavardant, en diffusant ou en envoyant un avis de droit
+            d’auteur après avoir pu lire cette page. Vous pouvez le retirer à tout moment&nbsp;:
+            supprimez ce que vous avez entré, ou votre compte. Sans les renseignements nécessaires à
+            un compte, nous ne pouvons pas vous en offrir un. Les dossiers, les signalements et les
+            journaux servent à examiner des violations et à traiter des réclamations. Dans la mesure
+            permise par la loi, ils sont conservés pendant la durée prévue même si vous retirez
+            votre consentement.
           </p>
           <p>
             Là où s’applique le droit de la protection des données de l’Union européenne, du
@@ -269,7 +308,8 @@ export const privacy: LegalDocument = {
             <li>
               <strong>notre intérêt légitime</strong> à avoir un site qui fonctionne et qui est sûr,
               pour les limites, les sessions, le nombre de spectateurs, les journaux, les
-              bannissements, les blocages, les signalements, les dossiers et les sauvegardes;
+              bannissements, les blocages, les signalements, les avis de droit d’auteur, les
+              dossiers et les sauvegardes;
             </li>
             <li>
               <strong>la loi</strong>, lorsqu’une autorité ou un tribunal peut exiger de nous des
@@ -387,7 +427,11 @@ export const privacy: LegalDocument = {
                 '30 jours, ou 6 mois lorsqu’il porte sur le droit d’auteur. Plus longtemps seulement si la loi ou une réclamation l’exige. Même si le compte est supprimé. Le nom de l’auteur d’un signalement y reste aussi longtemps, même si son compte est supprimé',
               ],
               [
-                'Ce que nous avons fait au sujet des comptes, des signalements et des paramètres',
+                'Un avis de droit d’auteur, avec le nom et l’adresse de son expéditeur et ce qu’il en est advenu',
+                '6 mois à compter du jour de sa réception, ou 1 an s’il y a une procédure judiciaire. Un avis que nous n’avons pas encore traité demeure jusqu’à ce que nous l’ayons fait. Même si le compte est supprimé',
+              ],
+              [
+                'Ce que nous avons fait au sujet des comptes, des signalements, des avis de droit d’auteur et des paramètres',
                 '1 an, même si le compte est supprimé',
               ],
               [
@@ -415,20 +459,20 @@ export const privacy: LegalDocument = {
                 'Environ un jour sur le serveur. Une copie faite avant une mise à jour reste jusqu’à ce que nous sachions que la mise à jour fonctionne, habituellement quelques jours. Les copies chiffrées gardées ailleurs, si nous en gardons, jusqu’à 30 jours environ. Toutes peuvent contenir des renseignements supprimés entre-temps',
               ],
               [
-                'Ce que la loi nous oblige à conserver\u00a0: les avis de prétendue violation du droit d’auteur et l’identité du propriétaire de la chaîne visée, ce que nous avons signalé à la police et nos notes sur les incidents de sécurité',
-                'Aussi longtemps que la loi le prévoit, par exemple 6 ou 12 mois pour un avis de prétendue violation du droit d’auteur au Canada. Nous le conservons dans un dossier ou dans nos propres notes, même si vous supprimez votre compte entre-temps',
+                'Ce que la loi nous oblige aussi à conserver\u00a0: ce que nous avons signalé à la police et nos notes sur les incidents de sécurité',
+                'Aussi longtemps que la loi le prévoit. Nous le conservons dans un dossier ou dans nos propres notes, même si vous supprimez votre compte entre-temps',
               ],
             ]}
           />
           <p>
             Lorsque vous supprimez votre compte, ce qui s’y rattache est supprimé immédiatement,
-            sauf ce qui est conservé plus longtemps selon ce tableau&nbsp;: les dossiers, un
-            signalement en attente sans votre nom, ce que nous avons fait au sujet du compte, les
-            journaux et les sauvegardes. Les messages que vous avez écrits sur d’autres chaînes
-            perdent votre nom et sont supprimés avec les autres messages, après environ deux heures.
-            Il reste une entrée indiquant qu’un compte a existé&nbsp;: un numéro aléatoire, le
-            moment de sa création et de sa suppression, et une couleur. Elle ne contient ni nom ni
-            adresse.
+            sauf ce qui est conservé plus longtemps selon ce tableau&nbsp;: les dossiers, les avis
+            de prétendue violation du droit d’auteur, un signalement en attente sans votre nom, ce
+            que nous avons fait au sujet du compte, les journaux et les sauvegardes. Les messages
+            que vous avez écrits sur d’autres chaînes perdent votre nom et sont supprimés avec les
+            autres messages, après environ deux heures. Il reste une entrée indiquant qu’un compte a
+            existé&nbsp;: un numéro aléatoire, le moment de sa création et de sa suppression, et une
+            couleur. Elle ne contient ni nom ni adresse.
           </p>
           <p>
             Pendant qu’un compte est suspendu, ses images ne sont pas affichées. Un navigateur ou un
@@ -481,10 +525,10 @@ export const privacy: LegalDocument = {
             Le téléchargement est un fichier JSON, que vous pouvez obtenir jusqu’à 3 fois par heure.
             Il ne contient pas ce qui permettrait à d’autres d’entrer dans votre compte&nbsp;: les
             mots de passe, les jetons et votre clé de diffusion. Il n’indique pas non plus qui a
-            décidé d’un bannissement, et ne contient ni les signalements visant votre chaîne, ni les
-            dossiers, ni notre liste de ce que nous avons fait. Écrivez-nous à ce sujet. Nous ne
-            pouvons pas toujours tout vous donner, par exemple lorsque cela révélerait des
-            renseignements sur quelqu’un d’autre.
+            décidé d’un bannissement, et ne contient ni les signalements ou les avis de prétendue
+            violation du droit d’auteur visant votre chaîne, ni les dossiers, ni notre liste de ce
+            que nous avons fait. Écrivez-nous à ce sujet. Nous ne pouvons pas toujours tout vous
+            donner, par exemple lorsque cela révélerait des renseignements sur quelqu’un d’autre.
           </p>
           <p>
             Si vous ne pouvez pas vous connecter, par exemple parce que votre compte est suspendu ou

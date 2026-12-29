@@ -11,6 +11,7 @@ sql:
       - "db/broadcasts.sql"
       - "db/levels.sql"
       - "db/announcements.sql"
+      - "db/copyright.sql"
     gen:
       go:
         package: "db"
