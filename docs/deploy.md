@@ -394,7 +394,12 @@ sudo docker compose run --rm -v djl-stream-data:/old:ro --entrypoint cp server -
   sudo docker compose up -d --wait
 ```
 
-The passwords stay the same. What the admin has saved counts more than `.env`, so check the server URL and the mail server there. The old volume is not changed. To go back, run `sudo docker compose down` and `sudo docker start djl-stream`. When everything works, delete the old server:
+The passwords stay the same. What the admin has saved counts more than `.env`, so check the server URL and the mail server there. Tell your creators two things before you do this:
+
+- If the old server could not send email and this one can, whoever never confirmed their address is asked to before they can stream or chat again, also in OBS.
+- If the old server had no HTTPS, everybody has to sign in again.
+
+The old volume is not changed. To go back, run `sudo docker compose down` and `sudo docker start djl-stream`. When everything works, delete the old server:
 
 ```bash
 sudo docker rm djl-stream

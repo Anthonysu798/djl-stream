@@ -525,6 +525,8 @@ Everything about your server is in the `data` directory, including the accounts,
 
 Run it as the user that runs the server. The backup is checked first, and if it is damaged or incomplete your database stays as it was. Otherwise the database you had is kept beside the restored one, with `before-restore` and the time in its name. Delete it once everything looks right.
 
+The database is a little older than the pictures beside it. Whoever changed their picture or banner after the copy of the database was made has none after a restore, and has to upload it again.
+
 A backup also brings back the passwords of its time, and whether your stream was [private](#private-stream). If you changed them since, change them again.
 
 To upgrade, stop the server, replace the `djl-stream` program and start it again. The database is updated on its own.
@@ -539,6 +541,8 @@ To upgrade, stop the server, replace the `djl-stream` program and start it again
 - **New channels are not in search engines** until their owner turns that on in the dashboard. The channels that are there already stay visible. Tell their owners that they can turn it off.
 - People can send you [copyright notices](#copyright-notices) with a form, and report single messages in a chat. Set a contact under **Platform settings**, and one for privacy if it is another. Answer notices soon, the law asks for it.
 - Once a day the server deletes accounts that signed up with a mail server set and never confirmed their address, after 30 days, and guests of the chat of `/main` who were not there for 90 days. Accounts from before the upgrade stay.
+- When it starts, the server closes the `data` directory to the other users of the machine. A backup program or web server that reads from it has to run as the same user or as root.
+- For scripts that use the internal API of the admin: `GET /api/admin/platform/reports` answers with `{"total", "reports"}` in pages instead of a list. The public API is the same.
 - [Deploy DJL Stream](deploy.md) describes a setup with Docker Compose, HTTPS and backups on other storage. You don't have to change a setup that works, but you can [move it there](deploy.md#move-an-existing-server-here).
 
 **From 0.5.0 or earlier to 0.6.0.** The server becomes a platform. Before you open it again, know that:
