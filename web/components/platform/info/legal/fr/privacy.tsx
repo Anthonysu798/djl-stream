@@ -10,7 +10,7 @@ export const privacy: LegalDocument = {
   intro: ({ site, operator }) => (
     <>
       <p>
-        Cette page indique quels renseignements personnels {site} traite. Le responsable en est{' '}
+        Cette page indique quels renseignements personnels {site} traite. Le responsable est{' '}
         {operator} («&nbsp;nous&nbsp;»).
       </p>
       <p>
@@ -41,7 +41,7 @@ export const privacy: LegalDocument = {
             <li>
               <strong>Limites.</strong> Le nombre d’inscriptions, de mots de passe erronés, de
               recherches et d’actions semblables est limité pour chaque adresse. Ces compteurs ne
-              sont eux aussi qu’en mémoire. Ils comptent pendant un jour au maximum et sont oubliés
+              sont eux aussi qu’en mémoire. Ils servent pendant un jour au maximum et sont oubliés
               lorsqu’il faut de la place ou que le serveur redémarre.
             </li>
             <li>
@@ -60,18 +60,18 @@ export const privacy: LegalDocument = {
               diffusion. Vous pouvez quand même regarder à partir de là.
             </li>
             <li>
-              <strong>Trouver les défauts.</strong> Le lecteur de la chaîne du site indique au
-              serveur la qualité de lecture de la vidéo&nbsp;: vitesse, délai et erreurs. Le serveur
-              s’en sert pour nous montrer des moyennes.
+              <strong>Trouver les problèmes.</strong> Le lecteur de la chaîne du site indique au
+              serveur la qualité de lecture de la vidéo&nbsp;: vitesse, retard et erreurs. Le
+              serveur s’en sert pour nous montrer des moyennes.
             </li>
             <li>
-              <strong>Journal.</strong> Le serveur tient un journal des défauts, des diffusions qui
+              <strong>Journal.</strong> Le serveur tient un journal des erreurs, des diffusions qui
               commencent et se terminent, et des mots de passe erronés pour l’administration ou pour
               une diffusion privée. Il contient l’adresse d’où provenait une diffusion à côté du nom
               de la chaîne, et l’adresse d’où provenait un mot de passe erroné. Il peut contenir
               celle d’un visiteur lorsque le réseau placé devant le serveur n’est pas bien
-              configuré. Pendant que nous cherchons un défaut, nous pouvons y faire noter chaque
-              requête.
+              configuré. Pendant que nous cherchons la cause d’un problème, nous pouvons y faire
+              noter chaque requête.
             </li>
           </ul>
         </>
@@ -85,9 +85,9 @@ export const privacy: LegalDocument = {
           <p>Nous conservons&nbsp;:</p>
           <ul>
             <li>
-              votre nom d’utilisateur, la date de votre inscription, votre adresse courriel et si
-              vous l’avez confirmée. Si vous la changez, aussi la nouvelle adresse jusqu’à ce que
-              vous la confirmiez;
+              votre nom d’utilisateur, la date de votre inscription, votre adresse courriel et le
+              fait que vous l’avez confirmée ou non. Si vous la changez, aussi la nouvelle adresse
+              jusqu’à ce que vous la confirmiez;
             </li>
             <li>
               une empreinte à sens unique de votre mot de passe. Nous ne pouvons pas lire le mot de
@@ -95,9 +95,9 @@ export const privacy: LegalDocument = {
               raisonnable s’il est bon;
             </li>
             <li>
-              votre image, votre bannière, votre description et vos liens, si vous en ajoutez. Les
-              images sont enregistrées de nouveau sans données cachées, comme l’endroit où une photo
-              a été prise;
+              votre photo de profil, votre bannière, votre description et vos liens, si vous en
+              ajoutez. Les images sont enregistrées de nouveau sans données cachées, comme l’endroit
+              où une photo a été prise;
             </li>
             <li>la langue et l’apparence que vous avez choisies;</li>
             <li>
@@ -111,8 +111,8 @@ export const privacy: LegalDocument = {
             </li>
             <li>
               vos points d’expérience, votre série, ce que vous avez gagné quel jour, et les chaînes
-              qui vous ont déjà donné des points parce que vous les suivez. Les jours vieux de plus
-              d’une semaine sont supprimés lorsque vous réclamez votre prochaine récompense
+              qui vous ont déjà donné des points parce que vous les suivez. Ce qui remonte à plus
+              d’une semaine est supprimé lorsque vous récupérez votre prochaine récompense
               quotidienne;
             </li>
             <li>les signalements que vous envoyez, avec votre nom;</li>
@@ -124,7 +124,7 @@ export const privacy: LegalDocument = {
           </ul>
           <p>
             Nous ne vous envoyons des courriels qu’au sujet de votre compte et du site&nbsp;: des
-            codes pour confirmer votre adresse ou pour choisir un nouveau mot de passe, un mot à
+            codes pour confirmer votre adresse ou pour choisir un nouveau mot de passe, un message à
             votre ancienne adresse lorsque quelqu’un la change et, de temps à autre, quelque chose
             que tout le monde doit savoir, comme une modification des conditions ou un incident
             touchant des renseignements. Nous n’envoyons pas de publicité.
@@ -138,9 +138,9 @@ export const privacy: LegalDocument = {
       body: () => (
         <p>
           Les messages sont publics. Ils sont conservés avec votre compte et l’heure, puis supprimés
-          après environ deux heures. Pour repérer le pourriel, le serveur compare les nouveaux
-          messages à ceux de la dernière minute. Si vous clavardez sans compte sur la chaîne du
-          site, il conserve les noms et la couleur que vous y recevez ou choisissez.
+          après environ deux heures. Pour repérer les messages indésirables, le serveur compare les
+          nouveaux messages à ceux de la dernière minute. Si vous clavardez sans compte sur la
+          chaîne du site, il conserve les noms et la couleur que vous y recevez ou choisissez.
         </p>
       ),
     },
@@ -157,8 +157,8 @@ export const privacy: LegalDocument = {
           <p>
             Nous conservons le titre, la catégorie, le début, la fin et le nombre de spectateurs de
             vos diffusions. Votre logiciel de diffusion nous transmet des détails techniques comme
-            la résolution, le débit et le nom du programme. Le site les utilise pendant que vous
-            êtes en direct. Le journal du programme qui convertit la vidéo peut les contenir plus
+            la résolution, le débit et le nom du logiciel. Le site les utilise pendant que vous êtes
+            en direct. Le journal du programme qui convertit la vidéo peut les contenir plus
             longtemps.
           </p>
           <p>
@@ -175,9 +175,9 @@ export const privacy: LegalDocument = {
         <>
           <p>
             Nous conservons un dossier sur un compte lorsque nous le suspendons, lorsqu’il est
-            supprimé alors qu’il est suspendu ou visé par des signalements ouverts, et lorsque nous
-            croyons qu’il peut servir de preuve, par exemple après un avis de droit d’auteur. Le
-            dossier indique ce qui était connu à ce moment-là&nbsp;:
+            supprimé alors qu’il est suspendu ou visé par des signalements en attente, et lorsque
+            nous croyons qu’il peut servir de preuve, par exemple après un avis de prétendue
+            violation du droit d’auteur. Le dossier indique ce qui était connu à ce moment-là&nbsp;:
           </p>
           <ul>
             <li>
@@ -203,8 +203,8 @@ export const privacy: LegalDocument = {
             lorsqu’il porte sur le droit d’auteur, et plus longtemps seulement si la loi ou une
             réclamation l’exige, chaque fois pour au plus 2 ans à compter de ce moment. Il est
             ensuite supprimé automatiquement. Il demeure lorsque le compte est supprimé. Le site ne
-            vous dit pas qu’il en existe un. Écrivez à {contact} pour le demander, et nous vous le
-            disons, à moins que la loi l’interdise.
+            vous avertit pas lorsqu’il en existe un. Écrivez à {contact} pour le demander, et nous
+            vous le disons, à moins que la loi l’interdise.
           </p>
           <p>
             Nous tenons aussi une liste de ce que nous avons fait au sujet des comptes, des
@@ -223,7 +223,7 @@ export const privacy: LegalDocument = {
           rows={[
             [
               'Tout le monde',
-              'Votre nom d’utilisateur, votre image, votre bannière, votre description, vos liens, votre niveau et votre nombre d’abonnés, la date de création de votre chaîne, ce que vous dites de votre diffusion, vos diffusions passées avec leur nombre de spectateurs, et vos messages dans les clavardages, avec une marque si vous êtes propriétaire ou modérateur de la chaîne',
+              'Votre nom d’utilisateur, votre photo de profil, votre bannière, votre description, vos liens, votre niveau et votre nombre d’abonnés, la date de création de votre chaîne, ce que vous dites de votre diffusion, vos diffusions passées avec leur nombre de spectateurs, et vos messages dans les clavardages, avec une mention si vous êtes propriétaire ou modérateur de la chaîne',
             ],
             [
               'Les propriétaires des chaînes que vous suivez',
@@ -299,8 +299,8 @@ export const privacy: LegalDocument = {
               devant lui;
             </li>
             <li>
-              l’entreprise qui achemine nos courriels, qui reçoit votre adresse et le texte du
-              courriel et peut les conserver un certain temps;
+              l’entreprise qui achemine nos courriels&nbsp;: elle reçoit votre adresse et le texte
+              du courriel, et peut les conserver un certain temps;
             </li>
             <li>
               l’entreprise qui stocke nos copies de sauvegarde, si nous en gardons ailleurs que sur
@@ -316,8 +316,8 @@ export const privacy: LegalDocument = {
             acheminées par l’entreprise qui a créé votre navigateur. Si vous vous connectez à son
             clavardage avec un compte du Fédivers ou avec votre propre site Web, le serveur
             communique avec ce service pour le vérifier. Si vous suivez cette chaîne à partir du
-            Fédivers, elle affiche votre nom et votre image de là-bas jusqu’à ce que vous cessiez de
-            la suivre.
+            Fédivers, elle affiche le nom et l’image que vous y utilisez jusqu’à ce que vous cessiez
+            de la suivre.
           </p>
           <p>
             Certaines de ces entreprises peuvent se trouver dans une autre province ou un autre pays
@@ -375,11 +375,11 @@ export const privacy: LegalDocument = {
                 'Jusqu’à 90 jours après la fin de la diffusion, ou jusqu’à ce que vous supprimiez le compte',
               ],
               [
-                'Un signalement ouvert',
+                'Un signalement en attente',
                 'Jusqu’à ce que nous l’ayons traité ou que le compte signalé soit supprimé. Si vous l’avez envoyé et supprimez votre compte, il demeure sans votre nom, mais avec ce que vous avez écrit',
               ],
               [
-                'Un signalement que nous avons traité, avec notre note et la diffusion en cours',
+                'Un signalement que nous avons traité, avec notre note et la diffusion qui était en cours',
                 '1 an, ou jusqu’à la suppression de votre compte ou de celui de la chaîne',
               ],
               [
@@ -415,19 +415,20 @@ export const privacy: LegalDocument = {
                 'Environ un jour sur le serveur. Une copie faite avant une mise à jour reste jusqu’à ce que nous sachions que la mise à jour fonctionne, habituellement quelques jours. Les copies chiffrées gardées ailleurs, si nous en gardons, jusqu’à 30 jours environ. Toutes peuvent contenir des renseignements supprimés entre-temps',
               ],
               [
-                'Ce que la loi nous oblige à conserver\u00a0: les avis de droit d’auteur et à qui appartenait la chaîne visée, ce que nous avons signalé à la police et nos notes sur les incidents de sécurité',
-                'Aussi longtemps que la loi le prévoit, par exemple 6 ou 12 mois pour un avis de droit d’auteur au Canada. Nous le conservons dans un dossier ou dans nos propres notes, même si vous supprimez votre compte entre-temps',
+                'Ce que la loi nous oblige à conserver\u00a0: les avis de prétendue violation du droit d’auteur et l’identité du propriétaire de la chaîne visée, ce que nous avons signalé à la police et nos notes sur les incidents de sécurité',
+                'Aussi longtemps que la loi le prévoit, par exemple 6 ou 12 mois pour un avis de prétendue violation du droit d’auteur au Canada. Nous le conservons dans un dossier ou dans nos propres notes, même si vous supprimez votre compte entre-temps',
               ],
             ]}
           />
           <p>
             Lorsque vous supprimez votre compte, ce qui s’y rattache est supprimé immédiatement,
             sauf ce qui est conservé plus longtemps selon ce tableau&nbsp;: les dossiers, un
-            signalement ouvert sans votre nom, ce que nous avons fait au sujet du compte, les
+            signalement en attente sans votre nom, ce que nous avons fait au sujet du compte, les
             journaux et les sauvegardes. Les messages que vous avez écrits sur d’autres chaînes
             perdent votre nom et sont supprimés avec les autres messages, après environ deux heures.
-            Il reste une entrée indiquant qu’un compte a existé&nbsp;: un numéro inventé, le moment
-            de sa création et de sa suppression, et une couleur. Elle ne contient ni nom ni adresse.
+            Il reste une entrée indiquant qu’un compte a existé&nbsp;: un numéro aléatoire, le
+            moment de sa création et de sa suppression, et une couleur. Elle ne contient ni nom ni
+            adresse.
           </p>
           <p>
             Pendant qu’un compte est suspendu, ses images ne sont pas affichées. Un navigateur ou un
@@ -458,9 +459,9 @@ export const privacy: LegalDocument = {
             <li>de faire rectifier des renseignements erronés ou d’en faire supprimer;</li>
             <li>de retirer votre consentement;</li>
             <li>
-              de nous faire cesser de montrer quelque chose à votre sujet, ou d’empêcher que des
-              moteurs de recherche le trouvent, si cela vous cause un préjudice grave ou enfreint la
-              loi;
+              d’exiger que nous cessions de montrer un renseignement à votre sujet, ou que nous
+              empêchions les moteurs de recherche de le trouver, si cela vous cause un préjudice
+              grave ou enfreint la loi;
             </li>
             <li>
               de vous opposer à une utilisation que nous fondons sur notre intérêt légitime, ou de
@@ -473,7 +474,7 @@ export const privacy: LegalDocument = {
               </a>
               , au Québec, la{' '}
               <a href="https://www.cai.gouv.qc.ca">Commission d’accès à l’information</a>, et
-              l’Alberta et la Colombie-Britannique ont leur propre commissariat.
+              l’Alberta et la Colombie-Britannique ont leur propre commissaire.
             </li>
           </ul>
           <p>
@@ -482,8 +483,8 @@ export const privacy: LegalDocument = {
             mots de passe, les jetons et votre clé de diffusion. Il n’indique pas non plus qui a
             décidé d’un bannissement, et ne contient ni les signalements visant votre chaîne, ni les
             dossiers, ni notre liste de ce que nous avons fait. Écrivez-nous à ce sujet. Nous ne
-            pouvons pas toujours tout vous donner, par exemple lorsque cela exposerait quelqu’un
-            d’autre.
+            pouvons pas toujours tout vous donner, par exemple lorsque cela révélerait des
+            renseignements sur quelqu’un d’autre.
           </p>
           <p>
             Si vous ne pouvez pas vous connecter, par exemple parce que votre compte est suspendu ou
@@ -524,7 +525,7 @@ export const privacy: LegalDocument = {
       title: 'Comment nous protégeons les renseignements',
       body: () => (
         <p>
-          Les mots de passe, les connexions et les codes ne sont conservés que sous forme
+          Les mots de passe, les jetons de connexion et les codes ne sont conservés que sous forme
           d’empreintes. Votre clé de diffusion est conservée d’une façon qui nous permet de vous la
           montrer; remplacez-la donc si quelqu’un l’a vue. Il en va de même de la clé qui relie un
           navigateur au clavardage, laquelle prend fin lorsque vous vous déconnectez. Le nombre de
@@ -551,9 +552,9 @@ export const privacy: LegalDocument = {
         <p>
           Le responsable est {operator}
           {address && `, ${address}`}. La personne responsable de la protection des renseignements
-          personnels est celle qui le dirige&nbsp;: le propriétaire ou, dans une entreprise, sa plus
-          haute autorité. Écrivez à {contact} pour toute question, demande ou plainte au sujet de
-          vos renseignements.
+          personnels est celle qui a la plus haute autorité&nbsp;: le propriétaire ou, dans une
+          entreprise, la personne qui la dirige. Écrivez à {contact} pour toute question, demande ou
+          plainte au sujet de vos renseignements.
         </p>
       ),
     },

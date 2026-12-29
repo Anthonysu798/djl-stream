@@ -26,9 +26,9 @@ export const terms: LegalDocument = {
           </p>
           <p>
             Si vous n’êtes pas majeur là où vous vivez, lisez ces conditions avec un parent ou un
-            tuteur avant de vous inscrire, et ne vous inscrivez que s’il les accepte. Nous vous
+            tuteur avant de vous inscrire, et ne vous inscrivez que s’il est d’accord. Nous vous
             demandons de le faire, mais nous ne le vérifions pas, pas plus que votre âge. Les
-            parents qui les acceptent devraient savoir ce que leur enfant fait ici&nbsp;: les
+            parents qui donnent leur accord devraient savoir ce que leur enfant fait ici&nbsp;: les
             chaînes et les clavardages sont publics.
           </p>
         </>
@@ -48,7 +48,9 @@ export const terms: LegalDocument = {
               utilisez une adresse courriel qui vous appartient, car c’est elle qui vous permet de
               retrouver l’accès à votre compte;
             </li>
-            <li>choisissez un nom d’utilisateur qui ne vous fait pas passer pour un autre;</li>
+            <li>
+              choisissez un nom d’utilisateur qui ne vous fait pas passer pour quelqu’un d’autre;
+            </li>
             <li>gardez pour vous votre mot de passe et votre clé de diffusion (clé de stream).</li>
           </ul>
           <p>
@@ -77,13 +79,13 @@ export const terms: LegalDocument = {
             direct. Cette permission prend fin lorsque le contenu est supprimé du site.
           </p>
           <p>
-            Vous garantissez que vous avez le droit de nous donner cette permission. En
+            Vous nous assurez que vous avez le droit de nous donner cette permission. En
             particulier&nbsp;:
           </p>
           <ul>
             <li>
-              vous détenez les droits sur tout ce que contient votre diffusion, y compris la
-              musique, les films, les jeux et les événements sportifs créés par d’autres;
+              vous avez les droits nécessaires sur tout ce que contient votre diffusion, y compris
+              la musique, les films, les jeux et les événements sportifs produits par d’autres;
             </li>
             <li>
               les personnes reconnaissables dans votre diffusion y consentent lorsque la loi
@@ -141,13 +143,13 @@ export const terms: LegalDocument = {
       body: () => (
         <>
           <p>
-            Le propriétaire d’une chaîne décide qui modère son clavardage et qui peut y écrire. Le
-            bannissement d’un clavardage est une décision de cette chaîne et non de nous.
+            Le propriétaire d’une chaîne décide qui modère son clavardage et qui peut y écrire. Un
+            bannissement du clavardage est une décision de cette chaîne, et non la nôtre.
           </p>
           <p>
-            Les diffusions et les messages proviennent des personnes qui les font. Nous ne les
-            vérifions pas avant qu’ils soient montrés, et ils n’expriment pas notre opinion. Si
-            quelque chose ici est contraire à la loi ou porte atteinte à vos droits,{' '}
+            Les diffusions et les messages proviennent de leurs auteurs. Nous ne les vérifions pas
+            avant qu’ils soient montrés, et ils n’expriment pas notre opinion. Si quelque chose ici
+            est contraire à la loi ou porte atteinte à vos droits,{' '}
             <Link href="/legal/guidelines#report">dites-le-nous</Link>. Nous l’examinons dès que
             nous en avons connaissance.
           </p>
@@ -169,7 +171,7 @@ export const terms: LegalDocument = {
             certain temps ou définitivement, et le supprimer. Une suspension met immédiatement fin à
             la diffusion. Tant qu’elle dure, personne ne peut se connecter au compte, et sa chaîne
             n’est pas affichée. Nous choisissons une mesure proportionnée et tenons compte de la
-            gravité des faits, de ce qui s’est déjà produit et du caractère intentionnel ou non.
+            gravité des faits, de leur répétition et de leur caractère intentionnel ou non.
           </p>
           <p>
             Nous pouvons aussi bloquer des réseaux et des domaines de courriel, afin que personne ne
@@ -237,8 +239,8 @@ export const terms: LegalDocument = {
             </strong>
           </p>
           <p>
-            Dans la mesure permise par la loi, nous ne sommes pas responsables des dommages
-            indirects, de la perte de profits ou de données, ni de ce que font ou disent les
+            Dans la mesure permise par la loi, nous ne sommes pas responsables du préjudice
+            indirect, de la perte de profits ou de données, ni de ce que font ou disent les
             utilisateurs du site.
           </p>
           <p>
@@ -268,12 +270,12 @@ export const terms: LegalDocument = {
           <p>
             Si une modification augmente vos obligations ou réduit les nôtres, nous écrivons à
             toutes les personnes qui ont un compte au moins 30 jours avant son entrée en
-            vigueur&nbsp;: par un courriel à l’adresse que vous avez confirmée, et par un avis sur
-            le site pour celles qui n’en ont pas confirmé. Nous montrons alors l’ancien et le
-            nouveau texte et indiquons à partir de quand le nouveau s’applique. Si vous n’êtes pas
-            d’accord, vous pouvez supprimer votre compte, sans frais, jusqu’à 30 jours après cette
-            date. Une modification que nous n’annonçons pas de cette façon ne peut pas vous être
-            opposée lorsque la loi l’exige.
+            vigueur&nbsp;: par un courriel à l’adresse qu’elles ont confirmée, et par un avis sur le
+            site pour celles qui n’en ont pas confirmé. Nous montrons alors l’ancien et le nouveau
+            texte et indiquons à partir de quand le nouveau s’applique. Si vous n’êtes pas d’accord,
+            vous pouvez supprimer votre compte, sans frais, jusqu’à 30 jours après cette date.
+            Lorsque la loi exige une telle annonce, une modification que nous n’avons pas annoncée
+            de cette façon ne peut pas vous être opposée.
           </p>
         </>
       ),
@@ -311,7 +313,7 @@ export const terms: LegalDocument = {
     },
     {
       id: 'contact',
-      title: 'Contact',
+      title: 'Nous joindre',
       body: ({ operator, address, contact }) => (
         <p>
           Le site est exploité par {operator}
