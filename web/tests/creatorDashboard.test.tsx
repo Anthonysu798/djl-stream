@@ -338,9 +338,14 @@ describe('stream page', () => {
     // The form is open, because the channel has no title yet.
     const choice = screen.getByRole('switch', { name: 'Let search engines show my channel' });
     expect(choice).not.toBeChecked();
+    choice.focus();
     fireEvent.click(choice);
+    // It is not disabled while it saves, or the focus would be gone.
+    expect(choice).toBeEnabled();
+    expect(choice).toBeChecked();
     await passSeconds(0.1);
     expect(choice).toBeChecked();
+    expect(choice).toHaveFocus();
     const changes = () =>
       requests.filter(({ name }) => name.startsWith('PUT')).map(({ body }) => body);
     expect(changes()).toEqual([expect.objectContaining({ title: '', searchEngines: true })]);

@@ -1,4 +1,4 @@
-import { ReactElement, ReactNode } from 'react';
+import { ReactElement, ReactNode, useState } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 // eslint-disable-next-line import/no-extraneous-dependencies -- only tests use it
 import axe from 'axe-core';
@@ -6,21 +6,29 @@ import { Provider } from 'jotai';
 import { useHydrateAtoms } from 'jotai/utils';
 import { TextEncoder } from 'util';
 import { AccountsPage } from '../components/admin/platform/AccountsPage';
+import { CopyrightPage } from '../components/admin/platform/CopyrightPage';
 import { ReportsPage } from '../components/admin/platform/ReportsPage';
 import { SettingsPage as OperatorSettings } from '../components/admin/platform/SettingsPage';
 import { ToastStack, ToastStackProvider } from '../components/arc/toast-stack/toast-stack';
 import { examplePage } from '../components/platform/channel/channelPage.fixture';
+import {
+  ChannelMessageMenu,
+  ModerationContext,
+} from '../components/platform/channel/ChannelMessageMenu';
 import { ChannelView } from '../components/platform/channel/ChannelView';
+import { ReportDialog } from '../components/platform/channel/ReportDialog';
 import { ChatPage } from '../components/platform/creator/ChatPage';
 import { StreamPage } from '../components/platform/creator/StreamPage';
 import { platformInfoAtom, sessionAtom } from '../components/platform/session';
 import { PlatformLayout, PlatformLayoutProps } from '../components/platform/Shell/PlatformLayout';
+import { ChatMessage } from '../interfaces/chat-message.model';
 import { ChannelCard, PlatformInfo, PlatformSession } from '../interfaces/platform';
 import BrowsePage from '../pages/browse';
 import FollowingPage from '../pages/following';
 import ForgotPage from '../pages/forgot';
 import HelpPage from '../pages/help/index';
 import HomePage from '../pages/index';
+import CopyrightNoticePage from '../pages/legal/copyright-notice';
 import LegalPage from '../pages/legal/index';
 import LevelPage from '../pages/level';
 import SearchPage from '../pages/search';
@@ -97,6 +105,19 @@ const channel = (handle: string, more: Partial<ChannelCard> = {}): ChannelCard =
 });
 const live = [channel('bea'), channel('carl')];
 
+const notice = {
+  id: 'n1',
+  reference: 'CN-7KQ4-M2XD',
+  source: 'form',
+  receivedAt: '2026-12-01T10:00:00Z',
+  claimant: 'Rita Rights',
+  claimantEmail: 'rita@example.com',
+  channel: 'mara_paints',
+  state: 'new',
+  untold: false,
+  keepUntil: '2027-06-01T10:00:00Z',
+};
+
 const ANSWERS: Record<string, unknown> = {
   '/platform': info,
   '/channels/bea': examplePage,
@@ -155,6 +176,16 @@ const ANSWERS: Record<string, unknown> = {
       createdAt: '2026-01-12T08:00:00Z',
     },
   ],
+  '/admin/platform/copyright-notices': { total: 1, notices: [notice] },
+  '/admin/platform/copyright-notices/n1': {
+    notice,
+    text: 'The whole song',
+    reason: '',
+    owner: { username: 'mara_paints', accountId: 'a2', signedUpAt: '2026-10-01T00:00:00Z' },
+    isNewerAccount: false,
+    ownerLetter: { to: 'mara@example.com', subject: 'A claim', body: 'Hello mara_paints' },
+    emailEnabled: true,
+  },
   '/admin/platform/settings': {
     signupsOpen: true,
     maxLiveChannels: 0,
@@ -214,7 +245,7 @@ const Known = ({ as, children }: { as: PlatformSession; children: ReactNode }) =
 };
 
 // What axe-core has to say, short enough to read in a failed test.
-const problems = async () => {
+const problems = async (without: string[] = []) => {
   const { violations } = await axe.run(document.body, {
     resultTypes: ['violations'],
     rules: {
@@ -224,7 +255,9 @@ const problems = async () => {
     },
     runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
   });
-  return violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`));
+  return violations
+    .filter(({ id }) => !without.includes(id))
+    .flatMap(({ id, nodes }) => nodes.map(({ html }) => `${id}: ${html}`));
 };
 
 const show = async (page: ReactElement, as: PlatformSession = session) => {
@@ -276,6 +309,13 @@ describe('pages without a finding', () => {
     ['chat settings', '/dashboard/chat', () => inFrame(<ChatPage />), session],
     ['help', '/help', () => whole(HelpPage as Page), GUEST],
     ['legal', '/legal', () => whole(LegalPage as Page), GUEST],
+    [
+      'copyright notice',
+      '/legal/copyright-notice',
+      () => whole(CopyrightNoticePage as Page),
+      GUEST,
+    ],
+    ['copyright notices', '/admin/platform/copyright', () => inAdmin(<CopyrightPage />), session],
     ['accounts', '/admin/platform/accounts', () => inAdmin(<AccountsPage />), session],
     ['reports', '/admin/platform/reports', () => inAdmin(<ReportsPage />), session],
     ['settings', '/admin/platform/settings', () => inAdmin(<OperatorSettings />), session],
@@ -328,4 +368,82 @@ test('a setting of the operator is explained to screen readers', async () => {
     /\w/,
   );
   expect(screen.getByLabelText('Channels live at once')).toHaveAccessibleDescription(/\w/);
+});
+
+test('each step with a copyright notice is read out, and the focus comes back', async () => {
+  await show(inAdmin(<CopyrightPage />));
+  const opener = await screen.findByRole('button', { name: 'Read the notice CN-7KQ4-M2XD' });
+  opener.focus();
+  fireEvent.click(opener);
+  await screen.findByRole('group', { name: 'The whole notice' });
+  expect(await problems()).toEqual([]);
+  const dialog = within(screen.getByRole('dialog'));
+  const press = (name: string) => {
+    const button = dialog.getByRole('button', { name });
+    button.focus();
+    fireEvent.click(button);
+  };
+  press('Forward');
+  expect(dialog.getByText('Forward to the owner')).toHaveFocus();
+  expect(await problems()).toEqual([]);
+  press('Back');
+  expect(dialog.getByText('Notice CN-7KQ4-M2XD')).toHaveFocus();
+  press("Can't forward");
+  expect(dialog.getByRole('textbox')).toHaveFocus();
+  expect(await problems()).toEqual([]);
+  fireEvent.click(dialog.getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(opener).toHaveFocus());
+});
+
+test('entering a copyright notice stops at the first field that is missing', async () => {
+  await show(inAdmin(<CopyrightPage />));
+  fireEvent.click(await screen.findByRole('button', { name: 'Enter a notice' }));
+  const dialog = within(await screen.findByRole('dialog'));
+  fireEvent.change(dialog.getAllByRole('textbox')[0], { target: { value: 'Rita' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Save' }));
+  const field = document.activeElement as HTMLElement;
+  expect(field.id).toBe('enter-channel');
+  expect(field).toBeInvalid();
+  expect(field).toHaveAccessibleDescription('Fill this in.');
+  expect(await problems()).toEqual([]);
+});
+
+test('the menu of a message leads to a report, which asks for a reason', async () => {
+  const message = {
+    id: 'm1',
+    body: 'rude words',
+    timestamp: new Date(),
+    user: { id: 'u1', displayName: 'bea', displayColor: 1 },
+  } as unknown as ChatMessage;
+  const Chat = () => {
+    const [reported, setReported] = useState<ChatMessage>();
+    return (
+      <ModerationContext.Provider
+        value={{ handle: 'carl', role: undefined, userId: 'u2', onReport: setReported }}
+      >
+        <h1>carl</h1>
+        <ChannelMessageMenu message={message} />
+        <ReportDialog
+          handle="carl"
+          name="bea"
+          message={reported}
+          open={!!reported}
+          onClose={() => setReported(undefined)}
+        />
+      </ModerationContext.Provider>
+    );
+  };
+  await show(inAdmin(<Chat />));
+  fireEvent.click(screen.getByRole('button', { name: 'More about the message from bea' }));
+  const item = await screen.findByRole('menuitem', { name: 'Report message' });
+  // An open menu is at the end of the page, outside of its landmarks.
+  expect(await problems(['region'])).toEqual([]);
+  fireEvent.click(item);
+  const dialog = within(await screen.findByRole('dialog', { name: /bea/ }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Send report' }));
+  const reasons = dialog.getByRole('radiogroup');
+  expect(reasons).toHaveAccessibleName();
+  expect(reasons).toHaveAccessibleDescription('Fill this in.');
+  expect(dialog.getAllByRole('radio')[0]).toHaveFocus();
+  expect(await problems()).toEqual([]);
 });

@@ -1,9 +1,10 @@
-import { FC, ReactNode, useCallback, useEffect, useState } from 'react';
+import { FC, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Checkbox, Input, Modal } from 'antd';
 import { CopyrightNoticeDetails } from '../../../interfaces/platform';
 import { platformApi, PlatformApiError } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
 import { formatDateOnly } from '../../../utils/format';
+import { useReturnFocus } from '../../../utils/useReturnFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import { Loader } from '../../ui/Loader/Loader';
 import { confirmAction } from '../data/confirmAction';
@@ -38,6 +39,7 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
   onClose,
   onChanged,
 }) => {
+  useReturnFocus();
   const { t } = useTranslation();
   const run = usePlatformRequest();
   const [details, setDetails] = useState<CopyrightNoticeDetails>();
@@ -64,6 +66,23 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
   useEffect(() => {
     load();
   }, [load]);
+
+  // The button that led to the next step, or that sent something, is gone then. The
+  // focus goes to the title, which says where one is. A field takes it by itself.
+  const heading = useRef<HTMLSpanElement>(null);
+  const shown = useRef<Step>(null);
+  useEffect(() => {
+    if (!details) return;
+    const isNewStep = shown.current !== null && shown.current !== step;
+    const isLost = shown.current !== null && document.activeElement === document.body;
+    shown.current = step;
+    if ((isNewStep && step !== 'refuse') || isLost) heading.current?.focus();
+  }, [details, step]);
+  const titleOf = (text: string) => (
+    <span ref={heading} tabIndex={-1} className={styles.title}>
+      {text}
+    </span>
+  );
 
   // Does something and shows the notice as it is then.
   const change = async (
@@ -207,7 +226,7 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
         open
         centered
         width={680}
-        title={t(Copyright.forwardTitle)}
+        title={titleOf(t(Copyright.forwardTitle))}
         onCancel={onClose}
         footer={
           <div className={styles.footer}>
@@ -230,7 +249,7 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
         open
         centered
         width={560}
-        title={t(Copyright.cantForward)}
+        title={titleOf(t(Copyright.cantForward))}
         onCancel={onClose}
         footer={
           <div className={styles.footer}>
@@ -281,7 +300,7 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
       open
       centered
       width={680}
-      title={t(Copyright.noticeTitle, { reference: notice.reference })}
+      title={titleOf(t(Copyright.noticeTitle, { reference: notice.reference }))}
       onCancel={onClose}
       footer={
         <div className={styles.footer}>

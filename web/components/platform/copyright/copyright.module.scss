@@ -86,7 +86,7 @@
   min-height: 2.75rem;
   margin: 0;
   padding: 0.625rem 0.875rem;
-  border: 1px solid var(--ui-line-strong);
+  border: 1px solid var(--ui-line-control);
   border-radius: var(--ui-radius);
   outline: 0;
   background: var(--ui-raised);
@@ -99,7 +99,7 @@
     box-shadow var(--ui-fast) var(--ui-ease-out);
 
   &:hover {
-    border-color: color-mix(in oklab, var(--ui-text) 34%, transparent);
+    border-color: color-mix(in oklab, var(--ui-text) 70%, transparent);
   }
 
   &:focus {

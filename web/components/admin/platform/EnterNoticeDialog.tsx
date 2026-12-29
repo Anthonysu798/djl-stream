@@ -1,8 +1,9 @@
-import { FC, useState } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, Input, Modal } from 'antd';
 import { format, subMonths } from 'date-fns';
 import { platformApi, PlatformApiError } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
+import { useReturnFocus } from '../../../utils/useReturnFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import { useToastStack } from '../../arc/toast-stack/toast-stack';
 import { errorKey } from '../../platform/errors';
@@ -19,6 +20,10 @@ const MAX = { name: 200, email: 254, channel: 300, text: 20_000 };
 
 type Name = keyof typeof MAX;
 
+// The fields from top to bottom, by what the server calls them.
+const FIELDS = ['name', 'email', 'channel', 'receivedAt', 'text'];
+const idOf = (field: string) => (field === 'receivedAt' ? 'enter-day' : `enter-${field}`);
+
 const dayOf = (date: Date) => format(date, 'yyyy-MM-dd');
 
 export type EnterNoticeDialogProps = {
@@ -28,6 +33,7 @@ export type EnterNoticeDialogProps = {
 
 // Takes a notice that came by email or post.
 export const EnterNoticeDialog: FC<EnterNoticeDialogProps> = ({ onClose, onEntered }) => {
+  useReturnFocus();
   const { t } = useTranslation();
   const { toast } = useToastStack();
   const textOf = useProblemText();
@@ -39,12 +45,25 @@ export const EnterNoticeDialog: FC<EnterNoticeDialogProps> = ({ onClose, onEnter
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
+  // The focus goes to the first field that has to change.
+  const isNew = useRef(false);
+  useEffect(() => {
+    if (!isNew.current) return;
+    isNew.current = false;
+    const first = FIELDS.find(field => problems[field]);
+    if (first) document.getElementById(idOf(first))?.focus();
+  }, [problems]);
+  const showProblems = (found: Record<string, string>) => {
+    isNew.current = true;
+    setProblems(found);
+  };
+
   const enter = async () => {
     if (busy) return;
     const missing = (['name', 'channel', 'text'] as Name[]).filter(name => !typed[name].trim());
     if (!day) missing.push('receivedAt' as Name);
     if (missing.length > 0) {
-      setProblems(Object.fromEntries(missing.map(name => [name, t(Account.required)])));
+      showProblems(Object.fromEntries(missing.map(name => [name, t(Account.required)])));
       return;
     }
     setBusy(true);
@@ -61,7 +80,7 @@ export const EnterNoticeDialog: FC<EnterNoticeDialogProps> = ({ onClose, onEnter
       if (!noticeSignedOut(error)) {
         const { code, field } = error as PlatformApiError;
         if (code === 'channel_unknown') setUnknown(typed.channel);
-        setProblems({
+        showProblems({
           [field ?? 'form']: code === 'invalid' ? textOf(error) : t(errorKey(error)),
         });
       }
@@ -75,11 +94,12 @@ export const EnterNoticeDialog: FC<EnterNoticeDialogProps> = ({ onClose, onEnter
   };
 
   const control = (name: Name) => ({
-    id: `enter-${name}`,
+    id: idOf(name),
     value: typed[name],
     maxLength: MAX[name],
     autoComplete: 'off',
     status: problems[name] ? ('error' as const) : undefined,
+    'aria-invalid': problems[name] ? true : undefined,
     'aria-describedby': `enter-${name}-error`,
     onChange: (event: { target: { value: string } }) => change(name, event.target.value),
   });
