@@ -60,6 +60,8 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 - [ ] Report single messages in the chat of the site's own channel. Until then only the channel as a whole can be reported there
 - [ ] Send the email about an urgent report also when the server restarts within the 10 minutes that it can wait. The report itself is always in the admin
 - [ ] Store stream keys and tokens only as a hash, so that a backup doesn't hold them. See [below](#hashing-stream-keys-and-tokens) what that changes
+- [ ] Keep replaced pictures for a day, so that a restore has the ones its database knows. The privacy policy has to say so then
+- [ ] Translate the technical pages of the admin (video, storage, plugins, federation). They are in English in most languages
 - [ ] Limit how large the video of a creator can be. See [below](#a-limit-for-incoming-video)
 - [x] Delete guests of the chat and unconfirmed accounts that nobody uses
 - [ ] Own admin accounts for each person, if more than one runs the site
