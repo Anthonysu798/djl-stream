@@ -81,6 +81,9 @@ type Channel struct {
 	Suspended bool
 	// EmailVerified is whether the owner has proven the email address.
 	EmailVerified bool
+	// SearchEngines is whether search engines may show the channel. The site
+	// itself lists it either way.
+	SearchEngines bool
 }
 
 // ChatProtection is how strict a chat is with what looks like spam.

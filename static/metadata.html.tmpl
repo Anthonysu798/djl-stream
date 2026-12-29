@@ -1,7 +1,7 @@
 {{- define "tags" -}}
 <title>{{.FullTitle}}</title>
 		<meta name="description" content="{{.Description}}">
-		{{- if .NotFound}}
+		{{- if .NoIndex}}
 		<meta name="robots" content="noindex">
 		{{- else}}
 		<link rel="canonical" href="{{.URL}}">
@@ -73,7 +73,7 @@
 		<p><img src="{{.Image}}" width="320" alt=""></p>
 
 		<h3>{{.Description}}</h3>
-		{{- if .Tags}}
+		{{- if and .Tags (not .NoIndex)}}
 
 		<ul>
 		{{- range .Tags}}

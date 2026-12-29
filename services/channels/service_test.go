@@ -319,6 +319,23 @@ func TestDetails(t *testing.T) {
 	expectError(t, "no channel", err, models.ErrChannelNotFound)
 }
 
+func TestSearchEnginesStayAsChosen(t *testing.T) {
+	s := newTestChannels(t, "anna")
+	if s.channel("anna").SearchEngines {
+		t.Error("search engines may show a new channel")
+	}
+	yes, no := true, false
+	for _, step := range []struct {
+		choice *bool
+		want   bool
+	}{{nil, false}, {&yes, true}, {nil, true}, {&no, false}} {
+		channel, err := s.SetDetails("c-anna", Details{Title: "Night", SearchEngines: step.choice})
+		if err != nil || channel.SearchEngines != step.want {
+			t.Errorf("SearchEngines = %+v, %v, want %t", channel, err, step.want)
+		}
+	}
+}
+
 func TestStreamKeys(t *testing.T) {
 	s := newTestChannels(t, "anna", "bob")
 	old, err := s.StreamKey("c-anna")

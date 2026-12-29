@@ -20,6 +20,11 @@ export type PlatformOperator = {
   contact: string;
   // Whose law applies, such as "the laws of Ontario, Canada".
   law: string;
+  // Name or title of the person in charge of personal data.
+  privacyPerson: string;
+  // Where to write about personal data. The same kind of address as contact, which
+  // is used while this is empty.
+  privacyContact: string;
 };
 
 // What a visitor needs to know about the site.
@@ -238,6 +243,9 @@ export type CreatorChannel = {
   language: string;
   tags: string[];
   mature: boolean;
+  // Whether search engines may show the channel. Always in an answer. Left out of
+  // a request to keep it as it is.
+  searchEngines?: boolean;
 };
 
 // What the broadcasting software needs.

@@ -455,7 +455,7 @@ func (q *Queries) GetChannelBans(ctx context.Context, arg GetChannelBansParams) 
 }
 
 const getChannelByAccountID = `-- name: GetChannelByAccountID :one
-SELECT id, account_id, stream_key_hash, title, language, tags, tags_key, mature, last_live_at, chat_settings, followers, created_at, user_id, username, username_key, avatar, email_verified_at, suspended_at, category_id, category_slug, category_name FROM channel_details WHERE account_id = ?
+SELECT id, account_id, stream_key_hash, title, language, tags, tags_key, mature, search_engines, last_live_at, chat_settings, followers, created_at, user_id, username, username_key, avatar, email_verified_at, suspended_at, category_id, category_slug, category_name FROM channel_details WHERE account_id = ?
 `
 
 func (q *Queries) GetChannelByAccountID(ctx context.Context, accountID string) (ChannelDetail, error) {
@@ -470,6 +470,7 @@ func (q *Queries) GetChannelByAccountID(ctx context.Context, accountID string) (
 		&i.Tags,
 		&i.TagsKey,
 		&i.Mature,
+		&i.SearchEngines,
 		&i.LastLiveAt,
 		&i.ChatSettings,
 		&i.Followers,
@@ -488,7 +489,7 @@ func (q *Queries) GetChannelByAccountID(ctx context.Context, accountID string) (
 }
 
 const getChannelByHandle = `-- name: GetChannelByHandle :one
-SELECT id, account_id, stream_key_hash, title, language, tags, tags_key, mature, last_live_at, chat_settings, followers, created_at, user_id, username, username_key, avatar, email_verified_at, suspended_at, category_id, category_slug, category_name FROM channel_details WHERE username_key = ?
+SELECT id, account_id, stream_key_hash, title, language, tags, tags_key, mature, search_engines, last_live_at, chat_settings, followers, created_at, user_id, username, username_key, avatar, email_verified_at, suspended_at, category_id, category_slug, category_name FROM channel_details WHERE username_key = ?
 `
 
 func (q *Queries) GetChannelByHandle(ctx context.Context, usernameKey string) (ChannelDetail, error) {
@@ -503,6 +504,7 @@ func (q *Queries) GetChannelByHandle(ctx context.Context, usernameKey string) (C
 		&i.Tags,
 		&i.TagsKey,
 		&i.Mature,
+		&i.SearchEngines,
 		&i.LastLiveAt,
 		&i.ChatSettings,
 		&i.Followers,
@@ -522,7 +524,7 @@ func (q *Queries) GetChannelByHandle(ctx context.Context, usernameKey string) (C
 
 const getChannelByID = `-- name: GetChannelByID :one
 
-SELECT id, account_id, stream_key_hash, title, language, tags, tags_key, mature, last_live_at, chat_settings, followers, created_at, user_id, username, username_key, avatar, email_verified_at, suspended_at, category_id, category_slug, category_name FROM channel_details WHERE id = ?
+SELECT id, account_id, stream_key_hash, title, language, tags, tags_key, mature, search_engines, last_live_at, chat_settings, followers, created_at, user_id, username, username_key, avatar, email_verified_at, suspended_at, category_id, category_slug, category_name FROM channel_details WHERE id = ?
 `
 
 // Channels, categories, follows, moderators, bans and reports. Used by
@@ -539,6 +541,7 @@ func (q *Queries) GetChannelByID(ctx context.Context, id string) (ChannelDetail,
 		&i.Tags,
 		&i.TagsKey,
 		&i.Mature,
+		&i.SearchEngines,
 		&i.LastLiveAt,
 		&i.ChatSettings,
 		&i.Followers,
@@ -557,7 +560,7 @@ func (q *Queries) GetChannelByID(ctx context.Context, id string) (ChannelDetail,
 }
 
 const getChannelByStreamKeyHash = `-- name: GetChannelByStreamKeyHash :one
-SELECT id, account_id, stream_key_hash, title, language, tags, tags_key, mature, last_live_at, chat_settings, followers, created_at, user_id, username, username_key, avatar, email_verified_at, suspended_at, category_id, category_slug, category_name FROM channel_details WHERE stream_key_hash = ?
+SELECT id, account_id, stream_key_hash, title, language, tags, tags_key, mature, search_engines, last_live_at, chat_settings, followers, created_at, user_id, username, username_key, avatar, email_verified_at, suspended_at, category_id, category_slug, category_name FROM channel_details WHERE stream_key_hash = ?
 `
 
 func (q *Queries) GetChannelByStreamKeyHash(ctx context.Context, streamKeyHash string) (ChannelDetail, error) {
@@ -572,6 +575,7 @@ func (q *Queries) GetChannelByStreamKeyHash(ctx context.Context, streamKeyHash s
 		&i.Tags,
 		&i.TagsKey,
 		&i.Mature,
+		&i.SearchEngines,
 		&i.LastLiveAt,
 		&i.ChatSettings,
 		&i.Followers,
@@ -815,7 +819,7 @@ func (q *Queries) GetChannelsByHandleRange(ctx context.Context, arg GetChannelsB
 }
 
 const getChannelsByID = `-- name: GetChannelsByID :many
-SELECT id, account_id, stream_key_hash, title, language, tags, tags_key, mature, last_live_at, chat_settings, followers, created_at, user_id, username, username_key, avatar, email_verified_at, suspended_at, category_id, category_slug, category_name FROM channel_details WHERE id IN (/*SLICE:ids*/?)
+SELECT id, account_id, stream_key_hash, title, language, tags, tags_key, mature, search_engines, last_live_at, chat_settings, followers, created_at, user_id, username, username_key, avatar, email_verified_at, suspended_at, category_id, category_slug, category_name FROM channel_details WHERE id IN (/*SLICE:ids*/?)
 `
 
 func (q *Queries) GetChannelsByID(ctx context.Context, ids []string) ([]ChannelDetail, error) {
@@ -846,6 +850,7 @@ func (q *Queries) GetChannelsByID(ctx context.Context, ids []string) ([]ChannelD
 			&i.Tags,
 			&i.TagsKey,
 			&i.Mature,
+			&i.SearchEngines,
 			&i.LastLiveAt,
 			&i.ChatSettings,
 			&i.Followers,
@@ -873,8 +878,50 @@ func (q *Queries) GetChannelsByID(ctx context.Context, ids []string) ([]ChannelD
 	return items, nil
 }
 
+const getChannelsForSearchEngines = `-- name: GetChannelsForSearchEngines :many
+SELECT accounts.username, channels.last_live_at FROM channels
+JOIN accounts ON accounts.id = channels.account_id
+WHERE channels.suspended = 0 AND channels.search_engines = 1 AND channels.last_live_at >= ?1
+ORDER BY channels.last_live_at DESC LIMIT ?2
+`
+
+type GetChannelsForSearchEnginesParams struct {
+	Since      sql.NullTime
+	MaxResults int64
+}
+
+type GetChannelsForSearchEnginesRow struct {
+	Username   string
+	LastLiveAt sql.NullTime
+}
+
+// For the sitemap: the channels that search engines may show and that were live
+// since then, the latest first.
+func (q *Queries) GetChannelsForSearchEngines(ctx context.Context, arg GetChannelsForSearchEnginesParams) ([]GetChannelsForSearchEnginesRow, error) {
+	rows, err := q.db.QueryContext(ctx, getChannelsForSearchEngines, arg.Since, arg.MaxResults)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetChannelsForSearchEnginesRow
+	for rows.Next() {
+		var i GetChannelsForSearchEnginesRow
+		if err := rows.Scan(&i.Username, &i.LastLiveAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getFollowedChannels = `-- name: GetFollowedChannels :many
-SELECT channel_details.id, channel_details.account_id, channel_details.stream_key_hash, channel_details.title, channel_details.language, channel_details.tags, channel_details.tags_key, channel_details.mature, channel_details.last_live_at, channel_details.chat_settings, channel_details.followers, channel_details.created_at, channel_details.user_id, channel_details.username, channel_details.username_key, channel_details.avatar, channel_details.email_verified_at, channel_details.suspended_at, channel_details.category_id, channel_details.category_slug, channel_details.category_name FROM channel_follows
+SELECT channel_details.id, channel_details.account_id, channel_details.stream_key_hash, channel_details.title, channel_details.language, channel_details.tags, channel_details.tags_key, channel_details.mature, channel_details.search_engines, channel_details.last_live_at, channel_details.chat_settings, channel_details.followers, channel_details.created_at, channel_details.user_id, channel_details.username, channel_details.username_key, channel_details.avatar, channel_details.email_verified_at, channel_details.suspended_at, channel_details.category_id, channel_details.category_slug, channel_details.category_name FROM channel_follows
 JOIN channel_details ON channel_details.id = channel_follows.channel_id
 WHERE channel_follows.account_id = ? AND channel_details.suspended_at IS NULL
 ORDER BY channel_details.last_live_at DESC, channel_follows.created_at DESC LIMIT ?
@@ -907,6 +954,7 @@ func (q *Queries) GetFollowedChannels(ctx context.Context, arg GetFollowedChanne
 			&i.ChannelDetail.Tags,
 			&i.ChannelDetail.TagsKey,
 			&i.ChannelDetail.Mature,
+			&i.ChannelDetail.SearchEngines,
 			&i.ChannelDetail.LastLiveAt,
 			&i.ChannelDetail.ChatSettings,
 			&i.ChannelDetail.Followers,
@@ -1557,18 +1605,24 @@ func (q *Queries) UpdateChannelChatSettings(ctx context.Context, arg UpdateChann
 }
 
 const updateChannelDetails = `-- name: UpdateChannelDetails :execrows
-UPDATE channels SET title = ?, category_id = ?, language = ?, language_base = ?, tags = ?, tags_key = ?, mature = ? WHERE id = ?
+UPDATE channels SET title = ?1, category_id = ?2,
+	language = ?3, language_base = ?4,
+	tags = ?5, tags_key = ?6, mature = ?7,
+	-- NULL keeps what there is.
+	search_engines = COALESCE(?8, search_engines)
+WHERE id = ?9
 `
 
 type UpdateChannelDetailsParams struct {
-	Title        string
-	CategoryID   string
-	Language     string
-	LanguageBase string
-	Tags         string
-	TagsKey      string
-	Mature       bool
-	ID           string
+	Title         string
+	CategoryID    string
+	Language      string
+	LanguageBase  string
+	Tags          string
+	TagsKey       string
+	Mature        bool
+	SearchEngines sql.NullBool
+	ID            string
 }
 
 func (q *Queries) UpdateChannelDetails(ctx context.Context, arg UpdateChannelDetailsParams) (int64, error) {
@@ -1580,6 +1634,7 @@ func (q *Queries) UpdateChannelDetails(ctx context.Context, arg UpdateChannelDet
 		arg.Tags,
 		arg.TagsKey,
 		arg.Mature,
+		arg.SearchEngines,
 		arg.ID,
 	)
 	if err != nil {

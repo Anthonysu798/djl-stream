@@ -223,6 +223,7 @@ type Channel struct {
 	Suspended     bool
 	Followers     int64
 	CreatedAt     time.Time
+	SearchEngines bool
 }
 
 type ChannelBan struct {
@@ -243,6 +244,7 @@ type ChannelDetail struct {
 	Tags            string
 	TagsKey         string
 	Mature          bool
+	SearchEngines   bool
 	LastLiveAt      sql.NullTime
 	ChatSettings    string
 	Followers       int64

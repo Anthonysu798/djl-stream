@@ -30,6 +30,9 @@ type Details struct {
 	Language     string
 	Tags         []string
 	Mature       bool
+	// SearchEngines is whether search engines may show the channel, or nil to
+	// leave it as it is.
+	SearchEngines *bool
 }
 
 // SetDetails checks and saves the details of a channel, and returns the channel
@@ -61,11 +64,12 @@ func (s *Service) SetDetails(channelID string, details Details) (*models.Channel
 	}
 
 	if err := s.repository.SetDetails(channelID, channelrepository.Details{
-		Title:      title,
-		CategoryID: categoryID,
-		Language:   language,
-		Tags:       tags,
-		Mature:     details.Mature,
+		Title:         title,
+		CategoryID:    categoryID,
+		Language:      language,
+		Tags:          tags,
+		Mature:        details.Mature,
+		SearchEngines: details.SearchEngines,
 	}); err != nil {
 		return nil, err
 	}

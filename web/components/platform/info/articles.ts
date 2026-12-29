@@ -143,6 +143,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
     action: { href: '/settings/security', label: Account.security },
     related: ['change-password', 'create-account'],
   },
+  {
+    slug: 'search-engines',
+    topic: 'account',
+    title: Info.searchTitle,
+    body: [Info.searchHow, Info.searchLimits],
+    action: { href: '/dashboard', label: Shell.dashboard },
+    related: ['go-live', 'delete-account'],
+  },
 ];
 
 export const TOP_ARTICLES = ['go-live', 'stream-refused', 'chat-rules', 'verify-email'];

@@ -1412,11 +1412,14 @@ type CopyrightNoticeReceipt struct {
 
 // CreatorChannel What the owner says about the channel.
 type CreatorChannel struct {
-	CategorySlug string   `json:"categorySlug"`
-	Language     string   `json:"language"`
-	Mature       bool     `json:"mature"`
-	Tags         []string `json:"tags"`
-	Title        string   `json:"title"`
+	CategorySlug string `json:"categorySlug"`
+	Language     string `json:"language"`
+	Mature       bool   `json:"mature"`
+
+	// SearchEngines Whether search engines may show the channel. Always in an answer. Left out of a request to keep it as it is.
+	SearchEngines *bool    `json:"searchEngines,omitempty"`
+	Tags          []string `json:"tags"`
+	Title         string   `json:"title"`
 }
 
 // CreatorStats How the channel did.
@@ -1960,6 +1963,12 @@ type PlatformOperator struct {
 
 	// Name The legal name of the person or company.
 	Name string `json:"name"`
+
+	// PrivacyContact Where to write about personal data. The same kind of address as contact, which is used while this is empty.
+	PrivacyContact string `json:"privacyContact"`
+
+	// PrivacyPerson Name or title of the person in charge of personal data.
+	PrivacyPerson string `json:"privacyPerson"`
 }
 
 // PlatformSearchResults Channels and categories that match.

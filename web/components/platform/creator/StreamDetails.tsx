@@ -63,7 +63,8 @@ const DetailsForm: FC<FormProps> = ({ draft, onDraft, categories, onSaved, onCan
     }
     setBusy(true);
     try {
-      onSaved(await platformApi.updateCreatorChannel(draft));
+      // That one is chosen elsewhere on the page, and may have changed since.
+      onSaved(await platformApi.updateCreatorChannel({ ...draft, searchEngines: undefined }));
       toast({ type: 'success', title: t(Account.saved) });
     } catch (error) {
       toast({ type: 'error', title: t(errorKey(error)) });

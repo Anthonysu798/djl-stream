@@ -7953,6 +7953,8 @@ components:
         - address
         - contact
         - law
+        - privacyPerson
+        - privacyContact
       properties:
         name:
           type: string
@@ -7965,6 +7967,12 @@ components:
         law:
           type: string
           description: 'Whose law applies, such as "the laws of Ontario, Canada".'
+        privacyPerson:
+          type: string
+          description: Name or title of the person in charge of personal data.
+        privacyContact:
+          type: string
+          description: Where to write about personal data. The same kind of address as contact, which is used while this is empty.
     PlatformInfo:
       description: What a visitor needs to know about the site.
       type: object
@@ -8439,6 +8447,9 @@ components:
             type: string
         mature:
           type: boolean
+        searchEngines:
+          type: boolean
+          description: Whether search engines may show the channel. Always in an answer. Left out of a request to keep it as it is.
     StreamKeyDetails:
       description: What the broadcasting software needs.
       type: object

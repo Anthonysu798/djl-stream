@@ -148,6 +148,15 @@ export const privacy: LegalDocument = {
             converts the video can have them for longer.
           </p>
           <p>
+            We store whether search engines may show your channel. You choose that in your
+            dashboard. If they may not, we tell them so, also for its live picture, and leave the
+            channel out of the list of pages that we give them. We ask them never to list profile
+            pictures and banners on their own. Most of them follow that, but it can take weeks until
+            one forgets a channel that it knew. On this site everybody can find the channel either
+            way, and a link to it that somebody shares elsewhere still shows a preview with your
+            name, picture and description.
+          </p>
+          <p>
             We also store the IP addresses that your streams came from. They are only there for the
             records in the next section.
           </p>
@@ -157,7 +166,7 @@ export const privacy: LegalDocument = {
     {
       id: 'records',
       title: 'When we suspend an account or need evidence',
-      body: ({ contact }) => (
+      body: ({ privacyContact }) => (
         <>
           <p>
             We keep a record of an account when we suspend it, when it is deleted while it is
@@ -183,7 +192,8 @@ export const privacy: LegalDocument = {
             it for 30 days, or for 6 months when it is about copyright, and longer only if the law
             or a claim needs it, each time for at most 2 more years from then. After that it is
             deleted by itself. It stays when the account is deleted. The site doesn’t tell you when
-            there is one. Write to {contact} to ask, and we tell you unless the law forbids it.
+            there is one. Write to {privacyContact} to ask, and we tell you unless the law forbids
+            it.
           </p>
           <p>
             We also keep a list of what we did about accounts, reports, copyright notices and
@@ -230,7 +240,7 @@ export const privacy: LegalDocument = {
           head={['Who', 'What']}
           rows={[
             [
-              'Everybody',
+              'Everybody, and search engines if you let them show your channel',
               'Your username, picture, banner, description, links, level and number of followers, when your channel was created, what you say about your stream, your past streams with their viewer numbers, and your messages in chats, marked if you own or moderate the channel',
             ],
             ['Owners of channels you follow', 'That you follow, since when, and your level'],
@@ -292,7 +302,7 @@ export const privacy: LegalDocument = {
     {
       id: 'others',
       title: 'Who else handles data',
-      body: () => (
+      body: ({ privacyContact }) => (
         <>
           <p>These companies can handle data for us, if we use them for this site:</p>
           <ul>
@@ -324,7 +334,8 @@ export const privacy: LegalDocument = {
             Some of these companies can be in another province or country than you, for example
             outside Quebec or Canada. The law there then applies to the data as well, and courts and
             authorities there can ask for it. Where the law asks for safeguards for that, we agree
-            on them. Write to us if you want to know which companies we use and where they are.
+            on them. Write to {privacyContact} if you want to know which companies we use and where
+            they are.
           </p>
           <p>
             We pass on data to authorities only when the law requires it, or to protect somebody
@@ -434,7 +445,7 @@ export const privacy: LegalDocument = {
     {
       id: 'rights',
       title: 'Your rights',
-      body: ({ contact }) => (
+      body: ({ privacyContact }) => (
         <>
           <p>
             You can see and change most of your data in your settings, and delete your account
@@ -450,7 +461,8 @@ export const privacy: LegalDocument = {
             <li>take back your consent;</li>
             <li>
               have us stop showing something about you, or keep search engines from finding it, if
-              it does you serious harm or breaks the law;
+              it does you serious harm or breaks the law. For your channel you can do the second
+              yourself in your dashboard;
             </li>
             <li>object to a use that we base on our legitimate interest, or have it restricted;</li>
             <li>
@@ -472,10 +484,10 @@ export const privacy: LegalDocument = {
             to your email, we can give you a copy or delete the account for you.
           </p>
           <p>
-            Write to {contact} for this. We may have to ask for proof that the account is yours,
-            usually with an email from its address. We answer within 30 days, at no cost. If we need
-            longer or have to say no, we tell you why within that time, and what you can do about
-            it.
+            Write to {privacyContact} for this. We may have to ask for proof that the account is
+            yours, usually with an email from its address. We answer within 30 days, at no cost. If
+            we need longer or have to say no, we tell you why within that time, and what you can do
+            about it.
           </p>
         </>
       ),
@@ -483,18 +495,20 @@ export const privacy: LegalDocument = {
     {
       id: 'children',
       title: 'Children',
-      body: ({ contact }) => (
+      body: ({ privacyContact }) => (
         <>
           <p>
             The site is not for children under 14, and in some places the age is higher. If you
-            think that a younger child has an account, write to {contact}. We then delete the
+            think that a younger child has an account, write to {privacyContact}. We then delete the
             account.
           </p>
           <p>
-            Channels, profiles and chats are public for everybody, whatever their age, and search
-            engines can find channels. There is no way to make yours private, and we don’t know who
-            is under 18. If you are, don’t use your real name, and don’t show or write where you
-            live or which school you go to. Your parents can write to us about your account.
+            Channels, profiles and chats are public for everybody, whatever their age. There is no
+            way to make yours private, and we don’t know who is under 18. That is why we ask search
+            engines not to show a new channel until its owner allows it in the dashboard. Channels
+            from before there was this choice are shown until their owner turns it off. If you are
+            under 18, leave it off, don’t use your real name, and don’t show or write where you live
+            or which school you go to. Your parents can write to us about your account.
           </p>
         </>
       ),
@@ -526,12 +540,14 @@ export const privacy: LegalDocument = {
     {
       id: 'responsible',
       title: 'Who is responsible',
-      body: ({ operator, address, contact }) => (
+      body: ({ operator, address, privacyPerson, privacyContact }) => (
         <p>
           Responsible is {operator}
-          {address && `, ${address}`}. The person in charge of protecting personal data is whoever
-          leads it: the owner or, in a company, its head. Write to {contact} with a question, a
-          request or a complaint about your data.
+          {address && `, ${address}`}.{' '}
+          {privacyPerson
+            ? `In charge of protecting personal data: ${privacyPerson}.`
+            : 'The person in charge of protecting personal data is whoever leads it: the owner or, in a company, its head.'}{' '}
+          Write to {privacyContact} with a question, a request or a complaint about your data.
         </p>
       ),
     },

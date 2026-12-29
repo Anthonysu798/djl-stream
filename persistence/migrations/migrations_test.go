@@ -92,8 +92,8 @@ func TestRun_FreshDatabase(t *testing.T) {
 		t.Error("fresh install should not have legacy config table")
 	}
 
-	if v := gooseVersion(t, db); v != 14 {
-		t.Errorf("goose version = %d, want 14", v)
+	if v := gooseVersion(t, db); v != 15 {
+		t.Errorf("goose version = %d, want 15", v)
 	}
 
 	if !columnExists(t, db, "federated_servers", "priority") {
@@ -109,6 +109,9 @@ func TestRun_FreshDatabase(t *testing.T) {
 	}
 	if !columnExists(t, db, "broadcasts", "ip_address") {
 		t.Error("broadcasts table is missing ip_address column")
+	}
+	if !columnExists(t, db, "channels", "search_engines") {
+		t.Error("channels table is missing search_engines column")
 	}
 	for _, column := range []string{"broadcast_id", "urgent", "resolution"} {
 		if !columnExists(t, db, "channel_reports", column) {
@@ -137,8 +140,8 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// Goose should record the latest migration.
-	if v := gooseVersion(t, db); v != 14 {
-		t.Errorf("goose version = %d, want 14", v)
+	if v := gooseVersion(t, db); v != 15 {
+		t.Errorf("goose version = %d, want 15", v)
 	}
 
 	// Config version should still be 9, the legacy bridge was not invoked.
@@ -192,8 +195,8 @@ func TestRun_LegacyDatabasePreV9(t *testing.T) {
 	}
 
 	// Goose should have recorded the latest migration.
-	if v := gooseVersion(t, db); v != 14 {
-		t.Errorf("goose version = %d, want 14", v)
+	if v := gooseVersion(t, db); v != 15 {
+		t.Errorf("goose version = %d, want 15", v)
 	}
 }
 
@@ -280,6 +283,49 @@ func TestRun_UrgentReportsOfBefore(t *testing.T) {
 	}
 	if columnExists(t, db, "channel_reports", "urgent") || tableExists(t, db, "account_records") {
 		t.Error("going back left something behind")
+	}
+}
+
+// TestRun_SearchEnginesOfChannels verifies that 00015 leaves the channels that are
+// there already in search engines, and that new ones start without.
+func TestRun_SearchEnginesOfChannels(t *testing.T) {
+	db := openTestDB(t)
+	// Each connection to a database in memory gets one of its own.
+	db.SetMaxOpenConns(1)
+	goose.SetBaseFS(embedMigrations)
+	if err := goose.SetDialect("sqlite3"); err != nil {
+		t.Fatal(err)
+	}
+	if err := goose.UpTo(db, ".", 14); err != nil {
+		t.Fatal(err)
+	}
+	add := func(name string) {
+		t.Helper()
+		if _, err := db.Exec(`INSERT INTO accounts (id, user_id, username, username_key, email, email_key, password_hash) VALUES (?1, ?1, ?1, ?1, ?1, ?1, '')`, name); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(`INSERT INTO channels (id, account_id, stream_key, stream_key_hash) VALUES (?1, ?1, ?1, ?1)`, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add("before")
+	if err := goose.UpTo(db, ".", 15); err != nil {
+		t.Fatal(err)
+	}
+	add("after")
+	var shown string
+	mustScan(t, db.QueryRow(`SELECT group_concat(username) FROM channel_details WHERE search_engines`), &shown)
+	if shown != "before" {
+		t.Errorf("search engines may show %q, want only the channel of before", shown)
+	}
+
+	if err := goose.DownTo(db, ".", 14); err != nil {
+		t.Fatalf("going back: %v", err)
+	}
+	var channels int
+	mustScan(t, db.QueryRow(`SELECT count(*) FROM channel_details`), &channels)
+	if columnExists(t, db, "channels", "search_engines") || channels != 2 {
+		t.Errorf("going back left the column or lost channels, there are %d", channels)
 	}
 }
 

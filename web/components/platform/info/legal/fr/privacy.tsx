@@ -162,6 +162,17 @@ export const privacy: LegalDocument = {
             longtemps.
           </p>
           <p>
+            Nous conservons si les moteurs de recherche peuvent montrer votre chaîne. Vous le
+            choisissez dans votre tableau de bord. S’ils ne le peuvent pas, nous le leur disons,
+            aussi pour son image en direct, et nous laissons la chaîne hors de la liste de pages que
+            nous leur donnons. Nous leur demandons de ne jamais répertorier seules les images de
+            profil et les bannières. La plupart en tiennent compte, mais il peut falloir des
+            semaines pour que l’un d’eux oublie une chaîne qu’il connaissait. Sur ce site, tout le
+            monde peut trouver la chaîne dans tous les cas, et un lien vers elle que quelqu’un
+            partage ailleurs montre toujours un aperçu avec votre nom, votre image et votre
+            description.
+          </p>
+          <p>
             Nous conservons aussi les adresses IP d’où provenaient vos diffusions. Elles ne servent
             qu’aux dossiers décrits dans la section suivante.
           </p>
@@ -171,7 +182,7 @@ export const privacy: LegalDocument = {
     {
       id: 'records',
       title: 'Lorsque nous suspendons un compte ou avons besoin de preuves',
-      body: ({ contact }) => (
+      body: ({ privacyContact }) => (
         <>
           <p>
             Nous conservons un dossier sur un compte lorsque nous le suspendons, lorsqu’il est
@@ -204,8 +215,8 @@ export const privacy: LegalDocument = {
             lorsqu’il porte sur le droit d’auteur, et plus longtemps seulement si la loi ou une
             réclamation l’exige, chaque fois pour au plus 2 ans à compter de ce moment. Il est
             ensuite supprimé automatiquement. Il demeure lorsque le compte est supprimé. Le site ne
-            vous avertit pas lorsqu’il en existe un. Écrivez à {contact} pour le demander, et nous
-            vous le disons, à moins que la loi l’interdise.
+            vous avertit pas lorsqu’il en existe un. Écrivez à {privacyContact} pour le demander, et
+            nous vous le disons, à moins que la loi l’interdise.
           </p>
           <p>
             Nous tenons aussi une liste de ce que nous avons fait au sujet des comptes, des
@@ -256,7 +267,7 @@ export const privacy: LegalDocument = {
           head={['Qui', 'Quoi']}
           rows={[
             [
-              'Tout le monde',
+              'Tout le monde, et les moteurs de recherche si vous leur permettez de montrer votre chaîne',
               'Votre nom d’utilisateur, votre photo de profil, votre bannière, votre description, vos liens, votre niveau et votre nombre d’abonnés, la date de création de votre chaîne, ce que vous dites de votre diffusion, vos diffusions passées avec leur nombre de spectateurs, et vos messages dans les clavardages, avec une mention si vous êtes propriétaire ou modérateur de la chaîne',
             ],
             [
@@ -327,7 +338,7 @@ export const privacy: LegalDocument = {
     {
       id: 'others',
       title: 'Qui d’autre traite des renseignements',
-      body: () => (
+      body: ({ privacyContact }) => (
         <>
           <p>
             Les entreprises suivantes peuvent traiter des renseignements pour nous, si nous faisons
@@ -364,8 +375,8 @@ export const privacy: LegalDocument = {
             que vous, par exemple à l’extérieur du Québec ou du Canada. Le droit de cet endroit
             s’applique alors aussi aux renseignements, et les tribunaux et les autorités de cet
             endroit peuvent les demander. Lorsque la loi exige des mesures de protection à cet
-            égard, nous en convenons avec ces entreprises. Écrivez-nous si vous voulez savoir à
-            quelles entreprises nous faisons appel et où elles se trouvent.
+            égard, nous en convenons avec ces entreprises. Écrivez à {privacyContact} si vous voulez
+            savoir à quelles entreprises nous faisons appel et où elles se trouvent.
           </p>
           <p>
             Nous ne transmettons des renseignements aux autorités que si la loi l’exige ou pour
@@ -484,7 +495,7 @@ export const privacy: LegalDocument = {
     {
       id: 'rights',
       title: 'Vos droits',
-      body: ({ contact }) => (
+      body: ({ privacyContact }) => (
         <>
           <p>
             Vous pouvez voir et modifier la plupart de vos renseignements dans vos paramètres, et y
@@ -505,7 +516,8 @@ export const privacy: LegalDocument = {
             <li>
               d’exiger que nous cessions de montrer un renseignement à votre sujet, ou que nous
               empêchions les moteurs de recherche de le trouver, si cela vous cause un préjudice
-              grave ou enfreint la loi;
+              grave ou enfreint la loi. Pour votre chaîne, vous pouvez faire vous-même la seconde
+              chose dans votre tableau de bord;
             </li>
             <li>
               de vous opposer à une utilisation que nous fondons sur notre intérêt légitime, ou de
@@ -536,10 +548,10 @@ export const privacy: LegalDocument = {
             supprimer le compte pour vous.
           </p>
           <p>
-            Pour cela, écrivez à {contact}. Il se peut que nous devions vous demander une preuve que
-            le compte est à vous, habituellement un courriel envoyé de son adresse. Nous répondons
-            dans les 30 jours, sans frais. S’il nous faut plus de temps ou si nous devons refuser,
-            nous vous disons pourquoi dans ce délai et ce que vous pouvez faire.
+            Pour cela, écrivez à {privacyContact}. Il se peut que nous devions vous demander une
+            preuve que le compte est à vous, habituellement un courriel envoyé de son adresse. Nous
+            répondons dans les 30 jours, sans frais. S’il nous faut plus de temps ou si nous devons
+            refuser, nous vous disons pourquoi dans ce délai et ce que vous pouvez faire.
           </p>
         </>
       ),
@@ -547,19 +559,22 @@ export const privacy: LegalDocument = {
     {
       id: 'children',
       title: 'Enfants',
-      body: ({ contact }) => (
+      body: ({ privacyContact }) => (
         <>
           <p>
             Le site ne s’adresse pas aux enfants de moins de 14 ans, et à certains endroits l’âge
-            est plus élevé. Si vous croyez qu’un enfant plus jeune a un compte, écrivez à {contact}.
-            Nous supprimons alors le compte.
+            est plus élevé. Si vous croyez qu’un enfant plus jeune a un compte, écrivez à{' '}
+            {privacyContact}. Nous supprimons alors le compte.
           </p>
           <p>
             Les chaînes, les profils et les clavardages sont publics pour tout le monde, quel que
-            soit l’âge, et les moteurs de recherche peuvent trouver les chaînes. Il n’y a aucun
-            moyen de rendre les vôtres privés, et nous ne savons pas qui a moins de 18 ans. Si c’est
-            votre cas, n’utilisez pas votre vrai nom, et ne montrez ni n’écrivez où vous habitez ou
-            quelle école vous fréquentez. Vos parents peuvent nous écrire au sujet de votre compte.
+            soit l’âge. Il n’y a aucun moyen de rendre les vôtres privés, et nous ne savons pas qui
+            a moins de 18 ans. C’est pourquoi nous demandons aux moteurs de recherche de ne pas
+            montrer une nouvelle chaîne tant que son propriétaire ne l’a pas permis dans le tableau
+            de bord. Les chaînes d’avant ce choix sont montrées jusqu’à ce que leur propriétaire le
+            désactive. Si vous avez moins de 18 ans, laissez-le désactivé, n’utilisez pas votre vrai
+            nom, et ne montrez ni n’écrivez où vous habitez ou quelle école vous fréquentez. Vos
+            parents peuvent nous écrire au sujet de votre compte.
           </p>
         </>
       ),
@@ -592,13 +607,15 @@ export const privacy: LegalDocument = {
     {
       id: 'responsible',
       title: 'Qui est responsable',
-      body: ({ operator, address, contact }) => (
+      body: ({ operator, address, privacyPerson, privacyContact }) => (
         <p>
           Le responsable est {operator}
-          {address && `, ${address}`}. La personne responsable de la protection des renseignements
-          personnels est celle qui a la plus haute autorité&nbsp;: le propriétaire ou, dans une
-          entreprise, la personne qui la dirige. Écrivez à {contact} pour toute question, demande ou
-          plainte au sujet de vos renseignements.
+          {address && `, ${address}`}.{' '}
+          {privacyPerson
+            ? `Responsable de la protection des renseignements personnels\u00a0: ${privacyPerson}.`
+            : 'La personne responsable de la protection des renseignements personnels est celle qui a la plus haute autorité\u00a0: le propriétaire ou, dans une entreprise, la personne qui la dirige.'}{' '}
+          Écrivez à {privacyContact} pour toute question, demande ou plainte au sujet de vos
+          renseignements.
         </p>
       ),
     },

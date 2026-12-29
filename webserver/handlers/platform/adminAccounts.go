@@ -26,8 +26,10 @@ const (
 	// the screens. Nobody has older ones open.
 	maxHiddenAtOnce = 500
 
-	fieldStreamServer = "streamServerUrl"
-	fieldContact      = "operator.contact"
+	fieldStreamServer   = "streamServerUrl"
+	fieldContact        = "operator.contact"
+	fieldPrivacyPerson  = "operator.privacyPerson"
+	fieldPrivacyContact = "operator.privacyContact"
 )
 
 // GetPlatformSettings answers GET /admin/platform/settings.
@@ -53,10 +55,12 @@ func (h *Handler) UpdatePlatformSettings(w http.ResponseWriter, r *http.Request)
 		StreamServerURL: request.StreamServerUrl,
 		SMTP:            toSMTPSettings(request),
 		Operator: models.PlatformOperator{
-			Name:    strings.TrimSpace(request.Operator.Name),
-			Address: strings.TrimSpace(request.Operator.Address),
-			Contact: strings.TrimSpace(request.Operator.Contact),
-			Law:     strings.TrimSpace(request.Operator.Law),
+			Name:           strings.TrimSpace(request.Operator.Name),
+			Address:        strings.TrimSpace(request.Operator.Address),
+			Contact:        strings.TrimSpace(request.Operator.Contact),
+			Law:            strings.TrimSpace(request.Operator.Law),
+			PrivacyPerson:  strings.TrimSpace(request.Operator.PrivacyPerson),
+			PrivacyContact: strings.TrimSpace(request.Operator.PrivacyContact),
 		},
 	}
 	switch {
@@ -108,25 +112,29 @@ func toPlatformSettings(settings models.PlatformSettings) generated.PlatformSett
 
 func toOperator(operator models.PlatformOperator) generated.PlatformOperator {
 	return generated.PlatformOperator{
-		Name:    operator.Name,
-		Address: operator.Address,
-		Contact: operator.Contact,
-		Law:     operator.Law,
+		Name:           operator.Name,
+		Address:        operator.Address,
+		Contact:        operator.Contact,
+		Law:            operator.Law,
+		PrivacyPerson:  operator.PrivacyPerson,
+		PrivacyContact: operator.PrivacyContact,
 	}
 }
 
 // invalidSetting returns the first field that can't be saved, and why.
 func invalidSetting(request generated.PlatformSettings) (field, message string) {
 	for name, value := range map[string]string{
-		fieldStreamServer:  request.StreamServerUrl,
-		"smtpHost":         request.SmtpHost,
-		"smtpUsername":     request.SmtpUsername,
-		"smtpPassword":     valueOf(request.SmtpPassword),
-		"smtpFrom":         request.SmtpFrom,
-		"operator.name":    request.Operator.Name,
-		"operator.address": request.Operator.Address,
-		fieldContact:       request.Operator.Contact,
-		"operator.law":     request.Operator.Law,
+		fieldStreamServer:   request.StreamServerUrl,
+		"smtpHost":          request.SmtpHost,
+		"smtpUsername":      request.SmtpUsername,
+		"smtpPassword":      valueOf(request.SmtpPassword),
+		"smtpFrom":          request.SmtpFrom,
+		"operator.name":     request.Operator.Name,
+		"operator.address":  request.Operator.Address,
+		fieldContact:        request.Operator.Contact,
+		"operator.law":      request.Operator.Law,
+		fieldPrivacyPerson:  request.Operator.PrivacyPerson,
+		fieldPrivacyContact: request.Operator.PrivacyContact,
 	} {
 		if len(value) > maxSettingLength || strings.ContainsFunc(value, isControl) {
 			return name, "This is too long, or has characters that don't belong there."
@@ -141,8 +149,13 @@ func invalidSetting(request generated.PlatformSettings) (field, message string) 
 			return fieldStreamServer, "The address has to begin with rtmp:// or rtmps://."
 		}
 	}
-	if contact := strings.TrimSpace(request.Operator.Contact); contact != "" && !isContact(contact) {
-		return fieldContact, "Enter an email address or an address that begins with https://."
+	for field, contact := range map[string]string{
+		fieldContact:        request.Operator.Contact,
+		fieldPrivacyContact: request.Operator.PrivacyContact,
+	} {
+		if contact = strings.TrimSpace(contact); contact != "" && !isContact(contact) {
+			return field, "Enter an email address or an address that begins with https://."
+		}
 	}
 	if field, message := toSMTPSettings(request).Invalid(); field != "" {
 		return "smtp" + field, message

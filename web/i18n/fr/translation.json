@@ -1385,7 +1385,9 @@
 			"blockedWords": "Mots bloqués",
 			"blockedWordsHint": "Les messages qui en contiennent un sont refusés. Vous pouvez en coller plusieurs à la fois, séparés par des virgules ou des retours à la ligne.",
 			"rules": "Règles du clavardage",
-			"rulesHint": "Tout le monde peut les ouvrir au-dessus du champ de message."
+			"rulesHint": "Tout le monde peut les ouvrir au-dessus du champ de message.",
+			"searchEngines": "Laisser les moteurs de recherche afficher ma chaîne",
+			"searchEnginesHint": "C'est désactivé au départ pour protéger les moins de 18 ans, et sur ce site, votre chaîne reste visible dans tous les cas."
 		},
 		"Discover": {
 			"liveNow": "En direct",
@@ -1580,7 +1582,10 @@
 			"onThisPage": "Sur cette page",
 			"effective": "En vigueur depuis le {{date}}",
 			"legalLanguages": "Ce texte existe en anglais et en français. Si les deux versions diffèrent, c'est celle qui vous est la plus favorable qui s'applique.",
-			"linkToSection": "Lien vers {{section}}"
+			"linkToSection": "Lien vers {{section}}",
+			"searchTitle": "Les moteurs de recherche peuvent-ils trouver ma chaîne ?",
+			"searchHow": "Seulement si vous le voulez. C'est désactivé pour les nouvelles chaînes. Pour l'activer, ouvrez votre tableau de bord créateur et choisissez « Laisser les moteurs de recherche afficher ma chaîne ». Nous leur demandons toujours de ne pas répertorier seules votre image de profil et votre bannière.",
+			"searchLimits": "Sur ce site, tout le monde peut trouver et regarder votre chaîne dans tous les cas, et un lien vers elle garde un aperçu avec votre nom et votre image. Après la désactivation, il peut falloir des semaines pour qu'un moteur de recherche oublie la chaîne."
 		},
 		"Shell": {
 			"home": "Accueil",
@@ -1688,7 +1693,11 @@
 			"passwordSet": "Enregistré. Saisissez-en un autre pour le remplacer.",
 			"testTo": "Envoyer un courriel de test à",
 			"sendTest": "Envoyer",
-			"testSent": "Le courriel est en route"
+			"testSent": "Le courriel est en route",
+			"privacyPerson": "Responsable de la protection des données",
+			"privacyPersonHint": "Un nom ou un titre, par exemple Privacy officer. La politique de confidentialité l'affiche.",
+			"privacyContact": "Contact pour la protection des données",
+			"privacyContactHint": "Une adresse e-mail ou une page qui commence par https://, pour les questions sur les données personnelles. Sans elle, la politique de confidentialité affiche le contact ci-dessus."
 		},
 		"Safety": {
 			"moreFor": "Plus d'actions pour {{name}}",

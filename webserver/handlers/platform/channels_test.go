@@ -342,8 +342,8 @@ func TestChatSettingsLeftOutGetTheirDefault(t *testing.T) {
 
 func TestCreatorChannel(t *testing.T) {
 	s := newChannelSite(t, "anna", "bob")
-	saved := readAnswer[generated.CreatorChannel](t, s.ask("anna", `{"title": " Friday ", "categorySlug": "music", "language": "de", "tags": ["House"], "mature": true}`, s.UpdateCreatorChannel))
-	if saved.Title != "Friday" || saved.CategorySlug != "music" || saved.Language != "de" || saved.Tags[0] != "House" || !saved.Mature {
+	saved := readAnswer[generated.CreatorChannel](t, s.ask("anna", `{"title": " Friday ", "categorySlug": "music", "language": "de", "tags": ["House"], "mature": true, "searchEngines": true}`, s.UpdateCreatorChannel))
+	if saved.Title != "Friday" || saved.CategorySlug != "music" || saved.Language != "de" || saved.Tags[0] != "House" || !saved.Mature || saved.SearchEngines == nil || !*saved.SearchEngines {
 		t.Errorf("saved %+v", saved)
 	}
 	expectAnswer(t, "a wrong category", s.ask("anna", `{"categorySlug": "nothing"}`, s.UpdateCreatorChannel), http.StatusBadRequest, "invalid")

@@ -85,6 +85,9 @@ func (h *Handlers) GetChannelPicture(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
+	if !h.platform.Channels.IsLiveForSearchEngines(chi.URLParam(r, "channelID")) {
+		keepOutOfSearchEngines(w)
+	}
 	// It is replaced all the time.
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Content-Type", contentTypeJPEG)

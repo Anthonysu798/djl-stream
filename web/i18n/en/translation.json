@@ -531,7 +531,9 @@
 			"blockedWords": "Blocked words",
 			"blockedWordsHint": "Messages with one of them are refused. Paste many at once, with commas or lines between them.",
 			"rules": "Chat rules",
-			"rulesHint": "Anybody can open them above the message field."
+			"rulesHint": "Anybody can open them above the message field.",
+			"searchEngines": "Let search engines show my channel",
+			"searchEnginesHint": "This is off at first to protect people under 18, and on this site your channel is found either way."
 		},
 		"Info": {
 			"helpTitle": "How can we help?",
@@ -619,7 +621,10 @@
 			"onThisPage": "On this page",
 			"effective": "In effect since {{date}}",
 			"legalLanguages": "This text is available in English and French. If the two differ, the version that is better for you counts.",
-			"linkToSection": "Link to {{section}}"
+			"linkToSection": "Link to {{section}}",
+			"searchTitle": "Can search engines find my channel?",
+			"searchHow": "Only if you want that. It is off for new channels. To turn it on, open your creator dashboard and choose “Let search engines show my channel”. We always ask them not to list your profile picture and banner on their own.",
+			"searchLimits": "On this site, everybody can find and watch your channel either way, and a link to it still has a preview with your name and picture. After you turn it off, it can take weeks until a search engine forgets the channel."
 		},
 		"Operator": {
 			"platform": "Platform",
@@ -691,7 +696,11 @@
 			"passwordSet": "Saved. Type to replace it.",
 			"testTo": "Send a test email to",
 			"sendTest": "Send",
-			"testSent": "The email is on its way"
+			"testSent": "The email is on its way",
+			"privacyPerson": "Person in charge of privacy",
+			"privacyPersonHint": "A name or a title, such as Privacy officer. The privacy policy shows it.",
+			"privacyContact": "Contact for privacy",
+			"privacyContactHint": "An email address or a page that begins with https://, for questions about personal data. Without one, the privacy policy shows the contact above."
 		},
 		"Copyright": {
 			"title": "Send a copyright notice",

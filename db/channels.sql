@@ -43,6 +43,14 @@ ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
 SELECT id FROM channels WHERE suspended = 0 AND category_id = ? AND language_base = ?
 ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
 
+-- For the sitemap: the channels that search engines may show and that were live
+-- since then, the latest first.
+-- name: GetChannelsForSearchEngines :many
+SELECT accounts.username, channels.last_live_at FROM channels
+JOIN accounts ON accounts.id = channels.account_id
+WHERE channels.suspended = 0 AND channels.search_engines = 1 AND channels.last_live_at >= sqlc.arg('since')
+ORDER BY channels.last_live_at DESC LIMIT sqlc.arg('max_results');
+
 -- What the search looks through, for the channels that were live last.
 -- name: GetSearchableChannels :many
 SELECT channels.id, accounts.username_key, channels.tags_key FROM channels
@@ -66,7 +74,12 @@ ORDER BY named.username_key LIMIT sqlc.arg('max_results');
 SELECT bio, links, banner FROM accounts WHERE id = ?;
 
 -- name: UpdateChannelDetails :execrows
-UPDATE channels SET title = ?, category_id = ?, language = ?, language_base = ?, tags = ?, tags_key = ?, mature = ? WHERE id = ?;
+UPDATE channels SET title = sqlc.arg('title'), category_id = sqlc.arg('category_id'),
+	language = sqlc.arg('language'), language_base = sqlc.arg('language_base'),
+	tags = sqlc.arg('tags'), tags_key = sqlc.arg('tags_key'), mature = sqlc.arg('mature'),
+	-- NULL keeps what there is.
+	search_engines = COALESCE(sqlc.narg('search_engines'), search_engines)
+WHERE id = sqlc.arg('id');
 
 -- name: UpdateChannelChatSettings :execrows
 UPDATE channels SET chat_settings = ? WHERE id = ?;

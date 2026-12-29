@@ -34,7 +34,7 @@ const info: PlatformInfo = {
   emailEnabled: true,
   streaming: 0,
   watching: 0,
-  operator: { name: '', address: '', contact: '', law: '' },
+  operator: { name: '', address: '', contact: '', law: '', privacyPerson: '', privacyContact: '' },
 };
 const signedIn: PlatformSession = {
   isLive: false,

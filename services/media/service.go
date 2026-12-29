@@ -172,6 +172,10 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, kind Kind, file 
 
 	w.Header().Set("Content-Type", contentTypes[filepath.Ext(file)])
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// Whether search engines may show the channel is up to its owner, and finding
+	// the owner takes a query for each picture. Nobody needs these in a search for
+	// pictures.
+	w.Header().Set("X-Robots-Tag", "noindex")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	w.Header().Set("Cache-Control", "public, max-age="+maxAge)
 	http.ServeContent(w, r, "", info.ModTime(), picture)

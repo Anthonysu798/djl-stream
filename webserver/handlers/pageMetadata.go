@@ -32,6 +32,8 @@ const (
 	// The sitemap has the channels that were live lately, and not more than this.
 	recentlyLive       = 30 * 24 * time.Hour
 	maxSitemapChannels = 1000
+
+	robotsHeader = "X-Robots-Tag"
 )
 
 // MetadataPage is what other sites and search engines learn about a page of this
@@ -45,10 +47,12 @@ type MetadataPage struct {
 	URL         string
 	Image       string
 	// Video is nil unless there is something to watch right now.
-	Video    *metadataVideo
-	Tags     []string
-	Links    []models.SocialHandle
-	NotFound bool
+	Video *metadataVideo
+	Tags  []string
+	Links []models.SocialHandle
+	// NoIndex is for a page that search engines must not show. It leaves out what
+	// only they read, and keeps what the preview of a shared link is made of.
+	NoIndex bool
 	// OwnIcons is whether the site has our icons, and not one of its operator.
 	OwnIcons bool
 }
@@ -197,10 +201,15 @@ func (h *Handlers) serveChannelPage(w http.ResponseWriter, r *http.Request, hand
 		h.serveMissing(w, r, channelPage, "This channel does not exist")
 		return
 	case err != nil:
-		// The page asks again and can say what is wrong.
+		// The page asks again and can say what is wrong. Whether search engines may
+		// show the channel is not known either.
 		log.Errorln("unable to look up a channel:", err)
+		keepOutOfSearchEngines(w)
 		serveWebPage(w, r, channelPage, http.StatusOK)
 		return
+	}
+	if !channel.SearchEngines {
+		keepOutOfSearchEngines(w)
 	}
 
 	if wantsVideo {
@@ -210,7 +219,12 @@ func (h *Handlers) serveChannelPage(w http.ResponseWriter, r *http.Request, hand
 		}
 	}
 	if isBot {
-		h.serveToBot(w, r, http.StatusOK, "/"+channel.Handle, func(site string) ([]byte, error) {
+		name := "/" + channel.Handle
+		if !channel.SearchEngines {
+			// So that a change counts at once.
+			name += " noindex"
+		}
+		h.serveToBot(w, r, http.StatusOK, name, func(site string) ([]byte, error) {
 			metadata, err := h.channelMetadata(site, channel)
 			if err != nil {
 				return nil, err
@@ -220,6 +234,25 @@ func (h *Handlers) serveChannelPage(w http.ResponseWriter, r *http.Request, hand
 		return
 	}
 	serveWebPage(w, r, channelPage, http.StatusOK)
+}
+
+// keepOutOfSearchEngines tells search engines not to show this answer. They have
+// to be able to read it for that, so robots.txt must not close the address. It
+// would also tell everybody which channels these are.
+func keepOutOfSearchEngines(w http.ResponseWriter) {
+	w.Header().Set(robotsHeader, "noindex")
+}
+
+// markEmbed keeps the player and the chat of a channel out of search engines
+// when its page is.
+func (h *Handlers) markEmbed(w http.ResponseWriter, r *http.Request) {
+	handle := r.URL.Query().Get("channel")
+	if !strings.HasPrefix(r.URL.Path, "/embed/") || handle == "" || strings.EqualFold(handle, models.MainChannelHandle) {
+		return
+	}
+	if channel, err := h.platform.Channels.ChannelByHandle(handle); err != nil || !channel.SearchEngines {
+		keepOutOfSearchEngines(w)
+	}
 }
 
 func channelPlaylist(channelID string) string {
@@ -239,6 +272,7 @@ func (h *Handlers) channelMetadata(site string, channel *models.Channel) (Metada
 		return MetadataPage{}, err
 	}
 	metadata := h.newMetadata(site, channel.Handle, profile.Bio, "/"+channel.Handle+"/")
+	metadata.NoIndex = !channel.SearchEngines
 	metadata.Tags = channel.Tags
 	metadata.Links = profile.Links
 	if channel.Avatar != "" {
@@ -297,7 +331,7 @@ func (h *Handlers) serveMissing(w http.ResponseWriter, r *http.Request, page, me
 	// Anybody can ask for any address, so this is not kept.
 	h.serveToBot(w, r, http.StatusNotFound, "", func(site string) ([]byte, error) {
 		metadata := h.newMetadata(site, message, "It was deleted, or the address is wrong.", r.URL.Path)
-		metadata.NotFound = true
+		metadata.NoIndex = true
 		return renderMetadata(metadata)
 	})
 }
@@ -377,7 +411,7 @@ type sitemap struct {
 }
 
 // GetSitemap tells search engines about the pages that are the same for
-// everybody and the channels that were live lately.
+// everybody and the channels that were live lately and may be shown there.
 func (h *Handlers) GetSitemap(w http.ResponseWriter, r *http.Request) {
 	if h.configRepository.GetDisableSearchIndexing() {
 		http.NotFound(w, r)
@@ -419,20 +453,15 @@ func (h *Handlers) sitemap(site string) (*sitemap, error) {
 		}
 	}
 
-	listings, _, err := h.platform.Channels.List(channels.Query{All: true, Limit: maxSitemapChannels}, nil)
+	shown, err := h.platform.Channels.ForSearchEngines(time.Now().Add(-recentlyLive), maxSitemapChannels)
 	if err != nil {
 		return nil, err
 	}
-	for _, listing := range listings {
-		last := listing.Channel.LastLiveAt
-		if listing.Live == nil && (last == nil || time.Since(*last) > recentlyLive) {
-			continue
-		}
-		entry := sitemapURL{Address: site + "/" + listing.Channel.Handle + "/"}
-		if last != nil {
-			entry.Modified = last.UTC().Format(time.DateOnly)
-		}
-		content.URLs = append(content.URLs, entry)
+	for _, channel := range shown {
+		content.URLs = append(content.URLs, sitemapURL{
+			Address:  site + "/" + channel.Handle + "/",
+			Modified: channel.LastLiveAt.UTC().Format(time.DateOnly),
+		})
 	}
 	return content, nil
 }
