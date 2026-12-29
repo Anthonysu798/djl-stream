@@ -41,6 +41,11 @@ prepare() {
 # The database file itself changes while it is read. The server writes a complete
 # copy to /data/backup every hour, and that is what goes along.
 backup() {
+	# First, so that a wrong key shows right away and not after an hour. restic tries
+	# an address that does not answer for a quarter of an hour without a word.
+	say "Opening the storage."
+	prepare || return 1
+
 	database=/data/backup/djl-stream-db.bak
 	if [ ! -s "$database" ]; then
 		say "The server has not written a copy of its database yet. It does so every hour." >&2
@@ -51,7 +56,6 @@ backup() {
 		say "The copy of the database is not complete, or is being written right now." >&2
 		return 1
 	fi
-	prepare || return 1
 	# Only takes away what a run that was cut off left behind.
 	restic unlock >/dev/null || return 1
 

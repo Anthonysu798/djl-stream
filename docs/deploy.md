@@ -2,6 +2,8 @@
 
 From an empty server to an open site with HTTPS, email and backups. You need a server, a domain, and an account for sending email. The files are in [`deploy/`](../deploy), and Docker Compose starts everything with one command.
 
+The commands are for a terminal that is connected with SSH. You can paste a whole block and press Enter. The console that some providers show in the browser often runs only the first line of a block, so paste the lines there one at a time.
+
 - [What runs](#what-runs)
 - [1. Get a server](#1-get-a-server)
 - [2. Point the domain at it](#2-point-the-domain-at-it)
@@ -43,6 +45,8 @@ Sign in with an SSH key, not a password, and install the updates:
 sudo apt update && sudo apt upgrade
 ```
 
+If it says that a restart is needed, run `sudo reboot` and sign in again.
+
 ## 2. Point the domain at it
 
 At the provider of your domain, make an `A` record for the name of the site, such as `live.example.com`, with the IPv4 address of the server. If the server has an IPv6 address that works, make an `AAAA` record with it too. If it doesn't, leave out the `AAAA` record, or the certificate can fail.
@@ -53,7 +57,10 @@ Check that it arrived, which can take a while:
 
 ```bash
 dig +short live.example.com
+dig +short AAAA live.example.com
 ```
+
+The first has to answer with the IPv4 address of the server. The second one only answers if you made an `AAAA` record.
 
 ## 3. Open the ports
 
@@ -72,6 +79,8 @@ sudo ufw allow OpenSSH
 sudo ufw enable
 ```
 
+Answer `y` when it says that the command may disrupt SSH connections. The first line keeps yours open.
+
 Port 8080 of the server is not published, so nobody gets past the proxy.
 
 ## 4. Install Docker
@@ -79,7 +88,7 @@ Port 8080 of the server is not published, so nobody gets past the proxy.
 Follow [Docker's instructions for Ubuntu](https://docs.docker.com/engine/install/ubuntu/), with its `apt` repository. The packages that Ubuntu has itself are older. At the time of writing that is:
 
 ```bash
-sudo apt install ca-certificates curl git
+sudo apt install -y ca-certificates curl git
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 sudo chmod a+r /etc/apt/keyrings/docker.asc
@@ -94,9 +103,11 @@ Signed-By: /etc/apt/keyrings/docker.asc
 EOT
 
 sudo apt update
-sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo docker run --rm hello-world
 ```
+
+The last command has to print "Hello from Docker!".
 
 ## 5. Set up email with Resend
 
@@ -123,17 +134,24 @@ This needs version 0.7.0 or newer. Older ones have no `deploy` directory.
 ```bash
 sudo git clone https://github.com/Anthonysu798/djl-stream /opt/djl-stream
 cd /opt/djl-stream
-sudo git tag --sort=-version:refname | head -3
-sudo git checkout v0.7.0            # the newest one without a suffix
+sudo git tag --sort=-version:refname | head
+```
+
+Check out the newest version without a suffix such as `-rc1`. The advice about a "detached HEAD" that git prints is fine.
+
+```bash
+sudo git checkout v0.7.0
 cd deploy
 sudo cp .env.example .env
 sudo chmod 600 .env
 sudo nano .env
 ```
 
-The files in `deploy` belong to the version you check out, and `.env.example` names that version. Set `DOMAIN`, and take out the `#` in front of the email settings:
+The files in `deploy` belong to the version you check out, and `.env.example` names that version. **From here on, all commands with `docker compose` are for the folder `/opt/djl-stream/deploy`.** After you signed in again, go there first with `cd /opt/djl-stream/deploy`.
 
-```bash
+In the editor, set `DOMAIN`, take out the `#` in front of the email settings, and fill them in. Ctrl+O and Enter save, and Ctrl+X closes the editor.
+
+```ini
 DOMAIN=live.example.com
 DJL_STREAM_SMTP_HOST=smtp.resend.com
 DJL_STREAM_SMTP_PORT=587
@@ -152,17 +170,27 @@ sudo docker compose up -d --wait
 sudo docker compose ps
 ```
 
-`server` and `proxy` have to be `healthy`. Then read the first admin password, which is shown once:
+`server` and `proxy` have to be `healthy`. Then read the first admin password and save it right away. It is shown once, and it is gone from the log as soon as you change something in `.env` and start again. If you missed it, [set a new one](#if-something-is-wrong).
 
 ```bash
 sudo docker compose logs server
 ```
 
+Look for lines with `level=error` there too. They name a setting that is wrong.
+
+The proxy is `healthy` even when it has no certificate yet. It takes up to a minute, and then this has to answer with `200`:
+
+```bash
+curl -sS -o /dev/null -w '%{http_code}\n' https://live.example.com
+```
+
+If it shows an error instead, see [There is no certificate](#if-something-is-wrong).
+
 ## 7. Sign in and close the site for now
 
 Do this right after the start, because a new site lets anybody sign up.
 
-1. Open `https://live.example.com/admin` and sign in as `admin` with that password. If the page doesn't open, `sudo docker compose logs proxy` says what is wrong with the certificate. Mostly it is the DNS record or a closed port 80.
+1. Open `https://live.example.com/admin` and sign in as `admin` with that password. If the browser says that the connection is not secure, see [There is no certificate](#if-something-is-wrong).
 2. Under **Platform settings**, turn off **Let people sign up** until you are ready.
 3. Change the password under **Configure, Server**. The first one is still in the log of the container.
 4. Check the server URL under **Configure, General**. It should be the address of your site.
@@ -182,21 +210,31 @@ The server writes a complete copy of its database to `data/backup` every hour an
 1. Make a private bucket at another company than the one of your server, and a key that can only read and write this bucket. Leave versioning and object lock off, or have old versions deleted after a day. Otherwise backups are there for longer than you say.
 2. Fill in `.env`:
 
-   ```bash
+   ```ini
    COMPOSE_PROFILES=backup
    RESTIC_REPOSITORY=s3:https://s3.example.com/my-bucket
    AWS_ACCESS_KEY_ID=your-key
    AWS_SECRET_ACCESS_KEY=your-secret
    AWS_DEFAULT_REGION=us-east-1
-   RESTIC_PASSWORD=the-output-of-openssl-rand-hex-32
+   RESTIC_PASSWORD=the-output-of-the-command-below
+   ```
+
+   ```bash
+   openssl rand -hex 32
    ```
 
 3. **Keep a copy of `.env` in your password manager.** Without `RESTIC_PASSWORD` nobody can read the backups.
-4. Start it. The first copy of the database exists an hour after the server started. Until then the backup says so in its log and tries again.
+4. Start it, wait a moment, and read its log. It opens the storage at once, so a wrong key or address is named there. If "Opening the storage." stays the last line, nothing answers at the address in `RESTIC_REPOSITORY`.
 
    ```bash
    sudo docker compose up -d
+   sleep 10
    sudo docker compose logs backup
+   ```
+
+5. The first copy of the database exists an hour after the server started. Until then the log says that the backup failed and that it tries again. After that it says "The backup is complete.", and this lists it:
+
+   ```bash
    sudo docker compose run --rm backup snapshots
    ```
 
@@ -212,23 +250,34 @@ Try this once before you need it, on another server that you delete afterwards. 
 2. Create the empty volume, fill it, and restore the database from the copy in it:
 
    ```bash
-   sudo docker compose create server
-   sudo docker compose run --rm restore
-   sudo docker compose run --rm server -restoreDatabase data/backup/djl-stream-db.bak
-   sudo docker compose up -d --wait
+   sudo docker compose create server &&
+     sudo docker compose run --rm restore &&
+     sudo docker compose run --rm server -restoreDatabase data/backup/djl-stream-db.bak &&
+     sudo docker compose up -d --wait
+   ```
+
+   It stops where something fails, so that no empty site starts. In a test without the domain, this has to answer with `versionNumber`:
+
+   ```bash
+   sudo docker compose exec server wget -qO- http://127.0.0.1:8080/api/status
    ```
 
 3. Point the domain at the new server.
 
 `docker compose run --rm restore restore <snapshot>` takes an older one from the list of `backup snapshots`. A restore only goes into an empty volume, so it never overwrites a site.
 
-To go back to one of the hourly copies on the same server:
+To go back to one of the hourly copies on the same server, look at which ones there are. The latest is `djl-stream-db.bak`, and the others have the time in UTC in their names:
+
+```bash
+sudo docker compose exec server ls -l data/backup
+```
+
+Then stop the server and restore the one you want:
 
 ```bash
 sudo docker compose stop server
-sudo docker compose run --rm --entrypoint ls server data/backup
-sudo docker compose run --rm server -restoreDatabase data/backup/djl-stream-db.bak
-sudo docker compose up -d --wait
+sudo docker compose run --rm server -restoreDatabase data/backup/djl-stream-db.bak &&
+  sudo docker compose up -d --wait
 ```
 
 The passwords of accounts and of the admin are then those of the time of the backup.
@@ -254,40 +303,95 @@ Each container keeps at most 30 MB of logs.
 
 Read the notes of the [release](https://github.com/Anthonysu798/djl-stream/releases) first. An upgrade ends the streams that are live, and takes a minute.
 
+Get the files of the new version, and set `DJL_STREAM_VERSION` in `.env` to it:
+
 ```bash
 cd /opt/djl-stream/deploy
 sudo git fetch --tags
 sudo git checkout v0.8.0            # the version you want
-sudo docker compose stop server
-sudo docker compose run --rm --entrypoint sh server -c 'rm -rf data/backup/before-upgrade && mkdir -p data/backup/before-upgrade && cp -p data/*.db* data/backup/before-upgrade/'
-sudo nano .env                      # set DJL_STREAM_VERSION
-sudo docker compose pull
-sudo docker compose up -d --wait
+sudo nano .env
 ```
 
-A new version can bring a newer Caddy, restic or nginx. When everything works, delete the copy from before the upgrade, because it also has the data of accounts that are deleted later:
+Download it while the site still runs:
+
+```bash
+sudo docker compose pull
+```
+
+Then stop the server, copy the database, and start the new version:
+
+```bash
+sudo docker compose stop server
+sudo docker compose run --rm --entrypoint sh server -c 'mkdir -p data/backup && mkdir data/backup/before-upgrade && cp -p data/*.db* data/backup/before-upgrade/' &&
+  sudo docker compose up -d --wait
+```
+
+The new version only starts when the copy worked. If it says that `before-upgrade` exists, that is the copy from an earlier upgrade. Delete it as below, and run the block again.
+
+A new version can bring a newer Caddy, restic or nginx. When everything works, delete the copy from before the upgrade, because it also has the data of accounts that are deleted later. The second line deletes the images of the old version, which take about half a gigabyte each time:
 
 ```bash
 sudo docker compose run --rm --entrypoint rm server -r data/backup/before-upgrade
+sudo docker image prune -a
 ```
 
-Install the updates of Ubuntu as well, about once a month and whenever there is a serious one.
+Install the updates of Ubuntu as well, with the command of [step 1](#1-get-a-server), about once a month and whenever there is a serious one. A new version of Docker restarts the site, and so does `sudo reboot`. It comes back on its own.
 
 ### Roll back
 
 An older version can't be trusted with a database that a newer one has changed, so it gets back the one from before the upgrade. What happened on the site since then is lost.
 
+Get the files of the old version, and set `DJL_STREAM_VERSION` in `.env` to it:
+
+```bash
+cd /opt/djl-stream/deploy
+sudo git checkout v0.7.0            # the old version
+sudo nano .env
+```
+
+Then put back the database:
+
 ```bash
 sudo docker compose stop server
-sudo git checkout v0.7.0            # the old version
-sudo nano .env                      # set the old DJL_STREAM_VERSION
-sudo docker compose run --rm --entrypoint sh server -c 'rm -f data/*.db data/*.db-wal data/*.db-shm && cp -p data/backup/before-upgrade/* data/'
-sudo docker compose up -d --wait
+sudo docker compose run --rm --entrypoint sh server -c 'ls data/backup/before-upgrade/*.db && rm -f data/*.db data/*.db-wal data/*.db-shm && cp -p data/backup/before-upgrade/* data/' &&
+  sudo docker compose up -d --wait
+```
+
+### Move an existing server here
+
+If DJL Stream already runs in Docker, as the container `djl-stream` with the volume `djl-stream-data` from the [README](../README.md#run-it), go through steps 1 to 6 but don't start anything. Then this stops it, copies everything and starts it here:
+
+```bash
+cd /opt/djl-stream/deploy
+sudo docker stop djl-stream
+sudo docker compose run --rm -v djl-stream-data:/old:ro --entrypoint cp server -a /old/. data/ &&
+  sudo docker compose up -d --wait
+```
+
+The passwords stay the same. What the admin has saved counts more than `.env`, so check the server URL and the mail server there. The old volume is not changed. To go back, run `sudo docker compose down` and `sudo docker start djl-stream`. When everything works, delete the old server:
+
+```bash
+sudo docker rm djl-stream
+sudo docker volume rm djl-stream-data
 ```
 
 ### If something is wrong
 
-**The network can't be created.** Another network uses the same addresses: set `NETWORK_V4` in `.env` to another beginning, such as `172.29.99`. If Docker says that IPv6 is not available, it is turned off in the kernel of the server. Turn it on, even if the server has no IPv6 address.
+**There is no certificate.** The browser says that the connection is not secure or can't be made. This shows the answers of Let's Encrypt, with the address at which it looked for your server:
+
+```bash
+sudo docker compose logs proxy | grep -oE 'certificate obtained successfully|"detail":"[^"]*"'
+```
+
+Check that
+
+- `DOMAIN` in `.env` is only the name, without `https://`, and written correctly.
+- `dig +short live.example.com` and `dig +short AAAA live.example.com` answer with the addresses of this server, and of no other. A wrong `AAAA` record is enough to fail.
+- ports 80 and 443 are open in the firewall of your provider.
+
+Then run `sudo docker compose up -d --wait` if you changed `.env`, or `sudo docker compose restart proxy` if not. Caddy also tries again on its own, with longer and longer breaks. Don't try more than a few times an hour: Let's Encrypt stops answering for an hour after [five failures](https://letsencrypt.org/docs/rate-limits/).
+
+**The network can't be created.** Docker says "Address already in use" or "Pool overlaps". Another network uses the same addresses: set `NETWORK_V4` in `.env` to another beginning, such as `172.29.99`. If Docker says that IPv6 is not available, it is turned off in the kernel of the server. Turn it on, even if the server has no IPv6 address.
 
 **You forgot the admin password.** Run this, wait until it says that the web server is listening, press Ctrl+C, and start the site again:
 
@@ -297,7 +401,18 @@ sudo docker compose run --rm server -adminpassword 'a new password'
 sudo docker compose up -d
 ```
 
-**No email arrives.** Look at `sudo docker compose logs server` right after the start. A wrong setting is named there. Then see [Troubleshooting](guide.md#troubleshooting).
+The password is now in the history of your terminal, so change it once more in the admin.
+
+**No email arrives.** Send yourself a test under **Platform settings**. It says what the mail server answered: 535 is a wrong password or API key, and "i/o timeout" mostly a blocked port. If it asks for an SMTP server first, a setting in `.env` is wrong, and `sudo docker compose logs server` names it. Then see [Troubleshooting](guide.md#troubleshooting).
+
+**The disk is full.** The site still opens, but nobody can sign in or stream, and after a restart the server doesn't start until there is space. `df -h /` shows how much is left. This shows what Docker uses, and deletes the images that no container needs:
+
+```bash
+sudo docker system df
+sudo docker image prune -a
+```
+
+If that is not enough, get a larger disk or delete [recordings](guide.md#recordings). Never delete volumes: one of them is your site. The server starts again on its own when there is space.
 
 ## Settings from the environment
 
