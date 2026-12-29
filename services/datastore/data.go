@@ -44,7 +44,7 @@ func SetupPersistence(file, backupDirectory string) (*Datastore, error) {
 		if !utils.DoesFileExists(file) {
 			log.Traceln("Creating new database at", file)
 
-			createdFile, err := os.Create(file) //nolint:gosec
+			createdFile, err := os.OpenFile(file, os.O_CREATE|os.O_WRONLY, 0o600) //nolint:gosec // G304: the operator chooses the file
 			if err != nil {
 				log.Fatal(err.Error())
 			}

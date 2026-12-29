@@ -242,6 +242,7 @@ func TestGuardRefuses(t *testing.T) {
 
 func TestGuardKnowsWhenSoftwarePublishes(t *testing.T) {
 	greeted := 0
+	var steps []int
 	picture := make([]byte, 200<<10)
 	data := slices.Concat(make([]byte, handshakeBytes),
 		session([]message{
@@ -252,11 +253,15 @@ func TestGuardKnowsWhenSoftwarePublishes(t *testing.T) {
 		}, defaultChunkSize, true),
 		session([]message{{id: 6, kind: messageVideo, body: picture}}, defaultChunkSize, true))
 	g := newGuard(replay{Reader: bytes.NewReader(data)}, func() { greeted++ })
+	g.onStep = func(step int) { steps = append(steps, step) }
 	if _, err := io.Copy(io.Discard, g); err != nil {
 		t.Errorf("refused: %v", err)
 	}
 	if greeted != 1 {
 		t.Errorf("published %d times", greeted)
+	}
+	if !slices.Equal(steps, []int{stepFirstHalf, stepHandshake, stepCommand}) {
+		t.Errorf("the steps are %v", steps)
 	}
 }
 
@@ -275,39 +280,6 @@ func FuzzGuard(f *testing.F) {
 			t.Errorf("holds %d bytes", g.held)
 		}
 	})
-}
-
-// Whoever says nothing must not take all the places, nor panic the server.
-func TestGreetingsHaveAnEnd(t *testing.T) {
-	s := &Service{}
-	from := func(address string) net.Conn { return addressed{address: address} }
-	var leaves []func()
-	greet := func(address string, want bool) {
-		t.Helper()
-		leave, ok := s.greet(from(address), networkOf(from(address)))
-		if ok != want {
-			t.Fatalf("%s, with %d there: %v", address, len(leaves), ok)
-		}
-		if ok {
-			leaves = append(leaves, leave)
-		}
-	}
-	for range maxGreetingsPerAddress {
-		greet("203.0.113.7:1", true)
-	}
-	greet("203.0.113.7:2", false)
-	greet("203.0.113.8:1", true)
-	for len(leaves) < maxGreetings {
-		greet("172.17.0.1:1", true)
-	}
-	greet("203.0.113.9:1", false)
-	for _, leave := range leaves {
-		leave()
-		leave()
-	}
-	if s.greetings != 0 || len(s.greeting) != 0 {
-		t.Errorf("%d are left, %v", s.greetings, s.greeting)
-	}
 }
 
 type addressed struct {
@@ -329,7 +301,7 @@ func TestPanicEndsOnlyItsConnection(t *testing.T) {
 	if err := conn.SetDeadline(time.Now()); !errors.Is(err, io.ErrClosedPipe) {
 		t.Errorf("the connection is still open: %v", err)
 	}
-	if s.greetings != 0 {
+	if len(s.greetings) != 0 {
 		t.Error("it is still counted")
 	}
 }

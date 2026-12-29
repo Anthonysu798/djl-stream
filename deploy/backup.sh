@@ -13,14 +13,27 @@ say() {
 	echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*"
 }
 
+arguments=$#
+stop() {
+	say "$1" >&2
+	# A container that restarts at once would fill the log.
+	[ "$arguments" -gt 0 ] || sleep 60
+	exit 1
+}
+
+# A secret can also be in a file, which docker inspect does not show.
+for name in RESTIC_PASSWORD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+	eval "value=\${$name:-} file=\${${name}_FILE:-}"
+	unset "${name}_FILE"
+	[ -n "$file" ] || continue
+	[ -z "$value" ] || stop "Set $name or ${name}_FILE in .env, not both."
+	value="$(cat "$file")" || stop "The file of ${name}_FILE can't be read. It has to belong to the user 101."
+	export "$name=$value"
+done
+
 for name in RESTIC_REPOSITORY RESTIC_PASSWORD; do
 	eval "value=\${$name:-}"
-	if [ -z "$value" ]; then
-		say "$name is not set in .env" >&2
-		# A container that restarts at once would fill the log.
-		[ $# -gt 0 ] || sleep 60
-		exit 1
-	fi
+	[ -n "$value" ] || stop "$name is not set in .env"
 done
 
 # Makes the repository the first time. 10 is the answer of restic when there is

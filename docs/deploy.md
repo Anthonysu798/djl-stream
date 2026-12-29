@@ -28,6 +28,8 @@ The commands are for a terminal that is connected with SSH. You can paste a whol
 | `backup`  | Optional. [restic](https://restic.net/), encrypted copies on other storage | none    |
 | `rtmps`   | Optional. nginx, which takes [streams over TLS](#streaming-over-tls)       | 1936    |
 
+With `rtmps` there is also `rtmps-certificate`, which gives it the certificate.
+
 There is no database container. DJL Stream keeps everything in a SQLite file in its volume and supports no other database. One server is the design, and a load test with 2000 people watching and chatting on one was fine with it.
 
 ## 1. Get a server
@@ -299,6 +301,24 @@ The passwords of accounts and of the admin are then those of the time of the bac
 
 Each container keeps at most 30 MB of logs.
 
+### Limits of the containers
+
+`compose.yaml` limits each container, so that a fault or an attack in one doesn't take the others down.
+
+| Setting         | Default | What it is                                                                                                      |
+| --------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `SERVER_MEMORY` | none    | Memory of the site and of all streams                                                                           |
+| `SERVER_PIDS`   | 32768   | Processes and threads there. A live channel with three qualities has about 12 for each processor of the machine |
+| `PROXY_MEMORY`  | `1g`    | Memory of Caddy                                                                                                 |
+| `BACKUP_MEMORY` | `1g`    | Memory of a backup or a restore. A site with very many files can need more                                      |
+| `BACKUP_CACHE`  | `512m`  | What restic keeps of its lists meanwhile. It counts towards `BACKUP_MEMORY`                                     |
+
+Set `SERVER_MEMORY` to the memory of the machine less 1 GB, or less 2 GB from 8 GB on: `3g` with 4 GB, `6g` with 8 GB. A limit that is too low ends streams, which is why there is none by default. Without one, the kernel still ends something in `server` first when the memory runs out, and SSH and the proxy stay. When the server is busy, the proxy gets the processor before the streams, and backups come last.
+
+The default of `SERVER_PIDS` is enough for 48 channels on 48 processors. On a larger machine, set it to 12 times the processors times the channels, and some more. A stream that finds no room breaks off.
+
+On a machine with 2 GB, set `PROXY_MEMORY` and `BACKUP_MEMORY` to `512m`.
+
 ### Upgrade
 
 Read the notes of the [release](https://github.com/Anthonysu798/djl-stream/releases) first. An upgrade ends the streams that are live, and takes a minute.
@@ -445,6 +465,8 @@ sudo chown 101 secrets/smtp_password
 sudo chmod 400 secrets/smtp_password
 ```
 
+The password and the keys of the [backup](#9-set-up-backups) can be in files too, see below.
+
 Take `DJL_STREAM_SMTP_PASSWORD` out of `.env`, set `DJL_STREAM_SMTP_PASSWORD_FILE=/run/secrets/smtp_password` instead, and save this as `compose.override.yaml` beside `compose.yaml`:
 
 ```yaml
@@ -456,6 +478,23 @@ secrets:
     file: ./secrets/smtp_password
 ```
 
+For the backup, make `secrets/restic_password` and `secrets/aws_secret_access_key` in the same way. In `.env`, set `RESTIC_PASSWORD_FILE=/run/secrets/restic_password` and `AWS_SECRET_ACCESS_KEY_FILE=/run/secrets/aws_secret_access_key` instead of the variables without `_FILE`. `AWS_ACCESS_KEY_ID_FILE` works too. Both containers that use them need them in `compose.override.yaml`:
+
+```yaml
+services:
+  backup:
+    secrets: [restic_password, aws_secret_access_key]
+  restore:
+    secrets: [restic_password, aws_secret_access_key]
+secrets:
+  restic_password:
+    file: ./secrets/restic_password
+  aws_secret_access_key:
+    file: ./secrets/aws_secret_access_key
+```
+
+Then keep a copy of these files in your password manager as well, not only of `.env`.
+
 ## Streaming over TLS
 
 RTMP on port 1935 is not encrypted. Somebody on the way between a creator and the server, for example in the same open Wi-Fi, can read the stream key and stream on the channel with it, until the creator makes a new one in the dashboard. Passwords and everything else on the site go over HTTPS and are not affected.
@@ -466,4 +505,6 @@ The container `rtmps` takes streams over TLS on port 1936, with the certificate 
 2. Open port 1936, and run `sudo docker compose up -d`.
 3. Set **Stream server address** under **Platform settings** to `rtmps://live.example.com:1936/live`, so that the dashboards show it.
 
-OBS and ffmpeg can stream to it. Port 1935 stays open for software and devices that can't. The container passes the address of the creator on, so the log, [records and blocked addresses](guide.md#moderation) are right for these streams too. One address can have five streams at once there.
+OBS and ffmpeg can stream to it. Port 1935 stays open for software and devices that can't. The container passes the address of the creator on, so the log, [records and blocked addresses](guide.md#moderation) are right for these streams too. One address can have five streams at once there. With IPv6, that is one /64, and a /48 can have 20.
+
+nginx doesn't run as root and only sees this one certificate. The container `rtmps-certificate` copies it from Caddy, and again within about a minute after a renewal.

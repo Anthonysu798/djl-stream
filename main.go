@@ -151,6 +151,13 @@ func main() {
 		cfg.DatabaseFilePath = config.ResolveDatabaseFilePath(cfg.DatabaseFilePath)
 	}
 
+	utils.PrivateFiles{
+		DataDirectory: config.DataDirectory,
+		Database:      cfg.DatabaseFilePath,
+		Backups:       cfg.BackupDirectory,
+		BackupNames:   config.BackupNames(),
+	}.Protect()
+
 	// Allows a user to restore a specific database backup
 	if *restoreDatabaseFile != "" {
 		if err := utils.Restore(*restoreDatabaseFile, cfg.DatabaseFilePath); err != nil {

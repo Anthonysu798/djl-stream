@@ -48,7 +48,7 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 ## Should follow soon
 
 - [ ] Native speakers check the translations. A language model wrote them. Start with Oromo, Tigrinya, Central Kurdish, Uyghur, Kinyarwanda, Maori, Igbo, Yoruba and Pashto
-- [ ] A French speaker reads the legal pages. The French help uses some other words than they do
+- [ ] A lawyer from Quebec reads the French legal pages. The French texts of the site use the same words now
 - [x] Say in the dialog for deleting an account that backups can keep some data for a while, in all languages. The help and the privacy policy already do
 - [x] Translate the operator pages
 - [x] A form and a list for copyright notices
@@ -57,13 +57,33 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 - [x] Reports for the site's own channel and for single messages
 - [ ] Report single messages in the chat of the site's own channel. Until then only the channel as a whole can be reported there
 - [ ] Send the email about an urgent report also when the server restarts within the 10 minutes that it can wait. The report itself is always in the admin
-- [ ] Store stream keys only as a hash, so that a backup doesn't hold them
+- [ ] Store stream keys and tokens only as a hash, so that a backup doesn't hold them. See [below](#hashing-stream-keys-and-tokens) what that changes
+- [ ] Limit how large the video of a creator can be. See [below](#a-limit-for-incoming-video)
 - [x] Delete guests of the chat and unconfirmed accounts that nobody uses
 - [ ] Own admin accounts for each person, if more than one runs the site
 - [x] Check with a keyboard and an automatic tool, page by page, see [docs/accessibility.md](docs/accessibility.md)
 - [ ] Have somebody who uses a screen reader try the site
 - [ ] Captions for live streams
 - [ ] Owner: decide about the two open code scanning alerts, 5 (password hashing) and 22 (email). Both were checked and are false alarms
+
+### Hashing stream keys and tokens
+
+They are in the database as they are, so whoever gets the file or a copy of it can stream on every channel and write in every chat. Until this is done, the database and its backups are only readable for the server, and the copies on other storage are encrypted.
+
+- **Stream keys of channels.** The server already finds the channel by a hash, so software that streams would notice nothing, and nobody needs a new key. But the dashboard could show a key only once, when it is made. Whoever loses it makes a new one and has to put that into every program and device they stream with. The dashboard and the help have to say so, in all languages.
+- **Stream keys of the site's own channel.** The admin lists them and saves the whole list at once. It would need to add and remove single keys instead, which changes the admin API.
+- **Tokens of integrations.** They go on working. The admin lists them and deletes them by the token itself, so it would show a name and the last characters, and delete by an id. That changes the admin API. A token that was not written down can't be looked up again.
+- **Tokens of the chat.** Visitors notice nothing: the browser keeps its token, and the server compares the hash. The tokens are also in the sessions of accounts, which have to change in the same migration.
+- **Going back** to an older version needs the database from before, because a hash can't be turned into a key again. Old backups still hold the keys until they are deleted, about 30 days later.
+
+### A limit for incoming video
+
+The operator chooses the qualities that viewers get, but not what creators send. One 4K stream with 60 pictures a second takes several cores only to read it, and all channels share them. It is more than a small change:
+
+- The size is in the description that comes before the first picture, and software can send a new one at any time. What it says about itself in the metadata can be made up. The number of pictures a second has to be counted.
+- It needs a setting for the operator, a reason for the refusal in the dashboard, and both in all languages.
+
+Until then, **Channels live at once** is the limit. Set it low enough that the server also copes with a large stream, and look at **Hardware** in the admin.
 
 ## Watch
 

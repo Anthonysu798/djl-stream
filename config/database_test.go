@@ -33,3 +33,10 @@ func TestResolveDatabaseFilePath(t *testing.T) {
 		})
 	}
 }
+
+func TestBackupNames(t *testing.T) {
+	names := BackupNames()
+	if len(names) != 2 || names[0] != "djl-stream" || names[1]+".db" != legacyDatabaseFileName {
+		t.Errorf("the names are %q", names)
+	}
+}
