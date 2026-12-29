@@ -282,6 +282,12 @@ sudo docker compose run --rm server -restoreDatabase data/backup/djl-stream-db.b
 
 The passwords of accounts and of the admin are then those of the time of the backup.
 
+The database from before is kept beside the restored one. When everything looks right, delete it, because it also has the data of accounts that are deleted later:
+
+```bash
+sudo docker compose exec server sh -c 'rm data/*.before-restore-*'
+```
+
 ## 10. Open the site
 
 1. Fill in who you are under **Platform settings**, and have a lawyer review the [legal pages](guide.md#legal-pages).
