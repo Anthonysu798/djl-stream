@@ -15,6 +15,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/accountrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/services/mailer"
 )
 
 const (
@@ -153,9 +154,9 @@ func cleanCode(typed string) string {
 }
 
 // send sends an email while nobody waits for it. Addresses are not for the log.
-func (s *Service) send(to, subject, body string) {
+func (s *Service) send(to string, text mailer.Text) {
 	s.background(func() {
-		if err := s.mailer.Send(to, subject, body); err != nil {
+		if err := s.mailer.Send(to, text.Subject, text.Body); err != nil {
 			log.Errorln("unable to send an email:", err)
 		}
 	})
@@ -175,17 +176,9 @@ func (s *Service) sendVerification(account *models.Account, to emailAddress) err
 	if err != nil {
 		return err
 	}
-	site := s.siteName()
-	body := fmt.Sprintf(`Hello %s,
-
-your code is %s
-
-Enter it on %s to confirm this email address. It works for 15 minutes.
-
-If you did not sign up, ignore this email.
-`, account.Username, code, site)
+	text := verifyEmail.to(account, facts{site: s.siteName(), code: code})
 	if !s.background(func() {
-		err := s.mailer.Send(to.address, "Your code for "+site, body)
+		err := s.mailer.Send(to.address, text.Subject, text.Body)
 		if err != nil {
 			log.Errorln("unable to send an email:", err)
 		}

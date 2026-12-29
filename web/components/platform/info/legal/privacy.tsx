@@ -4,7 +4,7 @@ import { LegalDocument } from './types';
 
 export const privacy: LegalDocument = {
   slug: 'privacy',
-  effective: '2026-12-28',
+  effective: '2026-12-29',
   description: 'Which data this site keeps about you, why, for how long, and who can see it.',
   intro: ({ site, operator }) => (
     <>
@@ -116,9 +116,11 @@ export const privacy: LegalDocument = {
           </ul>
           <p>
             We send you emails only about your account and about the site: codes to confirm your
-            address or to choose a new password, a note to your old address when somebody changes
-            it, and now and then something that everybody has to know, such as a change of the terms
-            or an incident with data. We send no advertising.
+            address or to choose a new password, a note when your password has changed, a note to
+            your old address when somebody changes it, and now and then something that everybody has
+            to know, such as a change of the terms or an incident with data. We send no advertising.
+            The codes and notes are in French if that is the language of your account, and in
+            English if it is another one.
           </p>
         </>
       ),
