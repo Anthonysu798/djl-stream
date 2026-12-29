@@ -22,9 +22,9 @@
   root.dataset.theme = theme;
   if (isAdmin) {
     if (stored.adminRail === '1') root.dataset.adminRail = '';
-    return;
+  } else if (stored.rail === '1') {
+    root.dataset.rail = '';
   }
-  if (stored.rail === '1') root.dataset.rail = '';
   var language = stored.language || navigator.language || 'en';
   if (/^(ar|ckb|fa|he|iw|ps|sd|ug|ur)(-|$)/i.test(language)) root.dir = 'rtl';
   // The page is exported in English. Whoever reads another language does not get
