@@ -19,6 +19,9 @@ import { terms } from './terms';
 //   spam, bot, tag         message indésirable, robot, mot-clé
 //   copyright              droit d’auteur, in the singular
 //   Fediverse              Fédivers
+//   viewer                 spectateur
+//   plugin                 module d’extension, then module
+//   emoji, log             émoji, journal
 // The first help article about it also has the word that people may look for, as in
 // "clé de stream" and "chat". What OBS writes on its buttons stays as it is there.
 // There is no space before ; ! and ?, and one that does not break before a colon
