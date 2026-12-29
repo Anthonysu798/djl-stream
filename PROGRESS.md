@@ -55,6 +55,8 @@ The goal is a public site that anybody in Canada can sign up to. A box is only t
 - [x] A choice for each channel whether search engines may show it, off for new channels
 - [x] A setting for the privacy contact, apart from the general one
 - [x] Reports for the site's own channel and for single messages
+- [ ] Report single messages in the chat of the site's own channel. Until then only the channel as a whole can be reported there
+- [ ] Send the email about an urgent report also when the server restarts within the 10 minutes that it can wait. The report itself is always in the admin
 - [ ] Store stream keys only as a hash, so that a backup doesn't hold them
 - [ ] Delete guests of the chat and unconfirmed accounts that nobody uses
 - [ ] Own admin accounts for each person, if more than one runs the site
