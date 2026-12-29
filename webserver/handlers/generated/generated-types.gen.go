@@ -1389,7 +1389,7 @@ type CopyrightNoticeDetails struct {
 	// Owner Left out when nobody is known.
 	Owner *CopyrightNoticeOwner `json:"owner,omitempty"`
 
-	// OwnerLetter What the owner gets when the notice is forwarded. Left out when that is done or not possible.
+	// OwnerLetter What the owner gets when the notice is forwarded. Left out when that is not possible, and once the claimant knows about it.
 	OwnerLetter *CopyrightLetter `json:"ownerLetter,omitempty"`
 
 	// Reason Why it was not forwarded.

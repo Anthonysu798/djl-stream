@@ -134,6 +134,19 @@ func TestRateLimiterForgive(t *testing.T) {
 	}
 }
 
+func TestRateLimitNetworkKey(t *testing.T) {
+	for peer, want := range map[string]string{
+		"[2001:9e8:1:2::4]:80": "2001:9e8::", "[2001:9e8:ffff::1]:80": "2001:9e8::", "[2001:9e9::1]:80": "2001:9e9::",
+		"198.51.100.7:80": "", "127.0.0.1:80": "", "[fd00::1]:80": "",
+	} {
+		request := httptest.NewRequest("GET", "/", nil)
+		request.RemoteAddr = peer
+		if got := RateLimitNetworkKey(request); got != want {
+			t.Errorf("network of %s = %q, want %q", peer, got, want)
+		}
+	}
+}
+
 func TestRateLimitKeys(t *testing.T) {
 	const visitor = "198.51.100.7"
 	alone, together := []string{visitor}, []string{visitor, ""}

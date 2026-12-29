@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"mime/quotedprintable"
@@ -205,9 +206,6 @@ func TestChannelsTakeAProofToFindOut(t *testing.T) {
 			t.Errorf("%s: %v", channel, err)
 		}
 	}
-	if s.notices.Allow(utils.RateLimitKey(request())); s.all.Exhausted(everybody) {
-		t.Error("refused notices count for everybody")
-	}
 	typed := form("gone_dj")
 	typed.ChannelGone, typed.Proof = true, s.solve()
 	if _, err := s.Submit(request(), typed); err != nil {
@@ -222,17 +220,103 @@ func TestChannelsTakeAProofToFindOut(t *testing.T) {
 	}
 }
 
-func TestLimitForEverybody(t *testing.T) {
+// from is a request of a visitor at an address.
+func from(address string) *http.Request {
+	r := request()
+	r.RemoteAddr = "[" + address + "]:4000"
+	return r
+}
+
+func TestLimitForANetwork(t *testing.T) {
+	s := newSite(t)
+	s.Service.now = s.now0
+	// Without a valid proof nothing counts, so the limits are asked here directly.
+	for i := range noticesPerNetwork {
+		r := from(fmt.Sprintf("2001:db8:%x::1", i))
+		if !s.notices.Allow(utils.RateLimitKey(r)) || !s.networks.Allow(utils.RateLimitNetworkKey(r)) {
+			t.Fatalf("notice %d is refused", i)
+		}
+	}
+	if _, err := s.Submit(from("2001:db8:ffff::1"), form("mara")); !errors.Is(err, ErrTooManyNotices) {
+		t.Errorf("one more from the network: %v", err)
+	}
+	for _, other := range []string{"2001:db9::1", "::ffff:198.51.100.7"} {
+		if _, err := s.Submit(from(other), form("mara")); !errors.Is(err, accounts.ErrProofInvalid) {
+			t.Errorf("one from %s: %v", other, err)
+		}
+	}
+}
+
+func TestNobodyIsRefusedBecauseOfOthers(t *testing.T) {
 	s := newSite(t, "mara")
 	s.Service.now = s.now0
-	for range noticesOfAllPerHour {
-		s.all.Allow(everybody)
+	for range announcedPerHour {
+		s.announced.Allow(everybody)
 	}
-	if _, err := s.Submit(request(), form("mara")); !errors.Is(err, ErrTooManyNotices) {
-		t.Errorf("the next one: %v", err)
+	first, second := form("mara"), form("mara")
+	first.Proof, second.Proof = s.solve(), s.solve()
+	if _, err := s.Submit(request(), first); err != nil || *s.alarm != 0 {
+		t.Errorf("after many others: %v, %d alarms", err, *s.alarm)
 	}
-	// It does not concern the operator.
+	// Only the disk has an end.
+	if _, err := s.ds.DB.Exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
+		INSERT INTO copyright_notices (id, reference, source, received_at, claimant, channel, content, keep_until)
+		SELECT 'x' || i, 'x' || i, 'form', '2026-12-29 12:00:00+00:00', 'a', 'b', 'c', '2027-06-29 12:00:00+00:00' FROM n`, maxWaiting-1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Submit(request(), second); !errors.Is(err, ErrTooManyNotices) {
+		t.Errorf("with a full list: %v", err)
+	}
+	// It does not concern the operator, and there is room again once some are handled.
 	s.receive("mara")
+	if _, err := s.Spam([]string{"x1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Submit(request(), second); err != nil {
+		t.Errorf("with room again: %v", err)
+	}
+}
+
+// A proxy that nobody has named can be a visitor who makes up addresses.
+func TestMadeUpAddressesShareALimit(t *testing.T) {
+	s := newSite(t)
+	s.Service.now = s.now0
+	madeUp := func(i int) *http.Request {
+		r := request()
+		r.RemoteAddr = "172.17.0.1:4000"
+		r.Header.Set("X-Forwarded-For", fmt.Sprintf("198.51.100.%d", i))
+		return r
+	}
+	fill := func(count int) {
+		if _, err := s.ds.DB.Exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
+			INSERT INTO copyright_notices (id, reference, source, received_at, claimant, channel, content, keep_until)
+			SELECT 'x' || i, 'x' || i, 'form', '2026-12-29 12:00:00+00:00', 'a', 'b', 'c', '2027-06-29 12:00:00+00:00' FROM n`, count); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Without a valid proof nothing counts, so what gets as far as that is not refused.
+	if _, err := s.Submit(madeUp(1), form("mara")); !errors.Is(err, accounts.ErrProofInvalid) {
+		t.Errorf("the first: %v", err)
+	}
+	fill(maxWaitingShared)
+	if _, err := s.Submit(madeUp(2), form("mara")); !errors.Is(err, ErrTooManyNotices) {
+		t.Errorf("with their half of the list full: %v", err)
+	}
+	if _, err := s.Submit(request(), form("mara")); !errors.Is(err, accounts.ErrProofInvalid) {
+		t.Errorf("somebody else then: %v", err)
+	}
+	if _, err := s.ds.DB.Exec("DELETE FROM copyright_notices"); err != nil {
+		t.Fatal(err)
+	}
+	for range sharedNoticesPerHour {
+		s.notices.Allow("")
+	}
+	if _, err := s.Submit(madeUp(3), form("mara")); !errors.Is(err, ErrTooManyNotices) {
+		t.Errorf("after an hour's worth: %v", err)
+	}
+	if _, err := s.Submit(request(), form("mara")); !errors.Is(err, accounts.ErrProofInvalid) {
+		t.Errorf("somebody else after that: %v", err)
+	}
 }
 
 func TestSubmitRefuses(t *testing.T) {
@@ -430,6 +514,53 @@ func TestRefuse(t *testing.T) {
 	}
 	if open, _ := s.CountOpen(); open != 0 {
 		t.Errorf("%d open", open)
+	}
+}
+
+func TestCourtTooLate(t *testing.T) {
+	s := newSite(t, "mara")
+	notice := s.receive("mara")
+	deadline := notice.ReceivedAt.AddDate(0, 6, 0)
+	s.Service.now = func() time.Time { return deadline.Add(time.Second) }
+	if _, err := s.Court(notice.ID); !errors.Is(err, ErrCourtTooLate) {
+		t.Errorf("after the 6 months: %v", err)
+	}
+	if still, err := s.Notice(notice.ID); err != nil || still.CourtAt != nil || still.RecordID != "" {
+		t.Errorf("then it is %+v, %v", still, err)
+	}
+	s.Service.now = func() time.Time { return deadline }
+	if _, err := s.Court(notice.ID); err != nil {
+		t.Errorf("at the last moment: %v", err)
+	}
+}
+
+func TestUnsureEmailsCountAsSent(t *testing.T) {
+	s := newSite(t, "mara")
+	box := s.openMailbox()
+	box.hangUpAfter("mara@owner.example")
+	id := s.receive("mara").ID
+	var unfinished *UnfinishedError
+	if _, err := s.Forward(id, false); !errors.As(err, &unfinished) || !errors.Is(err, mailer.ErrMayHaveArrived) || unfinished.Notice.State != models.CopyrightNoticeForwarded {
+		t.Fatalf("to the owner: %v", err)
+	}
+	if _, err := s.Forward(id, false); !errors.Is(err, ErrHandled) {
+		t.Errorf("again: %v", err)
+	}
+	// The claimant only hears about it once the operator has asked the owner, who may
+	// need the email again.
+	notice, err := s.Notice(id)
+	if err != nil || !notice.Untold() || notice.OwnerLetter == nil || len(box.all()) != 1 {
+		t.Fatalf("the notice is %+v, %v, after %d emails", notice, err, len(box.all()))
+	}
+	box.hangUpAfter("rita@claims.example")
+	if _, err := s.Tell(id, false); !errors.As(err, &unfinished) || !strings.Contains(unfinished.Left, "Ask the sender") {
+		t.Errorf("to the claimant: %v", err)
+	}
+	if _, err := s.Tell(id, false); !errors.Is(err, ErrNothingToTell) {
+		t.Errorf("telling again: %v", err)
+	}
+	if done, err := s.Notice(id); err != nil || done.Untold() || done.OwnerLetter != nil || len(box.all()) != 2 {
+		t.Errorf("in the end: %+v, %v, after %d emails", done, err, len(box.all()))
 	}
 }
 
@@ -807,6 +938,8 @@ type mailbox struct {
 	mu      sync.Mutex
 	emails  []email
 	refused string
+	// unsure is for whom the server takes the email and then says nothing.
+	unsure string
 }
 
 func (m *mailbox) all() []email {
@@ -820,6 +953,13 @@ func (m *mailbox) refuse(address string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.refused = address
+}
+
+// hangUpAfter ends the connection after an email to one address, without an answer.
+func (m *mailbox) hangUpAfter(address string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.unsure = address
 }
 
 func (s *site) openMailbox() *mailbox {
@@ -873,6 +1013,12 @@ func (m *mailbox) converse(conn net.Conn) {
 				data.WriteString(strings.TrimPrefix(lines.Text(), ".") + "\r\n")
 			}
 			m.keep(data.String(), recipients)
+			m.mu.Lock()
+			hangsUp := m.unsure != "" && strings.Contains(strings.Join(recipients, ""), m.unsure)
+			m.mu.Unlock()
+			if hangsUp {
+				return
+			}
 			say("250 ok")
 		case line == "QUIT":
 			say("221 bye")

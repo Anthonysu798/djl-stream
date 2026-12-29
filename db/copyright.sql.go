@@ -73,6 +73,18 @@ func (q *Queries) CountOpenCopyrightNotices(ctx context.Context) (int64, error) 
 	return count, err
 }
 
+const countWaitingCopyrightNotices = `-- name: CountWaitingCopyrightNotices :one
+SELECT count(*) FROM copyright_notices WHERE state = 'new' AND source = 'form'
+`
+
+// The new ones that came through the form.
+func (q *Queries) CountWaitingCopyrightNotices(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countWaitingCopyrightNotices)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteExpiredCopyrightNotices = `-- name: DeleteExpiredCopyrightNotices :execrows
 DELETE FROM copyright_notices WHERE keep_until <= ? AND state <> 'new' AND NOT (tell_claimant AND told_at IS NULL)
 `

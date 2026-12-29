@@ -119,7 +119,11 @@ describe('the form for a copyright notice', () => {
 });
 
 describe('too many notices', () => {
-  it('asks to write by email instead', async () => {
+  it.each([
+    ['operator@example.com', 'Write to operator@example.com', /^mailto:operator@example\.com$/],
+    // Without a contact there are the links on the channel of the site.
+    ['', 'Open the channel of the site', /^\/main\/?$/],
+  ])('ask to write in another way with the contact "%s"', async (contact, name, address) => {
     serve({ 'POST /copyright-notices': { status: 429, body: { code: 'too_many_notices' } } });
     const store = createStore();
     store.set(platformInfoAtom, {
@@ -128,14 +132,7 @@ describe('too many notices', () => {
       emailEnabled: true,
       streaming: 0,
       watching: 0,
-      operator: {
-        name: '',
-        address: '',
-        contact: 'operator@example.com',
-        law: '',
-        privacyPerson: '',
-        privacyContact: '',
-      },
+      operator: { name: '', address: '', contact, law: '', privacyPerson: '', privacyContact: '' },
     });
     show(
       <Provider store={store}>
@@ -153,10 +150,7 @@ describe('too many notices', () => {
     fireEvent.click(screen.getByLabelText(/^This notice has no offer/));
     fireEvent.click(screen.getByRole('button', { name: 'Send the notice' }));
     expect(await screen.findByText(/^A lot of notices are coming in/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Write to operator@example.com' })).toHaveAttribute(
-      'href',
-      'mailto:operator@example.com',
-    );
+    expect(screen.getByRole('link', { name }).getAttribute('href')).toMatch(address);
   });
 });
 
@@ -279,6 +273,7 @@ describe('the notices of the operator', () => {
       [`POST ${NOTICES}/n1/forward`]: () => {
         current = {
           ...forwarded,
+          ownerLetter: details.ownerLetter,
           claimantLetter: { to: 'rita@example.com', subject: 'Your notice', body: 'We did it' },
         };
         return { status: 500, body: { code: 'unfinished', message: 'The sender got the email.' } };
@@ -291,6 +286,8 @@ describe('the notices of the operator', () => {
     expect(dialog.getByText('The sender got the email.')).toBeTruthy();
     expect(dialog.getByText('Forwarded to the owner on Dec 2, 2026.')).toBeTruthy();
     expect(dialog.getByText('We did it')).toBeTruthy();
+    // It may have to be sent again by hand.
+    expect(dialog.getByText('Hello mara_paints')).toBeTruthy();
   });
 
   it('throws out several as spam, but none that was handled', async () => {

@@ -21,6 +21,10 @@ SELECT count(*) FROM copyright_notices;
 -- Those that the operator still has to do something about.
 SELECT count(*) FROM copyright_notices WHERE state = 'new' OR (tell_claimant AND told_at IS NULL);
 
+-- name: CountWaitingCopyrightNotices :one
+-- The new ones that came through the form.
+SELECT count(*) FROM copyright_notices WHERE state = 'new' AND source = 'form';
+
 -- name: SetCopyrightNoticeRecord :exec
 UPDATE copyright_notices SET record_id = ? WHERE id = ?;
 

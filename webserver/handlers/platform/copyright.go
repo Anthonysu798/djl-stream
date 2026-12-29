@@ -239,6 +239,8 @@ func writeCopyrightError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusNotFound, codeNotFound, "There is no such notice.", "")
 	case errors.Is(err, copyright.ErrHandled), errors.Is(err, copyright.ErrNothingToTell):
 		writeError(w, http.StatusConflict, codeAlreadyHandled, "This was done already.", "")
+	case errors.Is(err, copyright.ErrCourtTooLate):
+		writeError(w, http.StatusBadRequest, codeInvalid, "The 6 months from the day the notice came are over. The law only wants it kept for a year when the sender tells you about the court case within them.", "")
 	case errors.Is(err, copyright.ErrNoOwner):
 		writeError(w, http.StatusConflict, "no_owner", "Nobody is known who had this channel.", "")
 	default:
