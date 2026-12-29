@@ -25,7 +25,7 @@ const info: PlatformInfo = {
   emailEnabled: false,
   streaming: 0,
   watching: 0,
-  operator: { name: '', address: '', contact: '', law: '' },
+  operator: { name: '', address: '', contact: '', law: '', privacyPerson: '', privacyContact: '' },
 };
 const session: PlatformSession = {
   isLive: false,

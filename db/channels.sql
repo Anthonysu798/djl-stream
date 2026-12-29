@@ -66,7 +66,12 @@ ORDER BY named.username_key LIMIT sqlc.arg('max_results');
 SELECT bio, links, banner FROM accounts WHERE id = ?;
 
 -- name: UpdateChannelDetails :execrows
-UPDATE channels SET title = ?, category_id = ?, language = ?, language_base = ?, tags = ?, tags_key = ?, mature = ? WHERE id = ?;
+UPDATE channels SET title = sqlc.arg('title'), category_id = sqlc.arg('category_id'),
+	language = sqlc.arg('language'), language_base = sqlc.arg('language_base'),
+	tags = sqlc.arg('tags'), tags_key = sqlc.arg('tags_key'), mature = sqlc.arg('mature'),
+	-- NULL keeps what there is.
+	search_engines = COALESCE(sqlc.narg('search_engines'), search_engines)
+WHERE id = sqlc.arg('id');
 
 -- name: UpdateChannelChatSettings :execrows
 UPDATE channels SET chat_settings = ? WHERE id = ?;

@@ -64,6 +64,7 @@ func (h *Handlers) IndexHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.markEmbed(w, r)
 	serveWeb(w, r)
 }
 

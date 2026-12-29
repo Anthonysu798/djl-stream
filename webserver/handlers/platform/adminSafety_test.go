@@ -233,11 +233,11 @@ func TestChangedSettingsAreNamedWithoutTheirValues(t *testing.T) {
 	const secret = "smtp secret"
 	send(h.UpdatePlatformSettings, settingsBody(`{"smtpPassword": "`+secret+`"}`))
 	send(h.UpdatePlatformSettings, settingsBody(`{}`))
-	send(h.UpdatePlatformSettings, settingsBody(`{"signupsOpen": true, "operator": {"name": "Ada Ltd", "address": "", "contact": "", "law": ""}}`))
+	send(h.UpdatePlatformSettings, settingsBody(`{"signupsOpen": true, "operator": {"name": "Ada Ltd", "address": "", "contact": "", "law": "", "privacyPerson": "Ada", "privacyContact": ""}}`))
 	w := httptest.NewRecorder()
 	h.GetAdminActions(w, httptest.NewRequest(http.MethodGet, "/", nil), generated.GetAdminActionsParams{})
 	list := readAnswer[generated.AdminActionList](t, w)
-	if list.Total != 2 || list.Actions[0].Action != "settings_changed" || list.Actions[0].Note != "signupsOpen, operator.name" || !strings.Contains(list.Actions[1].Note, "smtpPassword") {
+	if list.Total != 2 || list.Actions[0].Action != "settings_changed" || list.Actions[0].Note != "signupsOpen, operator.name, operator.privacyPerson" || !strings.Contains(list.Actions[1].Note, "smtpPassword") {
 		t.Errorf("actions = %+v", list)
 	}
 	for _, value := range []string{secret, "Ada", "smtp.example.com", "mailbox"} {

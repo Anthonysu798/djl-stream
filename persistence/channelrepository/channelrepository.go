@@ -41,6 +41,8 @@ type Details struct {
 	Language   string
 	Tags       []string
 	Mature     bool
+	// SearchEngines is nil to leave it as it is.
+	SearchEngines *bool
 }
 
 // Profile is what the owner of a channel says about themselves.
@@ -173,14 +175,15 @@ func (r *Repository) SetDetails(channelID string, details Details) error {
 	}
 	return r.change(func(queries *db.Queries) (int64, error) {
 		return queries.UpdateChannelDetails(context.Background(), db.UpdateChannelDetailsParams{
-			Title:        details.Title,
-			CategoryID:   details.CategoryID,
-			Language:     details.Language,
-			LanguageBase: baseOf(details.Language),
-			Tags:         tags,
-			TagsKey:      tagsKey(details.Tags),
-			Mature:       details.Mature,
-			ID:           channelID,
+			Title:         details.Title,
+			CategoryID:    details.CategoryID,
+			Language:      details.Language,
+			LanguageBase:  baseOf(details.Language),
+			Tags:          tags,
+			TagsKey:       tagsKey(details.Tags),
+			Mature:        details.Mature,
+			SearchEngines: toNullBool(details.SearchEngines),
+			ID:            channelID,
 		})
 	})
 }
@@ -276,6 +279,7 @@ func toChannel(row db.ChannelDetail) models.Channel {
 		Language:      row.Language,
 		Tags:          []string{},
 		Mature:        row.Mature,
+		SearchEngines: row.SearchEngines,
 		Chat:          models.DefaultChatSettings(),
 		Followers:     int(row.Followers),
 		LastLiveAt:    toTime(row.LastLiveAt),
@@ -322,6 +326,13 @@ func toTime(value sql.NullTime) *time.Time {
 		return nil
 	}
 	return &value.Time
+}
+
+func toNullBool(value *bool) sql.NullBool {
+	if value == nil {
+		return sql.NullBool{}
+	}
+	return sql.NullBool{Bool: *value, Valid: true}
 }
 
 func toNullTime(value *time.Time) sql.NullTime {

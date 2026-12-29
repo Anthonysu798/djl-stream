@@ -32,11 +32,14 @@ const ENGLISH: LegalWords = {
 
 const useNames = (words: LegalWords): LegalNames => {
   const site = usePlatformInfo()?.name || 'DJL Stream';
-  const { name, address, contact, law, link } = useOperator();
+  const { name, address, contact, law, link, privacyPerson, privacyContact, privacyLink } =
+    useOperator();
   return {
     site,
     operator: name || words.operator,
     contact: link ? <a href={link}>{contact}</a> : words.contact,
+    privacyContact: privacyLink ? <a href={privacyLink}>{privacyContact}</a> : words.contact,
+    privacyPerson,
     law: words.law(law),
     address,
   };

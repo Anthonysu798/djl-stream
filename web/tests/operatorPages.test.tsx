@@ -434,7 +434,14 @@ describe('settings', () => {
     smtpPasswordSet: true,
     smtpFrom: 'hello@example.com',
     smtpSecurity: 'starttls',
-    operator: { name: 'Ada Example', address: '', contact: '', law: '' },
+    operator: {
+      name: 'Ada Example',
+      address: '',
+      contact: '',
+      law: '',
+      privacyPerson: '',
+      privacyContact: '',
+    },
   };
 
   it('saves one panel and leaves the password alone', async () => {

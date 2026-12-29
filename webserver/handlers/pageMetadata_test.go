@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -35,6 +36,7 @@ const (
 // pageSite is a server with one channel, "vinylbea", and nobody live.
 type pageSite struct {
 	*Handlers
+	t       *testing.T
 	account *models.Account
 	channel *models.Channel
 	people  *accountrepository.Repository
@@ -50,6 +52,7 @@ func newPageSite(t *testing.T) *pageSite {
 		"browse/index.html":      "browse",
 		"help/index.html":        "help",
 		"settings/index.html":    "settings",
+		"embed/video/index.html": "the player",
 		"legal/terms/index.html": "terms",
 		"help/go-live/index.html": `<html><head><title>How do I go live? - DJL Stream</title><link rel="icon" href="/favicon.ico"/>` +
 			`<meta name="description" content="Open &quot;OBS&quot; &amp; start."/><meta property="og:site_name" content="DJL Stream"/>` +
@@ -99,10 +102,20 @@ func newPageSite(t *testing.T) *pageSite {
 			cfg:              cfg,
 			platform:         platform.New(platform.Deps{Accounts: accountsSvc, Channels: directory, Broadcasts: live, ConfigRepository: settings, Config: cfg}),
 		},
+		t:       t,
 		account: account,
 		channel: channel,
 		people:  people,
 		ds:      ds,
+	}
+}
+
+// showInSearchEngines is what the owner of the channel chooses.
+func (s *pageSite) showInSearchEngines(show bool) {
+	s.t.Helper()
+	details := channels.Details{Title: "Late set", Tags: []string{"vinyl"}, SearchEngines: &show}
+	if _, err := s.platform.Channels.SetDetails(s.channel.ID, details); err != nil {
+		s.t.Fatal(err)
 	}
 }
 
@@ -158,6 +171,7 @@ func TestSuspendedChannelIsMissing(t *testing.T) {
 
 func TestBotsLearnAboutAChannel(t *testing.T) {
 	site := newPageSite(t)
+	site.showInSearchEngines(true)
 	if err := site.people.SetProfile(site.account.ID, `Vinyl "only" <script>alert(1)</script>`, []models.SocialHandle{{Platform: "site", URL: "javascript:alert(1)"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +187,7 @@ func TestBotsLearnAboutAChannel(t *testing.T) {
 		`<meta property="og:image" content="https://live.example.com/media/avatars/0123.png">`,
 		`content="Vinyl &#34;only&#34; &lt;script&gt;`,
 	)
-	for _, unwanted := range []string{"<script>", "javascript:alert", "og:video", "ZgotmplZ</"} {
+	for _, unwanted := range []string{"<script>", "javascript:alert", "og:video", "ZgotmplZ</", "noindex"} {
 		if strings.Contains(page, unwanted) {
 			t.Errorf("the page has %s:\n%s", unwanted, page)
 		}
@@ -204,6 +218,66 @@ func TestMissingChannelIsNotIndexed(t *testing.T) {
 	wantParts(t, page, `<meta name="robots" content="noindex">`)
 	if strings.Contains(page, "canonical") {
 		t.Error("a page that does not exist has a canonical address")
+	}
+}
+
+func TestNewChannelIsKeptOutOfSearchEngines(t *testing.T) {
+	site := newPageSite(t)
+	if _, err := site.ds.DB.Exec("UPDATE channels SET last_live_at = ?, tags = '[\"vinyl\"]'", time.Now().Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	const (
+		tag       = `<meta name="robots" content="noindex">`
+		canonical = `<link rel="canonical"`
+		tagList   = "<li>vinyl</li>"
+	)
+	inSitemap := func() bool {
+		t.Helper()
+		content, err := site.sitemap("https://live.example.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.ContainsFunc(content.URLs, func(entry sitemapURL) bool { return strings.HasSuffix(entry.Address, "/VinylBea/") })
+	}
+	check := func(when string, shown bool) {
+		t.Helper()
+		for _, userAgent := range []string{browser, discordBot} {
+			for _, address := range []string{"/vinylbea", "/VinylBea/", "/embed/video/?channel=vinylbea"} {
+				want := "noindex"
+				if shown {
+					want = ""
+				}
+				response := site.get(address, userAgent)
+				if got := response.Header().Get("X-Robots-Tag"); response.Code != http.StatusOK || got != want {
+					t.Errorf("%s: %s answers %d with X-Robots-Tag %q to %.20s, want %q", when, address, response.Code, got, userAgent, want)
+				}
+			}
+		}
+		page := site.get("/vinylbea", discordBot).Body.String()
+		// Somebody can share the link either way.
+		wantParts(t, page, `<meta property="og:title" content="VinylBea">`, `<meta property="twitter:card"`)
+		if strings.Contains(page, tag) == shown || strings.Contains(page, canonical) != shown || strings.Contains(page, tagList) != shown {
+			t.Errorf("%s: the page for bots is\n%s", when, page)
+		}
+	}
+
+	check("new", false)
+	if inSitemap() {
+		t.Error("the sitemap has a channel that search engines must not show")
+	}
+	if listed, _, err := site.platform.Channels.List(channels.Query{All: true, Limit: 10}, nil); err != nil || len(listed) != 1 {
+		t.Errorf("the site itself lists %d channels, %v, want the one there is", len(listed), err)
+	}
+	// Both count at once, although pages for bots are kept for a minute.
+	site.showInSearchEngines(true)
+	check("turned on", true)
+	site.showInSearchEngines(false)
+	check("turned off", false)
+
+	for _, address := range []string{"/main", "/embed/video/", "/embed/video/?channel=main", "/help/go-live/", "/category/music/"} {
+		if got := site.get(address, browser).Header().Get("X-Robots-Tag"); got != "" {
+			t.Errorf("%s has X-Robots-Tag %q", address, got)
+		}
 	}
 }
 
@@ -285,6 +359,7 @@ func TestSitemap(t *testing.T) {
 
 	// The list of channels is kept for a moment, so this takes another site.
 	site = newPageSite(t)
+	site.showInSearchEngines(true)
 	if _, err := site.ds.DB.Exec("UPDATE channels SET last_live_at = ?", time.Now().Add(-time.Hour)); err != nil {
 		t.Fatal(err)
 	}

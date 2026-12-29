@@ -91,6 +91,11 @@ type PlatformOperator struct {
 	Contact string
 	// Law completes "governed by", as in "the laws of Ontario, Canada".
 	Law string
+	// PrivacyPerson is the name or the title of who is in charge of personal data.
+	PrivacyPerson string
+	// PrivacyContact is like Contact, for what is about personal data. Contact is
+	// used while it is empty.
+	PrivacyContact string
 }
 
 // SiteNotice is a short text of the operator on top of every page.

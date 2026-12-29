@@ -285,6 +285,8 @@ func changedSettings(before, after models.PlatformSettings) []string {
 		{"operator.address", before.Operator.Address != after.Operator.Address},
 		{fieldContact, before.Operator.Contact != after.Operator.Contact},
 		{"operator.law", before.Operator.Law != after.Operator.Law},
+		{fieldPrivacyPerson, before.Operator.PrivacyPerson != after.Operator.PrivacyPerson},
+		{fieldPrivacyContact, before.Operator.PrivacyContact != after.Operator.PrivacyContact},
 	} {
 		if setting.isChanged {
 			changed = append(changed, setting.name)

@@ -51,6 +51,7 @@ const channel = {
   language: 'en',
   tags: ['chill'],
   mature: false,
+  searchEngines: false,
 };
 
 const KEY = 'djl_fixture_0123456789';
@@ -319,6 +320,38 @@ describe('stream page', () => {
     expect(screen.getByRole('heading', { name: "You're live" })).toBeTruthy();
     expect(screen.getByText('Watching now').nextSibling).toHaveTextContent('7');
     expect(screen.queryByText('Waiting for your video')).toBeNull();
+  });
+
+  it('saves by itself whether search engines may show the channel', async () => {
+    let saved: Record<string, unknown> = { ...channel, title: '' };
+    const requests = serve({
+      'GET /creator/status': { body: offline },
+      'GET /creator/channel': () => ({ body: saved }),
+      'PUT /creator/channel': body => {
+        saved = { ...saved, ...body };
+        return { body: saved };
+      },
+      'GET /categories': { body: [] },
+    });
+    show(<StreamPage />);
+    await passSeconds(0.1);
+    // The form is open, because the channel has no title yet.
+    const choice = screen.getByRole('switch', { name: 'Let search engines show my channel' });
+    expect(choice).not.toBeChecked();
+    fireEvent.click(choice);
+    await passSeconds(0.1);
+    expect(choice).toBeChecked();
+    const changes = () =>
+      requests.filter(({ name }) => name.startsWith('PUT')).map(({ body }) => body);
+    expect(changes()).toEqual([expect.objectContaining({ title: '', searchEngines: true })]);
+
+    // The form was opened before that and must not take it back.
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Night five' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await passSeconds(0.1);
+    expect(changes()[1]).toMatchObject({ title: 'Night five' });
+    expect(changes()[1]).not.toHaveProperty('searchEngines');
+    expect(choice).toBeChecked();
   });
 
   it('keeps what is typed when the stream starts meanwhile', async () => {

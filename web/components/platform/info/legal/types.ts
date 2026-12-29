@@ -8,6 +8,12 @@ export type LegalNames = {
   operator: string;
   // How to reach the operator, for use within a sentence: "Write to ...".
   contact: ReactNode;
+  // The same for what is about personal data. The operator can have another
+  // address for that.
+  privacyContact: ReactNode;
+  // Name or title of who is in charge of personal data. Empty while the operator
+  // has not filled it in.
+  privacyPerson: string;
   // To complete "These terms are governed by ...".
   law: string;
   // Empty while the operator has not filled one in.
