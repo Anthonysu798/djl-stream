@@ -293,7 +293,7 @@ func TestDamagedDatabaseIsKeptWithItsLog(t *testing.T) {
 	before := readDirectory(t, directory)
 
 	restoredFile := filepath.Join(t.TempDir(), "restored.db")
-	if err := createDatabase(restoredFile, testDump); err != nil {
+	if err := createDatabase(restoredFile, strings.NewReader(testDump)); err != nil {
 		t.Fatal(err)
 	}
 	if err := replaceDatabase(restoredFile, databaseFile); err != nil {

@@ -2,7 +2,6 @@ package utils
 
 import (
 	"bufio"
-	"bytes"
 	"compress/gzip"
 	"database/sql"
 	"errors"
@@ -33,10 +32,11 @@ var restoredTables = []string{"datastore", "messages"}
 func Restore(backupFile string, databaseFile string) error {
 	log.Printf("Restoring database backup %s to %s", backupFile, databaseFile)
 
-	rawSQL, err := readBackup(backupFile)
+	dump, err := openBackup(backupFile)
 	if err != nil {
 		return fmt.Errorf("unable to read backup file %w", err)
 	}
+	defer dump.Close()
 
 	// Replace the database itself when the path is a link to it.
 	if target, err := filepath.EvalSymlinks(databaseFile); err == nil {
@@ -48,35 +48,37 @@ func Restore(backupFile string, databaseFile string) error {
 	removeDatabase(restoredFile)
 	defer removeDatabase(restoredFile)
 
-	if err := createDatabase(restoredFile, rawSQL); err != nil {
+	if err := createDatabase(restoredFile, dump); err != nil {
 		return fmt.Errorf("unable to restore backup file %s: %w", backupFile, err)
 	}
 	return replaceDatabase(restoredFile, databaseFile)
 }
 
-func readBackup(backupFile string) (string, error) {
-	data, err := os.ReadFile(backupFile) // nolint
-	if err != nil {
-		return "", err
-	}
+// backup is the SQL in a backup file.
+type backup struct {
+	*gzip.Reader
+	file *os.File
+}
 
-	gz, err := gzip.NewReader(bytes.NewBuffer(data))
+func (b *backup) Close() error { return errors.Join(b.Reader.Close(), b.file.Close()) }
+
+func openBackup(backupFile string) (*backup, error) {
+	file, err := os.Open(backupFile) //nolint:gosec // G304: the operator names it
 	if err != nil {
-		return "", err
+		return nil, err
+	}
+	compressed, err := gzip.NewReader(bufio.NewReader(file))
+	if err != nil {
+		_ = file.Close()
+		return nil, err
 	}
 	// Older DJL Stream backups can contain trailing bytes from an untruncated overwrite.
-	gz.Multistream(false)
-	defer gz.Close()
-
-	var b bytes.Buffer
-	if _, err := io.Copy(&b, gz); err != nil { // nolint
-		return "", err
-	}
-	return b.String(), nil
+	compressed.Multistream(false)
+	return &backup{Reader: compressed, file: file}, nil
 }
 
 // createDatabase creates a new database by executing the raw SQL, and checks it.
-func createDatabase(databaseFile string, rawSQL string) error {
+func createDatabase(databaseFile string, dump io.Reader) error {
 	// The database holds secrets, so nobody else may read it.
 	if err := createPrivate(databaseFile); err != nil {
 		return err
@@ -89,7 +91,10 @@ func createDatabase(databaseFile string, rawSQL string) error {
 	defer db.Close()
 	db.SetMaxOpenConns(1)
 
-	for statement := range statements(rawSQL) {
+	for statement, err := range statements(dump) {
+		if err != nil {
+			return err
+		}
 		if _, err := db.Exec(statement); err != nil {
 			return err
 		}

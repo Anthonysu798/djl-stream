@@ -2,10 +2,13 @@ package utils
 
 import (
 	"database/sql"
+	"errors"
+	"io"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"testing/iotest"
 )
 
 func TestStatements(t *testing.T) {
@@ -24,12 +27,38 @@ func TestStatements(t *testing.T) {
 		{"\ncreate trigger t after insert on a begin delete from b; end;", "COMMIT;"},
 		{"INSERT INTO a VALUES('cut off; "},
 	} {
-		if got := slices.Collect(statements(strings.Join(want, ""))); !slices.Equal(got, want) {
-			t.Errorf("%q is taken apart as %q", strings.Join(want, ""), got)
+		if got, err := takeApart(strings.NewReader(strings.Join(want, ""))); err != nil || !slices.Equal(got, want) {
+			t.Errorf("%q is taken apart as %q, %v", strings.Join(want, ""), got, err)
 		}
 	}
-	if got := slices.Collect(statements(" \n\t")); len(got) != 0 {
-		t.Errorf("nothing is %q", got)
+	if got, err := takeApart(strings.NewReader(" \n\t")); err != nil || len(got) != 0 {
+		t.Errorf("nothing is %q, %v", got, err)
+	}
+}
+
+func takeApart(dump io.Reader) (all []string, err error) {
+	for statement, err := range statements(dump) {
+		if err != nil {
+			return all, err
+		}
+		all = append(all, statement)
+	}
+	return all, nil
+}
+
+// A statement can be longer than what is read at once, and begin or end anywhere in it.
+func TestStatementsAcrossPieces(t *testing.T) {
+	for _, length := range []int{0, 1, firstPiece - 40, firstPiece - 33, firstPiece - 32, firstPiece - 31, firstPiece, 5*firstPiece + 7} {
+		want := []string{"INSERT INTO a VALUES('" + strings.Repeat("é;'';", length/6) + strings.Repeat("x", length%6) + "');", "\nINSERT INTO b VALUES(1);", "\nCOMMIT;"}
+		got, err := takeApart(iotest.HalfReader(strings.NewReader(strings.Join(want, ""))))
+		if err != nil || !slices.Equal(got, want) {
+			t.Errorf("%d: there are %d statements, %v", length, len(got), err)
+		}
+	}
+	// What was read before an error is not taken for all of it.
+	broken := io.MultiReader(strings.NewReader("COMMIT;\nSELECT 1"), iotest.ErrReader(io.ErrUnexpectedEOF))
+	if got, err := takeApart(broken); !errors.Is(err, io.ErrUnexpectedEOF) || len(got) > 1 {
+		t.Errorf("a dump that is cut off is %q, %v", got, err)
 	}
 }
 

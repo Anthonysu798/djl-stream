@@ -41,6 +41,9 @@ func TestMakeSafeStringDecodesEntitiesBeforeStrippingHTML(t *testing.T) {
 		{input: `&lt;img src=x onerror=alert(1)&gt;Alice`, want: "Alice"},
 		{input: `&lt;b&gt;Alice&lt;/b&gt;`, want: "Alice"},
 		{input: `Alice &amp; Bob`, want: "Alice & Bob"},
+		{input: "N\x00ul;' \x01and\r\u0085 more", want: "Nul;' and more"},
+		{input: "<\rscript>alert(1)<\x00/script>Alice", want: "Alice"},
+		{input: "&lt;&#13;b&gt;&#1;Alice", want: "Alice"},
 	}
 
 	for _, test := range tests {

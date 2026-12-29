@@ -3,6 +3,7 @@ package utils
 import (
 	"html"
 	"strings"
+	"unicode"
 
 	"github.com/microcosm-cc/bluemonday"
 )
@@ -13,11 +14,24 @@ func StripHTML(s string) string {
 	return p.Sanitize(s)
 }
 
+// withoutInvisibleControls takes out control characters except line breaks and tabs.
+// A backup of the database would end a text at the first NUL.
+func withoutInvisibleControls(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && r != '\n' && r != '\t' {
+			return -1
+		}
+		return r
+	}, s)
+}
+
 // MakeSafeStringOfLength will take a string and strip HTML tags,
 // trim whitespace, and limit the length.
 func MakeSafeStringOfLength(s string, length int) string {
 	newString, fullyUnescaped := unescapeHTML(s)
-	newString = StripHTML(newString)
+	// Before the tags are taken out, or "<", an invisible character and "script>"
+	// would become one after it.
+	newString = StripHTML(withoutInvisibleControls(newString))
 	// Only decode display entities after the input is stable. If the pass limit
 	// was reached, preserving the encoding prevents latent markup from activating.
 	if fullyUnescaped {
@@ -32,7 +46,6 @@ func MakeSafeStringOfLength(s string, length int) string {
 	}
 
 	newString = string(codePoints)
-	newString = strings.ReplaceAll(newString, "\r", "")
 	newString = strings.TrimSpace(newString)
 
 	return newString
