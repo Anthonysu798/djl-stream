@@ -148,6 +148,15 @@
       display: block;
     }
 
+    // The cells have gaps between them here, so the row has the color.
+    :global(.ant-table-tbody) :global(.ant-table-row-selected) {
+      background: var(--ui-wash);
+
+      > td:global(.ant-table-cell) {
+        background: transparent;
+      }
+    }
+
     :global(.ant-table-row) > td:global(.ant-table-cell) {
       display: flex;
       grid-column: 1 / -1;

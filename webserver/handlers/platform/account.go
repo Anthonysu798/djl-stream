@@ -412,7 +412,7 @@ func statusOf(problem *accounts.Problem) int {
 		return http.StatusConflict
 	case "too_large":
 		return http.StatusRequestEntityTooLarge
-	case codeTooMany:
+	case codeTooMany, "too_many_notices":
 		return http.StatusTooManyRequests
 	}
 	return http.StatusBadRequest

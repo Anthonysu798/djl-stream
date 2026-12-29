@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 
+	log "github.com/sirupsen/logrus"
+
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/services/copyright"
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
@@ -88,6 +90,23 @@ func (h *Handler) EnterCopyrightNotice(w http.ResponseWriter, r *http.Request) {
 	h.answerCopyrightNotice(w, r, models.ActionCopyrightEntered, details, err)
 }
 
+// MarkCopyrightNoticesAsSpam answers POST /admin/platform/copyright-notices/spam.
+func (h *Handler) MarkCopyrightNoticesAsSpam(w http.ResponseWriter, r *http.Request) {
+	var request generated.MarkCopyrightNoticesAsSpamJSONRequestBody
+	if !decode(w, r, &request) {
+		return
+	}
+	done, err := h.Copyright.Spam(request.Ids)
+	for i := range done {
+		h.noteCopyrightAction(r, models.ActionCopyrightRefused, &done[i])
+	}
+	if err != nil {
+		writeCopyrightError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, generated.CopyrightSpam{Count: len(done)})
+}
+
 // GetCopyrightNotice answers GET /admin/platform/copyright-notices/{noticeId}.
 func (h *Handler) GetCopyrightNotice(w http.ResponseWriter, _ *http.Request, noticeId string) {
 	details, err := h.Copyright.Notice(noticeId)
@@ -135,18 +154,27 @@ func (h *Handler) KeepCopyrightNoticeForCourt(w http.ResponseWriter, r *http.Req
 }
 
 // answerCopyrightNotice answers with a notice after the operator did something with
-// it, and writes that down. The history does not have the name of the claimant.
+// it, and writes that down, also when only something after it failed.
 func (h *Handler) answerCopyrightNotice(w http.ResponseWriter, r *http.Request, action models.AdminActionKind, details *copyright.Details, err error) {
+	var unfinished *copyright.UnfinishedError
+	if errors.As(err, &unfinished) {
+		h.noteCopyrightAction(r, action, &unfinished.Notice)
+	}
 	if err != nil {
 		writeCopyrightError(w, err)
 		return
 	}
-	note := details.Reference
-	if action == models.ActionCopyrightRefused {
-		note += ": " + details.Reason
-	}
-	h.noteAction(r, action, details.Channel, note)
+	h.noteCopyrightAction(r, action, &details.CopyrightNotice)
 	writeJSON(w, http.StatusOK, toCopyrightNoticeDetails(details))
+}
+
+// noteCopyrightAction leaves out the name of the claimant.
+func (h *Handler) noteCopyrightAction(r *http.Request, action models.AdminActionKind, notice *models.CopyrightNotice) {
+	note := notice.Reference
+	if action == models.ActionCopyrightRefused {
+		note += ": " + notice.Reason
+	}
+	h.noteAction(r, action, notice.Channel, note)
 }
 
 func toCopyrightNotice(notice *models.CopyrightNotice) generated.CopyrightNotice {
@@ -198,7 +226,13 @@ func toCopyrightLetter(letter *copyright.Letter) *generated.CopyrightLetter {
 
 func writeCopyrightError(w http.ResponseWriter, err error) {
 	var mail *copyright.MailError
+	var unfinished *copyright.UnfinishedError
 	switch {
+	case errors.As(err, &unfinished):
+		log.Errorln("something about a copyright notice was only done in part:", err)
+		writeError(w, http.StatusInternalServerError, "unfinished", unfinished.Left, "")
+	case errors.Is(err, copyright.ErrTooManyAtOnce):
+		writeError(w, http.StatusBadRequest, codeInvalid, "Choose 100 notices at most.", "ids")
 	case errors.As(err, &mail):
 		writeEmailFailed(w, mail)
 	case errors.Is(err, copyright.ErrNotFound):

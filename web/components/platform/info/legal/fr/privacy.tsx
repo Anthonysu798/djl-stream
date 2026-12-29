@@ -215,14 +215,16 @@ export const privacy: LegalDocument = {
             <li>
               les messages de clavardage qui existaient encore&nbsp;: ceux de la chaîne, y compris
               ceux d’autres personnes, et ceux que la personne a écrits sur d’autres chaînes, avec
-              les noms d’utilisateur.
+              les noms d’utilisateur. Un dossier qui porte sur le droit d’auteur ne les contient
+              pas.
             </li>
           </ul>
           <p>
             Il ne contient ni vidéo, ni image, ni mot de passe. Nous sommes les seuls à pouvoir le
             voir, et nous ne le transmettons qu’à quelqu’un qui y a droit, comme la police munie
             d’une ordonnance d’un tribunal. Nous le conservons pendant 30 jours, ou pendant 6 mois
-            lorsqu’il porte sur le droit d’auteur, et plus longtemps seulement si la loi ou une
+            lorsqu’il porte sur le droit d’auteur, à compter du jour où nous avons reçu un avis de
+            prétendue violation du droit d’auteur, et plus longtemps seulement si la loi ou une
             réclamation l’exige, chaque fois pour au plus 2 ans à compter de ce moment. Il est
             ensuite supprimé automatiquement. Il demeure lorsque le compte est supprimé. Le site ne
             vous avertit pas lorsqu’il en existe un. Écrivez à {privacyContact} pour le demander, et
@@ -230,21 +232,23 @@ export const privacy: LegalDocument = {
           </p>
           <p>
             Nous tenons aussi une liste de ce que nous avons fait au sujet des comptes, des
-            signalements, des avis de droit d’auteur et des paramètres. Elle contient l’heure, le
-            nom d’utilisateur, notre raison ou notre note, et notre propre adresse IP.
+            signalements, des avis de prétendue violation du droit d’auteur et des paramètres. Elle
+            contient l’heure, le nom d’utilisateur, notre raison ou notre note, et notre propre
+            adresse IP.
           </p>
         </>
       ),
     },
     {
       id: 'notices',
-      title: 'Lorsqu’il y a un avis de droit d’auteur',
+      title: 'Lorsqu’il y a un avis de prétendue violation du droit d’auteur',
       body: () => (
         <>
           <p>
-            Si vous nous envoyez un <Link href="/legal/copyright">avis de droit d’auteur</Link>,
-            avec le formulaire ou par courriel, nous conservons ce qu’il contient. C’est ce que la
-            loi canadienne demande&nbsp;: votre nom, votre adresse, votre adresse courriel, l’œuvre,
+            Si vous nous envoyez un{' '}
+            <Link href="/legal/copyright">avis de prétendue violation du droit d’auteur</Link>, avec
+            le formulaire ou par courriel, nous conservons ce qu’il contient. C’est ce que la loi
+            canadienne demande&nbsp;: votre nom, votre adresse, votre adresse courriel, l’œuvre,
             votre droit sur elle, la chaîne, ainsi que ce qui s’y est passé et quand. Nous
             conservons aussi la date de réception de l’avis, ce qu’il en est advenu et le moment où
             nous vous en avons informé. Le formulaire n’utilise votre adresse IP que pour les
@@ -258,13 +262,16 @@ export const privacy: LegalDocument = {
           <p>
             Si l’avis vise votre chaîne, nous le conservons avec votre compte et nous créons un
             dossier sur le compte lorsque nous vous l’envoyons, ou lorsque le compte est supprimé
-            avant. Nous envoyons alors l’avis à l’adresse courriel qui figure dans le dossier.
+            avant. Nous envoyons alors l’avis à l’adresse courriel qui figure dans le dossier. Le
+            dossier ne contient pas de messages de clavardage. Il est supprimé 6 mois après la
+            réception de l’avis, ou un an après ce jour s’il y a une procédure judiciaire. Si l’avis
+            se révèle être un message indésirable, un dossier qui n’existe qu’à cause de lui est
+            supprimé immédiatement.
           </p>
           <p>
             Nous conservons un avis pendant 6 mois à compter du jour de sa réception, ou pendant un
-            an si l’expéditeur s’adresse au tribunal et nous en informe. Un avis que nous n’avons
-            pas encore traité à ce moment-là demeure jusqu’à ce que nous l’ayons fait. Il est
-            ensuite supprimé automatiquement.
+            an si l’expéditeur s’adresse au tribunal et nous en informe, et au moins jusqu’à 30
+            jours après l’avoir traité. Il est ensuite supprimé automatiquement.
           </p>
         </>
       ),
@@ -289,7 +296,7 @@ export const privacy: LegalDocument = {
               'Qui modère cette chaîne, et qui est banni de son clavardage, pour combien de temps et pourquoi',
             ],
             [
-              'Le propriétaire d’une chaîne visée par votre avis de droit d’auteur',
+              'Le propriétaire d’une chaîne visée par votre avis de prétendue violation du droit d’auteur',
               'L’avis en entier, avec votre nom, votre adresse et votre adresse courriel',
             ],
             [
@@ -309,13 +316,13 @@ export const privacy: LegalDocument = {
             Nous n’utilisons les renseignements que pour ce que cette page indique. Lorsque la loi
             exige votre consentement, comme le font les lois du Canada et de ses provinces sur la
             protection des renseignements personnels, vous le donnez en créant un compte, en
-            remplissant votre profil, en clavardant, en diffusant ou en envoyant un avis de droit
-            d’auteur après avoir pu lire cette page. Vous pouvez le retirer à tout moment&nbsp;:
-            supprimez ce que vous avez entré, ou votre compte. Sans les renseignements nécessaires à
-            un compte, nous ne pouvons pas vous en offrir un. Les dossiers, les signalements et les
-            journaux servent à examiner des violations et à traiter des réclamations. Dans la mesure
-            permise par la loi, ils sont conservés pendant la durée prévue même si vous retirez
-            votre consentement.
+            remplissant votre profil, en clavardant, en diffusant ou en envoyant un avis de
+            prétendue violation du droit d’auteur après avoir pu lire cette page. Vous pouvez le
+            retirer à tout moment&nbsp;: supprimez ce que vous avez entré, ou votre compte. Sans les
+            renseignements nécessaires à un compte, nous ne pouvons pas vous en offrir un. Les
+            dossiers, les signalements et les journaux servent à examiner des violations et à
+            traiter des réclamations. Dans la mesure permise par la loi, ils sont conservés pendant
+            la durée prévue même si vous retirez votre consentement.
           </p>
           <p>
             Là où s’applique le droit de la protection des données de l’Union européenne, du
@@ -329,8 +336,8 @@ export const privacy: LegalDocument = {
             <li>
               <strong>notre intérêt légitime</strong> à avoir un site qui fonctionne et qui est sûr,
               pour les limites, les sessions, le nombre de spectateurs, les journaux, les
-              bannissements, les blocages, les signalements, les avis de droit d’auteur, les
-              dossiers et les sauvegardes;
+              bannissements, les blocages, les signalements, les avis de prétendue violation du
+              droit d’auteur, les dossiers et les sauvegardes;
             </li>
             <li>
               <strong>la loi</strong>, lorsqu’une autorité ou un tribunal peut exiger de nous des
@@ -449,14 +456,14 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Un dossier sur un compte',
-                '30 jours, ou 6 mois lorsqu’il porte sur le droit d’auteur. Plus longtemps seulement si la loi ou une réclamation l’exige. Même si le compte est supprimé. Le nom de l’auteur d’un signalement y reste aussi longtemps, même si son compte est supprimé',
+                '30 jours, ou 6 mois lorsqu’il porte sur le droit d’auteur, à compter du jour de la réception de l’avis. Plus longtemps seulement si la loi ou une réclamation l’exige. Même si le compte est supprimé. Le nom de l’auteur d’un signalement y reste aussi longtemps, même si son compte est supprimé',
               ],
               [
-                'Un avis de droit d’auteur, avec le nom et l’adresse de son expéditeur et ce qu’il en est advenu',
-                '6 mois à compter du jour de sa réception, ou 1 an s’il y a une procédure judiciaire. Un avis que nous n’avons pas encore traité demeure jusqu’à ce que nous l’ayons fait. Même si le compte est supprimé',
+                'Un avis de prétendue violation du droit d’auteur, avec le nom et l’adresse de son expéditeur et ce qu’il en est advenu',
+                '6 mois à compter du jour de sa réception, ou 1 an s’il y a une procédure judiciaire, et au moins jusqu’à 30 jours après que nous l’avons traité. Même si le compte est supprimé',
               ],
               [
-                'Ce que nous avons fait au sujet des comptes, des signalements, des avis de droit d’auteur et des paramètres',
+                'Ce que nous avons fait au sujet des comptes, des signalements, des avis de prétendue violation du droit d’auteur et des paramètres',
                 '1 an, même si le compte est supprimé',
               ],
               [

@@ -134,6 +134,13 @@
   line-height: 1.5;
 }
 
+// Where to write when the form does not take a notice.
+.form [role='alert'] a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
 .form .send {
   justify-self: start;
 

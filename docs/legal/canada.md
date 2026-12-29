@@ -101,13 +101,13 @@ The price of not doing this is $5,000 to $10,000 for a notice. A notice is compl
 You do not have to take anything down because of a notice. A host loses its protection for stored content when it **knows of a court decision** that the content infringes (s. 31.1(5)). Taking down on your own judgment is allowed by the [terms](../../web/components/platform/info/legal/terms.tsx).
 
 - **Product** (`services/copyright`): the copyright page says all this (`web/components/platform/info/legal/copyright.tsx`) and leads to a form at `/legal/copyright-notice`, which asks for what the act asks for. [**Copyright notices**](../guide.md#copyright-notices) in the admin has every notice, the new ones first.
-  - **Forward** sends the notice to the owner of the channel, makes a record of kind **Copyright** for 6 months, stores the time, and tells the sender. The sender never learns who the owner is.
+  - **Forward** sends the notice to the owner of the channel, makes a record of kind **Copyright**, without chat messages, until 6 months after the notice came, stores the time, and tells the sender. The sender never learns who the owner is.
   - **Can't forward** sends your reason to the sender.
   - **Court case** keeps the notice and the record for a year from the day the notice came.
   - When somebody deletes an account that a new notice is about, a record is made first, and the notice can still be forwarded.
   - Nothing is forwarded without you, and nobody checks the content for you. The site can't know whether an offer to settle is hidden in a text.
 - **You:** read new notices on the day they come. If your contact is an email address, the site writes to you about them. Look whether the notice is complete and has no offer or demand, then forward it or say why not. Enter notices that come by email or post with **Enter a notice**, so that they get the same steps, and delete the email from your mailbox when the time is over.
-- The site deletes a notice 6 months after it came. That is what the act needs for the owner of the channel. For your own defense, a claim that you did not forward a notice can come later than that. Ask whether you should keep a proof for longer, and change the privacy policy if you do. **[Lawyer]**
+- The site deletes a notice 6 months after it came, and at the earliest 30 days after you are done with it. That is what the act needs for the owner of the channel. For your own defense, a claim that you did not forward a notice can come later than that. Ask whether you should keep a proof for longer, and change the privacy policy if you do. **[Lawyer]**
 - The texts of the emails are in English only. Quebec can ask for French. **[Lawyer]**
 - A service that is mainly there to make infringement possible is itself liable (s. 27(2.3)). Act on repeated cases. **[Lawyer]**
 
@@ -310,8 +310,8 @@ If you used the work without permission, please stop. If you think that the clai
 is wrong, you don't have to answer the sender. You can tell us why, and you can ask
 a lawyer. More about this: [address of the copyright page]
 
-We have to keep a record of whose channel this is for six months, or for a year if
-the sender goes to court.
+We have to keep a record of whose channel this is for six months from the day we got
+the notice, or for a year if the sender goes to court.
 
 Our reference: [reference]
 

@@ -96,29 +96,109 @@ func (r *Repository) SetRecord(id, recordID string) error {
 	return r.datastore.GetQueries().SetCopyrightNoticeRecord(context.Background(), db.SetCopyrightNoticeRecordParams{RecordID: recordID, ID: id})
 }
 
+// Handled is what became of a notice.
+type Handled struct {
+	State        models.CopyrightNoticeState
+	At           time.Time
+	Reason       string
+	TellClaimant bool
+	KeepUntil    time.Time
+	// DropRecord ends the record that was made for the notice.
+	DropRecord bool
+}
+
 // SetHandled says what became of a new notice. For any other it returns
 // ErrHandled.
-func (r *Repository) SetHandled(id string, state models.CopyrightNoticeState, at time.Time, reason string, tellClaimant bool) error {
+func (r *Repository) SetHandled(id string, handled Handled) error {
+	return r.change(func(ctx context.Context, q *db.Queries) error {
+		changed, err := q.SetCopyrightNoticeHandled(ctx, db.SetCopyrightNoticeHandledParams{
+			ID:           id,
+			State:        string(handled.State),
+			HandledAt:    nullTime(&handled.At),
+			Reason:       handled.Reason,
+			TellClaimant: handled.TellClaimant,
+			KeepUntil:    handled.KeepUntil.UTC(),
+		})
+		if err != nil {
+			return err
+		}
+		if changed == 0 {
+			return ErrHandled
+		}
+		if handled.DropRecord {
+			return dropRecord(ctx, q, id)
+		}
+		return nil
+	})
+}
+
+// dropRecord takes a notice away from its record. The record then ends with the
+// other notices that need it, or at once without any. One that the operator keeps
+// for longer than the notices do has another reason, and stays as it is.
+func dropRecord(ctx context.Context, q *db.Queries, id string) error {
+	notice, err := q.GetCopyrightNotice(ctx, id)
+	if err != nil {
+		return err
+	}
+	record, err := q.GetAccountRecord(ctx, notice.RecordID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	notices, err := q.GetCopyrightNoticesOfRecord(ctx, record.ID)
+	if err != nil {
+		return err
+	}
+	var withIt, withoutIt time.Time
+	for i := range notices {
+		until := models.CopyrightRecordUntil(notices[i].ReceivedAt, notices[i].CourtAt.Valid)
+		if until.After(withIt) {
+			withIt = until
+		}
+		if notices[i].ID != id && until.After(withoutIt) {
+			withoutIt = until
+		}
+	}
+	if record.KeepUntil.After(withIt) {
+		return nil
+	}
+	if err := q.SetCopyrightNoticeRecord(ctx, db.SetCopyrightNoticeRecordParams{ID: id}); err != nil {
+		return err
+	}
+	if withoutIt.IsZero() {
+		return q.DeleteAccountRecord(ctx, record.ID)
+	}
+	return q.SetAccountRecordKeepUntil(ctx, db.SetAccountRecordKeepUntilParams{KeepUntil: withoutIt, ID: record.ID})
+}
+
+// change runs f in a transaction. f must only use the queries it is given, as the
+// database has a single connection.
+func (r *Repository) change(f func(context.Context, *db.Queries) error) error {
 	r.datastore.DbLock.Lock()
 	defer r.datastore.DbLock.Unlock()
-	changed, err := r.datastore.GetQueries().SetCopyrightNoticeHandled(context.Background(), db.SetCopyrightNoticeHandledParams{
-		ID:           id,
-		State:        string(state),
-		HandledAt:    nullTime(&at),
-		Reason:       reason,
-		TellClaimant: tellClaimant,
-	})
-	if err == nil && changed == 0 {
-		return ErrHandled
+
+	ctx := context.Background()
+	tx, err := r.datastore.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
 	}
-	return err
+	defer tx.Rollback() //nolint:errcheck
+
+	if err := f(ctx, r.datastore.GetQueries().WithTx(tx)); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // SetTold notes that the claimant heard what became of a notice.
-func (r *Repository) SetTold(id string, at time.Time) error {
+func (r *Repository) SetTold(id string, at, keepUntil time.Time) error {
 	r.datastore.DbLock.Lock()
 	defer r.datastore.DbLock.Unlock()
-	return r.datastore.GetQueries().SetCopyrightNoticeTold(context.Background(), db.SetCopyrightNoticeToldParams{ToldAt: nullTime(&at), ID: id})
+	return r.datastore.GetQueries().SetCopyrightNoticeTold(context.Background(), db.SetCopyrightNoticeToldParams{
+		ToldAt: nullTime(&at), KeepUntil: keepUntil.UTC(), ID: id,
+	})
 }
 
 // SetCourt notes that the claimant went to court, and until when the notice stays.
@@ -130,7 +210,8 @@ func (r *Repository) SetCourt(id string, at, keepUntil time.Time) error {
 	})
 }
 
-// DeleteExpired deletes the notices whose time is over, but none that is new.
+// DeleteExpired deletes the notices whose time is over, but none that the operator
+// still has to do something about.
 func (r *Repository) DeleteExpired(now time.Time) (int, error) {
 	r.datastore.DbLock.Lock()
 	defer r.datastore.DbLock.Unlock()

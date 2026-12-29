@@ -7,28 +7,36 @@ import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
 import { formatDateOnly } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';
+import { useToastStack } from '../../arc/toast-stack/toast-stack';
 import { Icon } from '../../ui/Icon/Icon';
+import { confirmAction } from '../data/confirmAction';
 import { DataColumn, DataTable } from '../data/DataTable';
 import { formatWhen } from '../data/formatWhen';
 import { LoadFailed } from '../data/LoadFailed';
 import { Pill, PillGroup } from '../data/Pill';
+import { SelectionBar } from '../data/SelectionBar';
 import { EmptyState, PageHeader, Panel } from '../ui/AdminPage';
 import { CopyrightNoticeDialog } from './CopyrightNoticeDialog';
 import { EnterNoticeDialog } from './EnterNoticeDialog';
 import { usePages } from './usePages';
+import { noticeSignedOut, useProblemText } from './usePlatformRequest';
 import pages from '../data/pages.module.scss';
 import styles from './platform.module.scss';
 
 const { Operator, Safety } = Localization.Platform;
 const { Copyright } = Safety;
+const { Data, Users } = Localization.Admin;
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 50;
 
 // What claimants sent, for the operator to pass on or to refuse.
 export const CopyrightPage: FC = () => {
   const { t } = useTranslation();
   const [reading, setReading] = useState<string | null>(null);
   const [entering, setEntering] = useState(false);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const { toast } = useToastStack();
+  const problemOf = useProblemText();
   const { rows, isLoading, failed, load, pagination } = usePages<CopyrightNotice>(async query => {
     const { total, notices } = await platformApi.getCopyrightNotices(query);
     return { total, rows: notices };
@@ -39,6 +47,43 @@ export const CopyrightPage: FC = () => {
     // The sidebar has their number.
     window.dispatchEvent(new Event(NOTICES_CHANGED_EVENT));
   };
+
+  // Those that can still be chosen: another page or the work of a moment ago can
+  // have taken some away.
+  const selected = rows.filter(({ id, state }) => state === 'new' && chosen.includes(id));
+
+  const markSpam = async () => {
+    try {
+      const ids = selected.map(({ id }) => id);
+      const { count } = await platformApi.markCopyrightNoticesAsSpam({ ids });
+      toast({
+        type: 'success',
+        title: t(count === 1 ? Copyright.spamDone_one : Copyright.spamDone, { count }),
+      });
+      setChosen([]);
+      return true;
+    } catch (error) {
+      if (!noticeSignedOut(error)) {
+        toast({ type: 'error', title: t(Users.actionFailed), description: problemOf(error) });
+      }
+      return false;
+    } finally {
+      // Some can be done even if not all are.
+      changed();
+    }
+  };
+
+  const askAboutSpam = () =>
+    confirmAction({
+      title: t(selected.length === 1 ? Copyright.spamTitle_one : Copyright.spamTitle, {
+        count: selected.length,
+      }),
+      content: t(Copyright.spamBody),
+      okText: t(Copyright.markSpam),
+      cancelText: t(Data.cancel),
+      danger: true,
+      onOk: markSpam,
+    });
 
   const columns: DataColumn<CopyrightNotice>[] = [
     {
@@ -110,6 +155,15 @@ export const CopyrightPage: FC = () => {
             loading={isLoading}
             rowKey="id"
             pagination={pagination}
+            rowSelection={{
+              selectedRowKeys: selected.map(({ id }) => id),
+              onChange: keys => setChosen(keys.map(String)),
+              // The others have been handled.
+              getCheckboxProps: ({ state, reference }) => ({
+                disabled: state !== 'new',
+                'aria-label': t(Copyright.select, { reference }),
+              }),
+            }}
             empty={
               <EmptyState icon={<Icon icon={CopyrightIcon} size={20} />} title={t(Copyright.empty)}>
                 {t(Copyright.emptyHint)}
@@ -118,6 +172,11 @@ export const CopyrightPage: FC = () => {
           />
         )}
       </Panel>
+      <SelectionBar count={selected.length} onClear={() => setChosen([])}>
+        <Button type="text" onClick={askAboutSpam}>
+          {t(Copyright.markSpam)}
+        </Button>
+      </SelectionBar>
       {reading && (
         <CopyrightNoticeDialog id={reading} onClose={() => setReading(null)} onChanged={changed} />
       )}

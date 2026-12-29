@@ -1501,7 +1501,8 @@
 			"channel_unknown": "Diesen Kanal gibt es nicht. Prüfe die Adresse.",
 			"channel_address": "Das ist nicht die Adresse eines Kanals auf dieser Website.",
 			"link_invalid": "Ein Link muss mit https:// oder http:// beginnen.",
-			"date_invalid": "Gib ein Datum und eine Uhrzeit an, die vorbei sind."
+			"date_invalid": "Gib ein Datum und eine Uhrzeit an, die vorbei sind.",
+			"too_many_notices": "Gerade kommen viele Hinweise an. Schick deinen stattdessen per E-Mail oder warte eine Stunde."
 		},
 		"Info": {
 			"helpTitle": "Wie können wir helfen?",
@@ -1753,7 +1754,7 @@
 			"recordBody": "Er enthält, was jetzt bekannt ist: die E-Mail-Adresse, die Browser mit ihren IP-Adressen, den Kanal, seine Streams, die Meldungen darüber und die Chatnachrichten, die noch da sind. Nur du kannst ihn sehen.",
 			"recordKind": "Worum geht es?",
 			"keptDays": "Er wird 30 Tage aufbewahrt. Unter Nachweise kannst du das verlängern.",
-			"keptMonths": "Er wird 6 Monate aufbewahrt. Unter Nachweise kannst du das verlängern.",
+			"keptMonths": "Er wird 6 Monate aufbewahrt und enthält keine Chatnachrichten, weil er nur sagen muss, wem der Kanal gehört. Unter Nachweise kannst du die Zeit verlängern.",
 			"recordDone": "Der Nachweis über {{name}} ist gesichert",
 			"note": "Notiz",
 			"records": "Nachweise",
@@ -1849,7 +1850,7 @@
 			"manageAccount": "Konto öffnen",
 			"Copyright": {
 				"title": "Hinweise zum Urheberrecht",
-				"description": "Das kanadische Recht verlangt, dass du einen vollständigen Hinweis so bald wie möglich an den Inhaber des Kanals weiterleitest und es dem Absender sagst. Ohne dich wird nichts weitergeleitet. Hinweise werden 6 Monate nach dem Eingang gelöscht, bei einem Gerichtsverfahren nach einem Jahr.",
+				"description": "Das kanadische Recht verlangt, dass du einen vollständigen Hinweis so bald wie möglich an den Inhaber des Kanals weiterleitest und es dem Absender sagst. Ohne dich wird nichts weitergeleitet. Ein Hinweis wird 6 Monate nach dem Eingang gelöscht, bei einem Gerichtsverfahren nach einem Jahr, aber frühestens 30 Tage nachdem du damit fertig bist.",
 				"open": "{{count}} Hinweise zu bearbeiten",
 				"open_one": "{{count}} Hinweis zu bearbeiten",
 				"empty": "Keine Hinweise zum Urheberrecht",
@@ -1881,7 +1882,7 @@
 				"court": "Gerichtsverfahren",
 				"back": "Zurück",
 				"forwardTitle": "An den Inhaber weiterleiten",
-				"forwardBody": "Der Inhaber bekommt diese E-Mail. Ein Nachweis über das Konto wird 6 Monate aufbewahrt. Der Absender erfährt, dass der Hinweis weitergeleitet wurde, aber nicht, an wen.",
+				"forwardBody": "Der Inhaber bekommt diese E-Mail. Ein Nachweis sagt bis 6 Monate nach dem Eingang des Hinweises, wem der Kanal gehört. Der Absender erfährt, dass der Hinweis weitergeleitet wurde, aber nicht, an wen.",
 				"forwardDone": "Der Hinweis wurde weitergeleitet",
 				"noMail": "Diese Website kann keine E-Mails senden. Schick diesen Text selbst und gib es dann hier an.",
 				"to": "An",
@@ -1912,7 +1913,15 @@
 				"receivedOn": "Eingegangen am",
 				"wholeNotice": "Der ganze Hinweis",
 				"wholeNoticeHint": "Füge ihn so ein, wie er kam. Der Inhaber bekommt genau das.",
-				"enterDone": "Der Hinweis ist in der Liste"
+				"enterDone": "Der Hinweis ist in der Liste",
+				"unfinished": "Das hat nur zum Teil geklappt",
+				"select": "Den Hinweis {{reference}} auswählen",
+				"markSpam": "Spam",
+				"spamTitle": "{{count}} Hinweise als Spam aussortieren?",
+				"spamTitle_one": "{{count}} Hinweis als Spam aussortieren?",
+				"spamBody": "Sie werden nicht weitergeleitet, und niemand bekommt eine E-Mail. Ein vollständiger Hinweis braucht eine Antwort, lies sie also vorher.",
+				"spamDone": "{{count}} Hinweise aussortiert",
+				"spamDone_one": "{{count}} Hinweis aussortiert"
 			}
 		}
 	}

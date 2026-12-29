@@ -491,6 +491,12 @@ func (s *ServerInterfaceImpl) EnterCopyrightNotice(w http.ResponseWriter, r *htt
 	})(w, r)
 }
 
+func (s *ServerInterfaceImpl) MarkCopyrightNoticesAsSpam(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.MarkCopyrightNoticesAsSpam(w, r)
+	})(w, r)
+}
+
 func (s *ServerInterfaceImpl) GetCopyrightNotice(w http.ResponseWriter, r *http.Request, noticeId string) {
 	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
 		s.h.platform.GetCopyrightNotice(w, r, noticeId)
