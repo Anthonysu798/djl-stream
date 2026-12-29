@@ -351,16 +351,16 @@ of this email, as we wrote it.]
 In French, to the owner of the channel:
 
 ```text
-Objet : Quelqu’un affirme que votre diffusion sur [site] a utilisé son œuvre
+Objet : Quelqu’un affirme que son œuvre a été utilisée dans votre diffusion sur [site]
 
 Bonjour [nom d’utilisateur],
 
-Nous avons reçu l’avis de prétendue violation du droit d’auteur ci-dessous le [date].
-Il concerne votre chaîne [adresse]
+Le [date], nous avons reçu l’avis de prétendue violation du droit d’auteur reproduit
+ci-dessous. Il concerne votre chaîne [adresse]
 
 La loi canadienne nous oblige à vous le transmettre. Il s’agit d’une allégation de
-l’expéditeur. Nous n’avons pas décidé si elle est fondée, et nous n’avons pas dit à
-l’expéditeur qui vous êtes.
+l’expéditeur. Nous n’avons pas déterminé si elle est fondée, et nous n’avons pas dit
+à l’expéditeur qui vous êtes.
 
 Si vous avez utilisé l’œuvre sans permission, veuillez cesser de le faire. Si vous
 croyez que l’allégation n’est pas fondée, vous n’êtes pas obligé de répondre à
@@ -375,7 +375,7 @@ Notre référence : [référence]
 
 [nom et contact de l’exploitant]
 
-L’avis, avec un trait devant tout ce que l’expéditeur a écrit :
+L’avis, avec un trait vertical devant chaque ligne écrite par l’expéditeur :
 
 | [l’avis en entier, sans changement]
 ```
@@ -383,7 +383,7 @@ L’avis, avec un trait devant tout ce que l’expéditeur a écrit :
 To the sender:
 
 ```text
-Objet : Votre avis sur le droit d’auteur [référence] à [site]
+Objet : Votre avis sur le droit d’auteur [référence] envoyé à [site]
 
 Bonjour,
 
@@ -394,8 +394,8 @@ Nous l’avons transmis au propriétaire de la chaîne le [date].
 Nous conservons un registre indiquant à qui appartenait la chaîne, pendant six mois à
 compter du jour où nous avons reçu votre avis. Si vous vous adressez au tribunal à ce
 sujet, dites-le-nous dans ce délai, et nous conserverons le registre pendant un an à
-compter de ce même jour. Nous ne révélons l’identité de cette personne que si un
-tribunal l’ordonne ou si la loi l’exige.
+compter de ce même jour. Nous ne révélons l’identité du propriétaire que si un tribunal
+l’ordonne ou si la loi l’exige.
 
 [ou : Nous n’avons pas pu le transmettre au propriétaire de la chaîne. La raison se
 trouve à la fin de ce courriel, telle que nous l’avons écrite.]
@@ -408,8 +408,8 @@ trouve à la fin de ce courriel, telle que nous l’avons écrite.]
 Good reasons are for example:
 
 - "It does not say which right you have in the work. Section 41.25 of the Copyright Act asks for that. Please send it again with this." / « L’avis n’indique pas quel droit vous avez sur l’œuvre. L’article 41.25 de la Loi sur le droit d’auteur l’exige. Veuillez le renvoyer avec cette précision. »
-- "It has an offer to settle. Section 41.25(3) of the Copyright Act does not allow that in a notice." / « L’avis contient une offre de règlement. Le paragraphe 41.25(3) de la Loi sur le droit d’auteur ne le permet pas. »
-- "There is no such channel, and we have no data about one." / « Cette chaîne n’existe pas, et nous n’avons aucune donnée à son sujet. »
+- "It has an offer to settle. Section 41.25(3) of the Copyright Act does not allow that in a notice." / « L’avis contient une offre de règlement. Le paragraphe 41.25(3) de la Loi sur le droit d’auteur n’en permet pas dans un avis. »
+- "There is no such channel, and we have no data about one." / « Cette chaîne n’existe pas, et nous n’avons aucun renseignement à son sujet. »
 
 ### Privacy impact assessment, outline
 

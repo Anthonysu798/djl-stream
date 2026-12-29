@@ -31,7 +31,9 @@ type words struct {
 
 // texts has the letters in every language. The French uses the words of the site, see
 // web/components/platform/info/legal/fr/index.ts, and has a space that does not break
-// before a colon. Change all languages together, and docs/legal/canada.md with them.
+// before a colon. A record is "un registre" here, the word of the act (s. 41.26), and
+// "un dossier" where the site means everything that it keeps about an account. Change all
+// languages together, and docs/legal/canada.md with them.
 var texts = map[mailer.Language]words{
 	mailer.English: {
 		below:      "The English text is further down.",
@@ -44,7 +46,7 @@ var texts = map[mailer.Language]words{
 		below:      "Le texte français se trouve plus bas.",
 		toOwner:    frenchToOwner,
 		toClaimant: frenchToClaimant,
-		notice:     "L’avis, avec un trait devant tout ce que l’expéditeur a écrit :",
+		notice:     "L’avis, avec un trait vertical devant chaque ligne écrite par l’expéditeur :",
 		reason:     "La raison :",
 	},
 }
@@ -69,12 +71,12 @@ Our reference: %s
 
 func frenchToOwner(f facts) mailer.Text {
 	return mailer.Text{
-		Subject: fmt.Sprintf("Quelqu’un affirme que votre diffusion sur %s a utilisé son œuvre", f.site),
+		Subject: fmt.Sprintf("Quelqu’un affirme que son œuvre a été utilisée dans votre diffusion sur %s", f.site),
 		Body: fmt.Sprintf(`Bonjour %s,
 
-Nous avons reçu l’avis de prétendue violation du droit d’auteur ci-dessous le %s. Il concerne votre chaîne %s
+Le %s, nous avons reçu l’avis de prétendue violation du droit d’auteur reproduit ci-dessous. Il concerne votre chaîne %s
 
-La loi canadienne nous oblige à vous le transmettre. Il s’agit d’une allégation de l’expéditeur. Nous n’avons pas décidé si elle est fondée, et nous n’avons pas dit à l’expéditeur qui vous êtes.
+La loi canadienne nous oblige à vous le transmettre. Il s’agit d’une allégation de l’expéditeur. Nous n’avons pas déterminé si elle est fondée, et nous n’avons pas dit à l’expéditeur qui vous êtes.
 
 Si vous avez utilisé l’œuvre sans permission, veuillez cesser de le faire. Si vous croyez que l’allégation n’est pas fondée, vous n’êtes pas obligé de répondre à l’expéditeur. Vous pouvez nous dire pourquoi, et vous pouvez consulter un avocat. Pour en savoir plus : %s
 
@@ -108,10 +110,10 @@ func frenchToClaimant(f facts) mailer.Text {
 	if f.forwardedAt != nil {
 		became = fmt.Sprintf(`Nous l’avons transmis au propriétaire de la chaîne le %s.
 
-Nous conservons un registre indiquant à qui appartenait la chaîne, pendant six mois à compter du jour où nous avons reçu votre avis. Si vous vous adressez au tribunal à ce sujet, dites-le-nous dans ce délai, et nous conserverons le registre pendant un an à compter de ce même jour. Nous ne révélons l’identité de cette personne que si un tribunal l’ordonne ou si la loi l’exige.`, frenchDay(*f.forwardedAt))
+Nous conservons un registre indiquant à qui appartenait la chaîne, pendant six mois à compter du jour où nous avons reçu votre avis. Si vous vous adressez au tribunal à ce sujet, dites-le-nous dans ce délai, et nous conserverons le registre pendant un an à compter de ce même jour. Nous ne révélons l’identité du propriétaire que si un tribunal l’ordonne ou si la loi l’exige.`, frenchDay(*f.forwardedAt))
 	}
 	return mailer.Text{
-		Subject: fmt.Sprintf("Votre avis sur le droit d’auteur %s à %s", f.reference, f.site),
+		Subject: fmt.Sprintf("Votre avis sur le droit d’auteur %s envoyé à %s", f.reference, f.site),
 		Body: fmt.Sprintf(`Bonjour,
 
 Le %s, nous avons reçu votre avis %s concernant la chaîne %s
@@ -145,5 +147,6 @@ func frenchTime(f facts) string {
 	if !f.hasTime {
 		return frenchDay(f.receivedAt)
 	}
-	return frenchDay(f.receivedAt) + f.receivedAt.UTC().Format(" à 15 h 04 UTC")
+	at := f.receivedAt.UTC()
+	return fmt.Sprintf("%s à %d h %02d UTC", frenchDay(at), at.Hour(), at.Minute())
 }

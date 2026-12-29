@@ -88,7 +88,7 @@ export const copyright: LegalDocument = {
             Nous conservons aussi un registre indiquant à qui appartenait la chaîne, pendant six
             mois à compter du jour où nous avons reçu l’avis. Si vous vous adressez au tribunal à ce
             sujet et nous en informez dans ce délai, nous le conservons pendant un an à compter de
-            ce même jour. Nous ne révélons l’identité de cette personne que si un tribunal l’ordonne
+            ce même jour. Nous ne révélons l’identité du propriétaire que si un tribunal l’ordonne
             ou si la loi l’exige. L’avis lui-même est supprimé après le même délai.
           </p>
           <p>

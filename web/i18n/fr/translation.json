@@ -1935,7 +1935,7 @@
 			"reference": "Référence",
 			"sentReference": "Notez la référence. Nous ne vous l'envoyons pas maintenant, et il vous la faut pour poser une question sur l'avis.",
 			"sentNext": "Une fois l'avis transmis, nous écrivons à {{email}}. Si nous ne pouvons pas le transmettre, nous vous disons pourquoi.",
-			"sentCourt": "Si vous vous adressez au tribunal à ce sujet, dites-le-nous dans les 6 mois. Nous conservons alors pendant un an le dossier qui indique à qui appartenait la chaîne."
+			"sentCourt": "Si vous vous adressez au tribunal à ce sujet, dites-le-nous dans les 6 mois. Nous conservons alors pendant un an le registre indiquant à qui appartenait la chaîne."
 		}
 	}
 }

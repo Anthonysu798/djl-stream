@@ -132,8 +132,8 @@ export const privacy: LegalDocument = {
             lorsque votre mot de passe a été changé, un message à votre ancienne adresse lorsque
             quelqu’un la change et, de temps à autre, quelque chose que tout le monde doit savoir,
             comme une modification des conditions ou un incident touchant des renseignements. Nous
-            n’envoyons pas de publicité. Les codes et les messages sont en français si c’est la
-            langue de votre compte, et en anglais s’il s’agit d’une autre langue.
+            n’envoyons pas de publicité. Les codes et les messages au sujet de votre compte sont en
+            français si c’est la langue de votre compte, et en anglais si c’en est une autre.
           </p>
         </>
       ),

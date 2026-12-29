@@ -92,9 +92,9 @@ If this was not you, sign in and change your password now.
 	mailer.French: func(f facts) mailer.Text {
 		return mailer.Text{Subject: "Une nouvelle adresse courriel pour votre compte sur " + f.site, Body: fmt.Sprintf(`Bonjour %s,
 
-Quelqu’un qui connaît votre mot de passe a demandé de remplacer l’adresse courriel de votre compte par %s. Le changement se fera une fois cette adresse confirmée.
+Quelqu’un qui connaît votre mot de passe a demandé de remplacer l’adresse courriel de votre compte par %s. Le changement se fera une fois la nouvelle adresse confirmée.
 
-Si ce n’était pas vous, connectez-vous et changez votre mot de passe maintenant.
+Si ce n’était pas vous, connectez-vous et changez votre mot de passe immédiatement.
 `, f.username, f.newAddress)}
 	},
 }
@@ -114,7 +114,7 @@ If this was not you, choose a new password now with "Forgot your password?" on t
 
 Le mot de passe de votre compte sur %s a été changé, et tous les autres navigateurs ont été déconnectés.
 
-Si ce n’était pas vous, choisissez maintenant un nouveau mot de passe avec « Mot de passe oublié? » sur la page de connexion.
+Si ce n’était pas vous, choisissez immédiatement un nouveau mot de passe avec « Mot de passe oublié? » sur la page de connexion.
 `, f.username, f.site)}
 	},
 }

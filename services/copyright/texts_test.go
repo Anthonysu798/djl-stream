@@ -36,7 +36,7 @@ func TestLettersSayTheSameInEveryLanguage(t *testing.T) {
 	}
 	times := map[mailer.Language][3]string{
 		mailer.English: {"1 December 2026, 09:05 UTC", "3 February 2027", "six months"},
-		mailer.French:  {"1er décembre 2026 à 09\u00a0h\u00a005 UTC", "3 février 2027", "six mois"},
+		mailer.French:  {"1er décembre 2026 à 9\u00a0h\u00a005 UTC", "3 février 2027", "six mois"},
 	}
 	english := lettersIn(mailer.English, about)
 	for _, language := range mailer.Languages {
