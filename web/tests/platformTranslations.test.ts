@@ -15,7 +15,7 @@ const flatten = (texts: Texts, prefix = ''): [string, string][] =>
   );
 
 // All of the site, and of the admin what an operator of the platform needs most.
-const ADMIN_AREAS = ['Announcements', 'Nav', 'SignIn'];
+const ADMIN_AREAS = ['Announcements', 'Data', 'Nav', 'Shell', 'SignIn'];
 const textsOf = (catalog: Texts) => [
   ...flatten(catalog.Platform as Texts),
   ...ADMIN_AREAS.flatMap(area =>
