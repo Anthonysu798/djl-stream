@@ -534,6 +534,9 @@ To upgrade, stop the server, replace the `djl-stream` program and start it again
 - A server that never saved its **Platform settings** now allows one live channel for each processor core, and 10 at most, instead of 10. Look at **Channels live at once**.
 - An admin password that is shorter than 8 characters still works, and the admin asks you for a longer one.
 - New are [records](#records), the history, blocked email domains and networks, and a copy of the data for everybody with an account.
+- **New channels are not in search engines** until their owner turns that on in the dashboard. The channels that are there already stay visible. Tell their owners that they can turn it off.
+- People can send you [copyright notices](#copyright-notices) with a form, and report single messages in a chat. Set a contact under **Platform settings**, and one for privacy if it is another. Answer notices soon, the law asks for it.
+- Once a day the server deletes accounts that signed up with a mail server set and never confirmed their address, after 30 days, and guests of the chat of `/main` who were not there for 90 days. Accounts from before the upgrade stay.
 - [Deploy DJL Stream](deploy.md) describes a setup with Docker Compose, HTTPS and backups on other storage. You don't have to change a setup that works, but you can [move it there](deploy.md#move-an-existing-server-here).
 
 **From 0.5.0 or earlier to 0.6.0.** The server becomes a platform. Before you open it again, know that:
