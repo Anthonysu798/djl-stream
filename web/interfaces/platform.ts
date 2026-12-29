@@ -427,7 +427,7 @@ export type CopyrightNoticeDetails = {
   };
   // Whether the account was made after the time that the notice is about.
   isNewerAccount: boolean;
-  // Missing when it was forwarded, or can't be.
+  // Missing when nobody is known, and once the claimant knows that it was forwarded.
   ownerLetter?: CopyrightLetter;
   // What the claimant still has to get.
   claimantLetter?: CopyrightLetter;

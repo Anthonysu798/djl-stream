@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -33,16 +32,20 @@ import (
 const (
 	cleanInterval = 24 * time.Hour
 
-	// noticesPerHour is for one address. Whoever has more to send can write an
-	// email. All visitors share the other one while addresses may be made up, see
-	// utils.RateLimitKeys.
-	noticesPerHour       = 5
-	sharedNoticesPerHour = 60
-	// noticesOfAllPerHour is for everybody together, so that nobody with many
-	// addresses can bury the operator in notices.
-	noticesOfAllPerHour = 100
+	// noticesPerHour is for one address, and noticesPerNetwork for an IPv6 /32.
+	// Whoever has more to send can write an email. Visitors who cannot be told apart
+	// have no limit together: one of them could use it up, and the law does not
+	// allow to turn the others away.
+	noticesPerHour    = 5
+	noticesPerNetwork = 20
+	// announcedPerHour is how many notices of everybody together the operator hears
+	// about by email. Those after it are only in the list.
+	announcedPerHour = 100
 	// everybody is the key for that.
 	everybody = "everybody"
+	// maxWaiting is how many notices from the form can wait for the operator. It
+	// only keeps the disk from filling up.
+	maxWaiting = 2000
 
 	// daysAfterHandling is how long a notice stays at least once there is nothing
 	// left to do about it, if that took longer than the law wants it kept.
@@ -68,6 +71,9 @@ var (
 	ErrNoOwner = errors.New("there is nobody to forward this notice to")
 	// ErrTooManyAtOnce is for more notices than the operator can throw out in one go.
 	ErrTooManyAtOnce = errors.New("these are too many notices at once")
+	// ErrCourtTooLate is for a court case that the operator hears about after the
+	// time that the law gives the claimant to say so.
+	ErrCourtTooLate = errors.New("the time to tell about a court case is over")
 	// ErrNothingToTell is for a claimant who has heard already, or does not have
 	// to.
 	ErrNothingToTell = errors.New("the claimant does not have to hear anything")
@@ -118,9 +124,9 @@ type Service struct {
 	alarm            Alarm
 	now              func() time.Time
 
-	notices *utils.RateLimiter
-	// all counts the notices of everybody.
-	all *utils.RateLimiter
+	notices, networks *utils.RateLimiter
+	// announced counts the notices of everybody.
+	announced *utils.RateLimiter
 	// handling keeps two requests from sending the same email.
 	handling sync.Mutex
 }
@@ -135,8 +141,9 @@ func New(deps Deps) *Service {
 		guard:            deps.Guard,
 		alarm:            deps.Alarm,
 		now:              time.Now,
-		notices:          utils.NewRateLimiter(noticesPerHour, sharedNoticesPerHour, time.Hour),
-		all:              utils.NewRateLimiter(noticesOfAllPerHour, 0, time.Hour),
+		notices:          utils.NewRateLimiter(noticesPerHour, 0, time.Hour),
+		networks:         utils.NewRateLimiter(noticesPerNetwork, 0, time.Hour),
+		announced:        utils.NewRateLimiter(announcedPerHour, 0, time.Hour),
 	}
 }
 
@@ -173,9 +180,6 @@ func (s *Service) Submit(r *http.Request, form Form) (string, error) {
 			return "", err
 		}
 	}
-	if !s.all.Allow(everybody) {
-		return "", ErrTooManyNotices
-	}
 	added, err := s.add(models.CopyrightNotice{
 		Source:        models.CopyrightNoticeByForm,
 		ReceivedAt:    s.now(),
@@ -189,23 +193,31 @@ func (s *Service) Submit(r *http.Request, form Form) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	s.alarm.NewCopyrightNotice()
+	if s.announced.Allow(everybody) {
+		s.alarm.NewCopyrightNotice()
+	}
 	return added.Reference, nil
 }
 
 // mayAsk checks the proof and the limits of a visitor.
 func (s *Service) mayAsk(r *http.Request, proof botguard.Solution) error {
-	addresses := utils.RateLimitKeys(r)
-	if s.all.Exhausted(everybody) || slices.ContainsFunc(addresses, s.notices.Exhausted) {
+	address, network := utils.RateLimitKey(r), utils.RateLimitNetworkKey(r)
+	if s.notices.Exhausted(address) || s.networks.Exhausted(network) {
+		return ErrTooManyNotices
+	}
+	waiting, err := s.repository.CountWaiting()
+	if err != nil {
+		return err
+	}
+	if waiting >= maxWaiting {
+		log.Warnf("%d copyright notices wait for the operator, so the form does not take more.", waiting)
 		return ErrTooManyNotices
 	}
 	if s.guard.Verify(proof) != nil {
 		return accounts.ErrProofInvalid
 	}
-	for _, address := range addresses {
-		if !s.notices.Allow(address) {
-			return ErrTooManyNotices
-		}
+	if !s.notices.Allow(address) || !s.networks.Allow(network) {
+		return ErrTooManyNotices
 	}
 	return nil
 }
@@ -265,8 +277,9 @@ type Details struct {
 	models.CopyrightNotice
 	// Owner is nil when nobody is known.
 	Owner *Owner
-	// OwnerLetter is what the owner gets when the notice is forwarded. It is nil
-	// when that is done or not possible.
+	// OwnerLetter is what the owner gets when the notice is forwarded. It stays until
+	// the claimant was told, because it can turn out that it did not arrive. It is nil
+	// after that and when it is not possible.
 	OwnerLetter *Letter
 	// ClaimantLetter is what the claimant still has to get, or nil.
 	ClaimantLetter *Letter
@@ -287,7 +300,8 @@ func (s *Service) Notice(id string) (*Details, error) {
 		return nil, err
 	}
 	details.Owner = owner
-	if notice.State == models.CopyrightNoticeNew && owner != nil {
+	canBeSent := notice.State == models.CopyrightNoticeNew || (notice.State == models.CopyrightNoticeForwarded && notice.Untold())
+	if canBeSent && owner != nil {
 		details.OwnerLetter = s.ownerLetter(notice, owner)
 	}
 	if notice.Untold() {
@@ -345,10 +359,12 @@ func (s *Service) Forward(id string, byHand bool) (*Details, error) {
 	if _, err := s.keepRecord(notice); err != nil {
 		return nil, err
 	}
+	var unsure error
 	if !byHand {
 		letter := s.ownerLetter(notice, owner)
-		if err := s.mailer.Send(letter.To, letter.Subject, letter.Body); err != nil {
-			return nil, &MailError{err}
+		unsure = s.mailer.Send(letter.To, letter.Subject, letter.Body)
+		if unsure != nil && !errors.Is(unsure, mailer.ErrMayHaveArrived) {
+			return nil, &MailError{unsure}
 		}
 	}
 	if err := s.setHandled(notice, models.CopyrightNoticeForwarded, "", true); err != nil {
@@ -356,6 +372,10 @@ func (s *Service) Forward(id string, byHand bool) (*Details, error) {
 			return nil, err
 		}
 		return nil, &UnfinishedError{*notice, "The owner of the channel got the email, but the site could not store that. Open the notice again and choose “I sent it myself”, or the owner gets it twice.", err}
+	}
+	if unsure != nil {
+		// The claimant hears about it once somebody knows.
+		return nil, &UnfinishedError{*notice, "The mail server did not say whether it took the email to the owner of the channel, so it may have arrived. It counts as sent. Ask the owner whether it is there, and send it yourself if not. Then tell the sender of the notice.", unsure}
 	}
 	return s.tellAfterwards(notice)
 }
@@ -473,11 +493,15 @@ func (s *Service) tellAfterwards(notice *models.CopyrightNotice) (*Details, erro
 
 func (s *Service) tell(details *Details) error {
 	letter := details.ClaimantLetter
-	if err := s.mailer.Send(letter.To, letter.Subject, letter.Body); err != nil {
-		return &MailError{err}
+	unsure := s.mailer.Send(letter.To, letter.Subject, letter.Body)
+	if unsure != nil && !errors.Is(unsure, mailer.ErrMayHaveArrived) {
+		return &MailError{unsure}
 	}
 	if err := s.setTold(details); err != nil {
 		return &UnfinishedError{details.CopyrightNotice, "The sender of the notice got the email, but the site could not store that. Open the notice again and choose “I sent it myself”, or the sender gets it twice.", err}
+	}
+	if unsure != nil {
+		return &UnfinishedError{details.CopyrightNotice, "The mail server did not say whether it took the email to the sender of the notice, so it may have arrived. It counts as sent. Ask the sender whether it is there.", unsure}
 	}
 	return nil
 }
@@ -512,7 +536,7 @@ func (s *Service) Tell(id string, byHand bool) (*Details, error) {
 }
 
 // Court keeps a notice and its record for a year from the day it was received,
-// because the claimant went to court.
+// because the claimant went to court and said so within the six months.
 func (s *Service) Court(id string) (*Details, error) {
 	s.handling.Lock()
 	defer s.handling.Unlock()
@@ -525,6 +549,9 @@ func (s *Service) Court(id string) (*Details, error) {
 		return nil, ErrHandled
 	}
 	now := s.now()
+	if now.After(models.CopyrightRecordUntil(notice.ReceivedAt, false)) {
+		return nil, ErrCourtTooLate
+	}
 	until := models.CopyrightRecordUntil(notice.ReceivedAt, true)
 	notice.CourtAt = &now
 	record, err := s.keepRecord(notice)

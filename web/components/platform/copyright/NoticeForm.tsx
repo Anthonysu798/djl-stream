@@ -9,6 +9,8 @@ import { useProof } from '../account/proof';
 import { TextWithLinks } from '../account/TextWithLinks';
 import { useFormErrors } from '../account/useFormErrors';
 import { useOperator } from '../info/useOperator';
+import { ChannelLink } from '../links';
+import { usePlatformInfo } from '../session';
 import { Button } from '../Button/Button';
 import { Field, TextInput } from '../Field/Field';
 import { LIMITS } from './limits';
@@ -53,6 +55,7 @@ export const NoticeForm: FC<NoticeFormProps> = ({ onSent }) => {
   const [unknown, setUnknown] = useState('');
   const [channelGone, setChannelGone] = useState(false);
   const { contact, link } = useOperator();
+  const site = usePlatformInfo()?.name || 'DJL Stream';
   // Whether there are too many notices, so that this one has to come by email.
   const [isFull, setIsFull] = useState(false);
   const [website, setWebsite] = useState('');
@@ -284,9 +287,17 @@ export const NoticeForm: FC<NoticeFormProps> = ({ onSent }) => {
       </p>
       {/* Next to the button: the top of this form is a long way up. */}
       <FormProblem>
-        {errors.form && isFull && link ? (
+        {errors.form && isFull ? (
           <>
-            {errors.form} <a href={link}>{t(Info.writeOperator, { contact })}</a>
+            {errors.form}{' '}
+            {link ? (
+              <a href={link}>{t(Info.writeOperator, { contact })}</a>
+            ) : (
+              <>
+                {t(Info.stillStuckText, { name: site })}{' '}
+                <ChannelLink handle="main">{t(Info.openSiteChannel)}</ChannelLink>
+              </>
+            )}
           </>
         ) : (
           errors.form

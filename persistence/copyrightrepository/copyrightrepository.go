@@ -89,6 +89,12 @@ func (r *Repository) CountOpen() (int, error) {
 	return int(count), err
 }
 
+// CountWaiting returns how many notices from the form nobody has handled.
+func (r *Repository) CountWaiting() (int, error) {
+	count, err := r.datastore.GetQueries().CountWaitingCopyrightNotices(context.Background())
+	return int(count), err
+}
+
 // SetRecord notes which record says whose channel it was.
 func (r *Repository) SetRecord(id, recordID string) error {
 	r.datastore.DbLock.Lock()

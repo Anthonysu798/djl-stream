@@ -142,6 +142,17 @@ func RateLimitKey(r *http.Request) string {
 	return ip.String()
 }
 
+// RateLimitNetworkKey is a wider RateLimitKey for a second limit. A company can rent
+// an IPv6 /32, which has 65536 of the networks that RateLimitKey tells apart. It is
+// empty for IPv4, where addresses are few, and when RateLimitKey is.
+func RateLimitNetworkKey(r *http.Request) string {
+	ip := net.ParseIP(RateLimitKey(r))
+	if ip == nil || ip.To4() != nil {
+		return ""
+	}
+	return ip.Mask(net.CIDRMask(32, 128)).String()
+}
+
 // RateLimitKeys returns every key that a request counts for: that of its
 // visitor, and the empty one when the address may be made up. That is so when it
 // was forwarded by a loopback or private address the owner has not named as a

@@ -302,6 +302,13 @@ export const CopyrightNoticeDialog: FC<CopyrightNoticeDialogProps> = ({
       }
     >
       {left && <Alert type="warning" showIcon title={t(Copyright.unfinished)} description={left} />}
+      {/* It may not have arrived, and then the operator has to send it. */}
+      {left && !isNew && ownerLetter && (
+        <>
+          <h3 className={styles.heading}>{t(Copyright.forwardTitle)}</h3>
+          <LetterText letter={ownerLetter} />
+        </>
+      )}
       {handled().length > 0 && (
         <div className={styles.handled}>
           {handled().map(line => (

@@ -7667,6 +7667,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CopyrightNoticeDetails'
+        '400':
+          description: The time to tell about a court case is over
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformError'
         '401':
           description: 'Nobody is signed in, or the password or code is wrong'
           content:
@@ -9397,7 +9403,7 @@ components:
           type: boolean
           description: 'Whether the account was made after the time that the notice is about, so that the channel was not theirs then.'
         ownerLetter:
-          description: What the owner gets when the notice is forwarded. Left out when that is done or not possible.
+          description: 'What the owner gets when the notice is forwarded. Left out when that is not possible, and once the claimant knows about it.'
           $ref: '#/components/schemas/CopyrightLetter'
         claimantLetter:
           description: What the claimant still has to get.

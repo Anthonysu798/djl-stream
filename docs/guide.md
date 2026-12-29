@@ -127,18 +127,18 @@ Channels look after their own chats: the owner and the moderators they choose ca
 
 #### Copyright notices
 
-Whoever owns the rights in a work can send you a notice with the form at `/legal/copyright-notice`, without an account. The copyright page links to it. The form asks for what the Canadian Copyright Act wants to see in a notice, is protected like the sign-up, and takes 5 notices an hour from one address and 100 from everybody together. After that it asks to write by email instead. A suspended channel looks like one that does not exist, as it does on the site, but the notice is stored with the account. The sender gets a reference on the page, and no email yet.
+Whoever owns the rights in a work can send you a notice with the form at `/legal/copyright-notice`, without an account. The copyright page links to it. The form asks for what the Canadian Copyright Act wants to see in a notice, is protected like the sign-up, and takes 5 notices an hour from one address and 20 from one large IPv6 network (/32). After that it asks to write by email instead, or through the links on your own channel if you have set no contact. Nobody is turned away because others send many: after 100 notices in an hour you only get no more emails about them. The form stops when 2000 notices wait for you. A suspended channel looks like one that does not exist, as it does on the site, but the notice is stored with the account. The sender gets a reference on the page, and no email yet.
 
 You find the notices under **Copyright notices** in the admin, with the number of open ones next to it. If your contact under **Platform settings** is an email address and the site can send email, you get an email about new ones, once an hour at most. Open a notice, read it, and choose:
 
 - **Forward** shows the email to the owner of the channel first, and then sends it. A [record](#records) of the account is made, and the sender hears that you forwarded the notice, but not to whom.
 - **Can't forward** asks for a reason, which goes to the sender. Say what is missing, and never who the owner is. For something that is not a notice at all, tick **Spam**, and nobody gets an email. To throw out several at once, select them in the list and choose **Spam** below it. A record that was only there because of them goes as well.
-- **Court case** keeps the notice and the record for a year from the day the notice came. Choose it when the sender tells you about the case.
+- **Court case** keeps the notice and the record for a year from the day the notice came. Choose it when the sender tells you about the case, which has to be within the 6 months.
 
 Nothing is forwarded without you. A notice with an offer to settle, or a demand for payment or personal data, is not valid in Canada. The sender has to confirm that there is none, but look yourself.
 
 - A notice that came by email or post goes into the same list with **Enter a notice**. Paste all of it, because the owner gets exactly that text.
-- Without a mail server, or when an email fails, the page shows the text and the address. Send it yourself, then choose **I sent it myself**. If only a part of something worked, the page says what is left to do, and **History** has what was done.
+- Without a mail server, or when an email fails, the page shows the text and the address. Send it yourself, then choose **I sent it myself**. When a mail server does not say whether it took an email, that email counts as sent, and the page asks you to check with whoever should have got it. If only a part of something worked, the page says what is left to do, and **History** has what was done.
 - The notice belongs to whoever had the channel when it came. If that account is deleted before you forward it, a record is made, and the email goes to the address in it. Somebody who takes the username later has nothing to do with it. The page warns you when the account is newer than the time in the notice.
 - A notice is deleted 6 months after it came, or a year if there is a court case, and at the earliest 30 days after you are done with it. One that you still have to do something about stays.
 

@@ -202,12 +202,13 @@ export const privacy: LegalDocument = {
             Il ne contient ni vidéo, ni image, ni mot de passe. Nous sommes les seuls à pouvoir le
             voir, et nous ne le transmettons qu’à quelqu’un qui y a droit, comme la police munie
             d’une ordonnance d’un tribunal. Nous le conservons pendant 30 jours, ou pendant 6 mois
-            lorsqu’il porte sur le droit d’auteur, à compter du jour où nous avons reçu un avis de
-            prétendue violation du droit d’auteur, et plus longtemps seulement si la loi ou une
-            réclamation l’exige, chaque fois pour au plus 2 ans à compter de ce moment. Il est
-            ensuite supprimé automatiquement. Il demeure lorsque le compte est supprimé. Le site ne
-            vous dit pas qu’il en existe un. Écrivez à {contact} pour le demander, et nous vous le
-            disons, à moins que la loi l’interdise.
+            lorsqu’il porte sur le droit d’auteur, et plus longtemps seulement si la loi ou une
+            réclamation l’exige, chaque fois pour au plus 2 ans à compter de ce moment. Les 6 mois
+            courent à compter du jour où nous avons reçu un avis de prétendue violation du droit
+            d’auteur ou, si nous créons le dossier nous-mêmes à la main, du jour où nous le créons.
+            Il est ensuite supprimé automatiquement. Il demeure lorsque le compte est supprimé. Le
+            site ne vous dit pas qu’il en existe un. Écrivez à {contact} pour le demander, et nous
+            vous le disons, à moins que la loi l’interdise.
           </p>
           <p>
             Nous tenons aussi une liste de ce que nous avons fait au sujet des comptes, des
@@ -431,7 +432,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'Un dossier sur un compte',
-                '30 jours, ou 6 mois lorsqu’il porte sur le droit d’auteur, à compter du jour de la réception de l’avis. Plus longtemps seulement si la loi ou une réclamation l’exige. Même si le compte est supprimé. Le nom de l’auteur d’un signalement y reste aussi longtemps, même si son compte est supprimé',
+                '30 jours, ou 6 mois lorsqu’il porte sur le droit d’auteur, à compter du jour de la réception de l’avis ou, si nous créons le dossier à la main, du jour où nous le créons. Plus longtemps seulement si la loi ou une réclamation l’exige. Même si le compte est supprimé. Le nom de l’auteur d’un signalement y reste aussi longtemps, même si son compte est supprimé',
               ],
               [
                 'Un avis de prétendue violation du droit d’auteur, avec le nom et l’adresse de son expéditeur et ce qu’il en est advenu',

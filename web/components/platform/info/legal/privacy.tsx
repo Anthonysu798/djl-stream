@@ -181,11 +181,12 @@ export const privacy: LegalDocument = {
           <p>
             It has no video, no pictures and no password. Only we can see it, and we only pass it on
             to somebody who has a right to it, such as the police with an order of a court. We keep
-            it for 30 days, or for 6 months when it is about copyright, counted from the day a
-            copyright notice came, and longer only if the law or a claim needs it, each time for at
-            most 2 more years from then. After that it is deleted by itself. It stays when the
-            account is deleted. The site doesn’t tell you when there is one. Write to {contact} to
-            ask, and we tell you unless the law forbids it.
+            it for 30 days, or for 6 months when it is about copyright, and longer only if the law
+            or a claim needs it, each time for at most 2 more years from then. The 6 months count
+            from the day a copyright notice came or, if we make the record by hand, from the day we
+            make it. After that it is deleted by itself. It stays when the account is deleted. The
+            site doesn’t tell you when there is one. Write to {contact} to ask, and we tell you
+            unless the law forbids it.
           </p>
           <p>
             We also keep a list of what we did about accounts, reports, copyright notices and
@@ -384,7 +385,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'A record of an account',
-                '30 days, or 6 months when it is about copyright, from the day the notice came. Longer only if the law or a claim needs it. Also if the account is deleted. The name of who sent a report stays in it as long, even if that account is deleted',
+                '30 days, or 6 months when it is about copyright, from the day the notice came or, if we make the record by hand, from the day we make it. Longer only if the law or a claim needs it. Also if the account is deleted. The name of who sent a report stays in it as long, even if that account is deleted',
               ],
               [
                 'A copyright notice, with the name and address of who sent it and what became of it',
