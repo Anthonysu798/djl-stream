@@ -3,8 +3,11 @@ package utils
 import (
 	"fmt"
 	"html"
+	"math/rand/v2"
 	"strings"
 	"testing"
+
+	html5 "golang.org/x/net/html"
 )
 
 // TestStripHTML tests the StripHTML function.
@@ -46,6 +49,13 @@ func TestMakeSafeStringDecodesEntitiesBeforeStrippingHTML(t *testing.T) {
 		{input: "&lt;&#13;b&gt;&#1;Alice", want: "Alice"},
 		{input: "&\x00lt;img src=x onerror=alert(1)&\x00gt;Alice", want: "Alice"},
 		{input: "&&#1;lt;b&&#1;gt;Alice", want: "Alice"},
+		// Everything after a script that is never closed belongs to it.
+		{input: "<<b></b>script>alert(1)</script>Alice", want: ""},
+		{input: "<<i>img src=x onerror=1>Alice", want: "Alice"},
+		{input: "&lt;<b></b>script&gt;alert(1)</script>Alice", want: ""},
+		{input: "<<!-- -->b>Alice", want: "Alice"},
+		{input: "1 < 2 & 3 > 2", want: "1 < 2 & 3 > 2"},
+		{input: "i <3 you", want: "i <3 you"},
 		{input: "&am\x00p;lt;b&amp;g\x00t;Alice", want: "Alice"},
 	}
 
@@ -113,5 +123,24 @@ func TestSafeStringWhitespace(t *testing.T) {
 				t.Errorf("Expected '%s', got '%s'", tc.expected, result)
 			}
 		})
+	}
+}
+
+// Any mix of pieces of tags leaves a text without one.
+func TestMakeSafeStringLeavesNoTag(t *testing.T) {
+	pieces := []string{"<", ">", "&lt;", "&gt;", "&amp;", "lt;", "gt;", "<b>", "</b>", "<!-- -->", "script", "img src=x", "/", "\x00", "&#1;", " ", "a", "é", "\"", "'"}
+	random := rand.New(rand.NewPCG(1, 2))
+	for range 50_000 {
+		input := ""
+		for range 2 + random.IntN(10) {
+			input += pieces[random.IntN(len(pieces))]
+		}
+		got := MakeSafeStringOfLength(input, 200)
+		tokens := html5.NewTokenizer(strings.NewReader(got))
+		for kind := tokens.Next(); kind != html5.ErrorToken; kind = tokens.Next() {
+			if kind != html5.TextToken {
+				t.Fatalf("%q becomes %q, which has %s", input, got, tokens.Token())
+			}
+		}
 	}
 }

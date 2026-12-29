@@ -25,16 +25,32 @@ func withoutInvisibleControls(s string) string {
 	}, s)
 }
 
+// withoutTags takes out HTML and returns the text as people read it.
+//
+// The filter leaves a "<" that begins no tag, and a tag that it takes out can have
+// stood between that and the rest of another one. So it goes on until nothing changes.
+func withoutTags(s string) string {
+	const maxPasses = 8
+	for range maxPasses {
+		unescaped, isAll := unescapeHTML(s)
+		filtered := StripHTML(unescaped)
+		// With so many layers it stays encoded, and nothing in it can become active.
+		if !isAll {
+			return filtered
+		}
+		text := html.UnescapeString(filtered)
+		if text == s {
+			return s
+		}
+		s = text
+	}
+	return StripHTML(s)
+}
+
 // MakeSafeStringOfLength will take a string and strip HTML tags,
 // trim whitespace, and limit the length.
 func MakeSafeStringOfLength(s string, length int) string {
-	newString, fullyUnescaped := unescapeHTML(s)
-	newString = StripHTML(newString)
-	// Only decode display entities after the input is stable. If the pass limit
-	// was reached, preserving the encoding prevents latent markup from activating.
-	if fullyUnescaped {
-		newString = html.UnescapeString(newString)
-	}
+	newString := withoutTags(s)
 
 	// Convert utf-8 string into Unicode code points.
 	codePoints := []rune(newString)
