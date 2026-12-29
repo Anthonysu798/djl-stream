@@ -112,6 +112,26 @@ func (r *Repository) Listed(filter Filter, limit int) ([]string, error) {
 	}
 }
 
+// LastLive is when a channel was live.
+type LastLive struct {
+	Handle     string
+	LastLiveAt time.Time
+}
+
+// ForSearchEngines returns the channels that search engines may show and that
+// were live since then, the latest first.
+func (r *Repository) ForSearchEngines(since time.Time, limit int) ([]LastLive, error) {
+	rows, err := r.datastore.GetQueries().GetChannelsForSearchEngines(context.Background(), db.GetChannelsForSearchEnginesParams{
+		Since:      toNullTime(&since),
+		MaxResults: int64(limit),
+	})
+	channels := make([]LastLive, 0, len(rows))
+	for _, row := range rows {
+		channels = append(channels, LastLive{Handle: row.Username, LastLiveAt: row.LastLiveAt.Time})
+	}
+	return channels, err
+}
+
 // Matches is what Listed does, for a channel at hand.
 func (f Filter) Matches(channel *models.Channel) bool {
 	if f.CategoryID != "" && (channel.Category == nil || channel.Category.ID != f.CategoryID) {

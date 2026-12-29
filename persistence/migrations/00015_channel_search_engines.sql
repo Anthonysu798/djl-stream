@@ -4,6 +4,8 @@
 -- the site does not know who is under 18. Those that were there keep what they had.
 ALTER TABLE channels ADD COLUMN search_engines BOOLEAN NOT NULL DEFAULT 0;
 UPDATE channels SET search_engines = 1;
+-- For the sitemap, which has only these.
+CREATE INDEX IF NOT EXISTS channels_search_engines ON channels (last_live_at) WHERE suspended = 0 AND search_engines = 1;
 -- +goose StatementEnd
 -- +goose StatementBegin
 -- The same as before with the new column.
@@ -31,5 +33,6 @@ SELECT
 FROM channels
 JOIN accounts ON accounts.id = channels.account_id
 LEFT JOIN categories ON categories.id = channels.category_id;
+DROP INDEX IF EXISTS channels_search_engines;
 ALTER TABLE channels DROP COLUMN search_engines;
 -- +goose StatementEnd

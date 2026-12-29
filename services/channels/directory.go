@@ -157,6 +157,37 @@ func (s *Service) Describe(channel *models.Channel) (Listing, error) {
 	return listing, err
 }
 
+// IsLiveForSearchEngines reports whether a channel is live and search engines may
+// show it.
+func (s *Service) IsLiveForSearchEngines(channelID string) bool {
+	current, err := s.currentDirectory()
+	return err == nil && slices.ContainsFunc(current.live, func(listing Listing) bool {
+		return listing.Channel.ID == channelID && listing.Channel.SearchEngines
+	})
+}
+
+// ForSearchEngines returns the channels that search engines may show and that are
+// live or were since then. Those with a stream from before that come first.
+func (s *Service) ForSearchEngines(since time.Time, limit int) ([]channelrepository.LastLive, error) {
+	recent, err := s.repository.ForSearchEngines(since, limit)
+	if err != nil {
+		return nil, err
+	}
+	current, err := s.currentDirectory()
+	if err != nil {
+		return nil, err
+	}
+	var long []channelrepository.LastLive
+	for _, listing := range current.live {
+		// The time in the database is the start until the stream ends.
+		if listing.Channel.SearchEngines && listing.Live.StartedAt.Before(since) {
+			long = append(long, channelrepository.LastLive{Handle: listing.Channel.Handle, LastLiveAt: listing.Live.StartedAt})
+		}
+	}
+	all := slices.Concat(long, recent)
+	return all[:min(len(all), limit)], nil
+}
+
 // List returns a page of the channels that match and how many can be reached.
 // own is the server's own channel while it is to be listed, and nil otherwise.
 func (s *Service) List(query Query, own *Listing) ([]Listing, int, error) {

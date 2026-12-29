@@ -43,6 +43,14 @@ ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
 SELECT id FROM channels WHERE suspended = 0 AND category_id = ? AND language_base = ?
 ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
 
+-- For the sitemap: the channels that search engines may show and that were live
+-- since then, the latest first.
+-- name: GetChannelsForSearchEngines :many
+SELECT accounts.username, channels.last_live_at FROM channels
+JOIN accounts ON accounts.id = channels.account_id
+WHERE channels.suspended = 0 AND channels.search_engines = 1 AND channels.last_live_at >= sqlc.arg('since')
+ORDER BY channels.last_live_at DESC LIMIT sqlc.arg('max_results');
+
 -- What the search looks through, for the channels that were live last.
 -- name: GetSearchableChannels :many
 SELECT channels.id, accounts.username_key, channels.tags_key FROM channels

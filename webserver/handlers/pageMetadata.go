@@ -32,6 +32,8 @@ const (
 	// The sitemap has the channels that were live lately, and not more than this.
 	recentlyLive       = 30 * 24 * time.Hour
 	maxSitemapChannels = 1000
+
+	robotsHeader = "X-Robots-Tag"
 )
 
 // MetadataPage is what other sites and search engines learn about a page of this
@@ -238,7 +240,7 @@ func (h *Handlers) serveChannelPage(w http.ResponseWriter, r *http.Request, hand
 // to be able to read it for that, so robots.txt must not close the address. It
 // would also tell everybody which channels these are.
 func keepOutOfSearchEngines(w http.ResponseWriter) {
-	w.Header().Set("X-Robots-Tag", "noindex")
+	w.Header().Set(robotsHeader, "noindex")
 }
 
 // markEmbed keeps the player and the chat of a channel out of search engines
@@ -451,23 +453,15 @@ func (h *Handlers) sitemap(site string) (*sitemap, error) {
 		}
 	}
 
-	listings, _, err := h.platform.Channels.List(channels.Query{All: true, Limit: maxSitemapChannels}, nil)
+	shown, err := h.platform.Channels.ForSearchEngines(time.Now().Add(-recentlyLive), maxSitemapChannels)
 	if err != nil {
 		return nil, err
 	}
-	for _, listing := range listings {
-		last := listing.Channel.LastLiveAt
-		if !listing.Channel.SearchEngines {
-			continue
-		}
-		if listing.Live == nil && (last == nil || time.Since(*last) > recentlyLive) {
-			continue
-		}
-		entry := sitemapURL{Address: site + "/" + listing.Channel.Handle + "/"}
-		if last != nil {
-			entry.Modified = last.UTC().Format(time.DateOnly)
-		}
-		content.URLs = append(content.URLs, entry)
+	for _, channel := range shown {
+		content.URLs = append(content.URLs, sitemapURL{
+			Address:  site + "/" + channel.Handle + "/",
+			Modified: channel.LastLiveAt.UTC().Format(time.DateOnly),
+		})
 	}
 	return content, nil
 }

@@ -1538,7 +1538,7 @@
 			"deleteLater": "Les messages que vous avez écrits sur d'autres chaînes perdent aussitôt votre nom et sont supprimés après environ 2 heures. Les sauvegardes peuvent conserver vos données jusqu'à 30 jours environ.",
 			"deleteRecord": "Si un compte est suspendu ou a été signalé, l'opérateur peut en conserver un dossier pendant une durée limitée. La politique de confidentialité en dit plus.",
 			"searchTitle": "Les moteurs de recherche peuvent-ils trouver ma chaîne ?",
-			"searchHow": "Seulement si vous le voulez. C'est désactivé pour les nouvelles chaînes. Pour l'activer, ouvrez votre tableau de bord créateur et choisissez « Laisser les moteurs de recherche afficher ma chaîne ».",
+			"searchHow": "Seulement si vous le voulez. C'est désactivé pour les nouvelles chaînes. Pour l'activer, ouvrez votre tableau de bord créateur et choisissez « Laisser les moteurs de recherche afficher ma chaîne ». Nous leur demandons toujours de ne pas répertorier seules votre image de profil et votre bannière.",
 			"searchLimits": "Sur ce site, tout le monde peut trouver et regarder votre chaîne dans tous les cas, et un lien vers elle garde un aperçu avec votre nom et votre image. Après la désactivation, il peut falloir des semaines pour qu'un moteur de recherche oublie la chaîne.",
 			"legal": "Mentions légales",
 			"terms": "Conditions d'utilisation",

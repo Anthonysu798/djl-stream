@@ -13,7 +13,7 @@ import (
 // not depend on the question or on the number of channels.
 
 const (
-	// maxOfflineListed is how much of a list is kept. The sitemap has that many.
+	// maxOfflineListed is how much of a list is kept.
 	maxOfflineListed = 1000
 	maxOfflineLists  = 50
 	offlineAge       = 5 * time.Second

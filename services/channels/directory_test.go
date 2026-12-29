@@ -117,7 +117,7 @@ func TestListOfAllChannelsIsBounded(t *testing.T) {
 		t.Errorf("after the end there is %q", got)
 	}
 	if listings, _, err := s.List(Query{All: true, Limit: 1000}, nil); len(listings) != 1000 || err != nil {
-		t.Errorf("the sitemap gets %d channels, %v", len(listings), err)
+		t.Errorf("a long list has %d channels, %v", len(listings), err)
 	}
 
 	list, err := s.offlineList(channelrepository.Filter{}, &directory{})
@@ -129,6 +129,55 @@ func TestListOfAllChannelsIsBounded(t *testing.T) {
 			t.Error(err)
 		}
 	})
+}
+
+func TestForSearchEngines(t *testing.T) {
+	s := newTestChannels(t, "asked", "always", "hidden")
+	yes := true
+	for _, name := range []string{"asked", "always"} {
+		s.setDetails(name, Details{SearchEngines: &yes})
+	}
+	// More that said no, and all of them later.
+	s.addMany(1200)
+	s.exec("UPDATE channels SET last_live_at = ? WHERE id = 'c-asked'", s.clock.Add(-29*24*time.Hour))
+	s.exec("UPDATE channels SET last_live_at = ? WHERE id = 'c-always'", s.clock.Add(-40*24*time.Hour))
+	names := func() string {
+		t.Helper()
+		found, err := s.ForSearchEngines(s.clock.Add(-30*24*time.Hour), 1000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for _, channel := range found {
+			names = append(names, channel.Handle)
+		}
+		return strings.Join(names, " ")
+	}
+	if got := names(); got != "asked" {
+		t.Errorf("found %q", got)
+	}
+
+	s.goLive("always", 1, 40*24*60)
+	s.goLive("hidden", 1, 5)
+	if got := names(); got != "always asked" {
+		t.Errorf("with a stream that began long ago: %q", got)
+	}
+	for id, want := range map[string]bool{"c-always": true, "c-hidden": false, "c-asked": false, "c-nobody": false} {
+		if got := s.IsLiveForSearchEngines(id); got != want {
+			t.Errorf("%s: %t, want %t", id, got, want)
+		}
+	}
+	no := false
+	s.setDetails("always", Details{SearchEngines: &no})
+	if s.IsLiveForSearchEngines("c-always") || names() != "asked" {
+		t.Error("a change does not count at once")
+	}
+	if _, err := s.ds.DB.Exec("UPDATE accounts SET suspended_at = ? WHERE id = 'asked'", s.clock); err != nil {
+		t.Fatal(err)
+	}
+	if got := names(); got != "" {
+		t.Errorf("a suspended channel is there: %q", got)
+	}
 }
 
 func TestListingsHaveFollowers(t *testing.T) {

@@ -149,11 +149,12 @@ export const privacy: LegalDocument = {
           </p>
           <p>
             We store whether search engines may show your channel. You choose that in your
-            dashboard. If they may not, we tell them so and leave the channel out of the list of
-            pages that we give them. Most of them follow that, but it can take weeks until one
-            forgets a channel that it knew. On this site everybody can find the channel either way,
-            and a link to it that somebody shares elsewhere still shows a preview with your name,
-            picture and description.
+            dashboard. If they may not, we tell them so, also for its live picture, and leave the
+            channel out of the list of pages that we give them. We ask them never to list profile
+            pictures and banners on their own. Most of them follow that, but it can take weeks until
+            one forgets a channel that it knew. On this site everybody can find the channel either
+            way, and a link to it that somebody shares elsewhere still shows a preview with your
+            name, picture and description.
           </p>
           <p>
             We also store the IP addresses that your streams came from. They are only there for the

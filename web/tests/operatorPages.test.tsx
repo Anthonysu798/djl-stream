@@ -1,3 +1,5 @@
+import fs from 'fs';
+import { join } from 'path';
 import { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AccountsPage } from '../components/admin/platform/AccountsPage';
@@ -390,6 +392,32 @@ describe('history', () => {
     expect(screen.getByText('Mail server, Whose law applies, later')).toBeTruthy();
     expect(screen.getByText('Suspended')).toBeTruthy();
     expect(screen.getByText('something_later')).toBeTruthy();
+  });
+
+  it('has a label for every setting that the server can name', async () => {
+    const source = (file: string) =>
+      fs.readFileSync(join(__dirname, '../../webserver/handlers/platform', `${file}.go`), 'utf8');
+    const constants = Object.fromEntries(
+      [...source('adminAccounts').matchAll(/^\t(field\w+)\s*= "([^"]+)"/gm)].map(match =>
+        match.slice(1, 3),
+      ),
+    );
+    const [, list] = source('adminSafety').split('func changedSettings(');
+    const names = [...list.split('\n}')[0].matchAll(/^\t\t\{("?)([\w.]+)\1, before/gm)].map(
+      ([, quote, name]) => (quote ? name : constants[name]),
+    );
+    expect(names).toEqual(expect.arrayContaining(['signupsOpen', 'operator.privacyContact']));
+    expect(names).toHaveLength(list.split('\n}')[0].match(/before\..* != after\./g).length);
+
+    const entry = { id: 1, action: 'settings_changed', target: '', ipAddress: '' };
+    const actions = [{ ...entry, note: names.join(', '), createdAt: '2026-10-01T00:00:00Z' }];
+    serve({ [`GET ${ADMIN}/actions`]: { body: { total: 1, actions } } });
+    show(<HistoryPage />);
+    const labels = (await screen.findByText('Changed the settings')).nextSibling.textContent.split(
+      ', ',
+    );
+    expect(labels).toHaveLength(names.length);
+    expect(labels.filter(label => names.includes(label))).toEqual([]);
   });
 });
 

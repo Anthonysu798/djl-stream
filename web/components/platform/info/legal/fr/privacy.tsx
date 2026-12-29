@@ -163,12 +163,14 @@ export const privacy: LegalDocument = {
           </p>
           <p>
             Nous conservons si les moteurs de recherche peuvent montrer votre chaîne. Vous le
-            choisissez dans votre tableau de bord. S’ils ne le peuvent pas, nous le leur disons et
-            nous laissons la chaîne hors de la liste de pages que nous leur donnons. La plupart en
-            tiennent compte, mais il peut falloir des semaines pour que l’un d’eux oublie une chaîne
-            qu’il connaissait. Sur ce site, tout le monde peut trouver la chaîne dans tous les cas,
-            et un lien vers elle que quelqu’un partage ailleurs montre toujours un aperçu avec votre
-            nom, votre image et votre description.
+            choisissez dans votre tableau de bord. S’ils ne le peuvent pas, nous le leur disons,
+            aussi pour son image en direct, et nous laissons la chaîne hors de la liste de pages que
+            nous leur donnons. Nous leur demandons de ne jamais répertorier seules les images de
+            profil et les bannières. La plupart en tiennent compte, mais il peut falloir des
+            semaines pour que l’un d’eux oublie une chaîne qu’il connaissait. Sur ce site, tout le
+            monde peut trouver la chaîne dans tous les cas, et un lien vers elle que quelqu’un
+            partage ailleurs montre toujours un aperçu avec votre nom, votre image et votre
+            description.
           </p>
           <p>
             Nous conservons aussi les adresses IP d’où provenaient vos diffusions. Elles ne servent

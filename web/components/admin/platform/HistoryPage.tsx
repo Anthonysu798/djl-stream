@@ -35,6 +35,8 @@ const SETTINGS: Record<string, LocalizationKey> = {
   'operator.address': Operator.postalAddress,
   'operator.contact': Operator.contact,
   'operator.law': Operator.law,
+  'operator.privacyPerson': Operator.privacyPerson,
+  'operator.privacyContact': Operator.privacyContact,
 };
 
 // What the operator did, the latest first.

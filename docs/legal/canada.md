@@ -45,7 +45,7 @@ Sources: [PIPEDA](https://laws-lois.justice.gc.ca/eng/acts/P-8.6/) (sections 2, 
 **Applies?** The Privacy Commissioner published it in October 2026. It is guidance on PIPEDA and not a law, but it says how the Commissioner reads the law. It covers services that children are likely to use, also when they are not meant for them. A streaming site for people from 14 on is one.
 
 - It expects a parent's consent under 13, words that young people understand, the highest privacy by default, and public profiles that are **off** by default for children and not in search engines.
-- **Product:** the site does not know who is under 18, so a new channel starts out of search engines for everybody: `noindex` on its page, its player and its chat, and not in the sitemap (`webserver/handlers/pageMetadata.go`). The owner can allow it in the dashboard. Channels from before there was this choice stayed in search engines, so tell their owners about it.
+- **Product:** the site does not know who is under 18, so a new channel starts out of search engines for everybody: `noindex` on its page, its player, its chat and its live picture, and not in the sitemap (`webserver/handlers/pageMetadata.go`). Profile pictures and banners always have `noindex` (`services/media/service.go`). The owner can allow it in the dashboard. Channels from before there was this choice stayed in search engines, so tell their owners about it.
 - On the site itself every channel is still public and in the lists, whatever the age, and a shared link still has a preview. That part does not match the Code. **[Lawyer]**
 - **You:** write down how you decided about this in the privacy impact assessment.
 

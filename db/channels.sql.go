@@ -868,6 +868,48 @@ func (q *Queries) GetChannelsByID(ctx context.Context, ids []string) ([]ChannelD
 	return items, nil
 }
 
+const getChannelsForSearchEngines = `-- name: GetChannelsForSearchEngines :many
+SELECT accounts.username, channels.last_live_at FROM channels
+JOIN accounts ON accounts.id = channels.account_id
+WHERE channels.suspended = 0 AND channels.search_engines = 1 AND channels.last_live_at >= ?1
+ORDER BY channels.last_live_at DESC LIMIT ?2
+`
+
+type GetChannelsForSearchEnginesParams struct {
+	Since      sql.NullTime
+	MaxResults int64
+}
+
+type GetChannelsForSearchEnginesRow struct {
+	Username   string
+	LastLiveAt sql.NullTime
+}
+
+// For the sitemap: the channels that search engines may show and that were live
+// since then, the latest first.
+func (q *Queries) GetChannelsForSearchEngines(ctx context.Context, arg GetChannelsForSearchEnginesParams) ([]GetChannelsForSearchEnginesRow, error) {
+	rows, err := q.db.QueryContext(ctx, getChannelsForSearchEngines, arg.Since, arg.MaxResults)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetChannelsForSearchEnginesRow
+	for rows.Next() {
+		var i GetChannelsForSearchEnginesRow
+		if err := rows.Scan(&i.Username, &i.LastLiveAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getFollowedChannels = `-- name: GetFollowedChannels :many
 SELECT channel_details.id, channel_details.account_id, channel_details.stream_key_hash, channel_details.title, channel_details.language, channel_details.tags, channel_details.tags_key, channel_details.mature, channel_details.search_engines, channel_details.last_live_at, channel_details.chat_settings, channel_details.followers, channel_details.created_at, channel_details.user_id, channel_details.username, channel_details.username_key, channel_details.avatar, channel_details.email_verified_at, channel_details.suspended_at, channel_details.category_id, channel_details.category_slug, channel_details.category_name FROM channel_follows
 JOIN channel_details ON channel_details.id = channel_follows.channel_id

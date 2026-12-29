@@ -608,7 +608,7 @@
 			"deleteLater": "Messages that you wrote in other channels lose your name at once and are deleted after about 2 hours. Backup copies can keep your data for up to about 30 days.",
 			"deleteRecord": "If an account is suspended or was reported, the operator can keep a record of it for a limited time. The privacy policy says more.",
 			"searchTitle": "Can search engines find my channel?",
-			"searchHow": "Only if you want that. It is off for new channels. To turn it on, open your creator dashboard and choose “Let search engines show my channel”.",
+			"searchHow": "Only if you want that. It is off for new channels. To turn it on, open your creator dashboard and choose “Let search engines show my channel”. We always ask them not to list your profile picture and banner on their own.",
 			"searchLimits": "On this site, everybody can find and watch your channel either way, and a link to it still has a preview with your name and picture. After you turn it off, it can take weeks until a search engine forgets the channel.",
 			"legal": "Legal",
 			"terms": "Terms of service",

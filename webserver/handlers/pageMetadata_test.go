@@ -274,6 +274,26 @@ func TestNewChannelIsKeptOutOfSearchEngines(t *testing.T) {
 	site.showInSearchEngines(false)
 	check("turned off", false)
 
+	// A cache that has the page with the header must not be told that it is current.
+	etagOf := func(show bool) string {
+		site.showInSearchEngines(show)
+		return site.get("/vinylbea", browser).Header().Get("ETag")
+	}
+	hidden, shown := etagOf(false), etagOf(true)
+	if hidden == "" || shown == "" || hidden == shown {
+		t.Errorf("the ETags are %s and %s", hidden, shown)
+	}
+	for etag, want := range map[string]int{hidden: http.StatusOK, shown: http.StatusNotModified} {
+		request := httptest.NewRequest(http.MethodGet, "/vinylbea", nil)
+		request.Header.Set("User-Agent", browser)
+		request.Header.Set("If-None-Match", etag)
+		response := httptest.NewRecorder()
+		site.IndexHandler(response, request)
+		if response.Code != want {
+			t.Errorf("a cache with %s gets %d, want %d", etag, response.Code, want)
+		}
+	}
+
 	for _, address := range []string{"/main", "/embed/video/", "/embed/video/?channel=main", "/help/go-live/", "/category/music/"} {
 		if got := site.get(address, browser).Header().Get("X-Robots-Tag"); got != "" {
 			t.Errorf("%s has X-Robots-Tag %q", address, got)
