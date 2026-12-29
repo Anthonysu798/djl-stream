@@ -2,7 +2,6 @@ import { ReactElement, useEffect, useMemo, useState } from 'react';
 import { Button, Select } from 'antd';
 import cn from 'classnames';
 import { Interweave } from 'interweave';
-import { format } from 'date-fns';
 import { BubbleChatIcon, ViewIcon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
 import { useTranslation } from '../../../utils/useTranslation';
 import { MessageType } from '../../../types/chat';
@@ -11,7 +10,7 @@ import { isEmptyObject } from '../../../utils/format';
 import { Localization } from '../../../types/localization';
 import SegmentedControl from '../../../components/arc/segmented-control/segmented-control';
 import { DataColumn, DataTable } from '../../../components/admin/data/DataTable';
-import { formatWhen } from '../../../components/admin/data/formatWhen';
+import { formatExactly, formatWhen } from '../../../components/admin/data/formatWhen';
 import { LoadFailed } from '../../../components/admin/data/LoadFailed';
 import { NoMatches } from '../../../components/admin/data/NoMatches';
 import { Pill } from '../../../components/admin/data/Pill';
@@ -171,7 +170,7 @@ export default function Chat() {
       render: timestamp => {
         const date = new Date(timestamp);
         return (
-          <time className={listStyles.meta} dateTime={timestamp} title={format(date, 'PP pp')}>
+          <time className={listStyles.meta} dateTime={timestamp} title={formatExactly(date)}>
             {formatWhen(date)}
           </time>
         );

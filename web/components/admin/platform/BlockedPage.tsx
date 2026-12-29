@@ -4,12 +4,12 @@ import { CircleUnlock01Icon, UnavailableIcon } from '@hugeicons/core-free-icons'
 import { BlockedSource } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
-import { formatDateOnly } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';
 import { useToastStack } from '../../arc/toast-stack/toast-stack';
 import { Icon } from '../../ui/Icon/Icon';
 import { confirmAction } from '../data/confirmAction';
 import { DataColumn, DataTable } from '../data/DataTable';
+import { formatDateOnly } from '../data/formatWhen';
 import { LoadFailed } from '../data/LoadFailed';
 import { RowAction, RowActions } from '../data/RowActions';
 import { EmptyState, PageHeader, Panel } from '../ui/AdminPage';

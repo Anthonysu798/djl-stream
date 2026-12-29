@@ -508,6 +508,15 @@ func TestUrgentReportsComeFirst(t *testing.T) {
 	if order != "anna intimate, anna minors, cleo minors, anna spam, " {
 		t.Errorf("the order is %s", order)
 	}
+	if _, err := s.ds.DB.Exec("UPDATE accounts SET suspended_at = CURRENT_TIMESTAMP WHERE username = 'anna'"); err != nil {
+		t.Fatal(err)
+	}
+	reports, _, _ = s.OpenReports(0, 50)
+	for _, report := range reports {
+		if report.Suspended != (report.Username == "anna") {
+			t.Errorf("suspended = %t in the report about %s", report.Suspended, report.Username)
+		}
+	}
 	if total, urgent, err := s.CountOpenReports(); total != 4 || urgent != 3 || err != nil {
 		t.Errorf("%d reports, %d urgent, %v", total, urgent, err)
 	}

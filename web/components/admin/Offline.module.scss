@@ -89,7 +89,8 @@
   gap: 0.125rem;
   min-height: 3rem;
   margin: 0;
-  padding: 0 0.4375rem 0 1rem;
+  padding-block: 0;
+  padding-inline: 1rem 0.4375rem;
   border: 1px solid var(--ui-line);
   border-radius: var(--ui-radius);
   background: var(--ui-raised);
@@ -151,7 +152,7 @@
 .guide {
   margin: 0;
   padding: 1.375rem;
-  border-left: 1px solid var(--ui-line);
+  border-inline-start: 1px solid var(--ui-line);
 
   h2 {
     margin: 0;
@@ -288,11 +289,15 @@
 .arrow {
   align-self: center;
   color: var(--ui-text-3);
-  transition: transform var(--ui-base) var(--ui-ease-out);
+  transition: translate var(--ui-base) var(--ui-ease-out);
 }
 
 .check:hover .arrow {
-  transform: translateX(3px);
+  translate: 3px;
+}
+
+:global([dir='rtl']) .check:hover .arrow {
+  translate: -3px;
 }
 
 .chatNote {
@@ -364,7 +369,7 @@
 
   .guide {
     border-top: 1px solid var(--ui-line);
-    border-left: 0;
+    border-inline-start: 0;
   }
 }
 

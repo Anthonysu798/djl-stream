@@ -1205,6 +1205,9 @@ type ChannelReport struct {
 	// Reporter Empty once the account of the reporter was deleted.
 	Reporter string `json:"reporter"`
 
+	// Suspended Whether that account is suspended.
+	Suspended bool `json:"suspended"`
+
 	// Urgent Whether it is about something that can't wait. These come first.
 	Urgent bool `json:"urgent"`
 

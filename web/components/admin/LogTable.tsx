@@ -1,6 +1,6 @@
 import { FC, useMemo, useState } from 'react';
 import { Button, Input } from 'antd';
-import { format, isToday } from 'date-fns';
+import { isToday } from 'date-fns';
 import {
   Alert02Icon,
   AlertCircleIcon,
@@ -16,6 +16,7 @@ import SegmentedControl from '../arc/segmented-control/segmented-control';
 import { Icon } from '../ui/Icon/Icon';
 import { LinkedText } from '../ui/LinkedText/LinkedText';
 import { EmptyState } from './ui/AdminPage';
+import { formatExactly, formatMoment } from './data/formatWhen';
 import styles from './LogTable.module.scss';
 
 export type LogEntry = { time: string; level: string; message: string };
@@ -37,10 +38,15 @@ const icons = {
 // Longer messages start clamped and can be opened.
 const LONG = 150;
 
-const stamp = (time: string) => {
-  const date = new Date(time);
-  return format(date, isToday(date) ? 'HH:mm:ss' : 'MMM d HH:mm:ss');
-};
+// Always with 24 hours, so that the times stand below each other.
+const stamp = (time: string) =>
+  formatMoment(time, {
+    ...(!isToday(new Date(time)) && { month: 'short', day: 'numeric' }),
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  });
 
 const Entry: FC<{ entry: LogEntry }> = ({ entry }) => {
   const { t } = useTranslation();
@@ -51,7 +57,7 @@ const Entry: FC<{ entry: LogEntry }> = ({ entry }) => {
 
   return (
     <li className={styles.entry} data-level={level}>
-      <time className={styles.time} dateTime={time} title={format(new Date(time), 'PPpp')}>
+      <time className={styles.time} dateTime={time} title={formatExactly(time)}>
         {stamp(time)}
       </time>
       <span className={styles.level}>

@@ -8,12 +8,11 @@ import {
 import { AccountRecord } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
-import { formatDateOnly } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';
 import { Icon } from '../../ui/Icon/Icon';
 import { confirmAction } from '../data/confirmAction';
 import { DataColumn, DataTable } from '../data/DataTable';
-import { formatWhen } from '../data/formatWhen';
+import { formatDateOnly, formatWhen } from '../data/formatWhen';
 import { LoadFailed } from '../data/LoadFailed';
 import { RowAction, RowActions } from '../data/RowActions';
 import { EmptyState, PageHeader, Panel } from '../ui/AdminPage';

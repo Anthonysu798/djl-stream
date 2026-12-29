@@ -20,6 +20,7 @@ import { ServerStatusContext } from '../../utils/server-status-context';
 import { VIEWERS_OVER_TIME, PLAYBACK_CLIENT_DETAILS, fetchData } from '../../utils/apis';
 import { AdminLayout } from '../../components/layouts/AdminLayout';
 import { Localization } from '../../types/localization';
+import { formatNumber } from '../../components/admin/data/formatWhen';
 import styles from '../../components/admin/overview/monitoring.module.scss';
 
 const FETCH_INTERVAL = 60 * 1000; // 1 min
@@ -124,7 +125,7 @@ export default function ViewersOverTime() {
           label={t(V.average)}
           value={<RollingNumber value={average} decimals={average > 0 && average < 10 ? 1 : 0} />}
           note={
-            values.length > 0 && t(V.peakInPeriod, { count: Math.max(...values).toLocaleString() })
+            values.length > 0 && t(V.peakInPeriod, { count: formatNumber(Math.max(...values)) })
           }
         />
       </MetricGroup>
@@ -174,7 +175,7 @@ export default function ViewersOverTime() {
               height={320}
               downloadName="viewers"
               series={[{ name: t(V.viewers), data: audience }]}
-              formatValue={value => Math.round(value).toLocaleString()}
+              formatValue={value => formatNumber(Math.round(value))}
             />
           )}
         </div>

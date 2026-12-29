@@ -1,6 +1,5 @@
 import { Tooltip } from 'antd';
 import { SortOrder } from 'antd/lib/table/interface';
-import { formatDistanceToNow } from 'date-fns';
 import { FC } from 'react';
 import cn from 'classnames';
 import { UserMultiple02Icon } from '@hugeicons/core-free-icons';
@@ -12,6 +11,7 @@ import { formatUAstring } from '../../utils/format';
 import { Icon } from '../ui/Icon/Icon';
 import { EmptyState } from './ui/AdminPage';
 import { DataColumn, DataTable } from './data/DataTable';
+import { formatNumber, formatTimeSince } from './data/formatWhen';
 import styles from './PlaybackClientTable.module.scss';
 
 export type PlaybackClientTableProps = {
@@ -22,10 +22,10 @@ export type PlaybackClientTableProps = {
 // which is different from it having been measured as zero.
 const UNKNOWN = '-';
 
-const formatNumber = (value: number | null | undefined, digits: number): string =>
+const formatMeasurement = (value: number | null | undefined, digits: number): string =>
   value === null || value === undefined
     ? UNKNOWN
-    : value.toLocaleString(undefined, {
+    : formatNumber(value, {
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
       });
@@ -116,7 +116,7 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
           tag = (
             <Tooltip
               title={t(Localization.Admin.PlaybackClients.lastMeasured, {
-                age: formatDistanceToNow(new Date(playback.lastUpdate)),
+                age: formatTimeSince(playback.lastUpdate),
               })}
             >
               <span className={styles.source}>
@@ -167,7 +167,7 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
       dataIndex: 'firstSeen',
       key: 'firstSeen',
       defaultSortOrder: 'descend' as SortOrder,
-      render: (time: string) => formatDistanceToNow(new Date(time)),
+      render: (time: string) => formatTimeSince(time),
       sorter: (a: PlaybackClient, b: PlaybackClient) =>
         new Date(b.firstSeen).getTime() - new Date(a.firstSeen).getTime(),
       sortDirections: ['descend', 'ascend'] as SortOrder[],
@@ -193,8 +193,8 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
       label: t(Localization.Admin.PlaybackClients.speed),
       key: 'bandwidth',
       className: 'number-col',
-      align: 'right',
-      render: (_, client: PlaybackClient) => formatNumber(client.playback?.bandwidthKbps, 0),
+      align: 'end',
+      render: (_, client: PlaybackClient) => formatMeasurement(client.playback?.bandwidthKbps, 0),
       sorter: (a: PlaybackClient, b: PlaybackClient, sortOrder?: SortOrder) =>
         compareMeasurements(a.playback?.bandwidthKbps, b.playback?.bandwidthKbps, sortOrder),
       sortDirections: ['descend', 'ascend'] as SortOrder[],
@@ -209,8 +209,8 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
       label: t(Localization.Admin.PlaybackClients.quality),
       key: 'bitrate',
       className: 'number-col',
-      align: 'right',
-      render: (_, client: PlaybackClient) => formatNumber(client.playback?.bitrateKbps, 0),
+      align: 'end',
+      render: (_, client: PlaybackClient) => formatMeasurement(client.playback?.bitrateKbps, 0),
       sorter: (a: PlaybackClient, b: PlaybackClient, sortOrder?: SortOrder) =>
         compareMeasurements(a.playback?.bitrateKbps, b.playback?.bitrateKbps, sortOrder),
       sortDirections: ['descend', 'ascend'] as SortOrder[],
@@ -225,8 +225,8 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
       label: t(Localization.Admin.PlaybackClients.latency),
       key: 'latency',
       className: 'number-col',
-      align: 'right',
-      render: (_, client: PlaybackClient) => formatNumber(client.playback?.latencySeconds, 1),
+      align: 'end',
+      render: (_, client: PlaybackClient) => formatMeasurement(client.playback?.latencySeconds, 1),
       sorter: (a: PlaybackClient, b: PlaybackClient, sortOrder?: SortOrder) =>
         compareMeasurements(a.playback?.latencySeconds, b.playback?.latencySeconds, sortOrder),
       sortDirections: ['descend', 'ascend'] as SortOrder[],
@@ -241,8 +241,8 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
       label: t(Localization.Admin.PlaybackClients.segmentDownload),
       key: 'downloadDuration',
       className: 'number-col',
-      align: 'right',
-      render: (_, client: PlaybackClient) => formatNumber(client.playback?.downloadSeconds, 2),
+      align: 'end',
+      render: (_, client: PlaybackClient) => formatMeasurement(client.playback?.downloadSeconds, 2),
       sorter: (a: PlaybackClient, b: PlaybackClient, sortOrder?: SortOrder) =>
         compareMeasurements(a.playback?.downloadSeconds, b.playback?.downloadSeconds, sortOrder),
       sortDirections: ['descend', 'ascend'] as SortOrder[],
@@ -257,7 +257,7 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
       label: t(Localization.Admin.PlaybackClients.errors),
       key: 'errors',
       className: 'number-col',
-      align: 'right',
+      align: 'end',
       render: (_, client: PlaybackClient) => {
         const errors = client.playback?.errorCount;
         if (errors === null || errors === undefined) {
@@ -279,9 +279,9 @@ export const PlaybackClientTable: FC<PlaybackClientTableProps> = ({ data }) => {
       label: t(Localization.Admin.PlaybackClients.qualityChanges),
       key: 'qualityVariantChanges',
       className: 'number-col',
-      align: 'right',
+      align: 'end',
       render: (_, client: PlaybackClient) =>
-        formatNumber(client.playback?.qualityVariantChanges, 0),
+        formatMeasurement(client.playback?.qualityVariantChanges, 0),
       sorter: (a: PlaybackClient, b: PlaybackClient, sortOrder?: SortOrder) =>
         compareMeasurements(
           a.playback?.qualityVariantChanges,

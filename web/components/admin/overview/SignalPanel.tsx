@@ -5,6 +5,7 @@ import { Localization } from '../../../types/localization';
 import { formatIPAddress } from '../../../utils/format';
 import { ServerStatusContext } from '../../../utils/server-status-context';
 import { Panel } from '../ui/AdminPage';
+import { formatNumber } from '../data/formatWhen';
 import styles from './SignalPanel.module.scss';
 
 const { Home } = Localization.Admin;
@@ -29,7 +30,7 @@ const Row: FC<RowProps> = ({ name, details, note, bitrate, max, source }) => {
       </div>
       <div className={styles.rate}>
         <span className={styles.value}>
-          {bitrate ? bitrate.toLocaleString() : t(Home.unknown)}
+          {bitrate ? formatNumber(bitrate) : t(Home.unknown)}
           {bitrate ? <span className={styles.unit}> kbps</span> : null}
         </span>
         <span className={styles.track} aria-hidden="true">

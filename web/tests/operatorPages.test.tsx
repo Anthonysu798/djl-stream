@@ -203,6 +203,7 @@ describe('reports', () => {
     details: 'Plays a whole film.',
     createdAt: '2026-12-24T10:00:00Z',
     urgent: false,
+    suspended: false,
   };
 
   it('suspends the account behind a channel, but not the server itself', async () => {
@@ -293,6 +294,20 @@ describe('reports', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
     expect(await screen.findByText('vic is suspended')).toBeTruthy();
     expect(requests.some(({ name }) => name === `POST ${ADMIN}/accounts/a2/suspend`)).toBe(true);
+  });
+
+  it('says who is suspended already instead of offering it', async () => {
+    const other = { ...report, id: 'r2', accountId: 'a2', username: 'vic', suspended: false };
+    serve({
+      [`GET ${ADMIN}/reports`]: {
+        body: { total: 2, reports: [{ ...report, suspended: true }, other] },
+      },
+    });
+    show(<ReportsPage />);
+    expect(await screen.findByRole('button', { name: 'Suspend: vic' })).toBeTruthy();
+    const row = within(screen.getAllByRole('row')[1]);
+    expect(row.getByText('Suspended')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Suspend: mara_paints' })).toBeNull();
   });
 
   it('has pages, and nobody to suspend for a message of a deleted account', async () => {

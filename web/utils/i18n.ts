@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import english from '../i18n/en/translation.json';
 import { languageOf } from '../i18n/languages';
-import { setTimeWords, type TimeWords } from './format';
+import { setTimeWords, textDirection, type TimeWords } from './format';
 
 export interface Catalog {
   [key: string]: string | Catalog;
@@ -34,19 +34,31 @@ const publish = (next: State) => {
   listeners.forEach(listener => listener());
 };
 
+// Keeps an English text in one piece on a page that runs the other way. Its full
+// stop would stand at the wrong end.
+const isolateEnglish = (text: string) => `\u2066${text}\u2069`;
+
 // Fills what a language has no text for with the English one.
-export const withFallbackTranslations = (catalog: Catalog, fallback: Catalog): Catalog => {
+export const withFallbackTranslations = (
+  catalog: Catalog,
+  fallback: Catalog,
+  mark = (text: string) => text,
+): Catalog => {
   const merged = { ...catalog };
   Object.entries(fallback).forEach(([key, fallbackValue]) => {
     const value = merged[key];
     if (typeof fallbackValue === 'string') {
       if (typeof value !== 'string' || value.trim() === '') {
-        merged[key] = fallbackValue;
+        merged[key] = mark(fallbackValue);
       }
       return;
     }
 
-    merged[key] = withFallbackTranslations(typeof value === 'object' ? value : {}, fallbackValue);
+    merged[key] = withFallbackTranslations(
+      typeof value === 'object' ? value : {},
+      fallbackValue,
+      mark,
+    );
   });
   return merged;
 };
@@ -129,7 +141,11 @@ export const showLanguage = async (code: string): Promise<boolean> => {
         import(`../i18n/${code}/translation.json`),
         loadTimeWords(code),
       ]);
-      loaded[code] = withFallbackTranslations((file.default ?? file) as Catalog, bundled.catalog);
+      loaded[code] = withFallbackTranslations(
+        (file.default ?? file) as Catalog,
+        bundled.catalog,
+        textDirection(code) === 'rtl' ? isolateEnglish : undefined,
+      );
     } catch (e) {
       console.error(`unable to load the '${code}' translation catalog`, e);
       settle();
@@ -193,6 +209,9 @@ const useLanguageState = () =>
     () => bundled,
   );
 
+// For what is written outside of a component.
+export const currentLanguage = () => state.lang;
+
 export const useSelectedLanguage = () => ({ lang: useLanguageState().lang });
 
 export const useLanguageSettled = () =>
@@ -205,9 +224,12 @@ export const useLanguageSettled = () =>
 // For the Translation component and utils/useTranslation. Everything else uses
 // one of those two.
 export const useTranslation = () => {
-  const { catalog } = useLanguageState();
+  const { catalog, lang } = useLanguageState();
   return useMemo(
-    () => ({ t: (key: string, vars?: Record<string, any>) => translate(catalog, key, vars) }),
-    [catalog],
+    () => ({
+      lang,
+      t: (key: string, vars?: Record<string, any>) => translate(catalog, key, vars),
+    }),
+    [catalog, lang],
   );
 };

@@ -200,8 +200,17 @@ function buildTheme(
 // holder per call, Modal.confirm renders fresh per call), so statics opened
 // after an appearance change pick up the latest tokens.
 let staticsTheme: ThemeConfig = buildTheme({});
+let staticsDirection: 'ltr' | 'rtl' = 'ltr';
+
+// Ant Design would put a space between the two signs of a Chinese or Japanese word.
+const BUTTON = { autoInsertSpace: false };
+
 ConfigProvider.config({
-  holderRender: node => <ConfigProvider theme={staticsTheme}>{node}</ConfigProvider>,
+  holderRender: node => (
+    <ConfigProvider theme={staticsTheme} direction={staticsDirection} button={BUTTON}>
+      {node}
+    </ConfigProvider>
+  ),
 });
 
 export type AntdProviderProps = {
@@ -220,10 +229,11 @@ export const AntdProvider: FC<AntdProviderProps> = ({ children }) => {
 
   useEffect(() => {
     staticsTheme = theme;
-  }, [theme]);
+    staticsDirection = direction;
+  }, [theme, direction]);
 
   return (
-    <ConfigProvider theme={theme} direction={direction}>
+    <ConfigProvider theme={theme} direction={direction} button={BUTTON}>
       {children}
     </ConfigProvider>
   );

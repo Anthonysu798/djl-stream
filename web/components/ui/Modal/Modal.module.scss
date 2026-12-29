@@ -91,7 +91,8 @@ $sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
   :global(.ant-modal-header) {
     flex: none;
     margin: 0;
-    padding: 1.125rem 4rem 0.75rem 1.5rem;
+    padding-block: 1.125rem 0.75rem;
+    padding-inline: 1.5rem 4rem;
     color: var(--theme-color-components-modal-header-text);
     background: var(--theme-color-components-modal-header-background);
     border-radius: 0;
@@ -185,7 +186,8 @@ $sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
     }
 
     :global(.ant-modal-header) {
-      padding: 1.25rem 4rem 0.75rem 1.25rem;
+      padding-block: 1.25rem 0.75rem;
+      padding-inline: 1.25rem 4rem;
       touch-action: none;
     }
 
@@ -224,10 +226,10 @@ $sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
       position: absolute;
       z-index: 1;
       top: 0.5rem;
-      left: 50%;
+      inset-inline: 0;
       width: 2.25rem;
       height: 0.25rem;
-      margin-left: -1.125rem;
+      margin-inline: auto;
       border-radius: var(--ui-radius-pill);
       background: var(--ui-line-strong);
       content: '';

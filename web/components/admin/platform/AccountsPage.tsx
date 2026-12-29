@@ -14,7 +14,6 @@ import {
 import { AccountRecordKind, AdminAccount } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
-import { formatDateOnly } from '../../../utils/format';
 import { returnMenuFocus } from '../../../utils/returnMenuFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import SegmentedControl from '../../arc/segmented-control/segmented-control';
@@ -22,7 +21,7 @@ import { Avatar } from '../../platform/Avatar/Avatar';
 import { Icon } from '../../ui/Icon/Icon';
 import { confirmAction } from '../data/confirmAction';
 import { DataColumn, DataTable } from '../data/DataTable';
-import { formatWhen } from '../data/formatWhen';
+import { formatDateOnly, formatNumber, formatWhen } from '../data/formatWhen';
 import { LoadFailed } from '../data/LoadFailed';
 import { NoMatches } from '../data/NoMatches';
 import { Pill } from '../data/Pill';
@@ -271,7 +270,7 @@ export const AccountsPage: FC = () => {
       key: 'followers',
       width: '7rem',
       align: 'end',
-      render: (_, { followerCount }) => followerCount.toLocaleString(),
+      render: (_, { followerCount }) => formatNumber(followerCount),
     },
     {
       key: 'actions',

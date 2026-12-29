@@ -1,11 +1,11 @@
 /* The region only holds the list; it never blocks clicks outside the toasts themselves. */
 .viewport { position: fixed; z-index: 60; bottom: var(--toast-bottom, var(--space-6)); width: min(22.5rem, calc(100% - var(--space-8))); pointer-events: none; }
-.bottom-right { right: var(--toast-end, var(--space-6)); }
-.bottom-left { left: var(--space-6); }
+.bottom-right { inset-inline-end: var(--toast-end, var(--space-6)); }
+.bottom-left { inset-inline-start: var(--space-6); }
 .bottom-center { right: 0; left: 0; margin-inline: auto; }
 .contained { position: absolute; z-index: 2; bottom: var(--space-4); }
-.contained.bottom-right { right: var(--space-4); }
-.contained.bottom-left { left: var(--space-4); }
+.contained.bottom-right { inset-inline-end: var(--space-4); }
+.contained.bottom-left { inset-inline-start: var(--space-4); }
 @media (max-width: 30rem) { .viewport:not(.contained) { right: 0; bottom: var(--toast-bottom, var(--space-4)); left: 0; margin-inline: auto; } }
 
 /* Toasts hang from the bottom of the list. Its height covers the gaps between open toasts, so hover survives the space between them. */
@@ -18,7 +18,7 @@
 .item[data-front="false"][data-expanded="false"] .card { background: var(--surface-muted); }
 .card[data-dragging] { cursor: grabbing; user-select: none; }
 
-.content { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); }
+.content { display: flex; align-items: flex-start; gap: var(--space-3); padding-block: var(--space-3); padding-inline: var(--space-4) var(--space-3); }
 .icon { position: relative; display: grid; width: 18px; height: 20px; flex: none; place-items: center; color: var(--text-muted); transition: color var(--duration-fast) var(--ease-standard); }
 .icon[data-type="success"] { color: var(--success); }
 .icon[data-type="info"] { color: var(--info, var(--accent)); }
@@ -27,7 +27,7 @@
 .glyph { grid-area: 1 / 1; display: grid; place-items: center; }
 .glyph svg { display: block; }
 /* The spinner turns only while something is loading; the icon swap is its stop. */
-.spinner { display: block; width: 15px; height: 15px; border: 1.75px solid currentColor; border-right-color: transparent; border-radius: var(--radius-pill); animation: spin .8s linear infinite; }
+.spinner { display: block; width: 15px; height: 15px; border: 1.75px solid currentColor; border-inline-end-color: transparent; border-radius: var(--radius-pill); animation: spin .8s linear infinite; }
 
 .copy { position: relative; min-width: 0; flex: 1; font-size: var(--text-sm); letter-spacing: var(--tracking-body); line-height: 20px; }
 .title { position: relative; display: block; font-weight: 500; }
@@ -40,7 +40,7 @@
 /* A narrow toast keeps its copy wide: the action drops under the copy instead of squeezing it. */
 @container (max-width: 21rem) {
   .content { flex-wrap: wrap; row-gap: var(--space-2); }
-  .actionSlot { order: 1; flex-basis: 100%; justify-content: flex-start; margin-top: 0; padding-left: calc(18px + var(--space-3)); }
+  .actionSlot { order: 1; flex-basis: 100%; justify-content: flex-start; margin-top: 0; padding-inline-start: calc(18px + var(--space-3)); }
 }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -50,8 +50,8 @@
   .spinner { animation: none; }
 }
 
-.close.close { margin: -6px -4px -6px 0; }
+.close.close { margin-block: -6px; margin-inline: 0 -4px; }
 .copy { overflow-wrap: anywhere; }
 @media (pointer: coarse) {
-  .close.close { width: 44px; min-height: 44px; margin: -12px -8px -12px 0; }
+  .close.close { width: 44px; min-height: 44px; margin-block: -12px; margin-inline: 0 -8px; }
 }

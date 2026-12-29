@@ -25,7 +25,8 @@
 }
 
 .count {
-  padding: 0 0.625rem 0 0.75rem;
+  padding-block: 0;
+  padding-inline: 0.75rem 0.625rem;
   font-size: 0.875rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;

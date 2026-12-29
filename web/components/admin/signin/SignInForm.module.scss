@@ -31,7 +31,8 @@
   align-items: center;
   gap: 0.5rem;
   margin: 0;
-  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem 0.5rem;
   border-radius: var(--ui-radius);
   background: var(--ui-raised);
 

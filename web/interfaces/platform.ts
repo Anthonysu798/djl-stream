@@ -354,6 +354,8 @@ export type ChannelReport = {
   // account.
   accountId: string;
   username: string;
+  // Whether that account is suspended by now.
+  suspended: boolean;
   // Empty once the account of the reporter was deleted.
   reporter: string;
   reason: string;

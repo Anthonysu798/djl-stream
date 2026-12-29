@@ -3,11 +3,13 @@ import Head from 'next/head';
 import { ConsentScreen } from '../../components/admin/authorize/ConsentScreen';
 import { SignedOutDialog } from '../../components/admin/signin/SignedOutDialog';
 import { useApplyUiTheme } from '../../components/theme/uiTheme';
+import { useApplyTextDirection } from '../../components/theme/useTextDirection';
 import { fetchData, INDIEAUTH_ANSWER, SERVER_CONFIG } from '../../utils/apis';
 import { AuthorizeRequest, readAuthorizeRequest } from '../../utils/authorizeRequest';
 
 export default function Authorize() {
   useApplyUiTheme();
+  useApplyTextDirection();
   // Undefined until the address has been read, which only the browser can do.
   const [request, setRequest] = useState<AuthorizeRequest | null>();
   const [loadFailed, setLoadFailed] = useState(false);

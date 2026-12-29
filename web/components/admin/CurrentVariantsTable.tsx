@@ -22,6 +22,7 @@ import { Icon } from '../ui/Icon/Icon';
 import { FormStatusIndicator } from './FormStatusIndicator';
 import { Panel } from './ui/AdminPage';
 import { VideoVariantForm } from './VideoVariantForm';
+import { formatNumber } from './data/formatWhen';
 import styles from './CurrentVariantsTable.module.scss';
 
 const { Video: Text } = Localization.Admin;
@@ -65,7 +66,7 @@ const VariantRow: FC<VariantRowProps> = ({ variant, isLast, onEdit, onDelete }) 
         <span>
           {!videoBitrate || videoPassthrough
             ? t(Text.sameAsSource)
-            : `${videoBitrate.toLocaleString()} kbps`}
+            : `${formatNumber(videoBitrate)} kbps`}
         </span>
         <span className={styles.track} aria-hidden="true">
           <span

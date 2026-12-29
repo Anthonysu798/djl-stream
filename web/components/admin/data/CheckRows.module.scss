@@ -7,7 +7,7 @@
 
 // Floated, because a legend otherwise refuses to share its line.
 .legend {
-  float: left;
+  float: inline-start;
   width: auto;
   margin: 0;
   padding: 0;

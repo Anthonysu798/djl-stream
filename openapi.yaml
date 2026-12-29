@@ -9206,6 +9206,7 @@ components:
         - channel
         - accountId
         - username
+        - suspended
         - reporter
         - reason
         - details
@@ -9223,6 +9224,9 @@ components:
         username:
           type: string
           description: The name of that account.
+        suspended:
+          type: boolean
+          description: Whether that account is suspended.
         reporter:
           type: string
           description: Empty once the account of the reporter was deleted.

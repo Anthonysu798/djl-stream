@@ -33,6 +33,8 @@ type Report struct {
 	// own channel, and for a message whose author had deleted their account.
 	AccountID string
 	Username  string
+	// Suspended is set while that account is suspended.
+	Suspended bool
 	// Reporter is a username.
 	Reporter  string
 	Reason    string
@@ -223,6 +225,7 @@ func (r *Repository) OpenReports(offset, limit int) ([]Report, error) {
 			Channel:            reportedHandle(row.ChannelReport.ChannelID, row.Channel),
 			AccountID:          row.ChannelReport.AccountID,
 			Username:           row.Username,
+			Suspended:          row.Suspended,
 			Reporter:           row.Reporter,
 			Reason:             row.ChannelReport.Reason,
 			Details:            row.ChannelReport.Details,
