@@ -25,6 +25,7 @@ func (h *Handler) GetPlatformReports(w http.ResponseWriter, _ *http.Request, par
 			Channel:   report.Channel,
 			AccountId: report.AccountID,
 			Username:  report.Username,
+			Suspended: report.Suspended,
 			Reporter:  report.Reporter,
 			Reason:    report.Reason,
 			Details:   report.Details,

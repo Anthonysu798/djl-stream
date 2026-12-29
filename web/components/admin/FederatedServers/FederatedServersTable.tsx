@@ -1,4 +1,4 @@
-import { format, isValid, parseISO } from 'date-fns';
+import { isValid, parseISO } from 'date-fns';
 import { FC, useRef, useState } from 'react';
 import { Button, message, Popconfirm } from 'antd';
 import {
@@ -12,7 +12,7 @@ import { useTranslation } from '../../../utils/useTranslation';
 import { Localization } from '../../../types/localization';
 import { Icon } from '../../ui/Icon/Icon';
 import { DataColumn, DataTable } from '../data/DataTable';
-import { formatWhen } from '../data/formatWhen';
+import { formatDateOnly, formatWhen } from '../data/formatWhen';
 import { Peer } from '../data/Peer';
 import { Pill } from '../data/Pill';
 import { RowAction, RowActions } from '../data/RowActions';
@@ -157,9 +157,7 @@ export const FederatedServersTable: FC<FederatedServersTableProps> = ({
       dataIndex: 'addedAt',
       key: 'addedAt',
       width: '8.5rem',
-      render: value => (
-        <span className={styles.when}>{formatDate(value, date => format(date, 'PP'))}</span>
-      ),
+      render: value => <span className={styles.when}>{formatDate(value, formatDateOnly)}</span>,
     },
     {
       key: 'actions',

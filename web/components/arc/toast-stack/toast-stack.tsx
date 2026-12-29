@@ -50,7 +50,7 @@ export interface ToastStackProviderProps {
 /**
  * The viewport for a toast stack. Render it once inside a `ToastStackProvider` and call `useToastStack()` anywhere below.
  * Use it for short, non-blocking results of what someone just did: new toasts rise from the bottom edge, older ones tuck behind,
- * and hovering or focusing the stack fans it out into a list. Toasts pause while the stack is open or the tab is hidden, and swipe right to dismiss.
+ * and hovering or focusing the stack fans it out into a list. Toasts pause while the stack is open or the tab is hidden, and swipe outward to dismiss.
  */
 export interface ToastStackProps {
   /** Accessible name of the notification region. */
@@ -229,7 +229,9 @@ function ToastItem({ dismissLabel, typeLabels, toast, target, expanded, front, h
   const opacity = useMotionValue(0);
   const contentOpacity = useMotionValue(1);
   const x = useMotionValue(0);
-  const swipeFade = useTransform(x, value => value > 0 ? 1 - Math.min(value / SWIPE_FADE, 1) * .75 : 1);
+  /** Toasts leave towards the edge that they are at, which is the left one on a mirrored page. */
+  const outward = () => itemRef.current && getComputedStyle(itemRef.current).direction === "rtl" ? -1 : 1;
+  const swipeFade = useTransform(x, value => value * outward() > 0 ? 1 - Math.min(Math.abs(value) / SWIPE_FADE, 1) * .75 : 1);
   /** The expanded state the last target was applied under; null until the toast has entered. */
   const applied = useRef<boolean | null>(null);
   const swiped = useRef(false);
@@ -322,9 +324,10 @@ function ToastItem({ dismissLabel, typeLabels, toast, target, expanded, front, h
       window.getSelection()?.removeAllRanges();
       onDragChange(true);
     }
-    const raw = current.origin + event.clientX - current.startX;
-    // Right follows the finger 1:1; left is the wrong way, so it resists like an overscroll.
-    x.set(raw >= 0 ? raw : -rubberBand(-raw, event.currentTarget.offsetWidth));
+    const out = outward();
+    const raw = current.origin * out + (event.clientX - current.startX) * out;
+    // Outward follows the finger 1:1; inward is the wrong way, so it resists like an overscroll.
+    x.set((raw >= 0 ? raw : -rubberBand(-raw, event.currentTarget.offsetWidth)) * out);
     current.samples.push({ t: event.timeStamp, x: raw });
     while (current.samples.length > 2 && event.timeStamp - current.samples[0]!.t > 100) current.samples.shift();
   }
@@ -340,15 +343,16 @@ function ToastItem({ dismissLabel, typeLabels, toast, target, expanded, front, h
     // A finger that stopped before lifting carries no throw.
     const velocity = cancelled || !first || !last || last.t === first.t || event.timeStamp - last.t > 60 ? 0 : (last.x - first.x) / (last.t - first.t) * 1000;
     const width = event.currentTarget.offsetWidth;
-    const offset = x.get();
+    const out = outward();
+    const offset = x.get() * out;
     if (!cancelled && offset > 0 && velocity > -200 && offset + project(velocity) > width * .4) {
       swiped.current = true;
-      if (!reduce) animate(x, width + 40, { ...motionTokens.spring.smooth, velocity: Math.max(velocity, 0) });
+      if (!reduce) animate(x, (width + 40) * out, { ...motionTokens.spring.smooth, velocity: Math.max(velocity, 0) * out });
       store.dismiss(id);
       return;
     }
     if (reduce) x.jump(0);
-    else animate(x, 0, { ...motionTokens.spring.snappy, velocity: offset < 0 ? velocity * .3 : velocity });
+    else animate(x, 0, { ...motionTokens.spring.snappy, velocity: (offset < 0 ? velocity * .3 : velocity) * out });
   }
 
   function onCardClick(event: MouseEvent<HTMLDivElement>) {

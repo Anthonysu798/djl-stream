@@ -43,9 +43,9 @@ export const ChatEventMessage: FC<ChatEventMessageProps> = ({
 
   return (
     <ChatNotice icon={icon}>
-      <span className={styles.user} style={authorStyle(userColor)}>
+      <bdi className={styles.user} style={authorStyle(userColor)}>
         {displayName}
-      </span>{' '}
+      </bdi>{' '}
       {isAuthorModerator && (
         <>
           <ModerationBadge userColor={userColor} />{' '}

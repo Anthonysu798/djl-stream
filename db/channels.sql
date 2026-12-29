@@ -256,7 +256,7 @@ WHERE messages.id = sqlc.arg('message_id') AND NOT EXISTS (
 -- The urgent ones first, then those of people with a confirmed address, then the
 -- oldest. The reporter is empty once their account was deleted, and the channel once
 -- it is gone. The page is found first, so that the rest is only read for that.
-SELECT sqlc.embed(channel_reports), COALESCE(owners.username, '') AS channel, COALESCE(reported.username, '') AS username,
+SELECT sqlc.embed(channel_reports), COALESCE(owners.username, '') AS channel, COALESCE(reported.username, '') AS username, reported.suspended_at IS NOT NULL AS suspended,
 	COALESCE(reporters.username, '') AS reporter, COALESCE(broadcasts.title, '') AS broadcast_title, broadcasts.started_at AS broadcast_started_at
 FROM channel_reports
 LEFT JOIN channels ON channels.id = channel_reports.channel_id

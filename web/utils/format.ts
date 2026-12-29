@@ -1,12 +1,5 @@
-import { format } from 'date-fns';
 import Bowser from 'bowser';
 import { languageOf } from '../i18n/languages';
-
-// formatDateOnly renders just the calendar date (no time of day), e.g.
-// "Jun 25, 2026". Used for the admin user table's "Created" column.
-export function formatDateOnly(date: string | Date) {
-  return format(new Date(date), 'MMM d, yyyy');
-}
 
 // The way a language is written.
 export const textDirection = (lang: string): 'ltr' | 'rtl' =>
@@ -22,6 +15,15 @@ export const intlLocale = (lang: string) => {
   // The Sindhi texts are written with the digits 0 to 9.
   const tag = lang === 'sd' ? 'sd-u-nu-latn' : languageTag(lang);
   return Intl.DateTimeFormat.supportedLocalesOf(tag).length > 0 ? tag : 'en';
+};
+
+// What a language is called in the language of the page.
+export const languageName = (code: string, lang: string) => {
+  try {
+    return new Intl.DisplayNames([intlLocale(lang)], { type: 'language' }).of(code);
+  } catch {
+    return code;
+  }
 };
 
 // How a language writes a number of something, with {n} for the number. The second

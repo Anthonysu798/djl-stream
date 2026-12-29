@@ -3,6 +3,7 @@ import Head from 'next/head';
 import { SignInScreen } from '../../components/admin/signin/SignInScreen';
 import type { StreamState } from '../../components/admin/signin/Studio';
 import { useApplyUiTheme } from '../../components/theme/uiTheme';
+import { useApplyTextDirection } from '../../components/theme/useTextDirection';
 import { FETCH_INTERVAL, getUnauthedData } from '../../utils/apis';
 import { adminDestination } from '../../utils/adminSession';
 import { useTranslation } from '../../utils/useTranslation';
@@ -10,6 +11,7 @@ import { Localization } from '../../types/localization';
 
 export default function Login() {
   useApplyUiTheme();
+  useApplyTextDirection();
   const { t } = useTranslation();
   const [stream, setStream] = useState<StreamState>();
   const [serverName, setServerName] = useState('');

@@ -66,7 +66,7 @@ export const TopBar: FC<TopBarProps> = ({
           aria-pressed={rail}
           onClick={onToggleRail}
         >
-          <Icon icon={SidebarLeftIcon} />
+          <Icon icon={SidebarLeftIcon} mirrors />
         </button>
       </Tooltip>
 

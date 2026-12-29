@@ -1,6 +1,6 @@
 import { FC, useContext, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { format, getUnixTime, isToday } from 'date-fns';
+import { getUnixTime } from 'date-fns';
 import { Button } from 'antd';
 import {
   ArrowUpRight01Icon,
@@ -21,6 +21,7 @@ import { useStreamEnd } from '../shell/useStreamEnd';
 import { EmptyState, Metric, MetricGroup, Panel } from '../ui/AdminPage';
 import { SignalPanel } from './SignalPanel';
 import { StreamPreview } from './StreamPreview';
+import { formatNumber, formatWhen } from '../data/formatWhen';
 import styles from './LiveOverview.module.scss';
 
 const { EndStream, Home } = Localization.Admin;
@@ -39,7 +40,6 @@ export const LiveOverview: FC<{ logs: object[] }> = ({ logs }) => {
   } = useContext(ServerStatusContext);
   const { endStream } = useStreamEnd();
   const [audience, setAudience] = useState<number[]>([]);
-  const started = new Date(broadcaster.time);
 
   useEffect(() => {
     const load = async () => {
@@ -73,7 +73,7 @@ export const LiveOverview: FC<{ logs: object[] }> = ({ logs }) => {
             </div>
             <a href="/" target="_blank" rel="noopener noreferrer" className={styles.open}>
               {t(Home.openPage)}
-              <Icon icon={ArrowUpRight01Icon} size={14} />
+              <Icon icon={ArrowUpRight01Icon} size={14} mirrors />
             </a>
             <Button icon={<Icon icon={StopCircleIcon} size={16} />} onClick={endStream}>
               {t(EndStream.action)}
@@ -94,13 +94,13 @@ export const LiveOverview: FC<{ logs: object[] }> = ({ logs }) => {
           note={
             sessionPeakViewerCount >= overallPeakViewerCount && sessionPeakViewerCount > 0
               ? t(Home.peakRecord)
-              : t(Home.peakNote, { count: overallPeakViewerCount.toLocaleString() })
+              : t(Home.peakNote, { count: formatNumber(overallPeakViewerCount) })
           }
         />
         <Metric
           label={t(Home.uptime)}
           value={<Uptime since={broadcaster.time} />}
-          note={t(Home.started, { time: format(started, isToday(started) ? 'p' : 'MMM d, p') })}
+          note={t(Home.started, { time: formatWhen(broadcaster.time) })}
         />
         <Metric
           label={t(Home.inbound)}

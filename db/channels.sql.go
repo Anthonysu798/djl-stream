@@ -1357,7 +1357,7 @@ func (q *Queries) GetModeratorRolesOfAccount(ctx context.Context, accountID stri
 }
 
 const getOpenChannelReports = `-- name: GetOpenChannelReports :many
-SELECT channel_reports.id, channel_reports.channel_id, channel_reports.account_id, channel_reports.reporter_id, channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.resolved_at, channel_reports.broadcast_id, channel_reports.urgent, channel_reports.resolution, channel_reports.message_id, channel_reports.message_body, channel_reports.message_at, channel_reports.message_hidden, channel_reports.reporter_confirmed, COALESCE(owners.username, '') AS channel, COALESCE(reported.username, '') AS username,
+SELECT channel_reports.id, channel_reports.channel_id, channel_reports.account_id, channel_reports.reporter_id, channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.resolved_at, channel_reports.broadcast_id, channel_reports.urgent, channel_reports.resolution, channel_reports.message_id, channel_reports.message_body, channel_reports.message_at, channel_reports.message_hidden, channel_reports.reporter_confirmed, COALESCE(owners.username, '') AS channel, COALESCE(reported.username, '') AS username, reported.suspended_at IS NOT NULL AS suspended,
 	COALESCE(reporters.username, '') AS reporter, COALESCE(broadcasts.title, '') AS broadcast_title, broadcasts.started_at AS broadcast_started_at
 FROM channel_reports
 LEFT JOIN channels ON channels.id = channel_reports.channel_id
@@ -1381,6 +1381,7 @@ type GetOpenChannelReportsRow struct {
 	ChannelReport      ChannelReport
 	Channel            string
 	Username           string
+	Suspended          bool
 	Reporter           string
 	BroadcastTitle     string
 	BroadcastStartedAt sql.NullTime
@@ -1417,6 +1418,7 @@ func (q *Queries) GetOpenChannelReports(ctx context.Context, arg GetOpenChannelR
 			&i.ChannelReport.ReporterConfirmed,
 			&i.Channel,
 			&i.Username,
+			&i.Suspended,
 			&i.Reporter,
 			&i.BroadcastTitle,
 			&i.BroadcastStartedAt,

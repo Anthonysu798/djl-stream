@@ -1,6 +1,5 @@
 import { Input } from 'antd';
 import { FilterDropdownProps, SortOrder } from 'antd/lib/table/interface';
-import { formatDistanceToNow } from 'date-fns';
 import { FC } from 'react';
 import cn from 'classnames';
 import { useTranslation } from '../../utils/i18n';
@@ -14,6 +13,7 @@ import { formatUAstring } from '../../utils/format';
 import { Icon } from '../ui/Icon/Icon';
 import { EmptyState } from './ui/AdminPage';
 import { DataColumn, DataTable } from './data/DataTable';
+import { formatTimeSince } from './data/formatWhen';
 import styles from './ClientTable.module.scss';
 
 export type ClientTableProps = {
@@ -71,7 +71,7 @@ export const ClientTable: FC<ClientTableProps> = ({ data, onChanged }) => {
       dataIndex: 'messageCount',
       key: 'messageCount',
       className: 'number-col',
-      align: 'right',
+      align: 'end',
       sorter: (a: any, b: any) => a.messageCount - b.messageCount,
       sortDirections: ['descend', 'ascend'] as SortOrder[],
     },
@@ -80,7 +80,7 @@ export const ClientTable: FC<ClientTableProps> = ({ data, onChanged }) => {
       dataIndex: 'connectedAt',
       key: 'connectedAt',
       defaultSortOrder: 'ascend',
-      render: (time: Date) => formatDistanceToNow(new Date(time)),
+      render: (time: Date) => formatTimeSince(time),
       sorter: (a: any, b: any) =>
         new Date(b.connectedAt).getTime() - new Date(a.connectedAt).getTime(),
       sortDirections: ['descend', 'ascend'] as SortOrder[],

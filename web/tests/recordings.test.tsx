@@ -11,7 +11,7 @@ jest.mock('next/router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('../utils/i18n', () => {
   const t = (key: string, vars?: Record<string, string | number>) =>
     [key, ...Object.values(vars ?? {})].join(' ');
-  return { useTranslation: () => ({ t }) };
+  return { currentLanguage: () => 'en', useTranslation: () => ({ t }) };
 });
 
 const GB = 1024 ** 3;

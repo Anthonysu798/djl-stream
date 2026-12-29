@@ -5,13 +5,12 @@ import { NOTICES_CHANGED_EVENT } from '../../../hooks/useOpenReports';
 import { CopyrightNotice } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
-import { formatDateOnly } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';
 import { useToastStack } from '../../arc/toast-stack/toast-stack';
 import { Icon } from '../../ui/Icon/Icon';
 import { confirmAction } from '../data/confirmAction';
 import { DataColumn, DataTable } from '../data/DataTable';
-import { formatWhen } from '../data/formatWhen';
+import { formatDateOnly, formatWhen } from '../data/formatWhen';
 import { LoadFailed } from '../data/LoadFailed';
 import { Pill, PillGroup } from '../data/Pill';
 import { SelectionBar } from '../data/SelectionBar';
@@ -96,7 +95,9 @@ export const CopyrightPage: FC = () => {
       narrow: 'lead',
       render: (_, { claimant, reference, receivedAt, source }) => (
         <span className={styles.stack}>
-          <strong>{claimant}</strong>
+          <strong>
+            <bdi>{claimant}</bdi>
+          </strong>
           <span>
             {source === 'form' ? formatWhen(receivedAt) : formatDateOnly(receivedAt)}, {reference}
           </span>
@@ -106,7 +107,7 @@ export const CopyrightPage: FC = () => {
     {
       title: t(Operator.channel),
       key: 'channel',
-      render: (_, { channel }) => <span className={styles.value}>{channel}</span>,
+      render: (_, { channel }) => <bdi className={styles.value}>{channel}</bdi>,
     },
     {
       title: t(Copyright.state),

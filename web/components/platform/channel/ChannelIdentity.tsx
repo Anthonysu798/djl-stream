@@ -10,7 +10,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { ChannelPage } from '../../../interfaces/platform';
 import { Localization } from '../../../types/localization';
-import { intlLocale } from '../../../utils/format';
+import { languageName } from '../../../utils/format';
 import { useSelectedLanguage } from '../../../utils/i18n';
 import { returnMenuFocus } from '../../../utils/returnMenuFocus';
 import { shareLink } from '../../../utils/shareLink';
@@ -38,14 +38,6 @@ export type ChannelIdentityProps = {
   follow: Follow;
   // For phones, where the name and the title need the room of the buttons.
   compact?: boolean;
-};
-
-const languageName = (code: string, lang: string) => {
-  try {
-    return new Intl.DisplayNames([intlLocale(lang)], { type: 'language' }).of(code);
-  } catch {
-    return code;
-  }
 };
 
 // Lets a long name go on in a second line after an underscore, not within a word.

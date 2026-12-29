@@ -1,14 +1,13 @@
-import { FC, ReactNode, useEffect, useLayoutEffect } from 'react';
+import { FC, ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { useAtom, useSetAtom } from 'jotai';
+import { useAtom } from 'jotai';
 import cn from 'classnames';
 import { Localization } from '../../../types/localization';
 import { platformApi } from '../../../services/platform-api';
-import { textDirection } from '../../../utils/format';
-import { useLanguageSettled, useSelectedLanguage } from '../../../utils/i18n';
 import { useTranslation } from '../../../utils/useTranslation';
 import { ToastStack, ToastStackProvider } from '../../arc/toast-stack/toast-stack';
-import { textDirectionAtom, useApplyUiTheme } from '../../theme/uiTheme';
+import { useApplyUiTheme } from '../../theme/uiTheme';
+import { useApplyTextDirection } from '../../theme/useTextDirection';
 import { platformInfoAtom, useSessionKeeper } from '../session';
 import { BottomBar } from './BottomBar';
 import { Rail } from './Rail';
@@ -21,26 +20,6 @@ import styles from './PlatformLayout.module.scss';
 
 const { Toast } = Localization.Admin;
 const { Shell } = Localization.Platform;
-
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
-// Mirrors the site for languages that are written from right to left.
-const useApplyTextDirection = () => {
-  const { lang } = useSelectedLanguage();
-  const isSettled = useLanguageSettled();
-  const setDirection = useSetAtom(textDirectionAtom);
-  const direction = textDirection(lang);
-  useIsomorphicLayoutEffect(() => {
-    // public/ui-boot.js has set the direction already.
-    if (!isSettled) return undefined;
-    document.documentElement.dir = direction;
-    setDirection(direction);
-    return () => {
-      document.documentElement.removeAttribute('dir');
-      setDirection('ltr');
-    };
-  }, [direction, isSettled, setDirection]);
-};
 
 // Going to another page takes away what had the focus. The keyboard and screen
 // readers go on at the new page then, and not at the top of the frame.

@@ -27,7 +27,7 @@ html:has(.shell) {
   height: 100dvh;
   margin: 0;
   overflow: hidden;
-  border-right: 1px solid var(--ui-line);
+  border-inline-end: 1px solid var(--ui-line);
   background: var(--ui-tray);
 }
 
@@ -74,7 +74,7 @@ html:has(.shell) {
 .skip {
   position: fixed;
   top: 0.625rem;
-  left: 0.625rem;
+  inset-inline-start: 0.625rem;
   z-index: 60;
   padding: 0.5rem 0.875rem;
   border-radius: var(--ui-radius-pill);

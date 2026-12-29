@@ -4,7 +4,8 @@
   gap: 0.4375rem;
   height: 1.625rem;
   margin: 0;
-  padding: 0 0.6875rem 0 0.5625rem;
+  padding-block: 0;
+  padding-inline: 0.5625rem 0.6875rem;
   border-radius: var(--ui-radius-pill);
   background: var(--ui-wash-strong);
   color: var(--ui-text-2);

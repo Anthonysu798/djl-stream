@@ -2,6 +2,9 @@
 // type of whatever it sits in.
 .root {
   display: inline-flex;
+
+  // The wheels stand side by side, and a number runs this way in every language.
+  direction: ltr;
 }
 
 .root > span {

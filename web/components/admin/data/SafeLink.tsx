@@ -16,7 +16,7 @@ export const SafeLink: FC<SafeLinkProps> = ({ href, children }) =>
     <a href={href} target="_blank" rel="noopener noreferrer" className={styles.link}>
       {children}
       <span className={styles.arrow}>
-        <Icon icon={ArrowUpRight01Icon} size={14} />
+        <Icon icon={ArrowUpRight01Icon} size={14} mirrors />
       </span>
     </a>
   ) : (

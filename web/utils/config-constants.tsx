@@ -436,7 +436,7 @@ export const VIDEO_NAME_DEFAULTS = {
 export const VIDEO_BITRATE_SLIDER_MARKS = {
   [VIDEO_BITRATE_DEFAULTS.min]: {
     style: {
-      marginLeft: '24px',
+      marginInlineStart: '24px',
     },
     label: `${VIDEO_BITRATE_DEFAULTS.min} ${VIDEO_BITRATE_DEFAULTS.unit}`,
   },
@@ -445,7 +445,7 @@ export const VIDEO_BITRATE_SLIDER_MARKS = {
   9000: 9000,
   [VIDEO_BITRATE_DEFAULTS.max]: {
     style: {
-      marginLeft: '-10px',
+      marginInlineStart: '-10px',
     },
     label: `${VIDEO_BITRATE_DEFAULTS.max} ${VIDEO_BITRATE_DEFAULTS.unit}`,
   },

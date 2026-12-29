@@ -3,6 +3,16 @@ import cn from 'classnames';
 import { describeControl } from './describeControl';
 import styles from './Field.module.scss';
 
+// The names of some settings are only in English, and kept in one piece where the page
+// runs the other way.
+const inOnePiece = (text: ReactNode) =>
+  typeof text === 'string' &&
+  !/\p{Script=Arabic}|\p{Script=Hebrew}|\p{Script=Thaana}/u.test(text) ? (
+    <bdi>{text}</bdi>
+  ) : (
+    text
+  );
+
 export type FieldProps = {
   label?: ReactNode;
   // What the setting does, in one sentence.
@@ -51,7 +61,7 @@ export const Field: FC<FieldProps> = ({
           <div className={styles.text}>
             {label && (
               <label htmlFor={htmlFor} id={labelId} className={styles.label}>
-                {label}
+                {inOnePiece(label)}
                 {required && (
                   <span className={styles.required} aria-hidden="true">
                     *
@@ -61,7 +71,7 @@ export const Field: FC<FieldProps> = ({
             )}
             {tip && (
               <div id={tipId} className={styles.tip}>
-                {tip}
+                {inOnePiece(tip)}
               </div>
             )}
           </div>

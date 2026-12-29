@@ -3,6 +3,7 @@ import { Input } from 'antd';
 import type { InputProps } from 'antd';
 import { Search01Icon } from '@hugeicons/core-free-icons';
 import { Icon } from '../../ui/Icon/Icon';
+import { formatNumber } from './formatWhen';
 import styles from './Toolbar.module.scss';
 
 // Search and filters above a table. Pushes `end` to the far side.
@@ -36,6 +37,6 @@ export const SearchField: FC<SearchFieldProps> = ({ value, onChange, label, ...r
 // The figure beside a filter's name.
 export const Count: FC<{ value: number; attention?: boolean }> = ({ value, attention = false }) => (
   <span className={styles.count} data-attention={attention || undefined}>
-    {value.toLocaleString()}
+    {formatNumber(value)}
   </span>
 );

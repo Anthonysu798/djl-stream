@@ -1,7 +1,7 @@
-import { format } from 'date-fns';
 import { readableBytes } from '../../../utils/format';
 import { Localization } from '../../../types/localization';
 import { ServerWarning } from '../../../types/server-warning';
+import { formatMoment } from '../data/formatWhen';
 
 export type WarningText = {
   tone: 'error' | 'warning' | 'quiet';
@@ -25,7 +25,7 @@ const RECORDINGS = '/admin/recordings';
 // doesn't know yet is left out.
 export const describeWarning = (warning: ServerWarning, t: Translate): WarningText | undefined => {
   const { code, percent = 0, freeBytes, address = '', time } = warning;
-  const attempt = { address, time: time ? format(new Date(time), 'p') : '' };
+  const attempt = { address, time: time ? formatMoment(time, { timeStyle: 'short' }) : '' };
 
   switch (code) {
     case 'ffmpegMissing':

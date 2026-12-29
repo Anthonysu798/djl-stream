@@ -14,6 +14,7 @@ import {
   TextIcon,
 } from '@hugeicons/core-free-icons';
 import classNames from 'classnames';
+import { useAtomValue } from 'jotai';
 import { useTranslation } from '../../utils/useTranslation';
 import { upgradeVersionAvailable } from '../../utils/apis';
 import { signOut } from '../../utils/adminSession';
@@ -26,8 +27,8 @@ import { useOpenNoticeCount, useOpenReportCount } from '../../hooks/useOpenRepor
 import { writeClipboard } from '../arc/lib/use-copy-feedback';
 import { useToastStack } from '../arc/toast-stack/toast-stack';
 import { FatalErrorStateModal } from '../modals/FatalErrorStateModal/FatalErrorStateModal';
-import { useUiTheme } from '../theme/uiTheme';
-import { Icon } from '../ui/Icon/Icon';
+import { textDirectionAtom, useUiTheme } from '../theme/uiTheme';
+import { Icon, IconProps } from '../ui/Icon/Icon';
 import { ComposeFederatedPost } from './ComposeFederatedPost';
 import { Command, CommandMenu } from './shell/CommandMenu';
 import { activeNavKey, buildNavigation } from './shell/navigation';
@@ -48,6 +49,8 @@ export type MainLayoutProps = {
 
 const { EndStream, Nav, Shell, SignIn } = Localization.Admin;
 
+const MIRRORED: IconProps['icon'][] = [ArrowUpRight01Icon, Logout01Icon, SidebarLeftIcon];
+
 export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
   const { t } = useTranslation();
   const context = useContext(ServerStatusContext);
@@ -64,6 +67,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
   const openNotices = useOpenNoticeCount();
   const { toast } = useToastStack();
   const [theme, setTheme] = useUiTheme();
+  const direction = useAtomValue(textDirectionAtom);
   const [rail, toggleRail] = useSidebarRail();
   const guardLeave = useLeaveGuard();
   const { endStream } = useStreamEnd();
@@ -140,7 +144,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
       id,
       label: t(labelKey),
       group: t(Shell.actions),
-      icon: <Icon icon={icon} />,
+      icon: <Icon icon={icon} mirrors={MIRRORED.includes(icon)} />,
       run,
       keywords,
     });
@@ -160,7 +164,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
         id: '/admin/config-social-items',
         label: t(Nav.socialLinks),
         group: t(Nav.configure),
-        icon: <Icon icon={ArrowUpRight01Icon} />,
+        icon: <Icon icon={ArrowUpRight01Icon} mirrors />,
         keywords: ['social', 'handles'],
         run: () => guardLeave(() => router.push('/admin/config-social-items')),
       },
@@ -233,7 +237,7 @@ export const MainLayout: FC<MainLayoutProps> = ({ children }) => {
       <Drawer
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        placement="left"
+        placement={direction === 'rtl' ? 'right' : 'left'}
         size={296}
         closable={false}
         aria-label={t(Nav.label)}

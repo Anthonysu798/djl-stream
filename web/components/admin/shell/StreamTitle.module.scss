@@ -21,7 +21,8 @@
   min-width: 11rem;
   max-width: min(100%, 30rem);
   height: 2.25rem;
-  padding: 0 2rem 0 0.625rem;
+  padding-block: 0;
+  padding-inline: 0.625rem 2rem;
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
@@ -54,12 +55,12 @@
 }
 
 .field[data-dirty] .input {
-  padding-right: 0.625rem;
+  padding-inline-end: 0.625rem;
 }
 
 .hint {
   position: absolute;
-  right: 0.625rem;
+  inset-inline-end: 0.625rem;
   display: grid;
   color: var(--ui-text-3);
   pointer-events: none;

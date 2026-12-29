@@ -16,7 +16,8 @@
   gap: 0.5rem;
   max-width: 15rem;
   height: 2.375rem;
-  padding: 0 0.625rem 0 0.3125rem;
+  padding-block: 0;
+  padding-inline: 0.3125rem 0.625rem;
   color: inherit;
   font-family: inherit;
   font-size: 0.875rem;
@@ -84,7 +85,7 @@
 .hideTitleOnMobile {
   @include screen(mobile) {
     gap: 0.25rem;
-    padding-right: 0.375rem;
+    padding-inline-end: 0.375rem;
 
     .username {
       display: none;

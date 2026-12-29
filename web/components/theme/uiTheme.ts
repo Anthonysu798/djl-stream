@@ -11,8 +11,8 @@ export const UI_THEME_STORAGE_KEY = 'djl-ui-theme';
 // because people come to watch video. Embeds are always dark.
 export const uiThemeAtom = atom<UiTheme>('dark');
 
-// Which way the text of the page runs. Only the layout of the site sets it: the
-// admin and the embeds are not made to be mirrored.
+// Which way the text of the page runs. The layouts of the site and of the admin set
+// it. The embeds are not made to be mirrored.
 export const textDirectionAtom = atom<'ltr' | 'rtl'>('ltr');
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;

@@ -1,4 +1,9 @@
 .sparkline {
   display: block;
   max-width: 100%;
+
+  // Time runs the way the text does.
+  :global([dir='rtl']) & {
+    transform: scaleX(-1);
+  }
 }

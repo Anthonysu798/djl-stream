@@ -119,6 +119,7 @@ export const ReportsPage: FC = () => {
           <span className={styles.states}>
             <strong>{reasonOf(report)}</strong>
             {report.urgent && <Pill tone="error">{t(Safety.urgent)}</Pill>}
+            {report.suspended && <Pill tone="error">{t(Operator.suspended)}</Pill>}
           </span>
           {report.message && (
             <>
@@ -131,7 +132,11 @@ export const ReportsPage: FC = () => {
               )}
             </>
           )}
-          {report.details && <span>{report.details}</span>}
+          {report.details && (
+            <span>
+              <bdi>{report.details}</bdi>
+            </span>
+          )}
           {report.broadcastStartedAt && <span className={styles.reporter}>{duringOf(report)}</span>}
           <span className={styles.reporter}>
             {report.reporter
@@ -167,7 +172,7 @@ export const ReportsPage: FC = () => {
             )}
           </RowActions>
           {/* The server's own channel has no account, and that of an author can be gone. */}
-          {report.accountId && (
+          {report.accountId && !report.suspended && (
             <Button
               type="text"
               danger

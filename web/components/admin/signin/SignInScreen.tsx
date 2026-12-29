@@ -41,7 +41,7 @@ export const SignInScreen: FC<SignInScreenProps> = ({
         <div className={styles.foot}>
           <a href="/" className={styles.link}>
             {t(Shell.viewPage)}
-            <Icon icon={ArrowUpRight01Icon} size={16} />
+            <Icon icon={ArrowUpRight01Icon} size={16} mirrors />
           </a>
           <ThemeToggle />
         </div>

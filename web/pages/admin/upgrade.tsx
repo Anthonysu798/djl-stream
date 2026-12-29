@@ -1,7 +1,6 @@
 import { ReactElement, useContext, useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Button } from 'antd';
-import { format } from 'date-fns';
 import {
   ArrowUpRight01Icon,
   CheckmarkCircle02Icon,
@@ -18,6 +17,7 @@ import { EmptyState, PageHeader, Panel } from '../../components/admin/ui/AdminPa
 import { AdminLayout } from '../../components/layouts/AdminLayout';
 import { Icon } from '../../components/ui/Icon/Icon';
 import listStyles from '../../components/admin/data/pages.module.scss';
+import { formatDateOnly } from '../../components/admin/data/formatWhen';
 import styles from '../../components/admin/data/support.module.scss';
 
 type Asset = {
@@ -108,7 +108,7 @@ const Upgrade = () => {
                 {release.created_at &&
                   t(U.released, {
                     version,
-                    date: format(new Date(release.created_at), 'PP'),
+                    date: formatDateOnly(release.created_at),
                   })}
               </p>
             </div>
@@ -117,7 +117,7 @@ const Upgrade = () => {
               href={release.html_url}
               target="_blank"
               rel="noopener noreferrer"
-              icon={<Icon icon={ArrowUpRight01Icon} size={16} />}
+              icon={<Icon icon={ArrowUpRight01Icon} size={16} mirrors />}
             >
               {t(U.viewRelease)}
             </Button>

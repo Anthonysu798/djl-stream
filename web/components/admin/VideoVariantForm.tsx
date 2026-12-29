@@ -17,6 +17,7 @@ import { Translation } from '../ui/Translation/Translation';
 import { Disclosure } from './ui/Disclosure';
 import { Field } from './ui/Field';
 import { SliderField } from './ui/SliderField';
+import { formatNumber } from './data/formatWhen';
 import styles from './VideoVariantForm.module.scss';
 
 const { VideoVariantForm: Text } = Localization.Admin;
@@ -116,7 +117,7 @@ export const VideoVariantForm: FC<VideoVariantFormProps> = ({
         max={VIDEO_BITRATE_DEFAULTS.max}
         step={VIDEO_BITRATE_DEFAULTS.incrementBy}
         disabled={videoPassthroughEnabled}
-        reading={`${dataState.videoBitrate.toLocaleString()} ${VIDEO_BITRATE_DEFAULTS.unit}`}
+        reading={`${formatNumber(dataState.videoBitrate)} ${VIDEO_BITRATE_DEFAULTS.unit}`}
         note={selectedVideoBRnote()}
         onChange={handleVideoBitrateChange}
       />

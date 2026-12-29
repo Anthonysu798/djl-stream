@@ -22,7 +22,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0.1875rem;
+      gap: 0.125rem;
       min-width: 0;
       color: var(--ui-text-3);
       font-size: 0.6875rem;
@@ -32,17 +32,25 @@
       span {
         max-width: 100%;
 
-        // Room for the marks of tall scripts, which reach over the last letter.
-        padding-inline: 0.1875rem;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        // Some languages need two words for it, or a long one.
+        padding-inline: 0.125rem;
+        line-height: 1.15;
+        text-align: center;
+        hyphens: auto;
+        overflow-wrap: anywhere;
       }
 
       &[aria-current] {
         color: var(--ui-text);
       }
     }
+  }
+}
+
+// The longest words, like those of Burmese, take two lines on the narrowest phones too.
+@media (width <= 350px) {
+  .bar a {
+    font-size: 0.5938rem;
   }
 }
 

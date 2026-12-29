@@ -30,9 +30,11 @@ export default function SegmentedControl({ options, value, onValueChange, label,
     const node = track.current;
     if (!node) return;
     const edges = () => {
-      const rest = node.scrollWidth - node.clientWidth - node.scrollLeft;
-      node.toggleAttribute("data-fade-start", node.scrollLeft > 1);
-      node.toggleAttribute("data-fade-end", rest > 1);
+      // On a mirrored page it starts at the right, and what was scrolled is negative.
+      const scrolled = Math.abs(node.scrollLeft), rest = node.scrollWidth - node.clientWidth - scrolled;
+      const mirrored = getComputedStyle(node).direction === "rtl";
+      node.toggleAttribute("data-fade-start", (mirrored ? rest : scrolled) > 1);
+      node.toggleAttribute("data-fade-end", (mirrored ? scrolled : rest) > 1);
     };
     edges();
     node.addEventListener("scroll", edges, { passive: true });
@@ -49,7 +51,7 @@ export default function SegmentedControl({ options, value, onValueChange, label,
     if (!node || !button || node.scrollWidth <= node.clientWidth) { first.current = false; return; }
     const room = 20, start = button.offsetLeft - room, end = button.offsetLeft + button.offsetWidth + room - node.clientWidth;
     const left = node.scrollLeft > start ? start : node.scrollLeft < end ? end : node.scrollLeft;
-    if (left !== node.scrollLeft) node.scrollTo({ left: Math.max(0, left), behavior: first.current || reduced || keyboard ? "auto" : "smooth" });
+    if (left !== node.scrollLeft) node.scrollTo({ left, behavior: first.current || reduced || keyboard ? "auto" : "smooth" });
     first.current = false;
   }, [value, reduced, keyboard]);
 
@@ -57,8 +59,10 @@ export default function SegmentedControl({ options, value, onValueChange, label,
   const selectedIndex = Math.max(0, options.findIndex(option => option.value === value));
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const last = options.length - 1;
-    const target = event.key === "ArrowRight" || event.key === "ArrowDown" ? (selectedIndex === last ? 0 : selectedIndex + 1)
-      : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (selectedIndex === 0 ? last : selectedIndex - 1)
+    const mirrored = getComputedStyle(event.currentTarget).direction === "rtl";
+    const forward = mirrored ? "ArrowLeft" : "ArrowRight", back = mirrored ? "ArrowRight" : "ArrowLeft";
+    const target = event.key === forward || event.key === "ArrowDown" ? (selectedIndex === last ? 0 : selectedIndex + 1)
+      : event.key === back || event.key === "ArrowUp" ? (selectedIndex === 0 ? last : selectedIndex - 1)
         : event.key === "Home" ? 0 : event.key === "End" ? last : -1;
     if (target < 0 || !options[target]) return;
     event.preventDefault();

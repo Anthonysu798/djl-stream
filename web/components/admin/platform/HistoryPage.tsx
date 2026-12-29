@@ -3,11 +3,10 @@ import { Clock04Icon } from '@hugeicons/core-free-icons';
 import { AdminAction } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization, LocalizationKey } from '../../../types/localization';
-import { formatDateOnly } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';
 import { Icon } from '../../ui/Icon/Icon';
 import { DataColumn, DataTable } from '../data/DataTable';
-import { formatWhen } from '../data/formatWhen';
+import { formatDateOnly, formatWhen } from '../data/formatWhen';
 import { LoadFailed } from '../data/LoadFailed';
 import { EmptyState, PageHeader, Panel } from '../ui/AdminPage';
 import { usePages } from './usePages';
@@ -76,7 +75,7 @@ export const HistoryPage: FC = () => {
       title: t(Safety.about),
       key: 'about',
       width: '28%',
-      render: (_, { target }) => target && <span className={styles.value}>{target}</span>,
+      render: (_, { target }) => target && <bdi className={styles.value}>{target}</bdi>,
     },
     {
       title: t(Safety.from),

@@ -128,7 +128,10 @@ export const AnnouncementProgress: FC<AnnouncementProgressProps> = ({
           <ul className={styles.failures}>
             {failures.map(({ username, reason }) => (
               <li key={username}>
-                <strong>{username}</strong> {reason}
+                <strong>
+                  <bdi>{username}</bdi>
+                </strong>{' '}
+                <bdi>{reason}</bdi>
               </li>
             ))}
           </ul>
