@@ -81,6 +81,12 @@ const (
 	ActionAnnouncementStopped AdminActionKind = "announcement_stopped"
 	ActionAnnouncementResumed AdminActionKind = "announcement_resumed"
 	ActionNoticeChanged       AdminActionKind = "notice_changed"
+
+	ActionCopyrightEntered   AdminActionKind = "copyright_entered"
+	ActionCopyrightForwarded AdminActionKind = "copyright_forwarded"
+	ActionCopyrightRefused   AdminActionKind = "copyright_refused"
+	ActionCopyrightTold      AdminActionKind = "copyright_told"
+	ActionCopyrightCourt     AdminActionKind = "copyright_court"
 )
 
 // AdminAction is one thing that the operator did.

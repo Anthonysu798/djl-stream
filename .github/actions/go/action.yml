@@ -1,0 +1,58 @@
+# The cache of setup-go has one key for every job with the same go.sum, and the
+# first job to end fills it for all. That was the one that lists licenses and
+# compiles nothing, so every other job compiled SQLite and the rest again, which
+# takes over a minute. Here each kind of job has its own.
+name: Set up Go
+description: Installs the Go version of go.mod and restores what jobs of the same kind compiled earlier.
+
+inputs:
+  cache:
+    description: The kind of job. Jobs that compile the same things have the same.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      id: go
+      with:
+        go-version-file: go.mod
+        cache: false
+
+    # A new cache every week, because the code of the server changes and go.sum
+    # seldom does.
+    - id: cache
+      shell: bash
+      env:
+        KIND: go-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}
+      run: |
+        {
+          echo "modules=$(go env GOMODCACHE)"
+          echo "compiled=$(go env GOCACHE)"
+          echo "kind=$KIND"
+          echo "week=$(date -u +%G-%V)"
+        } >> "$GITHUB_OUTPUT"
+
+    # Other branches can read what develop stored, but not what one of them did.
+    # All branches together have 10 GB, so only develop stores anything.
+    - if: github.ref == 'refs/heads/develop'
+      uses: actions/cache@v6
+      with:
+        path: |
+          ${{ steps.cache.outputs.modules }}
+          ${{ steps.cache.outputs.compiled }}
+        key: ${{ steps.cache.outputs.kind }}-${{ hashFiles('go.sum') }}-${{ steps.cache.outputs.week }}
+        restore-keys: |
+          ${{ steps.cache.outputs.kind }}-${{ hashFiles('go.sum') }}-
+          ${{ steps.cache.outputs.kind }}-
+
+    - if: github.ref != 'refs/heads/develop'
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ${{ steps.cache.outputs.modules }}
+          ${{ steps.cache.outputs.compiled }}
+        key: ${{ steps.cache.outputs.kind }}-${{ hashFiles('go.sum') }}-${{ steps.cache.outputs.week }}
+        restore-keys: |
+          ${{ steps.cache.outputs.kind }}-${{ hashFiles('go.sum') }}-
+          ${{ steps.cache.outputs.kind }}-

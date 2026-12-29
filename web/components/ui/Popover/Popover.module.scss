@@ -15,7 +15,7 @@
 .popover {
   position: absolute;
   z-index: 200;
-  right: 0;
+  inset-inline-end: 0;
   top: calc(100% + 0.75rem);
   width: max-content;
   max-width: min(20rem, calc(100vw - 2rem));
@@ -33,16 +33,20 @@
   // The tail is the overlay's own corner, so it takes the same fill and line.
   &::after {
     position: absolute;
-    right: 1.5rem;
+    inset-inline-end: 1.5rem;
     top: -0.375rem;
     width: 0.625rem;
     height: 0.625rem;
     background: var(--ui-overlay);
     border: 1px solid var(--ui-line);
     border-width: 1px 0 0 1px;
-    border-top-left-radius: 3px;
+    border-radius: 3px 0 0;
     content: '';
     transform: rotate(45deg);
+  }
+
+  :global([dir='rtl']) & {
+    transform-origin: 1.75rem 0;
   }
 
   &[data-above] {

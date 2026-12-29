@@ -305,9 +305,9 @@ func (s *ServerInterfaceImpl) RestoreAccount(w http.ResponseWriter, r *http.Requ
 	})(w, r)
 }
 
-func (s *ServerInterfaceImpl) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
+func (s *ServerInterfaceImpl) GetPlatformReports(w http.ResponseWriter, r *http.Request, params generated.GetPlatformReportsParams) {
 	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
-		s.h.platform.GetPlatformReports(w, r)
+		s.h.platform.GetPlatformReports(w, r, params)
 	})(w, r)
 }
 
@@ -465,4 +465,64 @@ func (s *ServerInterfaceImpl) RemoveBanner(w http.ResponseWriter, r *http.Reques
 	if s.h.platform.FromThisSite(w, r) {
 		s.h.platform.RemoveBanner(w, r)
 	}
+}
+
+func (s *ServerInterfaceImpl) SendCopyrightNotice(w http.ResponseWriter, r *http.Request) {
+	if s.h.platform.FromThisSite(w, r) {
+		s.h.platform.SendCopyrightNotice(w, r)
+	}
+}
+
+func (s *ServerInterfaceImpl) GetCopyrightNotices(w http.ResponseWriter, r *http.Request, params generated.GetCopyrightNoticesParams) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.GetCopyrightNotices(w, r, params)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) CountCopyrightNotices(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.CountCopyrightNotices(w, r)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) EnterCopyrightNotice(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.EnterCopyrightNotice(w, r)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) MarkCopyrightNoticesAsSpam(w http.ResponseWriter, r *http.Request) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.MarkCopyrightNoticesAsSpam(w, r)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) GetCopyrightNotice(w http.ResponseWriter, r *http.Request, noticeId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.GetCopyrightNotice(w, r, noticeId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) ForwardCopyrightNotice(w http.ResponseWriter, r *http.Request, noticeId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.ForwardCopyrightNotice(w, r, noticeId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) RefuseCopyrightNotice(w http.ResponseWriter, r *http.Request, noticeId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.RefuseCopyrightNotice(w, r, noticeId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) TellCopyrightClaimant(w http.ResponseWriter, r *http.Request, noticeId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.TellCopyrightClaimant(w, r, noticeId)
+	})(w, r)
+}
+
+func (s *ServerInterfaceImpl) KeepCopyrightNoticeForCourt(w http.ResponseWriter, r *http.Request, noticeId string) {
+	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
+		s.h.platform.KeepCopyrightNoticeForCourt(w, r, noticeId)
+	})(w, r)
 }

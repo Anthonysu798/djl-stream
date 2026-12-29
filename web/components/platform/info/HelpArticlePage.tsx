@@ -54,8 +54,8 @@ export const HelpArticlePage: FC<{ article: HelpArticle }> = ({ article }) => {
             </Button>
           )}
         </article>
-        <aside className={styles.aside}>
-          <h2>{t(Info.related)}</h2>
+        <aside className={styles.aside} aria-labelledby="related">
+          <h2 id="related">{t(Info.related)}</h2>
           <ul>
             {article.related.map(articleBySlug).map(related => (
               <li key={related.slug}>

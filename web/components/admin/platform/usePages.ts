@@ -30,8 +30,13 @@ export const usePages = <T>(
       setTotal(answer.total);
       // The last row of a page can leave it, and take the page with it.
       const lastPage = Math.max(1, Math.ceil(answer.total / pageSize));
-      if (page > lastPage) setPage(lastPage);
-      else setRows(answer.rows);
+      if (page > lastPage) {
+        // What was on it is gone, and the other page is still to come.
+        setRows([]);
+        setPage(lastPage);
+        return;
+      }
+      setRows(answer.rows);
     } catch (error) {
       if (mine !== latest.current) return;
       noticeSignedOut(error);

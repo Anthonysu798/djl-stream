@@ -110,7 +110,7 @@ func TestFireCorruptedOnlyOnce(t *testing.T) {
 	wg.Wait()
 	select {
 	case <-done:
-	case <-time.After(5 * time.Second):
+	case <-time.After(waitLimit):
 		t.Fatal("onCorrupted goroutine did not complete")
 	}
 

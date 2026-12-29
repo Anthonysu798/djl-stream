@@ -7,6 +7,7 @@ package chat
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"sort"
 	"time"
 
@@ -110,6 +111,20 @@ func (s *Service) GetClientsForUser(userID string) ([]*Client, error) {
 		return nil, errNoConnections
 	}
 	return clients, nil
+}
+
+// ConnectedUsers returns the ids of the users who are connected to any chat now. A
+// user with several connections is in it more than once.
+func (s *Service) ConnectedUsers() []string {
+	clients := slices.Concat(s.GetClients(), s.channels.everybody())
+	users := make([]string, 0, len(clients))
+	for _, client := range clients {
+		// Guests in the chat of a channel are nobody.
+		if client.User != nil {
+			users = append(users, client.User.ID)
+		}
+	}
+	return users
 }
 
 // OwnClientsForUser returns the connections of a user to the server's own chat.

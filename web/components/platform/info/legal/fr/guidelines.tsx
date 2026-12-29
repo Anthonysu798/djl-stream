@@ -27,8 +27,8 @@ export const guidelines: LegalDocument = {
               sexuelle, de leur âge ou d’une maladie, et de nier ou de minimiser l’Holocauste;
             </li>
             <li>
-              de promouvoir les symboles et les slogans de groupes qui répandent la haine ou la
-              terreur. Il est permis de les montrer pour informer, enseigner ou mettre en garde
+              de promouvoir les symboles et les slogans de groupes qui répandent la haine ou le
+              terrorisme. Il est permis de les montrer pour informer, enseigner ou mettre en garde
               lorsque le contexte est clair;
             </li>
             <li>
@@ -49,7 +49,7 @@ export const guidelines: LegalDocument = {
       body: () => (
         <>
           <p>
-            Ne menacez personne, n’appelez ni à la violence ni à la terreur et n’en faites pas
+            Ne menacez personne, n’appelez ni à la violence ni au terrorisme et n’en faites pas
             l’éloge. Ne diffusez pas de cruauté réelle envers des personnes ou des animaux, ni de
             blessures montrées pour choquer. L’actualité, les documentaires, les arts martiaux et
             les jeux sont permis lorsque le contexte est clair.
@@ -70,7 +70,7 @@ export const guidelines: LegalDocument = {
           Ne montrez pas et n’encouragez pas le suicide, l’automutilation ou les troubles
           alimentaires. Vous pouvez parler de ce que vous avez vécu. Si vous ou une personne dans un
           clavardage êtes en danger, appelez immédiatement le numéro d’urgence de votre pays, puis
-          signalez la chaîne.
+          signalez la chaîne ou le message.
         </p>
       ),
     },
@@ -81,15 +81,15 @@ export const guidelines: LegalDocument = {
         <>
           <p>
             Le contenu sexuel mettant en scène des enfants, ou qui les présente de façon sexuelle,
-            n’est jamais permis. Cela comprend les dessins et les images générées. Le compte est
-            suspendu, et nous signalons le contenu aux autorités lorsque la loi l’exige ou le
-            permet.
+            n’est jamais permis. Cela comprend les dessins et les images générées par un programme.
+            Le compte est suspendu, et nous signalons le contenu aux autorités lorsque la loi
+            l’exige ou le permet.
           </p>
           <p>
             Si vous voyez une telle chose, signalez la chaîne et dites où et quand c’était. Ne
             l’enregistrez pas et ne l’envoyez ni à nous ni à qui que ce soit, car cela peut
-            constituer un crime en soi. Vous pouvez aussi prévenir la ligne de signalement ou la
-            police de votre pays. Au Canada, le service de signalement est{' '}
+            constituer un crime en soi. Vous pouvez aussi prévenir le service de signalement ou la
+            police de votre pays. Au Canada, ce service est{' '}
             <a href="https://www.cyberaide.ca">Cyberaide.ca</a>.
           </p>
           <p>
@@ -138,8 +138,8 @@ export const guidelines: LegalDocument = {
       body: () => (
         <p>
           Ne diffusez que ce que vous avez créé ou ce que vous avez la permission de diffuser. Cela
-          comprend la musique de fond, les films, les séries et le sport. La page sur les{' '}
-          <Link href="/legal/copyright">droits d’auteur</Link> explique comment les titulaires de
+          vaut aussi pour la musique de fond, les films, les séries et le sport. La page sur le{' '}
+          <Link href="/legal/copyright">droit d’auteur</Link> explique comment les titulaires de
           droits peuvent nous joindre.
         </p>
       ),
@@ -167,7 +167,7 @@ export const guidelines: LegalDocument = {
     },
     {
       id: 'spam',
-      title: 'Pourriel et faux chiffres',
+      title: 'Messages indésirables et faux chiffres',
       body: () => (
         <p>
           N’inondez pas les clavardages, ne faites pas de publicité sans demander sur des chaînes
@@ -182,15 +182,17 @@ export const guidelines: LegalDocument = {
       body: ({ contact }) => (
         <>
           <p>
-            Ouvrez la chaîne et choisissez Signaler la chaîne. Il faut un compte pour cela. Si vous
-            n’en avez pas, ou s’il s’agit de la chaîne du site, écrivez à {contact}. Dites ce qui
-            s’est passé et quand, car les diffusions ne sont pas enregistrées et il se peut que nous
-            ne l’ayons pas vu. L’<Link href="/help/report-channel">aide</Link> en dit plus.
+            Ouvrez la chaîne et choisissez Signaler la chaîne. Pour un message dans un clavardage,
+            ouvrez son menu et choisissez Signaler le message. Il faut un compte pour cela. Si vous
+            n’en avez pas, écrivez à {contact}. Dites ce qui s’est passé et quand, car les
+            diffusions ne sont pas enregistrées et il se peut que nous ne l’ayons pas vu. L’
+            <Link href="/help/report-channel">aide</Link> en dit plus.
           </p>
           <p>
-            Pour les messages dans un clavardage, les modérateurs de la chaîne sont les plus
-            rapides. Ne signalez pas une chaîne seulement parce que vous n’êtes pas d’accord avec
-            elle.
+            Pour faire masquer un message, le plus rapide est de vous adresser aux modérateurs de la
+            chaîne. Signalez-nous ce qui enfreint ces règles&nbsp;: nous examinons qui l’a écrit, et
+            les modérateurs ne sont pas prévenus. Ne signalez pas une chaîne ou un message seulement
+            parce que vous n’êtes pas d’accord.
           </p>
         </>
       ),

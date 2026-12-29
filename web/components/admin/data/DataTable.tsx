@@ -3,6 +3,8 @@ import { Table } from 'antd';
 import type { TableProps } from 'antd';
 import type { ColumnType } from 'antd/es/table';
 import cn from 'classnames';
+import { Localization } from '../../../types/localization';
+import { useTranslation } from '../../../utils/useTranslation';
 import styles from './DataTable.module.scss';
 
 export type DataColumn<T> = ColumnType<T> & {
@@ -32,11 +34,17 @@ export function DataTable<T extends object>({
   dataSource,
   ...rest
 }: DataTableProps<T>) {
+  const { t } = useTranslation();
   const isEmpty = !dataSource?.length;
   const waiting = loading && isEmpty;
 
   const cells = columns.map(({ label, narrow, onCell, ...column }) => ({
     ...column,
+    title:
+      column.title ??
+      ((narrow === 'actions' || column.key === 'actions') && (
+        <span className="visually-hidden">{t(Localization.Admin.Shell.actions)}</span>
+      )),
     onCell: (record: T, index?: number) => ({
       ...onCell?.(record, index),
       'data-label': label ?? (typeof column.title === 'string' ? column.title : undefined),

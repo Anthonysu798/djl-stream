@@ -9,11 +9,11 @@
 
 ## Before you open
 
-- [ ] Fill in name, address, contact and law under **Platform settings**. The contact needs a mailbox that somebody reads every day
-- [ ] Decide who is in charge of privacy, copyright notices and serious reports, and who stands in for them
+- [ ] Fill in name, address, contact and law under **Platform settings**. The contact needs a mailbox that somebody reads every day. So does the contact for privacy, if you give another one
+- [ ] Decide who is in charge of privacy, copyright notices and serious reports, and who stands in for them. Enter the name or title of the person in charge of privacy under **Platform settings** too
 - [ ] Ask the Canadian Centre for Child Protection how a provider reports ([steps](#child-sexual-abuse-material)). The system gives each provider its own number, so do it before you need it
 - [ ] Write the [privacy impact assessment](#privacy-impact-assessment-outline) and keep it
-- [ ] Start the [records](#templates) for breaches, copyright notices and privacy requests, even if they are empty
+- [ ] Start the [records](#templates) for breaches and privacy requests, even if they are empty. Copyright notices have a list in the admin
 - [ ] List your companies (hosting, email, backups, network in front of the server) with their countries, and keep the contract about personal data with each
 - [ ] Decide with a lawyer whether Quebec law reaches the site, and have the French legal pages read by a professional **[Lawyer]**
 - [ ] Ask SOCAN and Re:Sound in writing which tariff they think applies to you **[Lawyer]**
@@ -27,7 +27,7 @@
 
 | Duty                                                                      | Product                                                                                                                                                                                                                                                        | You                                                                                                                                                             |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Somebody is accountable                                                   | The privacy policy names the operator and says that whoever leads it is in charge (`web/components/platform/info/legal/privacy.tsx`)                                                                                                                           | If you give the task to somebody else, do it in writing and change that text                                                                                    |
+| Somebody is accountable                                                   | The privacy policy names the operator, and the person in charge that you enter under **Platform settings**. Without one it says that whoever leads the operator is in charge (`web/components/platform/info/legal/privacy.tsx`)                                | If you give the task to somebody else, do it in writing and enter their name or title                                                                           |
 | Meaningful consent, asked for at the time                                 | Sign-up asks for the terms, the guidelines and the age (`SignUpForm.tsx`). The privacy policy is linked beside the checkbox                                                                                                                                    | When you use data for something new, ask again                                                                                                                  |
 | Children: consent of a parent under 13                                    | Nobody under 14 may have an account. The age is a statement in a checkbox and is not checked                                                                                                                                                                   | Delete accounts of younger children when you learn of them                                                                                                      |
 | Only what is needed, only as long as needed                               | No ads, no analytics, chat deleted after about 2 hours (`services/chat/pruner.go`), sessions after 30 days (`services/accounts/sessions.go`), [records](../guide.md#records) after 30 days unless you keep them longer, the addresses of streams after 90 days | Keep a record for longer only with a reason. Set a limit for logs and backups outside of the server, and change the table in the privacy policy if yours differ |
@@ -45,7 +45,8 @@ Sources: [PIPEDA](https://laws-lois.justice.gc.ca/eng/acts/P-8.6/) (sections 2, 
 **Applies?** The Privacy Commissioner published it in October 2026. It is guidance on PIPEDA and not a law, but it says how the Commissioner reads the law. It covers services that children are likely to use, also when they are not meant for them. A streaming site for people from 14 on is one.
 
 - It expects a parent's consent under 13, words that young people understand, the highest privacy by default, and public profiles that are **off** by default for children and not in search engines.
-- **Product:** every channel is public and can be in search engines, whatever the age. The site does not know who is under 18. This does not match the Code. **[Lawyer]**
+- **Product:** the site does not know who is under 18, so a new channel starts out of search engines for everybody: `noindex` on its page, its player, its chat and its live picture, and not in the sitemap (`webserver/handlers/pageMetadata.go`). Profile pictures and banners always have `noindex` (`services/media/service.go`). The owner can allow it in the dashboard. Channels from before there was this choice stayed in search engines, so tell their owners about it.
+- On the site itself every channel is still public and in the lists, whatever the age, and a shared link still has a preview. That part does not match the Code. **[Lawyer]**
 - **You:** write down how you decided about this in the privacy impact assessment.
 
 Source: [final report and Code](https://www.priv.gc.ca/en/privacy-topics/privacy-for-businesses/protection-of-children-for-businesses/childrens-privacy-code/children-code-final-report-2026/)
@@ -58,17 +59,17 @@ Quebec, Alberta and British Columbia have privacy acts of their own for the priv
 
 **Applies?** If you carry on an enterprise in Quebec. Whether it reaches a small site elsewhere that people in Quebec use is not clear, and a site that is not commercial can still be an enterprise. **[Lawyer]** Fines go up to $25 million or 4 % of turnover for companies, and penalties up to $50,000 for a person.
 
-| Duty                                                                                                          | Product                                                                                                        | You                                                                                                          |
-| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Publish the title and contact of the person in charge (s. 3.1)                                                | The policy says "whoever leads it" and shows the contact. There is no field for a title                        | If you want a title such as "Privacy officer" there, change the text                                         |
-| Policies on keeping, destroying, roles and complaints, with a summary online (s. 3.2)                         | The privacy policy covers what is kept and how to complain                                                     | Write one page for yourself: who does what                                                                   |
-| Privacy impact assessment for a new system (s. 3.3) and before data leaves Quebec (s. 17)                     | None                                                                                                           | Use the [outline](#privacy-impact-assessment-outline), with a written contract for each transfer             |
-| Incidents: act, tell the Commission and people if serious injury is possible, keep a register (s. 3.5 to 3.8) | None                                                                                                           | Use the [record](#incident). The regulation asks for five years. Tick both columns, federal and Quebec       |
-| Under 14: consent of a parent or tutor (s. 4.1, 14)                                                           | Nobody under 14 may have an account, wherever they live. The age is a statement in a checkbox                  | Delete accounts of younger children when you learn of them                                                   |
-| Say why, how, who gets it, and that it can leave Quebec, when collecting (s. 8)                               | In the policy, which is linked at sign-up                                                                      |                                                                                                              |
-| Highest confidentiality by default (s. 9.1)                                                                   | There are no privacy settings, so there is no default to set. Channels are public by their nature **[Lawyer]** |                                                                                                              |
-| A copy in a common, structured format (s. 27, since September 2024)                                           | **Download your data** in the settings gives a JSON file                                                       | By hand for what the file leaves out and for people who can't sign in, see the [procedure](#privacy-request) |
-| Stop showing or de-index something that does serious injury (s. 28.1)                                         | You can clear a profile or suspend the account. Search engines take it out later                               | Decide and answer in writing                                                                                 |
+| Duty                                                                                                          | Product                                                                                                                                                                                              | You                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Publish the title and contact of the person in charge (s. 3.1)                                                | **Platform settings** has a field for the name or title and one for the contact. The policy shows both, in English and French. Without them it says "whoever leads it" and shows the general contact | Enter the title, such as "Privacy officer / Responsable de la protection des renseignements personnels", and an address that is read |
+| Policies on keeping, destroying, roles and complaints, with a summary online (s. 3.2)                         | The privacy policy covers what is kept and how to complain                                                                                                                                           | Write one page for yourself: who does what                                                                                           |
+| Privacy impact assessment for a new system (s. 3.3) and before data leaves Quebec (s. 17)                     | None                                                                                                                                                                                                 | Use the [outline](#privacy-impact-assessment-outline), with a written contract for each transfer                                     |
+| Incidents: act, tell the Commission and people if serious injury is possible, keep a register (s. 3.5 to 3.8) | None                                                                                                                                                                                                 | Use the [record](#incident). The regulation asks for five years. Tick both columns, federal and Quebec                               |
+| Under 14: consent of a parent or tutor (s. 4.1, 14)                                                           | Nobody under 14 may have an account, wherever they live. The age is a statement in a checkbox                                                                                                        | Delete accounts of younger children when you learn of them                                                                           |
+| Say why, how, who gets it, and that it can leave Quebec, when collecting (s. 8)                               | In the policy, which is linked at sign-up                                                                                                                                                            |                                                                                                                                      |
+| Highest confidentiality by default (s. 9.1)                                                                   | Search engines may not show a new channel until its owner allows it. Everything else has no privacy setting: on the site, channels are public by their nature **[Lawyer]**                           |                                                                                                                                      |
+| A copy in a common, structured format (s. 27, since September 2024)                                           | **Download your data** in the settings gives a JSON file                                                                                                                                             | By hand for what the file leaves out and for people who can't sign in, see the [procedure](#privacy-request)                         |
+| Stop showing or de-index something that does serious injury (s. 28.1)                                         | You can clear a profile or suspend the account. The owner of a channel can keep it out of search engines in the dashboard. Search engines take it out later                                          | Decide and answer in writing                                                                                                         |
 
 Sources: [the act of 2021, chapter 25](https://www.publicationsduquebec.gouv.qc.ca/fileadmin/Fichiers_client/lois_et_reglements/LoisAnnuelles/en/2021/2021C25A.PDF), [act P-39.1](https://www.legisquebec.gouv.qc.ca/en/document/cs/P-39.1), [what changed, by the Commission](https://www.cai.gouv.qc.ca/protection-renseignements-personnels/sujets-et-domaines-dinteret/principaux-changements-loi-25), [regulation on incidents](https://www.legisquebec.gouv.qc.ca/en/document/cr/A-2.1,%20r.%203.1)
 
@@ -76,7 +77,7 @@ Sources: [the act of 2021, chapter 25](https://www.publicationsduquebec.gouv.qc.
 
 **Applies?** To messages that encourage a commercial activity. A code that somebody asked for, on a site that sells nothing, is most likely not one. Messages about an account need no consent even when they are commercial (s. 6(6)).
 
-- **Product:** sends codes and a note about a new address (`services/accounts/email.go`, `password.go`), and what you write to everybody under [**Announcements**](../guide.md#telling-everybody), with your name and contact below it. These emails have no way to unsubscribe. So use them only for what concerns the site or the accounts, such as new terms or a breach, and never for advertising.
+- **Product:** sends codes and a note about a new address (`services/accounts/email.go`, `password.go`), copyright notices to the owner of a channel and an answer to their sender (`services/copyright/letters.go`), and what you write to everybody under [**Announcements**](../guide.md#telling-everybody), with your name and contact below it. These emails have no way to unsubscribe. So use them only for what concerns the site or the accounts, such as new terms or a breach, and never for advertising.
 - **You:** the day you send news or offers, you need consent first, and in each message your name, mailing address, another way to reach you, and a way to unsubscribe that works for 60 days and takes effect within 10 business days. Don't add a slogan or an offer to the emails with codes. Penalties go up to $1 million for a person and $10 million for a company.
 - **Installing programs (s. 8):** cookies, HTML and JavaScript count as agreed to when somebody's conduct shows it. The site installs nothing else.
 
@@ -99,8 +100,15 @@ The price of not doing this is $5,000 to $10,000 for a notice. A notice is compl
 
 You do not have to take anything down because of a notice. A host loses its protection for stored content when it **knows of a court decision** that the content infringes (s. 31.1(5)). Taking down on your own judgment is allowed by the [terms](../../web/components/platform/info/legal/terms.tsx).
 
-- **Product:** the copyright page says all this (`web/components/platform/info/legal/copyright.tsx`). **Keep a record**, in the menu of an account in the admin, stores who the owner is. With the kind **Copyright** it stays for 6 months, also when the person deletes the account. There is no form for notices, and nothing is forwarded by itself.
-- **You:** on the day a notice comes, make that record, forward the notice by hand, and write both into your [list of notices](#copyright-notice). If the sender goes to court, open **Records** and keep the record until a year after the notice. Without a record, everything that shows who it was is gone when the person deletes the account.
+- **Product** (`services/copyright`): the copyright page says all this (`web/components/platform/info/legal/copyright.tsx`) and leads to a form at `/legal/copyright-notice`, which asks for what the act asks for. [**Copyright notices**](../guide.md#copyright-notices) in the admin has every notice, the new ones first.
+  - **Forward** sends the notice to the owner of the channel, makes a record of kind **Copyright**, without chat messages, until 6 months after the notice came, stores the time, and tells the sender. The sender never learns who the owner is.
+  - **Can't forward** sends your reason to the sender.
+  - **Court case** keeps the notice and the record for a year from the day the notice came.
+  - When somebody deletes an account that a new notice is about, a record is made first, and the notice can still be forwarded.
+  - Nothing is forwarded without you, and nobody checks the content for you. The site can't know whether an offer to settle is hidden in a text.
+- **You:** read new notices on the day they come. If your contact is an email address, the site writes to you about them. Look whether the notice is complete and has no offer or demand, then forward it or say why not. Enter notices that come by email or post with **Enter a notice**, so that they get the same steps, and delete the email from your mailbox when the time is over.
+- The site deletes a notice 6 months after it came, and at the earliest 30 days after you are done with it. The text of one that you throw out as spam is gone at once, and you owe an answer to a complete notice, so read it first. That is what the act needs for the owner of the channel. For your own defense, a claim that you did not forward a notice can come later than that. Ask whether you should keep a proof for longer, and change the privacy policy if you do. **[Lawyer]**
+- The emails to the owner of the channel and to the sender are in French and English, with the language of the owner first. Your reason for not forwarding goes out as you write it, so write it in both. The notice stays as it was sent, and the form puts English labels in front of its parts, also when somebody fills it in on the French site. Ask whether that is enough. **[Lawyer]**
 - A service that is mainly there to make infringement possible is itself liable (s. 27(2.3)). Act on repeated cases. **[Lawyer]**
 
 Source: [Copyright Act](https://laws-lois.justice.gc.ca/eng/acts/C-42/)
@@ -199,8 +207,10 @@ Sources: [Ontario act of 2002](https://www.ontario.ca/laws/statute/02c30) (secti
 - Terms that people can only accept as they are count as a contract of adhesion. In Quebec a French version has to be given **before** anybody can choose another language. Online it is enough when the site is in French and its contract can be read in French there.
 - Commercial websites have to be available in French.
 - **Product:** the site and all legal pages are in French (`web/components/platform/info/legal/fr/`), and French is there before anybody signs up. Other languages show the English legal pages.
+- **Product:** codes and notes about an account are in French for everybody whose account is in French, and in both languages when the server doesn't know the language (`services/accounts/texts.go`). The emails about copyright notices are always in both (`services/copyright/texts.go`). The emails to you as the operator are in English.
+- **You:** what you send to everybody under **Announcements** goes out as you write it. Write it in French and in English.
 - **[Lawyer]** Both versions say that the one that is better for the user counts if they differ ("c'est celle qui vous est la plus favorable qui s'applique"). Have a lawyer confirm that sentence, in the terms under "Law and disputes" and in the note above each page in every language except English.
-- **You:** the French texts were written by a language model. Have a professional translator or a Quebec lawyer read them. When you change a text, change it in both languages. A test compares sections and dates, but not the meaning.
+- **You:** the French texts, also those of the emails, were written by a language model. Have a professional translator or a Quebec lawyer read them. When you change a text, change it in both languages. A test compares sections and dates, but not the meaning.
 - The law that you enter under **Platform settings** is in English. The French pages translate it when it is like "the laws of Ontario, Canada", and quote it otherwise.
 
 Sources: [duties of businesses](https://www.quebec.ca/culture/langue-francaise/exercer-droits-langue-francaise/obligations), [Charter of the French language, C-11](https://www.legisquebec.gouv.qc.ca/en/document/cs/C-11) (sections 52 and 55)
@@ -209,7 +219,7 @@ Sources: [duties of businesses](https://www.quebec.ca/culture/langue-francaise/e
 
 **Applies?** The rule of Ontario for websites (WCAG 2.0 AA) is for organizations with 50 or more employees there. The duties to plan and report of the Accessible Canada Act don't apply below 10 employees, and only to businesses under federal law. Human rights law applies to everybody. **[Lawyer]**
 
-- **Product:** the pages use headings, labels, landmarks and a link past the navigation. There are no captions for live streams, and nobody has checked the site against WCAG as a whole.
+- **Product:** the pages use headings, labels, landmarks and a link past the navigation. There are no captions for live streams. The pages were checked against WCAG with a tool and a keyboard, see [what was found](../accessibility.md), but not by an auditor or by people who use a screen reader.
 - **You:** answer when somebody can't use something, and help them.
 
 Sources: [O. Reg. 191/11](https://www.ontario.ca/laws/regulation/110191) (section 14), [Accessible Canada Regulations](https://laws-lois.justice.gc.ca/eng/regulations/SOR-2021-241/) (section 3)
@@ -271,7 +281,7 @@ Written by, on:
 4. **For somebody who can't sign in,** choose **Keep a record** in the menu of the account and download it. What it doesn't have, such as follows, bans, level and points, is in a copy of the database: `channel_follows`, `channel_moderators`, `channel_bans`, `account_levels`, `account_xp_days`. Delete the record afterwards if there is no other reason for it.
 5. **Take out what is about others** before you send it: who reported or banned the person, and the messages of other people. Never send passwords, tokens or keys. If there is a report to the police, ask a lawyer first.
 6. **Answer in writing,** in plain words. Say who got the data and how long it is kept.
-7. **To correct or delete:** do it, and say when it is gone from the backups. Don't delete what you have to keep for a copyright notice, an authority or a court.
+7. **To correct or delete:** do it, and say when it is gone from the backups. Don't delete what you have to keep for a copyright notice, an authority or a court. Somebody without an account can ask as well: look for their name under **Copyright notices**.
 8. **If you say no,** give the reason and say that the person can complain to the Privacy Commissioner, or the authority of the province.
 
 ```text
@@ -286,57 +296,120 @@ Refused or later, and why:
 
 ### Copyright notice
 
-To the owner of the channel:
+The site sends these texts itself, and shows them for you to send when it has no mail server (`services/copyright/texts.go`). Each email has the text in both languages, one below the other. The name and contact of the operator, the notice and the reason come once, at the end. In English, to the owner of the channel:
 
 ```text
 Subject: Somebody says that your stream on [site] used their work
 
 Hello [username],
 
-we got the notice below on [date]. It is about your channel [address] and the
-stream of [date, time, time zone].
+we got the copyright notice below on [date]. It is about your channel [address]
 
 Canadian law makes us pass it on to you. It is a claim by the sender. We did not
 decide whether it is right, and we did not tell the sender who you are.
 
 If you used the work without permission, please stop. If you think that the claim
 is wrong, you don't have to answer the sender. You can tell us why, and you can ask
-a lawyer.
+a lawyer. More about this: [address of the copyright page]
 
-We have to keep a record of whose channel this is for six months, or for a year if
-the sender goes to court.
+We have to keep a record of whose channel this is for six months from the day we got
+the notice, or for a year if the sender goes to court.
 
-[name of the operator]
+Our reference: [reference]
 
----- Notice ----
-[the whole notice, unchanged]
+[name and contact of the operator]
+
+The notice, with a line in front of everything that the sender wrote:
+
+| [the whole notice, unchanged]
 ```
 
 To the sender:
 
 ```text
-Subject: Your notice of [date] about [address of the channel]
+Subject: Your copyright notice [reference] to [site]
 
-We forwarded your notice to the owner of the channel on [date].
+Hello,
 
-[or: We could not forward it, because ...]
-[or: It is missing ..., which section 41.25 of the Copyright Act asks for.]
+on [date] we got your notice [reference] about the channel [address]
 
-[name of the operator]
+We forwarded it to the owner of the channel on [date].
+
+We keep a record of whose channel it was for six months from the day we got your
+notice. If you go to court about it, tell us within that time, and we keep the
+record for a year from that day. We only say who it is when a court orders it or
+the law asks for it.
+
+[or: We could not forward it to the owner of the channel. The reason is at the end
+of this email, as we wrote it.]
+
+[The reason: ...]
+
+[name and contact of the operator]
 ```
+
+In French, to the owner of the channel:
 
 ```text
-Copyright notice no. ____
+Objet : Quelqu’un affirme que son œuvre a été utilisée dans votre diffusion sur [site]
 
-Came on:                        From:
-Work and channel:
-Complete?  yes / no, missing:
-Forwarded on:                   Sender told on:
-Record made in the admin on (kind: Copyright):
-Keep until (6 months from the day it came):
-Went to court, told us on:      Keep until (1 year from the day it came):
-Destroyed on:
+Bonjour [nom d’utilisateur],
+
+Le [date], nous avons reçu l’avis de prétendue violation du droit d’auteur reproduit
+ci-dessous. Il concerne votre chaîne [adresse]
+
+La loi canadienne nous oblige à vous le transmettre. Il s’agit d’une allégation de
+l’expéditeur. Nous n’avons pas déterminé si elle est fondée, et nous n’avons pas dit
+à l’expéditeur qui vous êtes.
+
+Si vous avez utilisé l’œuvre sans permission, veuillez cesser de le faire. Si vous
+croyez que l’allégation n’est pas fondée, vous n’êtes pas obligé de répondre à
+l’expéditeur. Vous pouvez nous dire pourquoi, et vous pouvez consulter un avocat. Pour
+en savoir plus : [adresse de la page sur le droit d’auteur]
+
+Nous devons conserver un registre indiquant à qui appartient cette chaîne, pendant six
+mois à compter du jour où nous avons reçu l’avis, ou pendant un an si l’expéditeur
+s’adresse au tribunal.
+
+Notre référence : [référence]
+
+[nom et contact de l’exploitant]
+
+L’avis, avec un trait vertical devant chaque ligne écrite par l’expéditeur :
+
+| [l’avis en entier, sans changement]
 ```
+
+To the sender:
+
+```text
+Objet : Votre avis sur le droit d’auteur [référence] envoyé à [site]
+
+Bonjour,
+
+Le [date], nous avons reçu votre avis [référence] concernant la chaîne [adresse]
+
+Nous l’avons transmis au propriétaire de la chaîne le [date].
+
+Nous conservons un registre indiquant à qui appartenait la chaîne, pendant six mois à
+compter du jour où nous avons reçu votre avis. Si vous vous adressez au tribunal à ce
+sujet, dites-le-nous dans ce délai, et nous conserverons le registre pendant un an à
+compter de ce même jour. Nous ne révélons l’identité du propriétaire que si un tribunal
+l’ordonne ou si la loi l’exige.
+
+[ou : Nous n’avons pas pu le transmettre au propriétaire de la chaîne. La raison se
+trouve à la fin de ce courriel, telle que nous l’avons écrite.]
+
+[La raison : ...]
+
+[nom et contact de l’exploitant]
+```
+
+Good reasons are for example:
+
+- "It does not say which right you have in the work. Section 41.25 of the Copyright Act asks for that. Please send it again with this." / « L’avis n’indique pas quel droit vous avez sur l’œuvre. L’article 41.25 de la Loi sur le droit d’auteur l’exige. Veuillez le renvoyer avec cette précision. »
+- "It has an offer to settle. Section 41.25(3) of the Copyright Act does not allow that in a notice." / « L’avis contient une offre de règlement. Le paragraphe 41.25(3) de la Loi sur le droit d’auteur n’en permet pas dans un avis. »
+- "There is no such channel, and we have no data about one." / « Cette chaîne n’existe pas, et nous n’avons aucun renseignement à son sujet. »
 
 ### Privacy impact assessment, outline
 

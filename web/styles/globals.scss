@@ -35,6 +35,9 @@ without a component knowing about them. See DESIGN.md at the repo root.
   // Lines and hover washes.
   --ui-line: color-mix(in oklab, var(--ui-text) 10%, transparent);
   --ui-line-strong: color-mix(in oklab, var(--ui-text) 20%, transparent);
+
+  // The edge of something to fill in. Holds 3:1, so that a field can be seen.
+  --ui-line-control: color-mix(in oklab, var(--ui-text) 40%, transparent);
   --ui-wash: color-mix(in oklab, var(--ui-text) 5%, transparent);
   --ui-wash-strong: color-mix(in oklab, var(--ui-text) 10%, transparent);
 
@@ -195,11 +198,13 @@ without a component knowing about them. See DESIGN.md at the repo root.
   --theme-color-components-chat-text: #26251e;
   --theme-color-components-video-live-indicator: #b23c0a;
   --theme-color-palette-10: #66655d;
-  --theme-color-palette-13: #15803d;
+  --theme-color-palette-13: #137036;
   --theme-color-palette-14: #efeee8;
   --theme-color-palette-15: #fff;
   --theme-color-palette-error: #b91c3b;
   --theme-color-palette-warning: #8f5f00;
+  --ui-text-3: color-mix(in oklab, var(--ui-text) 69%, var(--ui-surface));
+  --ui-line-control: color-mix(in oklab, var(--ui-text) 54%, transparent);
   --ui-on-live: #fff;
   --ui-brand-text: #7a5600;
   --ui-brand-tint: #fff1cc;
@@ -229,6 +234,28 @@ without a component knowing about them. See DESIGN.md at the repo root.
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+// Arrows that point along the text, see Icon.
+[dir='rtl'] [data-mirrors] {
+  transform: scaleX(-1);
+}
+
+// Addresses, keys and commands run from left to right on a mirrored page too, and
+// what somebody types in the direction of its own language.
+[dir='rtl'] {
+  code,
+  kbd,
+  samp,
+  pre {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  input,
+  textarea {
+    unicode-bidi: plaintext;
+  }
 }
 
 ::selection {
@@ -366,8 +393,7 @@ body {
   font-size: 30px;
   height: 30px;
   line-height: 30px;
-  margin-left: 2px;
-  margin-right: 2px;
+  margin-inline: 2px;
   vertical-align: middle;
 }
 

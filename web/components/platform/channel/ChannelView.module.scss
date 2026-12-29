@@ -291,6 +291,26 @@
     }
   }
 
+  // A window that was zoomed a lot has no room for all of it at once.
+  @media (width <= 600px) and (height <= 400px) {
+    .page {
+      --player-container-height: 60dvh;
+
+      height: auto;
+      overflow: visible;
+    }
+
+    .panel {
+      flex: none;
+      overflow: visible;
+    }
+
+    .side {
+      flex: none;
+      height: 18rem;
+    }
+  }
+
   // The keyboard takes half of the window. What is left is for the chat.
   .page[data-typing] {
     --player-container-height: 28dvh;

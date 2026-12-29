@@ -1,9 +1,10 @@
 import { FC, FormEvent, useEffect, useRef, useState } from 'react';
 import { Select, Switch } from 'antd';
-import { languageOf } from '../../../i18n/languages';
 import { Category, CreatorChannel } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
+import { languageName } from '../../../utils/format';
+import { useSelectedLanguage } from '../../../utils/i18n';
 import { useTranslation } from '../../../utils/useTranslation';
 import { useToastStack } from '../../arc/toast-stack/toast-stack';
 import { searchLanguages } from '../account/searchLanguages';
@@ -63,7 +64,8 @@ const DetailsForm: FC<FormProps> = ({ draft, onDraft, categories, onSaved, onCan
     }
     setBusy(true);
     try {
-      onSaved(await platformApi.updateCreatorChannel(draft));
+      // That one is chosen elsewhere on the page, and may have changed since.
+      onSaved(await platformApi.updateCreatorChannel({ ...draft, searchEngines: undefined }));
       toast({ type: 'success', title: t(Account.saved) });
     } catch (error) {
       toast({ type: 'error', title: t(errorKey(error)) });
@@ -180,6 +182,7 @@ export type StreamDetailsProps = {
 // What the stream is about: in short, with a form behind "Edit".
 export const StreamDetails: FC<StreamDetailsProps> = ({ details, draft, onDraft, onSaved }) => {
   const { t } = useTranslation();
+  const { lang } = useSelectedLanguage();
   const categories = useCategories();
   const nameOf = useCategoryName();
   const root = useRef<HTMLDivElement>(null);
@@ -215,7 +218,7 @@ export const StreamDetails: FC<StreamDetailsProps> = ({ details, draft, onDraft,
     [
       // Nothing until the names are there.
       category ? nameOf(category) : !details.categorySlug && t(Creator.noCategory),
-      languageOf(details.language)?.name,
+      details.language && languageName(details.language, lang),
       details.mature && t(Creator.mature),
       ...details.tags,
     ].filter(Boolean),

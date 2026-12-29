@@ -6,6 +6,7 @@ import (
 	"net"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -50,7 +51,10 @@ func TestParseProxyHeader(t *testing.T) {
 	}
 }
 
-func TestThroughProxy(t *testing.T) {
+// With a clock of its own, a busy machine makes no difference.
+func TestThroughProxy(t *testing.T) { synctest.Test(t, testThroughProxy) }
+
+func testThroughProxy(t *testing.T) {
 	const header = "PROXY TCP4 203.0.113.7 172.30.99.3 51234 1936\r\n"
 	try := func(sent string, thenClose bool) (net.Conn, time.Duration, error) {
 		server, proxy := net.Pipe()
@@ -81,14 +85,14 @@ func TestThroughProxy(t *testing.T) {
 		"another command": "PROXZ TCP4",
 		"without an end":  "PROXY TCP4 " + strings.Repeat("1", 5000),
 	} {
-		if _, took, err := try(sent, false); !errors.Is(err, errProxyHeader) || took > time.Second {
+		if _, took, err := try(sent, false); !errors.Is(err, errProxyHeader) || took != 0 {
 			t.Errorf("%s: %v after %v", what, err, took)
 		}
 	}
 	if _, _, err := try(header[:20], true); !errors.Is(err, errProxyHeader) || !errors.Is(err, io.EOF) {
 		t.Errorf("half a line: %v", err)
 	}
-	if _, took, err := try("", false); !errors.Is(err, errProxyHeader) || took < proxyHeaderLimit || took > 2*proxyHeaderLimit {
+	if _, took, err := try("", false); !errors.Is(err, errProxyHeader) || took != proxyHeaderLimit {
 		t.Errorf("nothing: %v after %v", err, took)
 	}
 }
@@ -152,7 +156,7 @@ func TestStreamThroughAProxy(t *testing.T) {
 	eventually(t, "nobody is left to greet", func() bool {
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		return s.greetings == 0
+		return len(s.greetings) == 0
 	})
 }
 
@@ -185,25 +189,21 @@ func TestHeaderOfAStrangerIsNotBelieved(t *testing.T) {
 // The limits are for who is behind the proxy, not for the proxy.
 func TestLimitsBehindAProxy(t *testing.T) {
 	s := &Service{isProxy: func(ip net.IP) bool { return ip.Equal(net.IPv4(172, 30, 99, 3)) }}
-	connect := func(client string) bool {
+	defer endGreetings(s)
+	connect := func(client string) {
+		t.Helper()
 		server, proxy := net.Pipe()
 		t.Cleanup(func() { _, _ = server.Close(), proxy.Close() })
 		go func() { _, _ = io.WriteString(proxy, "PROXY TCP4 "+client+" 172.30.99.3 1 1936\r\n") }()
-		_, _, ok := s.identify(proxiedConn{Conn: server, client: &net.TCPAddr{IP: net.IPv4(172, 30, 99, 3), Port: 1}})
-		return ok
-	}
-	for range maxGreetingsPerAddress {
-		if !connect("203.0.113.7") {
-			t.Fatal("refused too early")
+		if _, _, err := s.identify(proxiedConn{Conn: server, client: &net.TCPAddr{IP: net.IPv4(172, 30, 99, 3), Port: 1}}); err != nil {
+			t.Fatal(err)
 		}
 	}
-	if connect("203.0.113.7") {
-		t.Error("one address has no limit")
+	for range maxGreetingsPerAddress + 3 {
+		connect("203.0.113.7")
 	}
-	if !connect("203.0.113.8") {
-		t.Error("somebody else is refused as well")
-	}
-	if s.greetings != maxGreetingsPerAddress+1 {
-		t.Errorf("%d are counted", s.greetings)
+	connect("203.0.113.8")
+	if len(s.greetings["203.0.113.7"]) != maxGreetingsPerAddress || len(s.greetings["203.0.113.8"]) != 1 || len(s.greetings) != 2 {
+		t.Errorf("there are %v", s.greetings)
 	}
 }

@@ -95,7 +95,7 @@ func (q *Queries) CountChatUsersNamed(ctx context.Context, nameKey string) (int6
 }
 
 const createAccount = `-- name: CreateAccount :exec
-INSERT INTO accounts(id, user_id, username, username_key, email, email_key, password_hash, language, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO accounts(id, user_id, username, username_key, email, email_key, password_hash, language, created_at, has_to_confirm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type CreateAccountParams struct {
@@ -108,6 +108,7 @@ type CreateAccountParams struct {
 	PasswordHash string
 	Language     string
 	CreatedAt    time.Time
+	HasToConfirm bool
 }
 
 func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) error {
@@ -121,6 +122,7 @@ func (q *Queries) CreateAccount(ctx context.Context, arg CreateAccountParams) er
 		arg.PasswordHash,
 		arg.Language,
 		arg.CreatedAt,
+		arg.HasToConfirm,
 	)
 	return err
 }
@@ -393,18 +395,14 @@ func (q *Queries) DeleteChannelBroadcasts(ctx context.Context, channelID string)
 }
 
 const deleteChannelReports = `-- name: DeleteChannelReports :exec
-DELETE FROM channel_reports WHERE channel_id = ?1 OR (reporter_id = ?2 AND resolved_at IS NOT NULL)
+DELETE FROM channel_reports WHERE account_id = ?1 OR (reporter_id = ?1 AND resolved_at IS NOT NULL)
 `
 
-type DeleteChannelReportsParams struct {
-	ChannelID string
-	AccountID string
-}
-
 // What an account reported and nobody has handled stays, see
-// ForgetAccountAsReporter.
-func (q *Queries) DeleteChannelReports(ctx context.Context, arg DeleteChannelReportsParams) error {
-	_, err := q.db.ExecContext(ctx, deleteChannelReports, arg.ChannelID, arg.AccountID)
+// ForgetAccountAsReporter. So does what others wrote in its chat and was
+// reported, because that is about them.
+func (q *Queries) DeleteChannelReports(ctx context.Context, accountID string) error {
+	_, err := q.db.ExecContext(ctx, deleteChannelReports, accountID)
 	return err
 }
 
@@ -547,7 +545,7 @@ func (q *Queries) ForgetAccountAsReporter(ctx context.Context, reporterID string
 }
 
 const getAccountByEmailKey = `-- name: GetAccountByEmailKey :one
-SELECT id, user_id, username, username_key, email, email_key, email_verified_at, password_hash, bio, links, avatar, banner, language, theme, created_at, suspended_at, suspended_reason FROM accounts WHERE email_key = ?
+SELECT id, user_id, username, username_key, email, email_key, email_verified_at, password_hash, bio, links, avatar, banner, language, theme, created_at, suspended_at, suspended_reason, has_to_confirm, confirm_since, confirm_by, confirm_waited FROM accounts WHERE email_key = ?
 `
 
 func (q *Queries) GetAccountByEmailKey(ctx context.Context, emailKey string) (Account, error) {
@@ -571,13 +569,17 @@ func (q *Queries) GetAccountByEmailKey(ctx context.Context, emailKey string) (Ac
 		&i.CreatedAt,
 		&i.SuspendedAt,
 		&i.SuspendedReason,
+		&i.HasToConfirm,
+		&i.ConfirmSince,
+		&i.ConfirmBy,
+		&i.ConfirmWaited,
 	)
 	return i, err
 }
 
 const getAccountByID = `-- name: GetAccountByID :one
 
-SELECT id, user_id, username, username_key, email, email_key, email_verified_at, password_hash, bio, links, avatar, banner, language, theme, created_at, suspended_at, suspended_reason FROM accounts WHERE id = ?
+SELECT id, user_id, username, username_key, email, email_key, email_verified_at, password_hash, bio, links, avatar, banner, language, theme, created_at, suspended_at, suspended_reason, has_to_confirm, confirm_since, confirm_by, confirm_waited FROM accounts WHERE id = ?
 `
 
 // Accounts, sessions and codes. Used by persistence/accountrepository.
@@ -602,12 +604,16 @@ func (q *Queries) GetAccountByID(ctx context.Context, id string) (Account, error
 		&i.CreatedAt,
 		&i.SuspendedAt,
 		&i.SuspendedReason,
+		&i.HasToConfirm,
+		&i.ConfirmSince,
+		&i.ConfirmBy,
+		&i.ConfirmWaited,
 	)
 	return i, err
 }
 
 const getAccountByUserID = `-- name: GetAccountByUserID :one
-SELECT id, user_id, username, username_key, email, email_key, email_verified_at, password_hash, bio, links, avatar, banner, language, theme, created_at, suspended_at, suspended_reason FROM accounts WHERE user_id = ?
+SELECT id, user_id, username, username_key, email, email_key, email_verified_at, password_hash, bio, links, avatar, banner, language, theme, created_at, suspended_at, suspended_reason, has_to_confirm, confirm_since, confirm_by, confirm_waited FROM accounts WHERE user_id = ?
 `
 
 func (q *Queries) GetAccountByUserID(ctx context.Context, userID string) (Account, error) {
@@ -631,12 +637,16 @@ func (q *Queries) GetAccountByUserID(ctx context.Context, userID string) (Accoun
 		&i.CreatedAt,
 		&i.SuspendedAt,
 		&i.SuspendedReason,
+		&i.HasToConfirm,
+		&i.ConfirmSince,
+		&i.ConfirmBy,
+		&i.ConfirmWaited,
 	)
 	return i, err
 }
 
 const getAccountByUsernameKey = `-- name: GetAccountByUsernameKey :one
-SELECT id, user_id, username, username_key, email, email_key, email_verified_at, password_hash, bio, links, avatar, banner, language, theme, created_at, suspended_at, suspended_reason FROM accounts WHERE username_key = ?
+SELECT id, user_id, username, username_key, email, email_key, email_verified_at, password_hash, bio, links, avatar, banner, language, theme, created_at, suspended_at, suspended_reason, has_to_confirm, confirm_since, confirm_by, confirm_waited FROM accounts WHERE username_key = ?
 `
 
 func (q *Queries) GetAccountByUsernameKey(ctx context.Context, usernameKey string) (Account, error) {
@@ -660,6 +670,10 @@ func (q *Queries) GetAccountByUsernameKey(ctx context.Context, usernameKey strin
 		&i.CreatedAt,
 		&i.SuspendedAt,
 		&i.SuspendedReason,
+		&i.HasToConfirm,
+		&i.ConfirmSince,
+		&i.ConfirmBy,
+		&i.ConfirmWaited,
 	)
 	return i, err
 }
@@ -700,7 +714,7 @@ func (q *Queries) GetAccountCode(ctx context.Context, arg GetAccountCodeParams) 
 }
 
 const getAccountSessionByToken = `-- name: GetAccountSessionByToken :one
-SELECT account_sessions.id, account_sessions.token_hash, account_sessions.account_id, account_sessions.chat_token, account_sessions.created_at, account_sessions.last_seen_at, account_sessions.expires_at, account_sessions.user_agent, account_sessions.ip_address, accounts.id, accounts.user_id, accounts.username, accounts.username_key, accounts.email, accounts.email_key, accounts.email_verified_at, accounts.password_hash, accounts.bio, accounts.links, accounts.avatar, accounts.banner, accounts.language, accounts.theme, accounts.created_at, accounts.suspended_at, accounts.suspended_reason FROM account_sessions JOIN accounts ON accounts.id = account_sessions.account_id WHERE account_sessions.token_hash = ?
+SELECT account_sessions.id, account_sessions.token_hash, account_sessions.account_id, account_sessions.chat_token, account_sessions.created_at, account_sessions.last_seen_at, account_sessions.expires_at, account_sessions.user_agent, account_sessions.ip_address, accounts.id, accounts.user_id, accounts.username, accounts.username_key, accounts.email, accounts.email_key, accounts.email_verified_at, accounts.password_hash, accounts.bio, accounts.links, accounts.avatar, accounts.banner, accounts.language, accounts.theme, accounts.created_at, accounts.suspended_at, accounts.suspended_reason, accounts.has_to_confirm, accounts.confirm_since, accounts.confirm_by, accounts.confirm_waited FROM account_sessions JOIN accounts ON accounts.id = account_sessions.account_id WHERE account_sessions.token_hash = ?
 `
 
 type GetAccountSessionByTokenRow struct {
@@ -738,6 +752,10 @@ func (q *Queries) GetAccountSessionByToken(ctx context.Context, tokenHash string
 		&i.Account.CreatedAt,
 		&i.Account.SuspendedAt,
 		&i.Account.SuspendedReason,
+		&i.Account.HasToConfirm,
+		&i.Account.ConfirmSince,
+		&i.Account.ConfirmBy,
+		&i.Account.ConfirmWaited,
 	)
 	return i, err
 }
@@ -785,7 +803,7 @@ func (q *Queries) GetAccountSessions(ctx context.Context, arg GetAccountSessions
 }
 
 const getAccountsOfChannels = `-- name: GetAccountsOfChannels :many
-SELECT accounts.id, accounts.user_id, accounts.username, accounts.username_key, accounts.email, accounts.email_key, accounts.email_verified_at, accounts.password_hash, accounts.bio, accounts.links, accounts.avatar, accounts.banner, accounts.language, accounts.theme, accounts.created_at, accounts.suspended_at, accounts.suspended_reason, channels.id AS channel_id,
+SELECT accounts.id, accounts.user_id, accounts.username, accounts.username_key, accounts.email, accounts.email_key, accounts.email_verified_at, accounts.password_hash, accounts.bio, accounts.links, accounts.avatar, accounts.banner, accounts.language, accounts.theme, accounts.created_at, accounts.suspended_at, accounts.suspended_reason, accounts.has_to_confirm, accounts.confirm_since, accounts.confirm_by, accounts.confirm_waited, channels.id AS channel_id,
 	(SELECT count(*) FROM channel_follows WHERE channel_follows.channel_id = channels.id) AS follower_count
 FROM accounts JOIN channels ON channels.account_id = accounts.id
 WHERE channels.id IN (/*SLICE:channel_ids*/?)
@@ -836,6 +854,10 @@ func (q *Queries) GetAccountsOfChannels(ctx context.Context, channelIds []string
 			&i.Account.CreatedAt,
 			&i.Account.SuspendedAt,
 			&i.Account.SuspendedReason,
+			&i.Account.HasToConfirm,
+			&i.Account.ConfirmSince,
+			&i.Account.ConfirmBy,
+			&i.Account.ConfirmWaited,
 			&i.ChannelID,
 			&i.FollowerCount,
 		); err != nil {
@@ -897,7 +919,7 @@ func (q *Queries) GetAccountsOfUsers(ctx context.Context, userIds []string) ([]G
 }
 
 const getAccountsPage = `-- name: GetAccountsPage :many
-SELECT accounts.id, accounts.user_id, accounts.username, accounts.username_key, accounts.email, accounts.email_key, accounts.email_verified_at, accounts.password_hash, accounts.bio, accounts.links, accounts.avatar, accounts.banner, accounts.language, accounts.theme, accounts.created_at, accounts.suspended_at, accounts.suspended_reason, channels.id AS channel_id,
+SELECT accounts.id, accounts.user_id, accounts.username, accounts.username_key, accounts.email, accounts.email_key, accounts.email_verified_at, accounts.password_hash, accounts.bio, accounts.links, accounts.avatar, accounts.banner, accounts.language, accounts.theme, accounts.created_at, accounts.suspended_at, accounts.suspended_reason, accounts.has_to_confirm, accounts.confirm_since, accounts.confirm_by, accounts.confirm_waited, channels.id AS channel_id,
 	(SELECT count(*) FROM channel_follows WHERE channel_follows.channel_id = channels.id) AS follower_count
 FROM accounts JOIN channels ON channels.account_id = accounts.id
 WHERE (CAST(?1 AS TEXT) = '' OR instr(accounts.username_key, ?1) > 0 OR instr(accounts.email_key, ?1) > 0)
@@ -953,6 +975,10 @@ func (q *Queries) GetAccountsPage(ctx context.Context, arg GetAccountsPageParams
 			&i.Account.CreatedAt,
 			&i.Account.SuspendedAt,
 			&i.Account.SuspendedReason,
+			&i.Account.HasToConfirm,
+			&i.Account.ConfirmSince,
+			&i.Account.ConfirmBy,
+			&i.Account.ConfirmWaited,
 			&i.ChannelID,
 			&i.FollowerCount,
 		); err != nil {
@@ -1043,6 +1069,28 @@ func (q *Queries) GetSuspendedPictures(ctx context.Context) ([]GetSuspendedPictu
 	return items, nil
 }
 
+const resetAccountUserName = `-- name: ResetAccountUserName :exec
+UPDATE users SET display_name = (SELECT username FROM accounts WHERE accounts.user_id = users.id), previous_names = '', namechanged_at = NULL
+WHERE id = (SELECT user_id FROM accounts WHERE accounts.id = ?)
+`
+
+// The name in the chat of the server's own channel, which people can choose.
+func (q *Queries) ResetAccountUserName(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, resetAccountUserName, id)
+	return err
+}
+
+const restartTimeToConfirm = `-- name: RestartTimeToConfirm :exec
+UPDATE accounts SET confirm_since = NULL, confirm_by = NULL WHERE id = ?
+`
+
+// For an account that was suspended. Nobody could confirm anything then, so that time
+// does not count, and the next code starts it anew.
+func (q *Queries) RestartTimeToConfirm(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, restartTimeToConfirm, id)
+	return err
+}
+
 const retireAccountUser = `-- name: RetireAccountUser :exec
 UPDATE users SET display_name = ?, previous_names = '', namechanged_at = NULL, scopes = NULL, timeout_until = NULL, disabled_at = ?, disabled_reason = ? WHERE id = ?
 `
@@ -1124,7 +1172,10 @@ func (q *Queries) SetAccountBanner(ctx context.Context, arg SetAccountBannerPara
 }
 
 const setAccountEmail = `-- name: SetAccountEmail :exec
-UPDATE accounts SET email = ?, email_key = ?, email_verified_at = ? WHERE id = ?
+UPDATE accounts SET email = ?1, email_key = ?2, email_verified_at = ?3,
+	has_to_confirm = CASE WHEN ?3 IS NULL THEN has_to_confirm ELSE 0 END,
+	confirm_waited = confirm_waited + COALESCE((SELECT seconds FROM site_clock) - confirm_since, 0), confirm_since = NULL, confirm_by = NULL
+WHERE accounts.id = ?4
 `
 
 type SetAccountEmailParams struct {
@@ -1134,6 +1185,9 @@ type SetAccountEmailParams struct {
 	ID              string
 }
 
+// Once an address was confirmed, the account stays also when the next one is not.
+// Nobody got a code at another address yet, so the time to confirm it starts anew,
+// and what went by until now is added up.
 func (q *Queries) SetAccountEmail(ctx context.Context, arg SetAccountEmailParams) error {
 	_, err := q.db.ExecContext(ctx, setAccountEmail,
 		arg.Email,
@@ -1145,7 +1199,7 @@ func (q *Queries) SetAccountEmail(ctx context.Context, arg SetAccountEmailParams
 }
 
 const setAccountEmailVerified = `-- name: SetAccountEmailVerified :exec
-UPDATE accounts SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL
+UPDATE accounts SET email_verified_at = ?, has_to_confirm = 0, confirm_since = NULL, confirm_by = NULL WHERE id = ? AND email_verified_at IS NULL
 `
 
 type SetAccountEmailVerifiedParams struct {
@@ -1244,6 +1298,47 @@ type SetAccountThemeParams struct {
 
 func (q *Queries) SetAccountTheme(ctx context.Context, arg SetAccountThemeParams) error {
 	_, err := q.db.ExecContext(ctx, setAccountTheme, arg.Theme, arg.ID)
+	return err
+}
+
+const startTimeToConfirm = `-- name: StartTimeToConfirm :exec
+UPDATE accounts SET confirm_since = (SELECT seconds FROM site_clock),
+	confirm_by = (SELECT seconds FROM site_clock) + max(0, min(CAST(?1 AS INTEGER), CAST(?2 AS INTEGER) - confirm_waited))
+WHERE accounts.id = ?3 AND email = ?4 AND has_to_confirm = 1 AND confirm_by IS NULL
+`
+
+type StartTimeToConfirmParams struct {
+	Within     int64
+	Altogether int64
+	ID         string
+	Email      string
+}
+
+// Only the first time, and not when the address is another one by now.
+func (q *Queries) StartTimeToConfirm(ctx context.Context, arg StartTimeToConfirmParams) error {
+	_, err := q.db.ExecContext(ctx, startTimeToConfirm,
+		arg.Within,
+		arg.Altogether,
+		arg.ID,
+		arg.Email,
+	)
+	return err
+}
+
+const stopTimeToConfirm = `-- name: StopTimeToConfirm :exec
+UPDATE accounts SET confirm_waited = confirm_waited + COALESCE((SELECT seconds FROM site_clock) - confirm_since, 0),
+	confirm_since = NULL, confirm_by = NULL
+WHERE accounts.id = ?1 AND email = ?2
+`
+
+type StopTimeToConfirmParams struct {
+	ID    string
+	Email string
+}
+
+// What went by with a code is still added up, or somebody could go on forever.
+func (q *Queries) StopTimeToConfirm(ctx context.Context, arg StopTimeToConfirmParams) error {
+	_, err := q.db.ExecContext(ctx, stopTimeToConfirm, arg.ID, arg.Email)
 	return err
 }
 

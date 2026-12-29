@@ -827,7 +827,7 @@ func TestStopEndsEveryChannel(t *testing.T) {
 	_ = lost.conn.Close()
 	eventually(t, "waiting for the creator", func() bool { return p.isReconnecting("two") })
 
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), waitLimit)
 	defer cancel()
 	p.Stop(ctx)
 	if ctx.Err() != nil {

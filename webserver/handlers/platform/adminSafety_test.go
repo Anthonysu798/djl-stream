@@ -122,7 +122,7 @@ func TestWhatTheOperatorDoesToAnAccount(t *testing.T) {
 	if count := readAnswer[generated.OpenReports](t, s.ask("", "", s.CountPlatformReports)); count.Total != 2 || count.Urgent != 1 {
 		t.Errorf("count = %+v", count)
 	}
-	reports := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports))
+	reports := s.openReports()
 	if !reports[0].Urgent || reports[0].Reason != "intimate" || reports[1].Urgent || reports[0].BroadcastTitle != nil {
 		t.Errorf("reports = %+v", reports)
 	}
@@ -185,7 +185,7 @@ func TestReportOfSomebodyWhoIsGone(t *testing.T) {
 	if err := s.Accounts.Remove(s.accountOf("bob")); err != nil {
 		t.Fatal(err)
 	}
-	reports := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports))
+	reports := s.openReports()
 	if len(reports) != 1 || reports[0].Reporter != "" || reports[0].Channel != "anna" {
 		t.Fatalf("reports = %+v", reports)
 	}
@@ -233,11 +233,11 @@ func TestChangedSettingsAreNamedWithoutTheirValues(t *testing.T) {
 	const secret = "smtp secret"
 	send(h.UpdatePlatformSettings, settingsBody(`{"smtpPassword": "`+secret+`"}`))
 	send(h.UpdatePlatformSettings, settingsBody(`{}`))
-	send(h.UpdatePlatformSettings, settingsBody(`{"signupsOpen": true, "operator": {"name": "Ada Ltd", "address": "", "contact": "", "law": ""}}`))
+	send(h.UpdatePlatformSettings, settingsBody(`{"signupsOpen": true, "operator": {"name": "Ada Ltd", "address": "", "contact": "", "law": "", "privacyPerson": "Ada", "privacyContact": ""}}`))
 	w := httptest.NewRecorder()
 	h.GetAdminActions(w, httptest.NewRequest(http.MethodGet, "/", nil), generated.GetAdminActionsParams{})
 	list := readAnswer[generated.AdminActionList](t, w)
-	if list.Total != 2 || list.Actions[0].Action != "settings_changed" || list.Actions[0].Note != "signupsOpen, operator.name" || !strings.Contains(list.Actions[1].Note, "smtpPassword") {
+	if list.Total != 2 || list.Actions[0].Action != "settings_changed" || list.Actions[0].Note != "signupsOpen, operator.name, operator.privacyPerson" || !strings.Contains(list.Actions[1].Note, "smtpPassword") {
 		t.Errorf("actions = %+v", list)
 	}
 	for _, value := range []string{secret, "Ada", "smtp.example.com", "mailbox"} {

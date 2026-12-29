@@ -23,6 +23,7 @@ import { LivePreview } from './LivePreview';
 import { Notice } from './Notice';
 import { OnAirClock } from './OnAirClock';
 import { OwnChat } from './OwnChat';
+import { SearchEngines } from './SearchEngines';
 import { SetupAdvice } from './SetupAdvice';
 import { StreamDetails, StreamDetailsProps } from './StreamDetails';
 import { useCreatorStatus } from './useCreatorStatus';
@@ -311,6 +312,9 @@ export const StreamPage: FC = () => {
           isWaiting={refused !== 'email_unverified'}
         />
       )}
+      <div className={styles.searchEngines}>
+        <SearchEngines details={details} onSaved={setDetails} />
+      </div>
       <ConfirmDialog
         open={isAsking && isLive}
         title={t(EndStream.title)}

@@ -25,7 +25,7 @@ func TestSSEHub_CloseForPlugin(t *testing.T) {
 		if open {
 			t.Fatal("expected the stream channel to be closed")
 		}
-	case <-time.After(time.Second):
+	case <-time.After(waitLimit):
 		t.Fatal("CloseForPlugin did not close the stream channel")
 	}
 

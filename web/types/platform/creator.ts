@@ -48,6 +48,8 @@ export const Creator = {
   mature: 'Platform.Creator.mature',
   matureHint: 'Platform.Creator.matureHint',
   edit: 'Platform.Creator.edit',
+  searchEngines: 'Platform.Creator.searchEngines',
+  searchEnginesHint: 'Platform.Creator.searchEnginesHint',
 
   // A list of words.
   wordTooLong: 'Platform.Creator.wordTooLong',

@@ -32,11 +32,12 @@ func (h *Handler) UpdateCreatorChannel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	changed, err := h.Channels.SetDetails(channel.ID, channels.Details{
-		Title:        details.Title,
-		CategorySlug: details.CategorySlug,
-		Language:     details.Language,
-		Tags:         details.Tags,
-		Mature:       details.Mature,
+		Title:         details.Title,
+		CategorySlug:  details.CategorySlug,
+		Language:      details.Language,
+		Tags:          details.Tags,
+		Mature:        details.Mature,
+		SearchEngines: details.SearchEngines,
 	})
 	if err != nil {
 		writeChannelError(w, err)
@@ -48,10 +49,11 @@ func (h *Handler) UpdateCreatorChannel(w http.ResponseWriter, r *http.Request) {
 
 func toCreatorChannel(channel *models.Channel) generated.CreatorChannel {
 	answer := generated.CreatorChannel{
-		Title:    channel.Title,
-		Language: channel.Language,
-		Tags:     channel.Tags,
-		Mature:   channel.Mature,
+		Title:         channel.Title,
+		Language:      channel.Language,
+		Tags:          channel.Tags,
+		Mature:        channel.Mature,
+		SearchEngines: &channel.SearchEngines,
 	}
 	if channel.Category != nil {
 		answer.CategorySlug = channel.Category.Slug

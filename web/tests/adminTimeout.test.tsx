@@ -6,6 +6,7 @@ import { ToastStackProvider } from '../components/arc/toast-stack/toast-stack';
 import { User } from '../types/chat';
 
 jest.mock('../utils/i18n', () => ({
+  currentLanguage: () => 'en',
   useTranslation: () => ({
     t: (key: string, vars?: Record<string, string>) =>
       [key.split('.').pop(), ...Object.values(vars ?? {})].join(' '),

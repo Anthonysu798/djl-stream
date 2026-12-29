@@ -65,7 +65,7 @@ const Check: FC<CheckProps> = ({ done, title, hint, href }) => {
           <span className={styles.checkTitle}>{title}</span>
           {!done && <span className={styles.checkHint}>{hint}</span>}
         </span>
-        <Icon icon={ArrowRight01Icon} size={16} className={styles.arrow} />
+        <Icon icon={ArrowRight01Icon} size={16} className={styles.arrow} mirrors />
       </Link>
     </li>
   );

@@ -9,6 +9,7 @@ import { useCategoryName } from '../../platform/useCategoryName';
 import { Icon } from '../../ui/Icon/Icon';
 import { confirmAction } from '../data/confirmAction';
 import { DataColumn, DataTable } from '../data/DataTable';
+import { formatNumber } from '../data/formatWhen';
 import { LoadFailed } from '../data/LoadFailed';
 import { RowAction, RowActions } from '../data/RowActions';
 import { PageHeader, Panel } from '../ui/AdminPage';
@@ -92,7 +93,7 @@ export const CategoriesPage: FC = () => {
       key: 'channels',
       width: '9rem',
       align: 'end',
-      render: (_, { channels }) => channels.toLocaleString(),
+      render: (_, { channels }) => formatNumber(channels),
     },
     {
       key: 'actions',

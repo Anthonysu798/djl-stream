@@ -73,11 +73,17 @@ func (h *Handler) ClearPlatformProfile(w http.ResponseWriter, r *http.Request, a
 		writeChannelError(w, err)
 		return
 	}
-	if err := h.Accounts.ClearProfile(accountId); err != nil {
+	account, err := h.Accounts.ClearProfile(accountId)
+	if err != nil {
 		writeAccountError(w, err)
 		return
 	}
 	h.Channels.ProfileCleared()
+	// The rules of the chat and the name in the server's own chat were texts too.
+	h.Chat.RoomChanged(channel.ID)
+	if err := h.Chat.SendConnectedClientInfoToUser(account.UserID); err != nil {
+		log.Debugln("nobody to tell about a cleared profile:", err)
+	}
 	h.forgetPage(channel)
 	h.noteAction(r, models.ActionProfileCleared, channel.Handle, "")
 	writeDone(w)
@@ -285,6 +291,8 @@ func changedSettings(before, after models.PlatformSettings) []string {
 		{"operator.address", before.Operator.Address != after.Operator.Address},
 		{fieldContact, before.Operator.Contact != after.Operator.Contact},
 		{"operator.law", before.Operator.Law != after.Operator.Law},
+		{fieldPrivacyPerson, before.Operator.PrivacyPerson != after.Operator.PrivacyPerson},
+		{fieldPrivacyContact, before.Operator.PrivacyContact != after.Operator.PrivacyContact},
 	} {
 		if setting.isChanged {
 			changed = append(changed, setting.name)

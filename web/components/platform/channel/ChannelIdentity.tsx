@@ -3,16 +3,18 @@ import { Dropdown, MenuProps } from 'antd';
 import {
   DashboardSquare01Icon,
   Flag01Icon,
+  KeyboardIcon,
   MoreHorizontalIcon,
   Share08Icon,
   UserIcon,
 } from '@hugeicons/core-free-icons';
 import { ChannelPage } from '../../../interfaces/platform';
 import { Localization } from '../../../types/localization';
-import { intlLocale } from '../../../utils/format';
+import { languageName } from '../../../utils/format';
 import { useSelectedLanguage } from '../../../utils/i18n';
 import { returnMenuFocus } from '../../../utils/returnMenuFocus';
 import { shareLink } from '../../../utils/shareLink';
+import { setShortcutsOn, useShortcutsOn } from '../../../utils/shortcuts';
 import { useTranslation } from '../../../utils/useTranslation';
 import { ShareButton } from '../../action-buttons/ShareButton/ShareButton';
 import { useToastStack } from '../../arc/toast-stack/toast-stack';
@@ -28,7 +30,7 @@ import { ReportDialog } from './ReportDialog';
 import { Follow } from './useFollow';
 import styles from './ChannelIdentity.module.scss';
 
-const { Channel, Shell } = Localization.Platform;
+const { Account, Channel, Shell } = Localization.Platform;
 const { Page } = Localization.Frontend;
 
 export type ChannelIdentityProps = {
@@ -36,14 +38,6 @@ export type ChannelIdentityProps = {
   follow: Follow;
   // For phones, where the name and the title need the room of the buttons.
   compact?: boolean;
-};
-
-const languageName = (code: string, lang: string) => {
-  try {
-    return new Intl.DisplayNames([intlLocale(lang)], { type: 'language' }).of(code);
-  } catch {
-    return code;
-  }
 };
 
 // Lets a long name go on in a second line after an underscore, not within a word.
@@ -64,11 +58,17 @@ export const ChannelIdentity: FC<ChannelIdentityProps> = ({ page, follow, compac
   const categoryName = useCategoryName();
   const { toast } = useToastStack();
   const [isReporting, setIsReporting] = useState(false);
+  const hasShortcuts = useShortcutsOn();
   const { channel, viewer } = page;
   const { handle, name, avatarUrl, title, category, language, tags, mature, isLive } = channel;
 
   const share = async () => {
     if (await shareLink()) toast({ type: 'success', title: t(Page.linkCopied) });
+  };
+
+  const switchShortcuts = () => {
+    setShortcutsOn(!hasShortcuts);
+    toast({ type: 'success', title: t(Account.saved) });
   };
 
   const menuItems: MenuProps['items'] = [
@@ -92,6 +92,12 @@ export const ChannelIdentity: FC<ChannelIdentityProps> = ({ page, follow, compac
             onClick: () => setIsReporting(true),
           },
         ]),
+    {
+      key: 'shortcuts',
+      icon: <Icon icon={KeyboardIcon} size={16} />,
+      label: t(hasShortcuts ? Channel.shortcutsOff : Channel.shortcutsOn),
+      onClick: switchShortcuts,
+    },
   ];
 
   const audience = isLive && (
@@ -107,6 +113,7 @@ export const ChannelIdentity: FC<ChannelIdentityProps> = ({ page, follow, compac
       </span>
       {channel.startedAt && (
         <span className={styles.uptime} title={t(Channel.uptime)}>
+          <span className="visually-hidden">{t(Channel.uptime)}: </span>
           <OnAirClock since={channel.startedAt} />
         </span>
       )}
@@ -181,17 +188,15 @@ export const ChannelIdentity: FC<ChannelIdentityProps> = ({ page, follow, compac
             <FollowButton handle={handle} name={name} follow={follow} compact={compact} />
           )}
           {!compact && <ShareButton />}
-          {menuItems.length > 0 && (
-            <Dropdown
-              autoFocus
-              onOpenChange={returnMenuFocus}
-              trigger={['click']}
-              placement="bottomRight"
-              menu={{ items: menuItems }}
-            >
-              <Button variant="quiet" icon={MoreHorizontalIcon} aria-label={t(Page.moreActions)} />
-            </Dropdown>
-          )}
+          <Dropdown
+            autoFocus
+            onOpenChange={returnMenuFocus}
+            trigger={['click']}
+            placement="bottomRight"
+            menu={{ items: menuItems }}
+          >
+            <Button variant="quiet" icon={MoreHorizontalIcon} aria-label={t(Page.moreActions)} />
+          </Dropdown>
         </div>
         {!compact && audience}
       </div>

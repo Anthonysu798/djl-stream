@@ -5,7 +5,8 @@ See THIRD-PARTY-NOTICES.md.
 */
 import { FC, useId, useMemo, useRef, useState } from 'react';
 import cn from 'classnames';
-import { addMonths, format, startOfDay, startOfMonth } from 'date-fns';
+import { addMonths, startOfDay, startOfMonth } from 'date-fns';
+import { useAtomValue } from 'jotai';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   Area,
@@ -21,6 +22,8 @@ import { Button } from 'antd';
 import { Download04Icon } from '@hugeicons/core-free-icons';
 import { useTranslation } from '../../utils/i18n';
 import { Localization } from '../../types/localization';
+import { formatMoment, formatNumber } from '../admin/data/formatWhen';
+import { textDirectionAtom } from '../theme/uiTheme';
 import { Icon } from '../ui/Icon/Icon';
 import { saveChartImage } from './saveChartImage';
 import styles from './TimeSeriesChart.module.scss';
@@ -46,8 +49,6 @@ export type TimeSeriesChartProps = {
   min?: number;
   // Lower is better: draws small values at the top.
   reversed?: boolean;
-  // date-fns pattern for the axis. Chosen from the span of the data by default.
-  timeFormat?: string;
   // Names the file when the chart is saved. Omit to hide the control.
   downloadName?: string;
   formatValue?: (value: number) => string;
@@ -61,10 +62,10 @@ export type TimeSeriesChartProps = {
 
 const HOUR = 3600 * 1000;
 
-const axisFormat = (span: number) => {
-  if (span <= 36 * HOUR) return 'H:mm';
-  if (span <= 60 * 24 * HOUR) return 'MMM d';
-  return 'MMM yyyy';
+const axisFormat = (span: number): Intl.DateTimeFormatOptions => {
+  if (span <= 36 * HOUR) return { hour: 'numeric', minute: '2-digit' };
+  if (span <= 60 * 24 * HOUR) return { month: 'short', day: 'numeric' };
+  return { month: 'short', year: 'numeric' };
 };
 
 const MINUTE = 60 * 1000;
@@ -90,11 +91,6 @@ const evenTicks = (start: number, end: number) => {
   }
   return ticks.length > 1 ? ticks : undefined;
 };
-
-const compact = new Intl.NumberFormat(undefined, {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
 
 // Joins every series on its timestamp so one crosshair reads them all.
 const toRows = (series: ChartSeries[]) => {
@@ -130,6 +126,7 @@ type TooltipBodyProps = {
   series: ChartSeries[];
   colorOf: (index: number) => string;
   formatValue: (value: number) => string;
+  isMirrored: boolean;
 };
 
 const TooltipBody: FC<TooltipBodyProps> = ({
@@ -139,11 +136,19 @@ const TooltipBody: FC<TooltipBodyProps> = ({
   series,
   colorOf,
   formatValue,
+  isMirrored,
 }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className={styles.tooltip}>
-      <div className={styles.tooltipTime}>{format(new Date(label), 'MMM d, H:mm')}</div>
+    <div className={styles.tooltip} dir={isMirrored ? 'rtl' : 'ltr'}>
+      <div className={styles.tooltipTime}>
+        {formatMoment(label, {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+        })}
+      </div>
       {series.map((item, index) => {
         const entry = payload.find(p => p.dataKey === `s${index}`);
         if (entry?.value === undefined || entry.value === null) return null;
@@ -166,7 +171,6 @@ export const TimeSeriesChart: FC<TimeSeriesChartProps> = ({
   logarithmic = false,
   min,
   reversed = false,
-  timeFormat,
   downloadName,
   formatValue,
   className,
@@ -188,12 +192,14 @@ export const TimeSeriesChart: FC<TimeSeriesChartProps> = ({
   const highest = Math.max(1, ...series.flatMap(item => (item.data ?? []).map(p => p.value)));
   const [start, end] = period ?? [rows[0]?.time ?? 0, rows[rows.length - 1]?.time ?? 0];
   const ticks = useMemo(() => evenTicks(start, end), [start, end]);
-  const tick = timeFormat ?? axisFormat(end - start);
+  const tick = axisFormat(end - start);
+  // Time runs the way the text does, like in DayChart.
+  const isMirrored = useAtomValue(textDirectionAtom) === 'rtl';
   const colorOf = (index: number) => series[index].color ?? `var(--ui-series-${(index % 4) + 1})`;
   const readValue =
     formatValue ??
     ((value: number) =>
-      `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })}${unit ? ` ${unit}` : ''}`);
+      `${formatNumber(value, { maximumFractionDigits: 1 })}${unit ? ` ${unit}` : ''}`);
 
   if (rows.length < 2) {
     return (
@@ -237,138 +243,155 @@ export const TimeSeriesChart: FC<TimeSeriesChartProps> = ({
           )}
         </div>
       )}
-      <ResponsiveContainer width="100%" height={height}>
-        <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <defs>
-            <mask
-              id={`${id}-reveal`}
-              maskUnits="userSpaceOnUse"
-              maskContentUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width="100%"
-              height="100%"
-            >
-              <motion.rect
-                initial={reduced ? false : { scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                style={{ originX: 0 }}
+      {/* The numbers at the axes would move to the other side of their marks. */}
+      <div dir="ltr">
+        <ResponsiveContainer width="100%" height={height}>
+          <ComposedChart
+            data={rows}
+            margin={{ top: 8, right: isMirrored ? 0 : 8, bottom: 0, left: isMirrored ? 8 : 0 }}
+          >
+            <defs>
+              <mask
+                id={`${id}-reveal`}
+                maskUnits="userSpaceOnUse"
+                maskContentUnits="userSpaceOnUse"
+                x="0"
+                y="0"
                 width="100%"
                 height="100%"
-                fill="white"
-              />
-            </mask>
-            <linearGradient id={`${id}-fade`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="white" stopOpacity={0.34} />
-              <stop offset="100%" stopColor="white" stopOpacity={0} />
-            </linearGradient>
-            <pattern
-              id={`${id}-hatch`}
-              width="6"
-              height="6"
-              patternUnits="userSpaceOnUse"
-              patternTransform="rotate(-45)"
-            >
-              <rect width="1.5" height="6" fill="white" fillOpacity="0.5" />
-            </pattern>
-            <pattern id={`${id}-dots`} width="7" height="7" patternUnits="userSpaceOnUse">
-              <circle cx="3.5" cy="3.5" r="1" fill="white" fillOpacity="0.6" />
-            </pattern>
-            {series.map((item, index) => {
-              const texture = { hatched: 'hatch', dotted: 'dots' }[item.fill ?? ''];
-              return (
-                // eslint-disable-next-line react/no-array-index-key
-                <g key={index}>
-                  <mask id={`${id}-m${index}`}>
-                    <rect width="100%" height="100%" fill={`url(#${id}-fade)`} />
-                    {texture && (
+              >
+                <motion.rect
+                  initial={reduced ? false : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ originX: isMirrored ? 1 : 0 }}
+                  width="100%"
+                  height="100%"
+                  fill="white"
+                />
+              </mask>
+              <linearGradient id={`${id}-fade`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="white" stopOpacity={0.34} />
+                <stop offset="100%" stopColor="white" stopOpacity={0} />
+              </linearGradient>
+              <pattern
+                id={`${id}-hatch`}
+                width="6"
+                height="6"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(-45)"
+              >
+                <rect width="1.5" height="6" fill="white" fillOpacity="0.5" />
+              </pattern>
+              <pattern id={`${id}-dots`} width="7" height="7" patternUnits="userSpaceOnUse">
+                <circle cx="3.5" cy="3.5" r="1" fill="white" fillOpacity="0.6" />
+              </pattern>
+              {series.map((item, index) => {
+                const texture = { hatched: 'hatch', dotted: 'dots' }[item.fill ?? ''];
+                return (
+                  // eslint-disable-next-line react/no-array-index-key
+                  <g key={index}>
+                    <mask id={`${id}-m${index}`}>
+                      <rect width="100%" height="100%" fill={`url(#${id}-fade)`} />
+                      {texture && (
+                        <rect
+                          width="100%"
+                          height="100%"
+                          fill={`url(#${id}-${texture})`}
+                          opacity="0.7"
+                        />
+                      )}
+                    </mask>
+                    <pattern
+                      id={`${id}-f${index}`}
+                      width="100%"
+                      height="100%"
+                      patternUnits="userSpaceOnUse"
+                    >
                       <rect
                         width="100%"
                         height="100%"
-                        fill={`url(#${id}-${texture})`}
-                        opacity="0.7"
+                        style={{ fill: colorOf(index) }}
+                        mask={`url(#${id}-m${index})`}
                       />
-                    )}
-                  </mask>
-                  <pattern
-                    id={`${id}-f${index}`}
-                    width="100%"
-                    height="100%"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <rect
-                      width="100%"
-                      height="100%"
-                      style={{ fill: colorOf(index) }}
-                      mask={`url(#${id}-m${index})`}
-                    />
-                  </pattern>
-                </g>
+                    </pattern>
+                  </g>
+                );
+              })}
+            </defs>
+            <CartesianGrid vertical={false} strokeDasharray="3 5" stroke="var(--ui-line-strong)" />
+            <XAxis
+              dataKey="time"
+              type="number"
+              reversed={isMirrored}
+              scale="time"
+              domain={period ?? ['dataMin', 'dataMax']}
+              ticks={ticks}
+              tickFormatter={value => formatMoment(value, tick)}
+              tickLine={false}
+              axisLine={false}
+              minTickGap={48}
+              tickMargin={10}
+              tick={{ fill: 'var(--ui-text-3)', fontSize: 12 }}
+            />
+            <YAxis
+              width={48}
+              orientation={isMirrored ? 'right' : 'left'}
+              scale={logarithmic ? 'log' : 'auto'}
+              domain={[min ?? (logarithmic ? 'auto' : 0), 'auto']}
+              allowDataOverflow={logarithmic}
+              reversed={reversed}
+              tickFormatter={value =>
+                formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 })
+              }
+              tickLine={false}
+              axisLine={false}
+              tickCount={isCount ? Math.min(5, highest + 1) : 5}
+              allowDecimals={!isCount}
+              tick={{ fill: 'var(--ui-text-3)', fontSize: 12 }}
+            />
+            <Tooltip
+              isAnimationActive={!reduced}
+              animationDuration={140}
+              cursor={{ stroke: 'var(--ui-text-3)', strokeDasharray: '3 4' }}
+              content={
+                <TooltipBody
+                  series={series}
+                  colorOf={colorOf}
+                  formatValue={readValue}
+                  isMirrored={isMirrored}
+                />
+              }
+            />
+            {series.map((item, index) => {
+              const shared = {
+                dataKey: `s${index}`,
+                name: item.name,
+                type: sampled ? ('stepAfter' as const) : ('monotone' as const),
+                stroke: colorOf(index),
+                strokeWidth: 2,
+                strokeDasharray: item.dashed ? '5 5' : undefined,
+                strokeOpacity: emphasis(index),
+                connectNulls: !sampled,
+                isAnimationActive: false,
+                dot: false as const,
+                activeDot: { r: 4, strokeWidth: 2, stroke: 'var(--ui-surface)' },
+                mask: `url(#${id}-reveal)`,
+              };
+              return item.fill === 'none' ? (
+                <Line key={item.name} {...shared} />
+              ) : (
+                <Area
+                  key={item.name}
+                  {...shared}
+                  fill={`url(#${id}-f${index})`}
+                  fillOpacity={emphasis(index)}
+                />
               );
             })}
-          </defs>
-          <CartesianGrid vertical={false} strokeDasharray="3 5" stroke="var(--ui-line-strong)" />
-          <XAxis
-            dataKey="time"
-            type="number"
-            scale="time"
-            domain={period ?? ['dataMin', 'dataMax']}
-            ticks={ticks}
-            tickFormatter={value => format(new Date(value), tick)}
-            tickLine={false}
-            axisLine={false}
-            minTickGap={48}
-            tickMargin={10}
-            tick={{ fill: 'var(--ui-text-3)', fontSize: 12 }}
-          />
-          <YAxis
-            width={48}
-            scale={logarithmic ? 'log' : 'auto'}
-            domain={[min ?? (logarithmic ? 'auto' : 0), 'auto']}
-            allowDataOverflow={logarithmic}
-            reversed={reversed}
-            tickFormatter={value => compact.format(value)}
-            tickLine={false}
-            axisLine={false}
-            tickCount={isCount ? Math.min(5, highest + 1) : 5}
-            allowDecimals={!isCount}
-            tick={{ fill: 'var(--ui-text-3)', fontSize: 12 }}
-          />
-          <Tooltip
-            isAnimationActive={!reduced}
-            animationDuration={140}
-            cursor={{ stroke: 'var(--ui-text-3)', strokeDasharray: '3 4' }}
-            content={<TooltipBody series={series} colorOf={colorOf} formatValue={readValue} />}
-          />
-          {series.map((item, index) => {
-            const shared = {
-              dataKey: `s${index}`,
-              name: item.name,
-              type: sampled ? ('stepAfter' as const) : ('monotone' as const),
-              stroke: colorOf(index),
-              strokeWidth: 2,
-              strokeDasharray: item.dashed ? '5 5' : undefined,
-              strokeOpacity: emphasis(index),
-              connectNulls: !sampled,
-              isAnimationActive: false,
-              dot: false as const,
-              activeDot: { r: 4, strokeWidth: 2, stroke: 'var(--ui-surface)' },
-              mask: `url(#${id}-reveal)`,
-            };
-            return item.fill === 'none' ? (
-              <Line key={item.name} {...shared} />
-            ) : (
-              <Area
-                key={item.name}
-                {...shared}
-                fill={`url(#${id}-f${index})`}
-                fillOpacity={emphasis(index)}
-              />
-            );
-          })}
-        </ComposedChart>
-      </ResponsiveContainer>
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 };

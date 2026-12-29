@@ -32,11 +32,14 @@ const ENGLISH: LegalWords = {
 
 const useNames = (words: LegalWords): LegalNames => {
   const site = usePlatformInfo()?.name || 'DJL Stream';
-  const { name, address, contact, law, link } = useOperator();
+  const { name, address, contact, law, link, privacyPerson, privacyContact, privacyLink } =
+    useOperator();
   return {
     site,
     operator: name || words.operator,
     contact: link ? <a href={link}>{contact}</a> : words.contact,
+    privacyContact: privacyLink ? <a href={privacyLink}>{privacyContact}</a> : words.contact,
+    privacyPerson,
     law: words.law(law),
     address,
   };
@@ -161,8 +164,8 @@ export const LegalPage: FC<LegalPageProps> = ({ document: english, title }) => {
           </div>
         </article>
 
-        <aside className={styles.contents}>
-          <h2>{t(Info.onThisPage)}</h2>
+        <aside className={styles.contents} aria-labelledby="on-this-page">
+          <h2 id="on-this-page">{t(Info.onThisPage)}</h2>
           <div lang={textLang} dir="ltr">
             <ContentsList label={t(Info.onThisPage)} sections={shown.sections} current={current} />
           </div>

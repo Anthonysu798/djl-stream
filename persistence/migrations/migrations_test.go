@@ -71,6 +71,7 @@ func TestRun_FreshDatabase(t *testing.T) {
 		"channel_reports",
 		"account_records", "admin_actions", "blocked_sources",
 		"announcements", "announcement_recipients",
+		"copyright_notices", "site_clock",
 		"goose_db_version",
 	}
 	for _, name := range expectedTables {
@@ -91,8 +92,8 @@ func TestRun_FreshDatabase(t *testing.T) {
 		t.Error("fresh install should not have legacy config table")
 	}
 
-	if v := gooseVersion(t, db); v != 13 {
-		t.Errorf("goose version = %d, want 13", v)
+	if v := gooseVersion(t, db); v != 17 {
+		t.Errorf("goose version = %d, want 17", v)
 	}
 
 	if !columnExists(t, db, "federated_servers", "priority") {
@@ -109,7 +110,15 @@ func TestRun_FreshDatabase(t *testing.T) {
 	if !columnExists(t, db, "broadcasts", "ip_address") {
 		t.Error("broadcasts table is missing ip_address column")
 	}
-	for _, column := range []string{"broadcast_id", "urgent", "resolution"} {
+	for _, column := range []string{"has_to_confirm", "confirm_by"} {
+		if !columnExists(t, db, "accounts", column) {
+			t.Errorf("accounts table is missing %s column", column)
+		}
+	}
+	if !columnExists(t, db, "channels", "search_engines") {
+		t.Error("channels table is missing search_engines column")
+	}
+	for _, column := range []string{"broadcast_id", "urgent", "resolution", "account_id", "message_id", "message_body", "message_at", "message_hidden", "reporter_confirmed"} {
 		if !columnExists(t, db, "channel_reports", column) {
 			t.Errorf("channel_reports table is missing %s column", column)
 		}
@@ -136,8 +145,8 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// Goose should record the latest migration.
-	if v := gooseVersion(t, db); v != 13 {
-		t.Errorf("goose version = %d, want 13", v)
+	if v := gooseVersion(t, db); v != 17 {
+		t.Errorf("goose version = %d, want 17", v)
 	}
 
 	// Config version should still be 9, the legacy bridge was not invoked.
@@ -148,12 +157,13 @@ func TestRun_LegacyDatabaseAtV9(t *testing.T) {
 	}
 
 	// goose_db_version, federated_servers, the durable ActivityPub delivery
-	// queue, the 12 tables of the platform, the 3 for its safety and the 2 of the
-	// announcements are added to a legacy schema.
+	// queue, the 12 tables of the platform, the 3 for its safety, the 2 of the
+	// announcements, the one for copyright notices and the clock of the site are
+	// added to a legacy schema.
 	var newTableCount int
 	mustScan(t, db.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table'`), &newTableCount)
-	if newTableCount != tableCount+20 {
-		t.Errorf("table count changed from %d to %d (expected +20)", tableCount, newTableCount)
+	if newTableCount != tableCount+22 {
+		t.Errorf("table count changed from %d to %d (expected +21)", tableCount, newTableCount)
 	}
 
 	if !columnExists(t, db, "users", "disabled_reason") {
@@ -191,8 +201,8 @@ func TestRun_LegacyDatabasePreV9(t *testing.T) {
 	}
 
 	// Goose should have recorded the latest migration.
-	if v := gooseVersion(t, db); v != 13 {
-		t.Errorf("goose version = %d, want 13", v)
+	if v := gooseVersion(t, db); v != 17 {
+		t.Errorf("goose version = %d, want 17", v)
 	}
 }
 
@@ -282,6 +292,49 @@ func TestRun_UrgentReportsOfBefore(t *testing.T) {
 	}
 }
 
+// TestRun_SearchEnginesOfChannels verifies that 00015 leaves the channels that are
+// there already in search engines, and that new ones start without.
+func TestRun_SearchEnginesOfChannels(t *testing.T) {
+	db := openTestDB(t)
+	// Each connection to a database in memory gets one of its own.
+	db.SetMaxOpenConns(1)
+	goose.SetBaseFS(embedMigrations)
+	if err := goose.SetDialect("sqlite3"); err != nil {
+		t.Fatal(err)
+	}
+	if err := goose.UpTo(db, ".", 14); err != nil {
+		t.Fatal(err)
+	}
+	add := func(name string) {
+		t.Helper()
+		if _, err := db.Exec(`INSERT INTO accounts (id, user_id, username, username_key, email, email_key, password_hash) VALUES (?1, ?1, ?1, ?1, ?1, ?1, '')`, name); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(`INSERT INTO channels (id, account_id, stream_key, stream_key_hash) VALUES (?1, ?1, ?1, ?1)`, name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add("before")
+	if err := goose.UpTo(db, ".", 15); err != nil {
+		t.Fatal(err)
+	}
+	add("after")
+	var shown string
+	mustScan(t, db.QueryRow(`SELECT group_concat(username) FROM channel_details WHERE search_engines`), &shown)
+	if shown != "before" {
+		t.Errorf("search engines may show %q, want only the channel of before", shown)
+	}
+
+	if err := goose.DownTo(db, ".", 14); err != nil {
+		t.Fatalf("going back: %v", err)
+	}
+	var channels int
+	mustScan(t, db.QueryRow(`SELECT count(*) FROM channel_details`), &channels)
+	if columnExists(t, db, "channels", "search_engines") || channels != 2 {
+		t.Errorf("going back left the column or lost channels, there are %d", channels)
+	}
+}
+
 // createV9Schema creates the full v9 schema plus the legacy config table with
 // version=9, simulating what an existing install looked like before goose.
 func createV9Schema(t *testing.T, db *sql.DB) {
@@ -307,5 +360,85 @@ func mustScan(t *testing.T, row *sql.Row, dest ...any) {
 	t.Helper()
 	if err := row.Scan(dest...); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestRun_TimeStartsWithTheSiteClock verifies that 00016 gives nobody of before a time
+// after which they are deleted, and that the clock can only hold a time.
+func TestRun_TimeStartsWithTheSiteClock(t *testing.T) {
+	db := openTestDB(t)
+	// Each connection to a database in memory gets one of its own.
+	db.SetMaxOpenConns(1)
+	goose.SetBaseFS(embedMigrations)
+	if err := goose.SetDialect("sqlite3"); err != nil {
+		t.Fatal(err)
+	}
+	if err := goose.UpTo(db, ".", 13); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, db, `INSERT INTO users (id, display_name, display_color, last_used) VALUES ('guest', 'a', 1, '2020-01-01 00:00:00'), ('member', 'c', 1, '2020-01-01 00:00:00')`)
+	mustExec(t, db, `INSERT INTO accounts (id, user_id, username, username_key, email, email_key, password_hash) VALUES ('a', 'member', 'c', 'c', 'c', 'c', '')`)
+	if err := goose.Up(db, "."); err != nil {
+		t.Fatal(err)
+	}
+	var times, clock int
+	mustScan(t, db.QueryRow(`SELECT (SELECT count(used_at) FROM users) + (SELECT count(confirm_by) + sum(has_to_confirm) FROM accounts)`), &times)
+	mustScan(t, db.QueryRow(`SELECT seconds FROM site_clock WHERE cleaned_at IS NULL`), &clock)
+	if times != 0 || clock != 0 {
+		t.Errorf("there are %d times, and the clock says %d", times, clock)
+	}
+	for _, bad := range []string{"-1", "NULL", "'yesterday'", "3000000001"} {
+		if _, err := db.Exec("UPDATE site_clock SET seconds = " + bad); err == nil {
+			t.Errorf("the clock can say %s", bad)
+		}
+	}
+	if err := goose.DownTo(db, ".", 13); err != nil {
+		t.Errorf("going back: %v", err)
+	}
+	if columnExists(t, db, "accounts", "confirm_by") || columnExists(t, db, "users", "used_at") || tableExists(t, db, "site_clock") {
+		t.Error("going back left something behind")
+	}
+}
+
+// TestRun_ReportsKnowWhomTheyAreAbout verifies that 00017 finds the owner of the
+// channel for the reports that are there already, and that going back leaves none
+// that would look like one about the wrong person.
+func TestRun_ReportsKnowWhomTheyAreAbout(t *testing.T) {
+	db := openTestDB(t)
+	db.SetMaxOpenConns(1)
+	goose.SetBaseFS(embedMigrations)
+	if err := goose.SetDialect("sqlite3"); err != nil {
+		t.Fatal(err)
+	}
+	if err := goose.UpTo(db, ".", 13); err != nil {
+		t.Fatal(err)
+	}
+	mustExec(t, db, `INSERT INTO channels (id, account_id, stream_key, stream_key_hash) VALUES ('c', 'a', 'k', 'h')`)
+	mustExec(t, db, `INSERT INTO channel_reports (id, channel_id, reporter_id, reason, details, created_at, urgent, broadcast_id) VALUES ('old', 'c', 'r', 'minors', 'Look', CURRENT_TIMESTAMP, 1, 'b')`)
+	mustExec(t, db, `INSERT INTO accounts (id, user_id, username, username_key, email, email_key, password_hash, email_verified_at) VALUES
+		('yes', 'u1', 'yes', 'yes', 'yes', 'yes', '', CURRENT_TIMESTAMP), ('no', 'u2', 'no', 'no', 'no', 'no', '', NULL)`)
+	mustExec(t, db, `INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at) VALUES ('from yes', 'c', 'yes', 'spam', CURRENT_TIMESTAMP), ('from no', 'c', 'no', 'spam', CURRENT_TIMESTAMP)`)
+	if err := goose.Up(db, "."); err != nil {
+		t.Fatal(err)
+	}
+	var about string
+	mustScan(t, db.QueryRow(`SELECT group_concat(id) FROM (SELECT id FROM channel_reports WHERE NOT reporter_confirmed)`), &about)
+	if about != "from no" {
+		t.Errorf("these are without a confirmed address: %q", about)
+	}
+	mustExec(t, db, `DELETE FROM channel_reports WHERE id <> 'old'`)
+	mustScan(t, db.QueryRow(`SELECT account_id || ' ' || details || ' ' || urgent || ' ' || broadcast_id || message_id FROM channel_reports`), &about)
+	if about != "a Look 1 b" {
+		t.Errorf("the report is %q", about)
+	}
+
+	mustExec(t, db, `INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, created_at, message_id) VALUES ('message', 'c', 'somebody', 'r', 'spam', CURRENT_TIMESTAMP, 'm')`)
+	mustExec(t, db, `INSERT INTO channel_reports (id, channel_id, reporter_id, reason, created_at) VALUES ('main', '', 'r', 'spam', CURRENT_TIMESTAMP)`)
+	if err := goose.DownTo(db, ".", 13); err != nil {
+		t.Fatal(err)
+	}
+	mustScan(t, db.QueryRow(`SELECT group_concat(id) FROM channel_reports`), &about)
+	if about != "old" || columnExists(t, db, "channel_reports", "message_id") {
+		t.Errorf("going back left %q", about)
 	}
 }

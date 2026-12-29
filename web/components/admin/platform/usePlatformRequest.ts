@@ -16,7 +16,15 @@ export const noticeSignedOut = (error: unknown): boolean => {
 // What a refusal says in detail: which setting is wrong and how, what the mail
 // server answered, or why something is not possible right now. Only the server knows, so it is in English, like the
 // other messages of the server in the admin.
-const DETAILED = ['invalid', 'email_failed', 'not_live', 'already_blocked'];
+const DETAILED = [
+  'invalid',
+  'email_failed',
+  'not_live',
+  'already_blocked',
+  'already_handled',
+  'no_owner',
+  'unfinished',
+];
 
 export const useProblemText = () => {
   const { t } = useTranslation();
@@ -46,10 +54,16 @@ export const usePlatformRequest = (): PlatformRequest => {
       return true;
     } catch (error) {
       if (!noticeSignedOut(error)) {
-        const isEmail = error instanceof PlatformApiError && error.code === 'email_failed';
+        const code = error instanceof PlatformApiError ? error.code : '';
+        const title =
+          {
+            email_failed: errorKey(error),
+            // It must not be done again.
+            unfinished: Localization.Platform.Safety.Copyright.unfinished,
+          }[code] ?? Localization.Admin.Users.actionFailed;
         toast({
           type: 'error',
-          title: t(isEmail ? errorKey(error) : Localization.Admin.Users.actionFailed),
+          title: t(title),
           description: textOf(error),
         });
       }

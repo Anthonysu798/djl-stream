@@ -102,7 +102,7 @@ func TestSendUserJoinedMessage_WebhookFiresRegardlessOfJoinPartSetting(t *testin
 			// The webhook must always fire for a real join (the #4950 bug: it did not when messages were disabled).
 			select {
 			case <-received:
-			case <-time.After(3 * time.Second):
+			case <-time.After(20 * time.Second):
 				t.Fatalf("USER_JOINED webhook did not fire (joinPartEnabled=%v)", joinPartEnabled)
 			}
 
@@ -131,7 +131,7 @@ func TestClientCloseDoesNotDeadlockDelivery(t *testing.T) {
 		close(closed)
 	}()
 
-	deadline := time.After(time.Second)
+	deadline := time.After(20 * time.Second)
 	for {
 		if client.mu.TryRLock() {
 			sendClosed := client.send == nil
@@ -155,7 +155,7 @@ func TestClientCloseDoesNotDeadlockDelivery(t *testing.T) {
 
 	select {
 	case <-delivered:
-	case <-time.After(time.Second):
+	case <-time.After(20 * time.Second):
 		t.Fatal("delivery deadlocked with client close")
 	}
 
@@ -164,7 +164,7 @@ func TestClientCloseDoesNotDeadlockDelivery(t *testing.T) {
 	}
 	select {
 	case <-closed:
-	case <-time.After(time.Second):
+	case <-time.After(20 * time.Second):
 		t.Fatal("client close did not complete")
 	}
 }

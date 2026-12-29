@@ -20,7 +20,7 @@ SELECT count(*) FROM users WHERE lower(display_name) = @name_key AND (type = 'AP
 INSERT INTO users(id, display_name, display_color, previous_names, created_at, authenticated_at) VALUES (?, ?, ?, ?, ?, ?);
 
 -- name: CreateAccount :exec
-INSERT INTO accounts(id, user_id, username, username_key, email, email_key, password_hash, language, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO accounts(id, user_id, username, username_key, email, email_key, password_hash, language, created_at, has_to_confirm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: CreateAccountChannel :exec
 INSERT INTO channels(id, account_id, stream_key, stream_key_hash, chat_settings, created_at) VALUES (?, ?, ?, ?, ?, ?);
@@ -35,10 +35,33 @@ SELECT id FROM channels WHERE account_id = ?;
 UPDATE accounts SET password_hash = ? WHERE id = ?;
 
 -- name: SetAccountEmail :exec
-UPDATE accounts SET email = ?, email_key = ?, email_verified_at = ? WHERE id = ?;
+-- Once an address was confirmed, the account stays also when the next one is not.
+-- Nobody got a code at another address yet, so the time to confirm it starts anew,
+-- and what went by until now is added up.
+UPDATE accounts SET email = @email, email_key = @email_key, email_verified_at = @email_verified_at,
+	has_to_confirm = CASE WHEN @email_verified_at IS NULL THEN has_to_confirm ELSE 0 END,
+	confirm_waited = confirm_waited + COALESCE((SELECT seconds FROM site_clock) - confirm_since, 0), confirm_since = NULL, confirm_by = NULL
+WHERE accounts.id = @id;
 
 -- name: SetAccountEmailVerified :exec
-UPDATE accounts SET email_verified_at = ? WHERE id = ? AND email_verified_at IS NULL;
+UPDATE accounts SET email_verified_at = ?, has_to_confirm = 0, confirm_since = NULL, confirm_by = NULL WHERE id = ? AND email_verified_at IS NULL;
+
+-- name: StartTimeToConfirm :exec
+-- Only the first time, and not when the address is another one by now.
+UPDATE accounts SET confirm_since = (SELECT seconds FROM site_clock),
+	confirm_by = (SELECT seconds FROM site_clock) + max(0, min(CAST(@within AS INTEGER), CAST(@altogether AS INTEGER) - confirm_waited))
+WHERE accounts.id = @id AND email = @email AND has_to_confirm = 1 AND confirm_by IS NULL;
+
+-- name: RestartTimeToConfirm :exec
+-- For an account that was suspended. Nobody could confirm anything then, so that time
+-- does not count, and the next code starts it anew.
+UPDATE accounts SET confirm_since = NULL, confirm_by = NULL WHERE id = ?;
+
+-- name: StopTimeToConfirm :exec
+-- What went by with a code is still added up, or somebody could go on forever.
+UPDATE accounts SET confirm_waited = confirm_waited + COALESCE((SELECT seconds FROM site_clock) - confirm_since, 0),
+	confirm_since = NULL, confirm_by = NULL
+WHERE accounts.id = @id AND email = @email;
 
 -- name: SetAccountProfile :exec
 UPDATE accounts SET bio = ?, links = ? WHERE id = ?;
@@ -164,8 +187,9 @@ SELECT account_id, last_seen_at FROM account_sessions WHERE account_id IN (sqlc.
 
 -- name: DeleteChannelReports :exec
 -- What an account reported and nobody has handled stays, see
--- ForgetAccountAsReporter.
-DELETE FROM channel_reports WHERE channel_id = @channel_id OR (reporter_id = @account_id AND resolved_at IS NOT NULL);
+-- ForgetAccountAsReporter. So does what others wrote in its chat and was
+-- reported, because that is about them.
+DELETE FROM channel_reports WHERE account_id = @account_id OR (reporter_id = @account_id AND resolved_at IS NOT NULL);
 
 -- name: ForgetAccountAsReporter :exec
 UPDATE channel_reports SET reporter_id = '' WHERE reporter_id = ?;
@@ -207,6 +231,11 @@ UPDATE users SET display_name = ?, previous_names = '', namechanged_at = NULL, s
 
 -- name: ClearAccountProfile :exec
 UPDATE accounts SET bio = '', links = '[]', avatar = '', banner = '' WHERE id = ?;
+
+-- name: ResetAccountUserName :exec
+-- The name in the chat of the server's own channel, which people can choose.
+UPDATE users SET display_name = (SELECT username FROM accounts WHERE accounts.user_id = users.id), previous_names = '', namechanged_at = NULL
+WHERE id = (SELECT user_id FROM accounts WHERE accounts.id = ?);
 
 -- name: GetSuspendedPictures :many
 SELECT avatar, banner FROM accounts WHERE suspended_at IS NOT NULL AND (avatar <> '' OR banner <> '');

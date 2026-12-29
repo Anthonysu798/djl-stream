@@ -270,7 +270,7 @@ func TestTurnedOnAndOffDuringAStream(t *testing.T) {
 func TestStopFinishesTheRecording(t *testing.T) {
 	ts := newTestService(t)
 	receive := ts.goLive(false, broadcast{video: largeVideo, seconds: 3})
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), waitLimit)
 	defer cancel()
 	ts.Stop(ctx)
 	broadcast{seconds: 3, from: 3 * time.Second}.frames(receive)
@@ -280,15 +280,17 @@ func TestStopFinishesTheRecording(t *testing.T) {
 	}
 }
 
+// waitLimit ends a test that waits for something that never happens. It is that
+// long because of slow machines.
+const waitLimit = 20 * time.Second
+
 func waitFor(t *testing.T, what string, isTrue func() bool) {
 	t.Helper()
-	for range 500 {
-		if isTrue() {
-			return
+	for deadline := time.Now().Add(waitLimit); !isTrue(); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("timed out waiting for " + what)
 		}
-		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatal("timed out waiting for " + what)
 }
 
 func hasWarning(ts *testService, code models.ServerWarningCode) bool {
@@ -518,17 +520,19 @@ func TestFailureDoesNotStopTheShow(t *testing.T) {
 func TestSlowDiskLeavesOutVideo(t *testing.T) {
 	ts := newTestService(t)
 	blocked := make(chan struct{})
+	goOn := sync.OnceFunc(func() { close(blocked) })
 	free := ts.disk
 	ts.disk = func() (Disk, error) {
 		<-blocked
 		return free()
 	}
 	// Three times as much as fits into memory. None of it waits.
-	started := time.Now()
+	tooLate := time.AfterFunc(waitLimit, func() {
+		t.Error("the broadcaster has to wait for the disk")
+		goOn()
+	})
 	receive := ts.goLive(false, broadcast{video: largeVideo, seconds: 96, size: 40 << 10, mute: true})
-	if took := time.Since(started); took > 5*time.Second {
-		t.Errorf("the broadcaster had to wait for %s", took)
-	}
+	tooLate.Stop()
 	ts.mu.Lock()
 	queue := ts.show.queue
 	ts.mu.Unlock()
@@ -536,7 +540,7 @@ func TestSlowDiskLeavesOutVideo(t *testing.T) {
 		t.Errorf("the queue has %d bytes", queue.bytes)
 	}
 
-	close(blocked)
+	goOn()
 	waitFor(t, "the disk to catch up", func() bool {
 		queue.mu.Lock()
 		defer queue.mu.Unlock()

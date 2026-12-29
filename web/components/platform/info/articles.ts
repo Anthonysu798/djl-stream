@@ -54,7 +54,27 @@ export const HELP_ARTICLES: HelpArticle[] = [
     topic: 'start',
     title: Info.languageTitle,
     body: [Info.languageHow, Info.languageLimits],
-    related: ['create-account'],
+    related: ['create-account', 'keyboard'],
+  },
+  {
+    slug: 'keyboard',
+    topic: 'start',
+    title: Info.keyboardTitle,
+    body: [
+      Info.keyboardHow,
+      {
+        list: [
+          Info.keyboardPlay,
+          Info.keyboardSound,
+          Info.keyboardScreen,
+          Info.keyboardChat,
+          Info.keyboardSearch,
+        ],
+      },
+      Info.keyboardOff,
+      Info.keyboardReader,
+    ],
+    related: ['change-language', 'chat-rules'],
   },
   {
     slug: 'go-live',
@@ -115,7 +135,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: 'report-channel',
     topic: 'chat',
     title: Info.reportTitle,
-    body: [Info.reportHow, Info.reportWho, Info.reportDanger],
+    body: [Info.reportHow, Info.reportMessage, Info.reportWho, Info.reportDanger],
     action: { href: '/legal/guidelines', label: Shell.guidelines },
     related: ['moderators', 'chat-rules'],
   },
@@ -142,6 +162,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [Info.deleteHow, Info.deleteCopy, Info.deleteWhat, Info.deleteLater, Info.deleteRecord],
     action: { href: '/settings/security', label: Account.security },
     related: ['change-password', 'create-account'],
+  },
+  {
+    slug: 'search-engines',
+    topic: 'account',
+    title: Info.searchTitle,
+    body: [Info.searchHow, Info.searchLimits],
+    action: { href: '/dashboard', label: Shell.dashboard },
+    related: ['go-live', 'delete-account'],
   },
 ];
 

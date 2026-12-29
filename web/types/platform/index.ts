@@ -1,5 +1,6 @@
 import { Account } from './account';
 import { Channel } from './channel';
+import { Copyright } from './copyright';
 import { Creator } from './creator';
 import { Discover } from './discover';
 import { Info } from './info';
@@ -16,6 +17,7 @@ export const Platform = {
   Account,
   Creator,
   Info,
+  Copyright,
   Operator,
   Safety,
 } as const;

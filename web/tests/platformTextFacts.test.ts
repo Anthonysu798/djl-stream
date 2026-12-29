@@ -27,10 +27,29 @@ const marks = (text: string) => (text.match(/<\/?\w+>|{{.*?}}/g) ?? []).sort();
 
 const textsOf = (code: string): Record<string, string> => {
   const { Account, Info } = read(code);
-  const { chatAccount, deleteLater, deleteWhat, legalLanguages, verifyWhy } = Info;
-  const { acceptTerms } = Account;
-  return { acceptTerms, chatAccount, deleteLater, deleteWhat, legalLanguages, verifyWhy };
+  const { chatAccount, deleteLater, deleteRecord, deleteWhat, legalLanguages, verifyWhy } = Info;
+  const { acceptTerms, deleteHelp, deleteText } = Account;
+  return {
+    acceptTerms,
+    chatAccount,
+    deleteHelp,
+    deleteLater,
+    deleteRecord,
+    deleteText,
+    deleteWhat,
+    legalLanguages,
+    verifyWhy,
+  };
 };
+
+// The sentences of a text. Thai has no full stops, only spaces between them.
+const sentencesOf = (code: string, text: string) =>
+  text.split(code === 'th' ? ' ' : /(?<=[.।။។።։۔。])\s*/u).filter(Boolean);
+// In Thai there are also spaces around the number.
+const backupsIn = (code: string, deleteLater: string) =>
+  code === 'th'
+    ? sentencesOf(code, deleteLater).slice(-3).join(' ')
+    : sentencesOf(code, deleteLater).at(-1);
 
 const english = textsOf('en');
 
@@ -44,5 +63,24 @@ test.each(LANGUAGES.map(({ code }) => code))(
     Object.entries(texts).forEach(([key, text]) => {
       expect([key, marks(text)]).toEqual([key, marks(english[key])]);
     });
+  },
+);
+
+// The dialog must not promise that everything is gone. It says the same as the
+// help about what stays, in the same words, so change them together.
+test.each(LANGUAGES.map(({ code }) => code))(
+  'deleting an account says what stays for a while in %s',
+  code => {
+    const { deleteHelp, deleteLater, deleteRecord, deleteText } = textsOf(code);
+    const backups = backupsIn(code, deleteLater);
+    const [record] = sentencesOf(code, deleteRecord);
+    expect(numbers(backups)).toEqual([inDigitsOf(code, '30')]);
+    [deleteHelp, deleteText].forEach(text => expect(text).toContain(backups));
+    expect(deleteText).toContain(record);
+    // Both begin by saying that there is no way back.
+    expect(deleteHelp.indexOf(backups)).toBeGreaterThan(0);
+    expect(deleteText.startsWith(deleteHelp)).toBe(true);
+    // The list of what is lost comes after it.
+    expect(deleteText).toMatch(/[:：፦៖՝-]$|^이 작업은.*사라집니다\.$/u);
   },
 );

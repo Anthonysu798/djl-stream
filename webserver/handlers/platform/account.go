@@ -363,6 +363,7 @@ func (h *Handler) toAccount(account *models.Account) generated.PlatformAccount {
 	}
 	return generated.PlatformAccount{
 		PendingEmail:  pendingEmail,
+		ConfirmBy:     h.Accounts.ConfirmBy(account),
 		Id:            account.ID,
 		Username:      account.Username,
 		Email:         account.Email,
@@ -411,7 +412,7 @@ func statusOf(problem *accounts.Problem) int {
 		return http.StatusConflict
 	case "too_large":
 		return http.StatusRequestEntityTooLarge
-	case codeTooMany:
+	case codeTooMany, "too_many_notices":
 		return http.StatusTooManyRequests
 	}
 	return http.StatusBadRequest

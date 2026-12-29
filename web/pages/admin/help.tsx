@@ -256,7 +256,7 @@ export default function Help() {
             <span className={styles.answerText}>{action.description}</span>
             <span className={styles.go}>
               {action.button}
-              <Icon icon={ArrowRight01Icon} size={15} />
+              <Icon icon={ArrowRight01Icon} size={15} mirrors />
             </span>
           </a>
         ))}

@@ -80,15 +80,16 @@ func (s *Service) SetPicture(ctx context.Context, account *models.Account, kind 
 }
 
 // ClearProfile takes down the texts, links and pictures of an account and its
-// channel, on behalf of the operator.
-func (s *Service) ClearProfile(accountID string) error {
+// channel, on behalf of the operator. It returns the account from before, so that
+// the chats can be told.
+func (s *Service) ClearProfile(accountID string) (*models.Account, error) {
 	before, err := s.repository.ClearProfile(accountID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	s.media.Remove(media.Avatars, before.Avatar)
 	s.media.Remove(media.Banners, before.Banner)
-	return nil
+	return before, nil
 }
 
 // MayExport returns ErrTooManyAttempts when somebody asks for a copy of their data

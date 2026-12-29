@@ -18,7 +18,7 @@ import {
   fetchData,
 } from '../../utils/apis';
 import { User, Client } from '../../types/chat';
-import { formatDateOnly } from '../../utils/format';
+import { formatDateOnly } from '../../components/admin/data/formatWhen';
 import SegmentedControl from '../../components/arc/segmented-control/segmented-control';
 import { ClientTable } from '../../components/admin/ClientTable';
 import { BannedIP, BannedIPsTable } from '../../components/admin/BannedIPsTable';

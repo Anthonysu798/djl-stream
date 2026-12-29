@@ -80,6 +80,12 @@ export const PictureField: FC<PictureFieldProps> = ({
     if (await change(async () => save(await cutPicture(picture, crop, size)))) close();
   };
 
+  const removePicture = async () => {
+    await change(remove);
+    // The button that did it is gone together with the picture.
+    button.current?.focus();
+  };
+
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
     setIsOver(false);
@@ -111,7 +117,7 @@ export const PictureField: FC<PictureFieldProps> = ({
             {t(Account.choosePicture)}
           </Button>
           {hasPicture ? (
-            <Button size="small" variant="quiet" disabled={isBusy} onClick={() => change(remove)}>
+            <Button size="small" variant="quiet" disabled={isBusy} onClick={removePicture}>
               {t(Account.remove)}
             </Button>
           ) : (

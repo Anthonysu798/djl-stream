@@ -21,13 +21,16 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/channelrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/copyrightrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/levelrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/safetyrepository"
 	"github.com/Anthonysu798/djl-stream/services/accounts"
 	"github.com/Anthonysu798/djl-stream/services/announcements"
+	"github.com/Anthonysu798/djl-stream/services/botguard"
 	"github.com/Anthonysu798/djl-stream/services/broadcasts"
 	"github.com/Anthonysu798/djl-stream/services/channels"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/copyright"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/levels"
 	"github.com/Anthonysu798/djl-stream/services/mailer"
@@ -72,6 +75,10 @@ func newChannelSite(t *testing.T, usernames ...string) *channelSite {
 	history := broadcastrepository.New(ds)
 	live := broadcasts.New(broadcasts.Deps{Repository: history, Channels: directory, Activity: level, ConfigRepository: settings, Config: config.NewDefault(), Gate: keeper})
 	directory.SetLive(live)
+	guard, err := botguard.New()
+	if err != nil {
+		t.Fatal(err)
+	}
 	messages := chatmessagerepository.New(ds)
 	site.Handler = New(Deps{
 		Accounts:   people,
@@ -83,6 +90,10 @@ func newChannelSite(t *testing.T, usernames ...string) *channelSite {
 		Safety:     keeper,
 		Announcements: announcements.New(announcements.Deps{
 			Repository: announcementrepository.New(ds), Mailer: mail, Site: settings, SiteName: func() string { return "Site" },
+		}),
+		Guard: guard,
+		Copyright: copyright.New(copyright.Deps{
+			Repository: copyrightrepository.New(ds), Accounts: people, ConfigRepository: settings, Mailer: mail, Guard: guard, Alarm: keeper,
 		}),
 		Chat:                  chat.New(chat.Deps{ConfigRepository: settings, ChatMessageRepository: messages, Rooms: directory, Activity: level}),
 		ChatMessageRepository: messages,
@@ -331,8 +342,8 @@ func TestChatSettingsLeftOutGetTheirDefault(t *testing.T) {
 
 func TestCreatorChannel(t *testing.T) {
 	s := newChannelSite(t, "anna", "bob")
-	saved := readAnswer[generated.CreatorChannel](t, s.ask("anna", `{"title": " Friday ", "categorySlug": "music", "language": "de", "tags": ["House"], "mature": true}`, s.UpdateCreatorChannel))
-	if saved.Title != "Friday" || saved.CategorySlug != "music" || saved.Language != "de" || saved.Tags[0] != "House" || !saved.Mature {
+	saved := readAnswer[generated.CreatorChannel](t, s.ask("anna", `{"title": " Friday ", "categorySlug": "music", "language": "de", "tags": ["House"], "mature": true, "searchEngines": true}`, s.UpdateCreatorChannel))
+	if saved.Title != "Friday" || saved.CategorySlug != "music" || saved.Language != "de" || saved.Tags[0] != "House" || !saved.Mature || saved.SearchEngines == nil || !*saved.SearchEngines {
 		t.Errorf("saved %+v", saved)
 	}
 	expectAnswer(t, "a wrong category", s.ask("anna", `{"categorySlug": "nothing"}`, s.UpdateCreatorChannel), http.StatusBadRequest, "invalid")
@@ -441,21 +452,34 @@ func TestOwnChannel(t *testing.T) {
 	}
 }
 
+// openReports returns the first page of what the operator has to handle.
+func (s *channelSite) openReports() []generated.ChannelReport {
+	s.t.Helper()
+	list := readAnswer[generated.ChannelReportList](s.t, s.ask("", "", func(w http.ResponseWriter, r *http.Request) {
+		s.GetPlatformReports(w, r, generated.GetPlatformReportsParams{})
+	}))
+	if list.Total < len(list.Reports) {
+		s.t.Errorf("%d of %d reports", len(list.Reports), list.Total)
+	}
+	return list.Reports
+}
+
 func TestReportsForTheOperator(t *testing.T) {
 	s := newChannelSite(t, "anna", "bob")
 	expectAnswer(t, "a wrong reason", s.ask("bob", `{"reason": "boring"}`, onChannel("anna", s.ReportChannel)), http.StatusBadRequest, "invalid")
-	expectAnswer(t, "the server", s.ask("bob", `{"reason": "spam"}`, onChannel("main", s.ReportChannel)), http.StatusNotFound, "not_found")
+	expectAnswer(t, "nobody", s.ask("bob", `{"reason": "spam"}`, onChannel("nobody", s.ReportChannel)), http.StatusNotFound, "not_found")
+	expectAnswer(t, "a guest", s.ask("", `{"reason": "spam"}`, onChannel("main", s.ReportChannel)), http.StatusUnauthorized, "signed_out")
 	expectAnswer(t, "oneself", s.ask("anna", `{"reason": "spam"}`, onChannel("anna", s.ReportChannel)), http.StatusForbidden, "forbidden")
 	for range 2 {
 		expectAnswer(t, "a report", s.ask("bob", `{"reason": "spam", "details": "Ads"}`, onChannel("anna", s.ReportChannel)), http.StatusNoContent, "")
 	}
-	reports := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports))
+	reports := s.openReports()
 	if len(reports) != 1 || reports[0].Channel != "anna" || reports[0].Reporter != "bob" || reports[0].Details != "Ads" {
 		t.Fatalf("reports = %+v", reports)
 	}
 	expectAnswer(t, "handled", s.ask("", "", onChannel(reports[0].Id, s.ResolvePlatformReport)), http.StatusNoContent, "")
 	expectAnswer(t, "unknown", s.ask("", "", onChannel("nothing", s.ResolvePlatformReport)), http.StatusNotFound, "not_found")
-	if left := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports)); len(left) != 0 {
+	if left := s.openReports(); len(left) != 0 {
 		t.Errorf("left = %+v", left)
 	}
 
@@ -465,6 +489,139 @@ func TestReportsForTheOperator(t *testing.T) {
 	expectAnswer(t, "a wrong address", s.ask("", `{"name": "Chess"}`, onChannel("Chess!", s.SavePlatformCategory)), http.StatusBadRequest, "invalid")
 	expectAnswer(t, "deleting", s.ask("", "", onChannel("chess", s.DeletePlatformCategory)), http.StatusNoContent, "")
 	expectAnswer(t, "deleting again", s.ask("", "", onChannel("chess", s.DeletePlatformCategory)), http.StatusNotFound, "not_found")
+}
+
+// The server's own channel has no account that could be suspended.
+func TestReportsAboutTheServersOwnChannel(t *testing.T) {
+	s := newChannelSite(t, "bob")
+	for range 2 {
+		expectAnswer(t, "a report", s.ask("bob", `{"reason": "minors", "details": "Look"}`, onChannel("Main", s.ReportChannel)), http.StatusNoContent, "")
+	}
+	reports := s.openReports()
+	if len(reports) != 1 || reports[0].Channel != "main" || reports[0].AccountId != "" || reports[0].Username != "" || !reports[0].Urgent || reports[0].Message != nil {
+		t.Fatalf("reports = %+v", reports)
+	}
+	expectAnswer(t, "handled", s.ask("", `{"note": "Stopped it"}`, onChannel(reports[0].Id, s.ResolvePlatformReport)), http.StatusNoContent, "")
+	if did := s.did(); did != "report_resolved main Stopped it" {
+		t.Errorf("the operator did %q", did)
+	}
+	if export := readAnswer[generated.AccountExport](t, s.ask("bob", "", s.ExportAccount)); len(export.Reports) != 1 || export.Reports[0].Channel != "main" {
+		t.Errorf("the export has %+v", export.Reports)
+	}
+}
+
+func TestReportsAboutMessages(t *testing.T) {
+	s, olga, paul := newChatSite(t)
+	s.write(olga.ID, "m1", paul)
+	s.write(olga.ID, "m2", paul)
+	report := func(who, where, body string) *httptest.ResponseRecorder {
+		return s.ask(who, body, onChannel(where, s.ReportChannel))
+	}
+	const spam = `{"reason": "spam", "messageId": "m1"}`
+	expectAnswer(t, "a guest", report("", "olga", spam), http.StatusUnauthorized, "signed_out")
+	expectAnswer(t, "one's own message", report("paul", "olga", spam), http.StatusForbidden, "forbidden")
+	expectAnswer(t, "a message of another channel", report("vic", "paul", spam), http.StatusNotFound, "message_gone")
+	expectAnswer(t, "no message", report("vic", "olga", `{"reason": "spam", "messageId": ""}`), http.StatusNotFound, "message_gone")
+	expectAnswer(t, "a wrong reason", report("vic", "olga", `{"reason": "boring", "messageId": "m1"}`), http.StatusBadRequest, "invalid")
+	for range 2 {
+		expectAnswer(t, "a report", report("vic", "olga", spam), http.StatusNoContent, "")
+	}
+	// The owner can report who writes there, and an open report about a message says
+	// nothing about the channel.
+	expectAnswer(t, "of the owner", report("olga", "olga", spam), http.StatusNoContent, "")
+	expectAnswer(t, "about the channel", report("vic", "olga", `{"reason": "hate"}`), http.StatusNoContent, "")
+	// Hiding a message keeps nothing from the operator.
+	expectAnswer(t, "hiding", s.ask("mia", `{"ids": ["m2"], "visible": false}`, onChannel("olga", s.HideChannelMessages)), http.StatusNoContent, "")
+	expectAnswer(t, "a hidden message", report("vic", "olga", `{"reason": "minors", "messageId": "m2", "details": "Look"}`), http.StatusNoContent, "")
+
+	if _, err := s.ds.DB.Exec("DELETE FROM messages"); err != nil {
+		t.Fatal(err)
+	}
+	expectAnswer(t, "a message that is gone", report("mia", "olga", spam), http.StatusNotFound, "message_gone")
+	// The clock of Windows stands still for a moment, and then the order is any.
+	if _, err := s.ds.DB.Exec("UPDATE channel_reports SET created_at = datetime('2026-12-29', '+' || rowid || ' seconds')"); err != nil {
+		t.Fatal(err)
+	}
+	reports := s.openReports()
+	if len(reports) != 4 {
+		t.Fatalf("reports = %+v", reports)
+	}
+	first, second, last := reports[0], reports[1], reports[3]
+	if !first.Urgent || first.Message == nil || !first.Message.Hidden || first.Message.Html != "<p>m2</p>" {
+		t.Errorf("the first is %+v", first)
+	}
+	if second.Channel != "olga" || second.Username != "paul" || second.AccountId != paul.AccountID || second.Reporter != "vic" || second.Message == nil || second.Message.Html != "<p>m1</p>" || second.Message.SentAt == nil || second.Message.Hidden {
+		t.Errorf("the second is %+v, %+v", second, second.Message)
+	}
+	if last.Message != nil || last.Username != "olga" || last.AccountId != olga.AccountID {
+		t.Errorf("the last is %+v", last)
+	}
+
+	export := readAnswer[generated.AccountExport](t, s.ask("vic", "", s.ExportAccount))
+	if len(export.Reports) != 3 {
+		t.Fatalf("the export has %+v", export.Reports)
+	}
+	if message := export.Reports[0].Message; message == nil || *message.Author != "paul" || *message.Html != "<p>m1</p>" || message.SentAt == nil || export.Reports[0].Channel != "olga" {
+		t.Errorf("the export has %+v", export.Reports[0])
+	}
+	// Vic may never have seen this one.
+	if message := export.Reports[2].Message; message == nil || *message != (generated.ExportedReportedMessage{Hidden: true}) {
+		t.Errorf("the export has %+v", message)
+	}
+
+	expectAnswer(t, "handled", s.ask("", "", onChannel(second.Id, s.ResolvePlatformReport)), http.StatusNoContent, "")
+	if did := s.did(); did != "report_resolved paul" {
+		t.Errorf("the operator did %q", did)
+	}
+	// It is about paul, so it outlives the channel.
+	if err := s.Accounts.Remove(s.accountOf("olga")); err != nil {
+		t.Fatal(err)
+	}
+	left := s.openReports()
+	if len(left) != 2 || left[0].Channel != "" || left[0].Username != "paul" || left[1].Reporter != "" {
+		t.Errorf("left = %+v", left)
+	}
+	if err := s.Accounts.Remove(s.accountOf("paul")); err != nil {
+		t.Fatal(err)
+	}
+	if left := s.openReports(); len(left) != 0 {
+		t.Errorf("left = %+v", left)
+	}
+}
+
+// Somebody writes something terrible and deletes the account before anybody can
+// report it.
+func TestReportOfAMessageWhoseAuthorIsGone(t *testing.T) {
+	s, olga, paul := newChatSite(t)
+	s.write(olga.ID, "m1", paul)
+	s.write(models.MainChannelID, "m2", &models.Channel{OwnerUserID: "a guest"})
+	if err := s.Accounts.Remove(s.accountOf("paul")); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		expectAnswer(t, "a report", s.ask("vic", `{"reason": "minors", "messageId": "m1"}`, onChannel("olga", s.ReportChannel)), http.StatusNoContent, "")
+	}
+	expectAnswer(t, "a guest never had an account", s.ask("vic", `{"reason": "minors", "messageId": "m2"}`, onChannel("main", s.ReportChannel)), http.StatusNotFound, "message_gone")
+
+	reports := s.openReports()
+	if len(reports) != 1 || reports[0].AccountId != "" || reports[0].Username != "" || reports[0].Channel != "olga" || reports[0].Message == nil || reports[0].Message.Html != "<p>m1</p>" || !reports[0].Urgent {
+		t.Fatalf("reports = %+v", reports)
+	}
+	export := readAnswer[generated.AccountExport](t, s.ask("vic", "", s.ExportAccount))
+	if len(export.Reports) != 1 || export.Reports[0].Channel != "olga" || export.Reports[0].Message.Author != nil || *export.Reports[0].Message.Html != "<p>m1</p>" {
+		t.Errorf("the export has %+v", export.Reports)
+	}
+	expectAnswer(t, "handled", s.ask("", `{"note": "Told the police"}`, onChannel(reports[0].Id, s.ResolvePlatformReport)), http.StatusNoContent, "")
+	if did := s.did(); did != "report_resolved  Told the police" {
+		t.Errorf("the operator did %q", did)
+	}
+	// Nothing of it is about olga, and nothing was kept of paul.
+	if err := s.Accounts.Remove(s.accountOf("olga")); err != nil {
+		t.Fatal(err)
+	}
+	if records := s.records(); len(records) != 0 {
+		t.Errorf("records = %+v", records)
+	}
 }
 
 func TestCreatorStats(t *testing.T) {

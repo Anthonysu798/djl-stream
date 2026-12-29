@@ -7,7 +7,7 @@ import { useUiTheme } from '../../theme/uiTheme';
 import { Icon } from '../../ui/Icon/Icon';
 import styles from './ThemeToggle.module.scss';
 
-export type ThemeToggleProps = { placement?: 'right' | 'top' };
+export type ThemeToggleProps = { placement?: 'left' | 'right' | 'top' };
 
 export const ThemeToggle: FC<ThemeToggleProps> = ({ placement = 'top' }) => {
   const { t } = useTranslation();

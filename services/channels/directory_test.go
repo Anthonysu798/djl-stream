@@ -9,6 +9,7 @@ import (
 
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/channelrepository"
+	"github.com/Anthonysu798/djl-stream/utils"
 )
 
 func ownListing(viewers int) *Listing {
@@ -117,7 +118,7 @@ func TestListOfAllChannelsIsBounded(t *testing.T) {
 		t.Errorf("after the end there is %q", got)
 	}
 	if listings, _, err := s.List(Query{All: true, Limit: 1000}, nil); len(listings) != 1000 || err != nil {
-		t.Errorf("the sitemap gets %d channels, %v", len(listings), err)
+		t.Errorf("a long list has %d channels, %v", len(listings), err)
 	}
 
 	list, err := s.offlineList(channelrepository.Filter{}, &directory{})
@@ -129,6 +130,55 @@ func TestListOfAllChannelsIsBounded(t *testing.T) {
 			t.Error(err)
 		}
 	})
+}
+
+func TestForSearchEngines(t *testing.T) {
+	s := newTestChannels(t, "asked", "always", "hidden")
+	yes := true
+	for _, name := range []string{"asked", "always"} {
+		s.setDetails(name, Details{SearchEngines: &yes})
+	}
+	// More that said no, and all of them later.
+	s.addMany(1200)
+	s.exec("UPDATE channels SET last_live_at = ? WHERE id = 'c-asked'", s.clock.Add(-29*24*time.Hour))
+	s.exec("UPDATE channels SET last_live_at = ? WHERE id = 'c-always'", s.clock.Add(-40*24*time.Hour))
+	names := func() string {
+		t.Helper()
+		found, err := s.ForSearchEngines(s.clock.Add(-30*24*time.Hour), 1000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for _, channel := range found {
+			names = append(names, channel.Handle)
+		}
+		return strings.Join(names, " ")
+	}
+	if got := names(); got != "asked" {
+		t.Errorf("found %q", got)
+	}
+
+	s.goLive("always", 1, 40*24*60)
+	s.goLive("hidden", 1, 5)
+	if got := names(); got != "always asked" {
+		t.Errorf("with a stream that began long ago: %q", got)
+	}
+	for id, want := range map[string]bool{"c-always": true, "c-hidden": false, "c-asked": false, "c-nobody": false} {
+		if got := s.IsLiveForSearchEngines(id); got != want {
+			t.Errorf("%s: %t, want %t", id, got, want)
+		}
+	}
+	no := false
+	s.setDetails("always", Details{SearchEngines: &no})
+	if s.IsLiveForSearchEngines("c-always") || names() != "asked" {
+		t.Error("a change does not count at once")
+	}
+	if _, err := s.ds.DB.Exec("UPDATE accounts SET suspended_at = ? WHERE id = 'asked'", s.clock); err != nil {
+		t.Fatal(err)
+	}
+	if got := names(); got != "" {
+		t.Errorf("a suspended channel is there: %q", got)
+	}
 }
 
 func TestListingsHaveFollowers(t *testing.T) {
@@ -356,7 +406,7 @@ func TestReports(t *testing.T) {
 	if err := s.Report("cleo", anna, "hate", ""); err != nil {
 		t.Fatal(err)
 	}
-	reports, err := s.OpenReports()
+	reports, _, err := s.OpenReports(0, 50)
 	if err != nil || len(reports) != 2 {
 		t.Fatalf("reports = %+v, %v", reports, err)
 	}
@@ -377,14 +427,14 @@ func TestReports(t *testing.T) {
 	expectError(t, "an unknown report", err, ErrReportNotFound)
 	_, _, err = s.ResolveReport(reports[1].ID, strings.Repeat("x", 501))
 	expectInvalid(t, err, "note")
-	if left, err := s.OpenReports(); len(left) != 1 || left[0].Reporter != "cleo" || err != nil {
+	if left, _, err := s.OpenReports(0, 50); len(left) != 1 || left[0].Reporter != "cleo" || err != nil {
 		t.Errorf("left = %+v, %v", left, err)
 	}
 	// Something new can be reported after that.
 	if err := s.Report("bob", anna, "violence", ""); err != nil {
 		t.Fatal(err)
 	}
-	if again, _ := s.OpenReports(); len(again) != 2 {
+	if again, _, _ := s.OpenReports(0, 50); len(again) != 2 {
 		t.Errorf("open = %+v", again)
 	}
 	for range 4 {
@@ -395,9 +445,34 @@ func TestReports(t *testing.T) {
 	expectError(t, "an eleventh report", s.Report("bob", anna, "spam", ""), ErrTooMany)
 }
 
+// Those about messages count as well, and so do the ones that change nothing.
+func TestReportsOfMessagesHaveTheSameLimit(t *testing.T) {
+	s := newTestChannels(t, "anna", "bob", "cleo")
+	alarm := new(countingAlarm)
+	s.alarm = alarm
+	anna, cleo := s.channel("anna"), s.channel("cleo")
+	if _, err := s.ds.DB.Exec("INSERT INTO messages (id, user_id, body, eventType, channel_id, timestamp) VALUES ('m', ?, 'words', 'CHAT', ?, ?)", cleo.OwnerUserID, anna.ID, s.clock); err != nil {
+		t.Fatal(err)
+	}
+	expectInvalid(t, s.ReportMessage("bob", anna, "m", "spam", strings.Repeat("x", 1001)), "details")
+	expectError(t, "one's own message", s.ReportMessage("cleo", anna, "m", "spam", ""), ErrOwnMessage)
+	for i := range 10 {
+		reason := []string{"spam", "hate", "minors"}[min(i, 2)]
+		if err := s.ReportMessage("bob", anna, "m", reason, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	expectError(t, "an eleventh report", s.ReportMessage("bob", anna, "m", "spam", ""), ErrTooMany)
+	expectError(t, "one about a channel", s.Report("bob", anna, "spam", ""), ErrTooMany)
+	reports, _, err := s.OpenReports(0, 50)
+	if err != nil || len(reports) != 2 || reports[0].Reason != "minors" || reports[1].Reason != "spam" || reports[0].Username != "cleo" || *alarm != 1 {
+		t.Errorf("reports = %+v, %v, %d alarms", reports, err, *alarm)
+	}
+}
+
 type countingAlarm int
 
-func (a *countingAlarm) UrgentReport() { *a++ }
+func (a *countingAlarm) UrgentReport(bool) { *a++ }
 
 func TestUrgentReportsComeFirst(t *testing.T) {
 	s := newTestChannels(t, "anna", "bob", "cleo")
@@ -422,7 +497,7 @@ func TestUrgentReportsComeFirst(t *testing.T) {
 		t.Errorf("%d alarms, not 3", *alarm)
 	}
 
-	reports, err := s.OpenReports()
+	reports, _, err := s.OpenReports(0, 50)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -433,6 +508,15 @@ func TestUrgentReportsComeFirst(t *testing.T) {
 	if order != "anna intimate, anna minors, cleo minors, anna spam, " {
 		t.Errorf("the order is %s", order)
 	}
+	if _, err := s.ds.DB.Exec("UPDATE accounts SET suspended_at = CURRENT_TIMESTAMP WHERE username = 'anna'"); err != nil {
+		t.Fatal(err)
+	}
+	reports, _, _ = s.OpenReports(0, 50)
+	for _, report := range reports {
+		if report.Suspended != (report.Username == "anna") {
+			t.Errorf("suspended = %t in the report about %s", report.Suspended, report.Username)
+		}
+	}
 	if total, urgent, err := s.CountOpenReports(); total != 4 || urgent != 3 || err != nil {
 		t.Errorf("%d reports, %d urgent, %v", total, urgent, err)
 	}
@@ -440,4 +524,70 @@ func TestUrgentReportsComeFirst(t *testing.T) {
 	if err := s.ds.DB.QueryRow("SELECT group_concat(reason || '=' || broadcast_id) FROM (SELECT * FROM channel_reports ORDER BY created_at)").Scan(&broadcast); err != nil || broadcast != "spam=,intimate=live-anna,minors=live-anna,minors=" {
 		t.Errorf("the broadcasts are %s, %v", broadcast, err)
 	}
+}
+
+// withEmail makes the server ask for a confirmed address.
+func (s *testChannels) withEmail() {
+	settings := models.DefaultPlatformSettings()
+	settings.SMTP = models.SMTPSettings{Host: "127.0.0.1", Port: 1, From: "hello@example.com", Security: models.SMTPSecurityNone}
+	if err := s.configRepository.SetPlatformSettings(settings); err != nil {
+		s.t.Fatal(err)
+	}
+}
+
+func TestAFloodOfReportsBuriesNothing(t *testing.T) {
+	s := newTestChannels(t, "anna", "bob", "flood", "gone")
+	s.withEmail()
+	s.reports = utils.NewRateLimiter(1000, 0, time.Hour)
+	s.addMany(25)
+	s.exec("UPDATE accounts SET email_verified_at = ? WHERE id IN ('bob', 'gone')", s.clock)
+	report := func(who, whom, reason string) error {
+		s.clock = s.clock.Add(time.Minute)
+		return s.Report(who, s.channel(whom), reason, who)
+	}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := range channelrepository.MaxOpenReportsOfOne {
+		must(report("flood", fmt.Sprintf("n%04d", i), "spam"))
+	}
+	expectError(t, "one too many", report("flood", "n0021", "spam"), ErrTooMany)
+	// Something that can't wait is not refused because of those.
+	for i := range channelrepository.MaxOpenReportsOfOne {
+		must(report("flood", fmt.Sprintf("n%04d", i), "minors"))
+	}
+	expectError(t, "one urgent too many", report("flood", "n0021", "minors"), ErrTooMany)
+	// One that is there already is fine.
+	must(report("flood", "n0001", "minors"))
+	must(report("bob", "anna", "spam"))
+	must(report("gone", "anna", "minors"))
+	// The name goes with the account, and the place in the list stays.
+	s.exec("UPDATE channel_reports SET reporter_id = '' WHERE reporter_id = 'gone'")
+
+	var order []string
+	for offset := 0; ; offset += 4 {
+		page, total, err := s.OpenReports(offset, 4)
+		if err != nil || total != 42 {
+			t.Fatalf("%d reports, %v", total, err)
+		}
+		if len(page) == 0 {
+			break
+		}
+		for _, report := range page {
+			order = append(order, report.Details+" "+report.Reason+" "+report.Channel)
+		}
+	}
+	if len(order) != 42 || order[0] != "gone minors anna" || order[1] != "flood minors n0000" || order[20] != "flood minors n0019" || order[21] != "bob spam anna" || order[22] != "flood spam n0000" {
+		t.Errorf("the order is %q", order)
+	}
+
+	// Handling one makes room.
+	first, _, err := s.OpenReports(1, 1)
+	must(err)
+	_, _, err = s.ResolveReport(first[0].ID, "")
+	must(err)
+	must(report("flood", "n0011", "minors"))
 }

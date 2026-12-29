@@ -198,6 +198,21 @@ func TestPaceIsKeptAcrossARestart(t *testing.T) {
 	}
 }
 
+func TestClockThatIsSetBackHoldsUpNothing(t *testing.T) {
+	setup := newSetup(t, 2)
+	clock := time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC)
+	s := setup.idle()
+	s.now = func() time.Time { return clock }
+	if _, err := s.Begin(draft(1)); err != nil {
+		t.Fatal(err)
+	}
+	s.step()
+	clock = clock.Add(-48 * time.Hour)
+	if s.step(); len(setup.mail.addresses()) != 2 {
+		t.Errorf("%d got one after the clock was set back", len(setup.mail.addresses()))
+	}
+}
+
 func TestLimitOfTheDay(t *testing.T) {
 	setup := newSetup(t, 7)
 	clock := time.Date(2026, 12, 31, 22, 0, 0, 0, time.UTC)

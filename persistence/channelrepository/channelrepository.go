@@ -41,6 +41,8 @@ type Details struct {
 	Language   string
 	Tags       []string
 	Mature     bool
+	// SearchEngines is nil to leave it as it is.
+	SearchEngines *bool
 }
 
 // Profile is what the owner of a channel says about themselves.
@@ -110,6 +112,26 @@ func (r *Repository) Listed(filter Filter, limit int) ([]string, error) {
 	}
 }
 
+// LastLive is when a channel was live.
+type LastLive struct {
+	Handle     string
+	LastLiveAt time.Time
+}
+
+// ForSearchEngines returns the channels that search engines may show and that
+// were live since then, the latest first.
+func (r *Repository) ForSearchEngines(since time.Time, limit int) ([]LastLive, error) {
+	rows, err := r.datastore.GetQueries().GetChannelsForSearchEngines(context.Background(), db.GetChannelsForSearchEnginesParams{
+		Since:      toNullTime(&since),
+		MaxResults: int64(limit),
+	})
+	channels := make([]LastLive, 0, len(rows))
+	for _, row := range rows {
+		channels = append(channels, LastLive{Handle: row.Username, LastLiveAt: row.LastLiveAt.Time})
+	}
+	return channels, err
+}
+
 // Matches is what Listed does, for a channel at hand.
 func (f Filter) Matches(channel *models.Channel) bool {
 	if f.CategoryID != "" && (channel.Category == nil || channel.Category.ID != f.CategoryID) {
@@ -173,14 +195,15 @@ func (r *Repository) SetDetails(channelID string, details Details) error {
 	}
 	return r.change(func(queries *db.Queries) (int64, error) {
 		return queries.UpdateChannelDetails(context.Background(), db.UpdateChannelDetailsParams{
-			Title:        details.Title,
-			CategoryID:   details.CategoryID,
-			Language:     details.Language,
-			LanguageBase: baseOf(details.Language),
-			Tags:         tags,
-			TagsKey:      tagsKey(details.Tags),
-			Mature:       details.Mature,
-			ID:           channelID,
+			Title:         details.Title,
+			CategoryID:    details.CategoryID,
+			Language:      details.Language,
+			LanguageBase:  baseOf(details.Language),
+			Tags:          tags,
+			TagsKey:       tagsKey(details.Tags),
+			Mature:        details.Mature,
+			SearchEngines: toNullBool(details.SearchEngines),
+			ID:            channelID,
 		})
 	})
 }
@@ -276,6 +299,7 @@ func toChannel(row db.ChannelDetail) models.Channel {
 		Language:      row.Language,
 		Tags:          []string{},
 		Mature:        row.Mature,
+		SearchEngines: row.SearchEngines,
 		Chat:          models.DefaultChatSettings(),
 		Followers:     int(row.Followers),
 		LastLiveAt:    toTime(row.LastLiveAt),
@@ -322,6 +346,13 @@ func toTime(value sql.NullTime) *time.Time {
 		return nil
 	}
 	return &value.Time
+}
+
+func toNullBool(value *bool) sql.NullBool {
+	if value == nil {
+		return sql.NullBool{}
+	}
+	return sql.NullBool{Bool: *value, Valid: true}
 }
 
 func toNullTime(value *time.Time) sql.NullTime {

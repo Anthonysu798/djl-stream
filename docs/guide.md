@@ -58,7 +58,7 @@ The settings are under **Platform** in the admin:
 | Page                  | What it is for                                                                                               |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ |
 | **Accounts**          | Find people, suspend an account and restore it, or delete it                                                 |
-| **Reports**           | What people reported about channels                                                                          |
+| **Reports**           | What people reported about channels and messages in chats                                                    |
 | **Categories**        | What a stream can be about                                                                                   |
 | **Announcements**     | Tell everybody something, with a notice on the site or by email                                              |
 | **Platform settings** | Who can sign up, how many channels can be live, the address creators stream to, email, and who runs the site |
@@ -82,9 +82,13 @@ Enter an SMTP server under **Platform settings**, with the address your emails c
 
 You can also give the server these settings when you start it, as `DJL_STREAM_SMTP_HOST`, `DJL_STREAM_SMTP_FROM` and so on, see [Settings from the environment](deploy.md#settings-from-the-environment).
 
-The server sends codes: to confirm an email address, to change it, and to choose a new password. When somebody changes a confirmed address, the old one gets a note about it. You get one yourself when there is an urgent report. Beyond that it only sends what you write to everybody under **Announcements**.
+The server sends codes: to confirm an email address, to change it, and to choose a new password. When somebody changes a confirmed address, the old one gets a note about it. You get one yourself when there is an urgent report or a new [copyright notice](#copyright-notices). When you forward a notice, or say why you don't, the owner of the channel and the sender get one. Beyond that it only sends what you write to everybody under **Announcements**.
+
+Codes and notes about an account are in French if the account uses the site in French, and in English with any other language. The account gets its language at the sign-up, and another one when somebody chooses it while they are signed in. In the few cases where the server doesn't know it, for example when a program made the account, the email has both, French first. The emails about a copyright notice always have both, because the law of Quebec asks for French and nobody knows what the sender reads. The owner of the channel gets their own language first. The notice itself stays as it was sent. The test and the emails to you as the operator are in English.
 
 With email, people have to confirm their address before they can chat, stream or follow somebody. Without it nobody has to, which makes it easier for bots, and nobody can get back into an account with a forgotten password. If you add email later, accounts that did not confirm yet are asked to.
+
+Who signs up while a mail server is set has 30 days to confirm the address. Another address starts them again, and so does a later code that can't be sent, until there were 90 days with a code altogether. The time starts when the mail server takes the first email with a code, and the page that asks for the code says until when. As long as it refuses the emails or can't be reached, nobody is deleted for that. An address that the mail server always refuses keeps its account too, so look at the log for emails that can't be sent. When the time is over, the account is deleted and its username is free again. It stays if somebody streamed with it or moderates a channel, if it is suspended, or if there are reports, a record or a copyright notice. Accounts from before you installed a version that does this stay, and so do all others if the server can't send email in the meantime. Guests of the chat of `/main` are deleted 90 days after they were last there, unless you made them a moderator or blocked them. This happens once a day, the first time some minutes after the start, and the log says how many there were. Only the time in which the server is on counts. So nobody is deleted because it was off, you restored an older backup, or its clock was wrong. The server has to be on for 10 minutes at a time to clean up, and the log says when it could not for a week.
 
 ### How much the server carries
 
@@ -117,28 +121,47 @@ If you are flooded with sign-ups, turn sign-up off for a while. Everybody who ha
 
 Channels look after their own chats: the owner and the moderators they choose can hide messages and ban people there. You are asked for what concerns the whole site.
 
-- **Reports** come with a reason, the name of who sent it, and the stream that was on at that moment. Reports about children in danger and about intimate images shared without consent are marked as urgent and come first. If your contact under **Platform settings** is an email address and the site can send email, you also get an email about urgent ones, every 10 minutes at most. It has no details, so open the admin to see them. Look at the channel, decide, and mark the report as handled, with a note about what you did. Handled reports are deleted after one year. An open one stays when the person who sent it deletes their account, but without their name. Nobody is told automatically, so answer where it matters.
+- **Reports** are about a channel or about a single message in the chat of a channel, and come with a reason, the name of who sent it, and the stream that was on at that moment. A report about a message counts against the person who wrote it, not against the owner of the channel: **Open account** and **Suspend** are about the author, and **Open channel** leads to where it was written. It has a copy of the message, because messages are deleted after 2 hours, and says so if a moderator had already hidden it. If the author had deleted their account before the report, it says that instead of a name, and there is nobody to suspend. The owner and the moderators of the channel don't learn about it. Your own channel, `/main`, can be reported too. It has no account, so there is nothing to suspend, and single messages in its chat are for its own moderators. Reports about children in danger and about intimate images shared without consent are marked as urgent and come first. Within the urgent ones and within the others, those from people with a confirmed email address come first, and then the oldest: anybody can make many accounts without one. Nobody needs a confirmed address to report something, and one account can have 20 open reports, and 20 more for urgent reasons. If your contact under **Platform settings** is an email address and the site can send email, you also get an email about urgent ones, every 10 minutes at most, and every hour at most while all the new ones are from accounts without a confirmed address. It has no details, so open the admin to see them. Look at the channel or the message, decide, and mark the report as handled, with a note about what you did. Handled reports are deleted after one year. An open one stays when the person who sent it deletes their account, but without their name. Reports about somebody are deleted with their account, open ones after a [record](#records) was made. One about a message also stays when the channel is deleted where it was written. Nobody is told automatically, so answer where it matters.
 - **End stream**, in the menu of an account, takes a channel off the air at once. The software of the creator can't bring the stream back by itself, but the creator can start a new one.
 - **Clear profile** takes down the title, tags, bio, links and pictures of a channel, and the titles of its past streams. It can't be undone.
 - **Suspending** an account signs the person out, ends the stream at once, hides the channel, and takes its pictures off the web. Write down the reason. **Restore** takes it back, and nothing is lost. A browser or a cache in front of your server can still have a picture for up to an hour.
 - **Deleting** an account is something people do themselves, in the settings of the account. Under **Accounts** you can do it for somebody who can't sign in, for example because the account is suspended. Check first that the request comes from the owner, best with an email from the address of the account. It can't be undone: channel, followers, level and past streams are gone. The chat user of an account can't be deleted under **Users**, because the account could never chat again. People choose the name that the chat shows, and it can be the username of somebody else. Where it is not the username of the account, that is shown below it.
 
-**History** lists what you did about accounts, reports, records, announcements and settings, for one year. Of settings it has only the names, never the values.
+**History** lists what you did about accounts, reports, copyright notices, records, announcements and settings, for one year. Of settings it has only the names, never the values.
+
+#### Copyright notices
+
+Whoever owns the rights in a work can send you a notice with the form at `/legal/copyright-notice`, without an account. The copyright page links to it. The form asks for what the Canadian Copyright Act wants to see in a notice, is protected like the sign-up, and takes 5 notices an hour from one address and 60 from one large IPv6 network (/32), which can be all customers of a provider. After that it asks to write by email instead, or through the links on your own channel if you have set no contact. Nobody is turned away because others send many: after 100 notices in an hour you only get no more emails about them. The form stops when 2000 notices wait for you. As long as visitors could make up an address, see [Visitors' addresses](#visitors-addresses), all of those together have 60 an hour and half of the 2000. A suspended channel looks like one that does not exist, as it does on the site, but the notice is stored with the account. The sender gets a reference on the page, and no email yet.
+
+You find the notices under **Copyright notices** in the admin, with the number of open ones next to it. If your contact under **Platform settings** is an email address and the site can send email, you get an email about new ones, once an hour at most. Open a notice, read it, and choose:
+
+- **Forward** shows the email to the owner of the channel first, and then sends it. A [record](#records) of the account is made, and the sender hears that you forwarded the notice, but not to whom.
+- **Can't forward** asks for a reason, which goes to the sender. Say what is missing, and never who the owner is. The rest of the email is in French and English, but your reason stays as you write it, so write it in both. For something that is not a notice at all, tick **Spam**, and nobody gets an email. To throw out several at once, select them in the list and choose **Spam** below it. The text of a notice goes at once then, and so does a record that was only there because of it, so read it first. The name, the email address and the reference of the sender stay for 30 days, in case it was a mistake. A notice about a court case can't be spam.
+- **Court case** keeps the notice and the record for a year from the day the notice came. Choose it when the sender tells you about the case, which has to be within the 6 months.
+
+Nothing is forwarded without you. A notice with an offer to settle, or a demand for payment or personal data, is not valid in Canada. The sender has to confirm that there is none, but look yourself.
+
+- A notice that came by email or post goes into the same list with **Enter a notice**. Paste all of it, because the owner gets exactly that text.
+- Without a mail server, or when an email fails, the page shows the text and the address. Send it yourself, then choose **I sent it myself**. When a mail server does not say whether it took an email, that email counts as sent, and the page asks you to check with whoever should have got it. If only a part of something worked, the page says what is left to do, and **History** has what was done.
+- The notice belongs to whoever had the channel when it came. If that account is deleted before you forward it, a record is made, and the email goes to the address in it. Somebody who takes the username later has nothing to do with it. The page warns you when the account is newer than the time in the notice.
+- A notice is deleted 6 months after it came, or a year if there is a court case, and at the earliest 30 days after you are done with it. One that you still have to do something about stays.
 
 #### Records
 
-A stream that is not recorded is gone when it ends, and chat messages are deleted after 2 hours. A record keeps what is known about an account at one moment: name, email address, the browsers that are signed in with their IP addresses, the channel, its streams with the address they came from, the reports about it, and the chat messages that are still there. It has no video and no pictures, and the address of a stream only for 90 days after its end. Only you can see it, under **Records**, and download it as a file.
+A stream that is not recorded is gone when it ends, and chat messages are deleted after 2 hours. A record keeps what is known about an account at one moment: name, email address, the browsers that are signed in with their IP addresses, the channel, its streams with the address they came from, the reports about it and about messages it wrote, with their text, and the chat messages that are still there. A record about copyright leaves the chat messages and the reports about them out, because it only has to say who has the channel. It has no video and no pictures, and the address of a stream only for 90 days after its end. Only you can see it, under **Records**, and download it as a file.
 
 | When                                                                       | Kept for                        |
 | -------------------------------------------------------------------------- | ------------------------------- |
 | You suspend an account                                                     | 30 days                         |
 | Somebody deletes an account that is suspended or has open reports about it | 30 days                         |
+| Somebody deletes an account that a new copyright notice is about           | 6 months after the notice came  |
+| You forward a copyright notice                                             | 6 months after the notice came  |
 | You choose **Keep a record** in the menu of an account                     | 30 days, for copyright 6 months |
 
 After that it is deleted by itself. You can keep a record for longer, up to 2 years from now, or delete it. An ordinary deletion of an account leaves no record.
 
 - After a report to the police, the law can tell you to keep what belongs to it. In Canada, whoever reports child sexual abuse material under the law for internet providers has to keep the related data for 21 days, and for one year once an amendment that has been passed is in force. Keep the record for longer then.
-- A copyright notice can turn into a claim. In Canada the identity of the owner of the channel has to be kept for 6 months after a notice, and for 12 if the claimant goes to court. Choose **Copyright** when you keep the record.
+- A copyright notice can turn into a claim. In Canada the identity of the owner of the channel has to be kept for 6 months after a notice, and for 12 if the claimant goes to court. [**Copyright notices**](#copyright-notices) does both. If you make the record yourself, choose **Copyright**.
 - Keep it only for as long as there is a reason, and hand it only to somebody who has a right to it.
 
 A record is made before anything is lost, but it can only have what is still there. When a report is serious, open the menu of the account and keep a record at once, before you do anything else, and write down what you saw. Laws in many places say what to do with illegal content, and whom to tell. Find out before you need it, and never copy illegal pictures or videos of children yourself.
@@ -161,7 +184,7 @@ This is not the same as **Blocked addresses** under **Users**. Those come from b
 Under **Announcements** you can reach everybody at once, for example at least 30 days before the terms change for the worse, which the terms promise, or after a breach.
 
 - **Notice on the site**: one line on top of every page, with a link if you like, until a day you choose. Everybody sees it, with or without an account. Who closes it doesn't see it again in that browser until you write something else.
-- **Email to everybody**: goes to every account with a confirmed email address. Suspended accounts get it too unless you turn that off, because the terms promise it to everybody with a confirmed address. Send yourself a test first, which has to be of the same text. Your name and contact from **Platform settings** are added below it, so fill them in before.
+- **Email to everybody**: goes to every account with a confirmed email address. Suspended accounts get it too unless you turn that off, because the terms promise it to everybody with a confirmed address. Send yourself a test first, which has to be of the same text. Your name and contact from **Platform settings** are added below it, so fill them in before. It goes out as you write it. If you have people in Quebec, write it in French and in English.
 
 The emails are sent one by one, at most 60 in an hour and 50 on a day unless you choose other numbers. The codes for new accounts and passwords go through the same email provider, so leave enough of its limit for them: the free plan of Resend allows 100 emails a day. The page says how long it takes before you confirm, for example 40 days for 2000 people. For a change of the terms you have to be done 30 days before it, so a large site needs a plan with a higher limit. When the limit of a day is reached, the sending waits until midnight UTC, and the page says so.
 
@@ -173,7 +196,7 @@ Don't advertise with it. The anti-spam laws of Canada and many other places allo
 
 Everybody with an account can download a copy of its data, in the settings under **Security**, as a JSON file. It also has the reason of a ban from the chat of somebody else, but not who decided it. Privacy laws give people a right to that. If somebody who can't sign in asks for theirs, check first that the request comes from the address of the account.
 
-The file leaves out what only you can see: [records](#records) of the account, your **History**, reports from others about the channel, your notes on reports, and what your email provider answered. A request can be about that as well. Look under **Records** and **History** for the username and answer by hand, and ask a lawyer when the law or the safety of somebody else speaks against telling, for example who sent a report or that there is an investigation.
+The file leaves out what only you can see: [records](#records) of the account, your **History**, reports from others about the channel or the messages of the person, copyright notices about the channel, your notes on reports, and what your email provider answered. A request can be about that as well. Look under **Records** and **History** for the username and answer by hand, and ask a lawyer when the law or the safety of somebody else speaks against telling, for example who sent a report or that there is an investigation.
 
 ### Legal pages
 
@@ -181,7 +204,7 @@ The site comes with terms, a privacy policy, community guidelines, and pages abo
 
 **Have a lawyer review them before you open the site.** Things to ask about: the age limit, which is 14, or higher where the law says so; the legal basis and the contact for data protection; an imprint; a registered agent for copyright notices, which US law asks for; and duties of online platforms, such as those of the Digital Services Act in the EU. For a site run from Canada there is a [checklist by law, with templates](legal/canada.md).
 
-Then fill in your legal name, address, contact and the law that applies under **Platform settings**. The legal pages and the help show it at once. The contact is an email address or the address of a contact page that begins with `https://`. As long as a field is empty, the pages speak of "the operator of this site" and send people to the links on the channel `/main`. So always fill in a contact if `/main` is a [private stream](#private-stream), because its links are then closed too.
+Then fill in your legal name, address, contact and the law that applies under **Platform settings**. The legal pages and the help show it at once. The contact is an email address or the address of a contact page that begins with `https://`. The privacy policy can have a contact of its own and the name or title of the person in charge of personal data, which the law of Quebec asks for. Without them, it shows the general contact and says that whoever leads you is in charge. Write a title in English and in French if you have visitors in both, because both versions show it as it is. As long as a field is empty, the pages speak of "the operator of this site" and send people to the links on the channel `/main`. So always fill in a contact if `/main` is a [private stream](#private-stream), because its links are then closed too.
 
 The texts themselves are in `web/components/platform/info/legal/`, in English, with the French versions in `fr/`, and changing them takes a [build from source](../README.md#build-from-source). Visitors who use the site in French get the French text, everybody else the English one. The pages promise that the version that is better for the user counts if the two differ. So change both together, with their date. What to change if you:
 
@@ -191,7 +214,9 @@ The texts themselves are in `web/components/platform/info/legal/`, in English, w
 
 ### Search engines and links
 
-Search engines get the start page, the help, the legal pages and every channel, and a list of them at `/sitemap.xml`, with the channels that were live in the last 30 days. Settings, dashboards and the admin are left out. A link to a channel shows its name, title and picture elsewhere, and a live channel its current picture. For this to work, set the server URL under **Configure, General**. To keep the whole site out of search engines, turn off search indexing there.
+Search engines get the start page, the help, the legal pages and the channels whose owners allow it, and a list of them at `/sitemap.xml`, with those of these channels that were live in the last 30 days. Settings, dashboards and the admin are left out. A link to a channel shows its name, title and picture elsewhere, and a live channel its current picture. For this to work, set the server URL under **Configure, General**. To keep the whole site out of search engines, turn off search indexing there.
+
+Creators choose on the first page of their dashboard whether search engines may show their channel. It is off for new channels, because the site doesn't know who is under 18. Channels from before there was this choice are on until their owner turns it off. While it is off, the page of the channel says `noindex` to search engines, in the header `X-Robots-Tag` and in the page that bots get, its player, chat and live picture have the same header, and it isn't in the sitemap. Profile pictures and banners always have that header, for every channel. A program that makes the preview of a shared link gets the name, title and picture as before. On the site, everybody finds the channel either way. Your own channel at `/main` isn't part of this: it follows the setting for the whole site.
 
 ## Going live
 
@@ -396,8 +421,17 @@ Players such as VLC can open `https://your-server/hls/stream.m3u8` directly. For
 Put the player or the chat on another website with an iframe:
 
 ```html
-<iframe src="https://your-server/embed/video" width="720" height="405" allowfullscreen></iframe>
-<iframe src="https://your-server/embed/chat/readwrite" width="360" height="600"></iframe>
+<iframe
+	src="https://your-server/embed/video"
+	width="720"
+	height="405"
+	allowfullscreen
+></iframe>
+<iframe
+	src="https://your-server/embed/chat/readwrite"
+	width="360"
+	height="600"
+></iframe>
 ```
 
 `/embed/chat/readonly` shows the messages without a way to write, which suits an overlay in your broadcast.
@@ -483,7 +517,7 @@ The catalog and the plugin format come from the wider ecosystem of compatible se
 
 ## Backups and upgrades
 
-Everything about your server is in the `data` directory, including the accounts, their pictures and their channels. Stop the server and copy the directory to back it up. That includes your [recordings](#recordings), which can be large. Leave out `data/recordings` if you keep them elsewhere. The server also writes a copy of the database, without recordings, to `data/backup` every hour and keeps the most recent older copies beside it. For a moment this takes as much space again as the database. If it fails, for example because the disk is full, the copies from before stay, and the log says so. To restore one, stop the server and run:
+Everything about your server is in the `data` directory, including the accounts, their pictures and their channels. Stop the server and copy the directory to back it up. That includes your [recordings](#recordings), which can be large. Leave out `data/recordings` if you keep them elsewhere. The server also writes a copy of the database, without recordings, to `data/backup` every hour and keeps the most recent older copies beside it. For a moment this takes as much space again as the database. Each time the server starts, it closes the `data` directory to all other users of the machine, so a program that reads or writes files in there has to run as the same user or as root. If a copy fails, for example because the disk is full, the copies from before stay, and the log says so. To restore one, stop the server and run:
 
 ```bash
 ./djl-stream -restoreDatabase data/backup/djl-stream-db.bak
@@ -494,6 +528,18 @@ Run it as the user that runs the server. The backup is checked first, and if it 
 A backup also brings back the passwords of its time, and whether your stream was [private](#private-stream). If you changed them since, change them again.
 
 To upgrade, stop the server, replace the `djl-stream` program and start it again. The database is updated on its own.
+
+**From 0.6.0 to 0.7.0.** Know that:
+
+- The database changes, and going back to 0.6.0 takes the backup from before. Make one first.
+- **The terms and the privacy policy are new**, and the minimum age is 14 instead of 13. If people already have accounts on your site, tell them: [Announcements](#telling-everybody) does that.
+- A server that never saved its **Platform settings** now allows one live channel for each processor core, and 10 at most, instead of 10. Look at **Channels live at once**.
+- An admin password that is shorter than 8 characters still works, and the admin asks you for a longer one.
+- New are [records](#records), the history, blocked email domains and networks, and a copy of the data for everybody with an account.
+- **New channels are not in search engines** until their owner turns that on in the dashboard. The channels that are there already stay visible. Tell their owners that they can turn it off.
+- People can send you [copyright notices](#copyright-notices) with a form, and report single messages in a chat. Set a contact under **Platform settings**, and one for privacy if it is another. Answer notices soon, the law asks for it.
+- Once a day the server deletes accounts that signed up with a mail server set and never confirmed their address, after 30 days, and guests of the chat of `/main` who were not there for 90 days. Accounts from before the upgrade stay.
+- [Deploy DJL Stream](deploy.md) describes a setup with Docker Compose, HTTPS and backups on other storage. You don't have to change a setup that works, but you can [move it there](deploy.md#move-an-existing-server-here).
 
 **From 0.5.0 or earlier to 0.6.0.** The server becomes a platform. Before you open it again, know that:
 

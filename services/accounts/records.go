@@ -34,6 +34,11 @@ func (s *Service) KeepRecord(accountID string, kind models.RecordKind, note stri
 	return s.repository.KeepRecord(accountID, kind, shorten(cleanText(note, true), maxRecordNoteRunes))
 }
 
+// KeepOwnerRecord keeps who has a channel that a notice about copyright is about.
+func (s *Service) KeepOwnerRecord(accountID, note string, until time.Time) (*models.AccountRecord, error) {
+	return s.repository.KeepOwnerRecord(accountID, note, until)
+}
+
 // Records returns some of the records, the newest first, and how many there are.
 func (s *Service) Records(offset, limit int) ([]models.AccountRecord, int, error) {
 	return s.repository.Records(offset, limit)

@@ -20,7 +20,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/webserver/handlers/generated"
 )
 
-const aboutExport = "A copy of the data of this account. The operator's records and notes, and who reported or banned somebody, are not in it: ask the operator for those. Passwords, tokens and the stream key are left out as well, because whoever has this file could use them. Times are in UTC."
+const aboutExport = "A copy of the data of this account. The operator's records and notes, who reported or banned somebody, and copyright notices about the channel are not in it: ask the operator for those. Passwords, tokens and the stream key are left out as well, because whoever has this file could use them. Times are in UTC."
 
 // ExportAccount answers GET /account/export with a file.
 func (h *Handler) ExportAccount(w http.ResponseWriter, r *http.Request) {
@@ -183,7 +183,11 @@ func toExportedBan(ban channelrepository.BanMade) generated.ExportedBan {
 }
 
 func toExportedReport(report channelrepository.ReportSent) generated.ExportedReport {
-	return generated.ExportedReport{Channel: report.Channel, Reason: report.Reason, Details: report.Details, CreatedAt: report.CreatedAt}
+	exported := generated.ExportedReport{Channel: report.Channel, Reason: report.Reason, Details: report.Details, CreatedAt: report.CreatedAt}
+	if message := report.Message; message != nil {
+		exported.Message = &generated.ExportedReportedMessage{Author: optional(report.Author), Html: optional(message.Body), SentAt: message.SentAt, Hidden: message.Hidden}
+	}
+	return exported
 }
 
 func toExportedPerson(person channelrepository.Person) generated.ExportedPerson {
@@ -206,5 +210,5 @@ func toExportedBroadcast(broadcast models.Broadcast) generated.ExportedBroadcast
 }
 
 func toExportedMessage(message chatmessagerepository.WrittenMessage) generated.ExportedMessage {
-	return generated.ExportedMessage{Channel: message.Channel, Html: message.Body, SentAt: message.Timestamp, Hidden: message.Hidden}
+	return generated.ExportedMessage{Channel: message.Channel, Html: message.Body, SentAt: message.Timestamp.UTC(), Hidden: message.Hidden}
 }

@@ -1,5 +1,6 @@
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Provider, useAtomValue, useSetAtom } from 'jotai';
+import { ChatMessage } from '../../../interfaces/chat-message.model';
 import { ChannelCard } from '../../../interfaces/platform';
 import { Localization } from '../../../types/localization';
 import { formatTimeLeft } from '../../../utils/chatTimeout';
@@ -12,6 +13,7 @@ import { Button } from '../Button/Button';
 import { useSession } from '../session';
 import { ChannelMessageMenu, ModerationContext } from './ChannelMessageMenu';
 import { ChatStanding } from './ChatStanding';
+import { ReportDialog } from './ReportDialog';
 import { useChannelChat } from './useChannelChat';
 import { Follow } from './useFollow';
 import styles from './ChannelChat.module.scss';
@@ -36,6 +38,7 @@ type RoomProps = ChannelChatProps & {
   accessToken: string | undefined;
   theme: UiTheme;
   onSignedOut: () => void;
+  onReport: (message: ChatMessage) => void;
 };
 
 const Room: FC<RoomProps> = ({
@@ -47,6 +50,7 @@ const Room: FC<RoomProps> = ({
   accessToken,
   theme,
   onSignedOut,
+  onReport,
 }) => {
   const { t } = useTranslation();
   const { id: channelId, handle } = channel;
@@ -73,7 +77,10 @@ const Room: FC<RoomProps> = ({
   const isReadonly = !follow;
   const role = isReadonly ? undefined : room?.role;
   const userId = currentUser?.id;
-  const moderation = useMemo(() => ({ handle, role, userId }), [handle, role, userId]);
+  const moderation = useMemo(
+    () => ({ handle, role, userId, onReport }),
+    [handle, role, userId, onReport],
+  );
 
   return (
     <ModerationContext.Provider value={moderation}>
@@ -125,6 +132,7 @@ const Room: FC<RoomProps> = ({
           onEdit,
         }}
         messageMenu={ChannelMessageMenu}
+        canReport={!isReadonly}
         onHide={onHide}
         announcement={announcement}
       />
@@ -138,15 +146,35 @@ export const ChannelChat: FC<ChannelChatProps> = props => {
   const { channel } = props;
   const { account, chatAccessToken, refresh } = useSession();
   const [theme] = useUiTheme();
+  // The dialog is not in the menu of the message, which goes away when a moderator
+  // hides it, and not in that store, which does not know who is signed in.
+  const [reported, setReported] = useState<ChatMessage>();
+  const [isReporting, setIsReporting] = useState(false);
+  const onReport = useCallback((message: ChatMessage) => {
+    setReported(message);
+    setIsReporting(true);
+  }, []);
   return (
-    <Provider key={channel.id}>
-      <Room
-        {...props}
-        username={account?.username}
-        accessToken={chatAccessToken}
-        theme={theme}
-        onSignedOut={refresh}
-      />
-    </Provider>
+    <>
+      <Provider key={channel.id}>
+        <Room
+          {...props}
+          username={account?.username}
+          accessToken={chatAccessToken}
+          theme={theme}
+          onSignedOut={refresh}
+          onReport={onReport}
+        />
+      </Provider>
+      {reported && (
+        <ReportDialog
+          handle={channel.handle}
+          name={reported.user.displayName}
+          message={reported}
+          open={isReporting}
+          onClose={() => setIsReporting(false)}
+        />
+      )}
+    </>
   );
 };

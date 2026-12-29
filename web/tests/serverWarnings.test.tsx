@@ -11,7 +11,7 @@ import { ServerWarning } from '../types/server-warning';
 jest.mock('next/router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('../utils/i18n', () => {
   const t = (key: string) => key;
-  return { useTranslation: () => ({ t }) };
+  return { currentLanguage: () => 'en', useTranslation: () => ({ t }) };
 });
 
 const time = '2026-07-01T18:00:00Z';

@@ -1,7 +1,12 @@
 import { FC } from 'react';
 import { Button, Dropdown } from 'antd';
 import { useTranslation } from '../../../utils/i18n';
-import { FavouriteIcon, MoreHorizontalIcon, Notification03Icon } from '@hugeicons/core-free-icons';
+import {
+  FavouriteIcon,
+  Flag01Icon,
+  MoreHorizontalIcon,
+  Notification03Icon,
+} from '@hugeicons/core-free-icons';
 import { returnMenuFocus } from '../../../utils/returnMenuFocus';
 import { Localization } from '../../../types/localization';
 import { Icon } from '../../ui/Icon/Icon';
@@ -10,6 +15,7 @@ import { ExternalAction, ExternalActionUtils } from '../../../interfaces/externa
 
 const NOTIFY_KEY = 'notify';
 const FOLLOW_KEY = 'follow';
+const REPORT_KEY = 'report';
 
 export type ActionButtonMenuProps = {
   actions: ExternalAction[];
@@ -18,6 +24,8 @@ export type ActionButtonMenuProps = {
   externalActionSelected: (action: ExternalAction) => void;
   notifyItemSelected: () => void;
   followItemSelected?: () => void;
+  // Without it, there is nothing to report.
+  reportItemSelected?: () => void;
   className?: string;
 };
 
@@ -26,6 +34,7 @@ export const ActionButtonMenu: FC<ActionButtonMenuProps> = ({
   externalActionSelected,
   notifyItemSelected,
   followItemSelected,
+  reportItemSelected,
   showFollowItem,
   showNotifyItem,
   className,
@@ -38,6 +47,10 @@ export const ActionButtonMenu: FC<ActionButtonMenuProps> = ({
     }
     if (a.key === FOLLOW_KEY) {
       followItemSelected?.();
+      return;
+    }
+    if (a.key === REPORT_KEY) {
+      reportItemSelected?.();
       return;
     }
     // Find the action using the utility function
@@ -76,6 +89,18 @@ export const ActionButtonMenu: FC<ActionButtonMenuProps> = ({
         <span className={styles.item}>
           <Icon icon={Notification03Icon} size={18} />
           {t(Localization.Frontend.Page.notifyWhenLive)}
+        </span>
+      ),
+    });
+  }
+
+  if (reportItemSelected) {
+    items.push({
+      key: REPORT_KEY,
+      label: (
+        <span className={styles.item}>
+          <Icon icon={Flag01Icon} size={18} />
+          {t(Localization.Platform.Channel.report)}
         </span>
       ),
     });

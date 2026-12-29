@@ -144,6 +144,12 @@ func TestExportHasEverythingButSecrets(t *testing.T) {
 	if len(export.Messages) != 2 || export.Messages[0].Channel+export.Messages[1].Channel != "bobmain" && export.Messages[0].Channel+export.Messages[1].Channel != "mainbob" {
 		t.Errorf("the messages are %+v", export.Messages)
 	}
+	// The file says that all times are.
+	for _, message := range export.Messages {
+		if _, offset := message.SentAt.Zone(); offset != 0 {
+			t.Errorf("%v is not in UTC", message.SentAt)
+		}
+	}
 
 	for range 2 {
 		s.ask("Olga", "", s.ExportAccount)

@@ -89,7 +89,7 @@
 .remove {
   position: absolute;
   top: 0.25rem;
-  right: 0.25rem;
+  inset-inline-end: 0.25rem;
   opacity: 0;
   transition: opacity var(--ui-fast) var(--ui-ease-out);
 

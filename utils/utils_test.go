@@ -220,3 +220,18 @@ func TestVerifyFFMpegPath(t *testing.T) {
 		}
 	}
 }
+
+func TestIsUserAgentABot(t *testing.T) {
+	for userAgent, want := range map[string]bool{
+		"facebookexternalhit/1.1": true,
+		"facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)": true,
+		"Twitterbot/1.0": true,
+		"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)":            true,
+		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/143.0.0.0": false,
+		"": false,
+	} {
+		if got := IsUserAgentABot(userAgent); got != want {
+			t.Errorf("%q is a bot: %t, want %t", userAgent, got, want)
+		}
+	}
+}

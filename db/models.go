@@ -27,6 +27,10 @@ type Account struct {
 	CreatedAt       time.Time
 	SuspendedAt     sql.NullTime
 	SuspendedReason string
+	HasToConfirm    bool
+	ConfirmSince    sql.NullInt64
+	ConfirmBy       sql.NullInt64
+	ConfirmWaited   int64
 }
 
 type AccountCode struct {
@@ -223,6 +227,7 @@ type Channel struct {
 	Suspended     bool
 	Followers     int64
 	CreatedAt     time.Time
+	SearchEngines bool
 }
 
 type ChannelBan struct {
@@ -243,6 +248,7 @@ type ChannelDetail struct {
 	Tags            string
 	TagsKey         string
 	Mature          bool
+	SearchEngines   bool
 	LastLiveAt      sql.NullTime
 	ChatSettings    string
 	Followers       int64
@@ -271,16 +277,43 @@ type ChannelModerator struct {
 }
 
 type ChannelReport struct {
-	ID          string
-	ChannelID   string
-	ReporterID  string
-	Reason      string
-	Details     string
-	CreatedAt   time.Time
-	ResolvedAt  sql.NullTime
-	BroadcastID string
-	Urgent      bool
-	Resolution  string
+	ID                string
+	ChannelID         string
+	AccountID         string
+	ReporterID        string
+	Reason            string
+	Details           string
+	CreatedAt         time.Time
+	ResolvedAt        sql.NullTime
+	BroadcastID       string
+	Urgent            bool
+	Resolution        string
+	MessageID         string
+	MessageBody       string
+	MessageAt         sql.NullTime
+	MessageHidden     bool
+	ReporterConfirmed bool
+}
+
+type CopyrightNotice struct {
+	ID            string
+	Reference     string
+	Source        string
+	ReceivedAt    time.Time
+	Claimant      string
+	ClaimantEmail string
+	Channel       string
+	AccountID     string
+	HappenedAt    sql.NullTime
+	State         string
+	HandledAt     sql.NullTime
+	Reason        string
+	TellClaimant  bool
+	ToldAt        sql.NullTime
+	CourtAt       sql.NullTime
+	RecordID      string
+	KeepUntil     time.Time
+	Content       string
 }
 
 type Datastore struct {
@@ -342,6 +375,13 @@ type Notification struct {
 	Session     string
 }
 
+type SiteClock struct {
+	ID        int64
+	Seconds   int64
+	LookedAt  sql.NullInt64
+	CleanedAt sql.NullInt64
+}
+
 type User struct {
 	ID              string
 	DisplayName     string
@@ -356,6 +396,7 @@ type User struct {
 	LastUsed        sql.NullTime
 	DisabledReason  sql.NullString
 	TimeoutUntil    sql.NullTime
+	UsedAt          sql.NullInt64
 }
 
 type UserAccessToken struct {

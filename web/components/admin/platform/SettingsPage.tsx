@@ -178,6 +178,20 @@ const OperatorSection: FC<SectionProps> = props => {
       <Field label={t(Operator.contact)} tip={t(Operator.contactHint)} htmlFor={`${id}-contact`}>
         <Input {...input('contact')} spellCheck={false} />
       </Field>
+      <Field
+        label={t(Operator.privacyPerson)}
+        tip={t(Operator.privacyPersonHint)}
+        htmlFor={`${id}-privacyPerson`}
+      >
+        <Input {...input('privacyPerson')} />
+      </Field>
+      <Field
+        label={t(Operator.privacyContact)}
+        tip={t(Operator.privacyContactHint)}
+        htmlFor={`${id}-privacyContact`}
+      >
+        <Input {...input('privacyContact')} spellCheck={false} />
+      </Field>
       <Field label={t(Operator.law)} tip={t(Operator.lawHint)} htmlFor={`${id}-law`}>
         <Input {...input('law')} />
       </Field>

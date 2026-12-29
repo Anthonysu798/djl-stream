@@ -24,6 +24,8 @@ var (
 	ErrTooManyModerators = channelrepository.ErrTooManyModerators
 	ErrCategoryNotFound  = channelrepository.ErrCategoryNotFound
 	ErrReportNotFound    = channelrepository.ErrReportNotFound
+	ErrMessageNotFound   = channelrepository.ErrMessageNotFound
+	ErrOwnMessage        = channelrepository.ErrOwnMessage
 )
 
 // InvalidError is returned for a value that can't be saved.
@@ -61,7 +63,8 @@ type Deps struct {
 
 // Alarm tells the operator that something can't wait.
 type Alarm interface {
-	UrgentReport()
+	// confirmed is about the address of the reporter.
+	UrgentReport(confirmed bool)
 }
 
 // Service knows the channels.

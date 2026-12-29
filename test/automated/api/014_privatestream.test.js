@@ -131,9 +131,15 @@ describe('without the password', () => {
 
 	test('the start page and the lists say nothing about the stream', async () => {
 		await sendAdminPayload('config/streamtitle', { value: 'a secret title' });
-		for (const path of ['/', '/api/channels', '/api/search?q=secret', '/sitemap.xml']) {
+		// There is no sitemap while the server does not know its address.
+		for (const [path, answer] of [
+			['/', 200],
+			['/api/channels', 200],
+			['/api/search?q=secret', 200],
+			['/sitemap.xml', 404],
+		]) {
 			const { status, body } = await ask(path);
-			expect([path, status]).toEqual([path, 200]);
+			expect([path, status]).toEqual([path, answer]);
 			expect(body).not.toMatch(/a secret title|thumbnail\.jpg|\/hls\/stream/);
 		}
 		await sendAdminPayload('config/streamtitle', { value: '' });

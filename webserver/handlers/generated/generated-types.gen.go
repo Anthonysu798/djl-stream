@@ -137,6 +137,45 @@ func (e ChatRulesProtection) Valid() bool {
 	}
 }
 
+// Defines values for CopyrightNoticeSource.
+const (
+	Email CopyrightNoticeSource = "email"
+	Form  CopyrightNoticeSource = "form"
+)
+
+// Valid indicates whether the value is a known member of the CopyrightNoticeSource enum.
+func (e CopyrightNoticeSource) Valid() bool {
+	switch e {
+	case Email:
+		return true
+	case Form:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CopyrightNoticeState.
+const (
+	Forwarded CopyrightNoticeState = "forwarded"
+	New       CopyrightNoticeState = "new"
+	Refused   CopyrightNoticeState = "refused"
+)
+
+// Valid indicates whether the value is a known member of the CopyrightNoticeState enum.
+func (e CopyrightNoticeState) Valid() bool {
+	switch e {
+	case Forwarded:
+		return true
+	case New:
+		return true
+	case Refused:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreatorStatusRefused.
 const (
 	CreatorStatusRefusedAlreadyLive     CreatorStatusRefused = "already_live"
@@ -1142,27 +1181,44 @@ type ChannelPerson struct {
 	Username  string     `json:"username"`
 }
 
-// ChannelReport A complaint about a channel.
+// ChannelReport A complaint about a channel, or about a message in its chat.
 type ChannelReport struct {
-	// AccountId The account that the channel belongs to.
+	// AccountId The account that the report is about, which is the owner of the channel or the author of the message. Empty for the server's own channel, and for a message whose author had deleted their account.
 	AccountId string `json:"accountId"`
 
 	// BroadcastStartedAt When that broadcast started. Left out if the channel was not live.
 	BroadcastStartedAt *time.Time `json:"broadcastStartedAt,omitempty"`
 
 	// BroadcastTitle The title of the broadcast that was live.
-	BroadcastTitle *string   `json:"broadcastTitle,omitempty"`
-	Channel        string    `json:"channel"`
-	CreatedAt      time.Time `json:"createdAt"`
-	Details        string    `json:"details"`
-	Id             string    `json:"id"`
-	Reason         string    `json:"reason"`
+	BroadcastTitle *string `json:"broadcastTitle,omitempty"`
+
+	// Channel Where it was. Empty when the channel of a message is gone.
+	Channel   string    `json:"channel"`
+	CreatedAt time.Time `json:"createdAt"`
+	Details   string    `json:"details"`
+	Id        string    `json:"id"`
+
+	// Message A copy of the chat message that a report is about. Left out if it is about the channel.
+	Message *ReportedMessage `json:"message,omitempty"`
+	Reason  string           `json:"reason"`
 
 	// Reporter Empty once the account of the reporter was deleted.
 	Reporter string `json:"reporter"`
 
+	// Suspended Whether that account is suspended.
+	Suspended bool `json:"suspended"`
+
 	// Urgent Whether it is about something that can't wait. These come first.
 	Urgent bool `json:"urgent"`
+
+	// Username The name of that account.
+	Username string `json:"username"`
+}
+
+// ChannelReportList Some of the open reports, and how many there are.
+type ChannelReportList struct {
+	Reports []ChannelReport `json:"reports"`
+	Total   int             `json:"total"`
 }
 
 // ChannelViewer What the signed-in person is to a channel.
@@ -1273,13 +1329,119 @@ type CollectedMetrics struct {
 	Memory *[]TimestampedValue `json:"memory,omitempty"`
 }
 
+// CopyrightLetter An email about a copyright notice, for the operator to read or to send by hand.
+type CopyrightLetter struct {
+	Body    string `json:"body"`
+	Subject string `json:"subject"`
+
+	// To Empty when no address is known.
+	To string `json:"to"`
+}
+
+// CopyrightNotice A claim that a channel used the work of somebody else.
+type CopyrightNotice struct {
+	// Channel The name of the channel when the notice came.
+	Channel  string `json:"channel"`
+	Claimant string `json:"claimant"`
+
+	// ClaimantEmail Empty when it is not known.
+	ClaimantEmail string `json:"claimantEmail"`
+
+	// CourtAt When the operator heard that the claimant went to court.
+	CourtAt *time.Time `json:"courtAt,omitempty"`
+
+	// HandledAt When it was forwarded or refused.
+	HandledAt *time.Time `json:"handledAt,omitempty"`
+	Id        string     `json:"id"`
+
+	// KeepUntil It is deleted after this, unless it is still new.
+	KeepUntil  time.Time `json:"keepUntil"`
+	ReceivedAt time.Time `json:"receivedAt"`
+
+	// Reference What the claimant calls the notice by.
+	Reference string `json:"reference"`
+
+	// Source Whether it came through the form or the operator entered it.
+	Source CopyrightNoticeSource `json:"source"`
+	State  CopyrightNoticeState  `json:"state"`
+
+	// ToldAt When the claimant heard what became of it.
+	ToldAt *time.Time `json:"toldAt,omitempty"`
+
+	// Untold Whether the claimant still has to hear what became of it.
+	Untold bool `json:"untold"`
+}
+
+// CopyrightNoticeSource Whether it came through the form or the operator entered it.
+type CopyrightNoticeSource string
+
+// CopyrightNoticeState defines model for CopyrightNotice.State.
+type CopyrightNoticeState string
+
+// CopyrightNoticeDetails Everything about one copyright notice. Only the operator sees it.
+type CopyrightNoticeDetails struct {
+	// ClaimantLetter What the claimant still has to get.
+	ClaimantLetter *CopyrightLetter `json:"claimantLetter,omitempty"`
+
+	// EmailEnabled Whether this server can send email.
+	EmailEnabled bool `json:"emailEnabled"`
+
+	// IsNewerAccount Whether the account was made after the time that the notice is about, so that the channel was not theirs then.
+	IsNewerAccount bool `json:"isNewerAccount"`
+
+	// MailProblem Why the claimant did not get an email just now.
+	MailProblem *string `json:"mailProblem,omitempty"`
+
+	// Notice A claim that a channel used the work of somebody else.
+	Notice CopyrightNotice `json:"notice"`
+
+	// Owner Left out when nobody is known.
+	Owner *CopyrightNoticeOwner `json:"owner,omitempty"`
+
+	// OwnerLetter What the owner gets when the notice is forwarded. Left out when that is not possible, and once the claimant knows about it.
+	OwnerLetter *CopyrightLetter `json:"ownerLetter,omitempty"`
+
+	// Reason Why it was not forwarded.
+	Reason string `json:"reason"`
+
+	// Text The whole notice. Empty for spam.
+	Text string `json:"text"`
+}
+
+// CopyrightNoticeList Some of the copyright notices, those first that the operator has to do something about.
+type CopyrightNoticeList struct {
+	Notices []CopyrightNotice `json:"notices"`
+	Total   int               `json:"total"`
+}
+
+// CopyrightNoticeOwner Whose channel it was when a copyright notice came.
+type CopyrightNoticeOwner struct {
+	// AccountId Left out once the account was deleted.
+	AccountId  *string   `json:"accountId,omitempty"`
+	SignedUpAt time.Time `json:"signedUpAt"`
+	Username   string    `json:"username"`
+}
+
+// CopyrightNoticeReceipt What somebody gets who sent a copyright notice.
+type CopyrightNoticeReceipt struct {
+	Reference string `json:"reference"`
+}
+
+// CopyrightSpam How many copyright notices were thrown out. Those that were not new anymore are left out.
+type CopyrightSpam struct {
+	Count int `json:"count"`
+}
+
 // CreatorChannel What the owner says about the channel.
 type CreatorChannel struct {
-	CategorySlug string   `json:"categorySlug"`
-	Language     string   `json:"language"`
-	Mature       bool     `json:"mature"`
-	Tags         []string `json:"tags"`
-	Title        string   `json:"title"`
+	CategorySlug string `json:"categorySlug"`
+	Language     string `json:"language"`
+	Mature       bool   `json:"mature"`
+
+	// SearchEngines Whether search engines may show the channel. Always in an answer. Left out of a request to keep it as it is.
+	SearchEngines *bool    `json:"searchEngines,omitempty"`
+	Tags          []string `json:"tags"`
+	Title         string   `json:"title"`
 }
 
 // CreatorStats How the channel did.
@@ -1460,10 +1622,22 @@ type ExportedPerson struct {
 
 // ExportedReport A report that the person sent.
 type ExportedReport struct {
+	// Channel Empty when it is gone.
 	Channel   string    `json:"channel"`
 	CreatedAt time.Time `json:"createdAt"`
 	Details   string    `json:"details"`
-	Reason    string    `json:"reason"`
+
+	// Message The chat message that a report is about. If it was hidden before the report, nothing else is said about it.
+	Message *ExportedReportedMessage `json:"message,omitempty"`
+	Reason  string                   `json:"reason"`
+}
+
+// ExportedReportedMessage The chat message that a report is about. If it was hidden before the report, nothing else is said about it.
+type ExportedReportedMessage struct {
+	Author *string    `json:"author,omitempty"`
+	Hidden bool       `json:"hidden"`
+	Html   *string    `json:"html,omitempty"`
+	SentAt *time.Time `json:"sentAt,omitempty"`
 }
 
 // ExportedXp Experience from one kind of activity on one day.
@@ -1732,6 +1906,11 @@ type NotificationConfig struct {
 	Browser *BrowserConfig `json:"browser,omitempty"`
 }
 
+// OpenCopyrightNotices How many copyright notices the operator has to do something about.
+type OpenCopyrightNotices struct {
+	Open int `json:"open"`
+}
+
 // OpenReports How many reports the operator has not handled.
 type OpenReports struct {
 	Total  int `json:"total"`
@@ -1758,9 +1937,12 @@ type PaginatedUsers struct {
 
 // PlatformAccount The signed-in person.
 type PlatformAccount struct {
-	AvatarUrl     *string      `json:"avatarUrl,omitempty"`
-	BannerUrl     *string      `json:"bannerUrl,omitempty"`
-	Bio           string       `json:"bio"`
+	AvatarUrl *string `json:"avatarUrl,omitempty"`
+	BannerUrl *string `json:"bannerUrl,omitempty"`
+	Bio       string  `json:"bio"`
+
+	// ConfirmBy The day until which the email address has to be verified, or the account is deleted. Missing for an account that stays, and as long as no email with a code could be sent.
+	ConfirmBy     *time.Time   `json:"confirmBy,omitempty"`
 	CreatedAt     time.Time    `json:"createdAt"`
 	Email         string       `json:"email"`
 	EmailVerified bool         `json:"emailVerified"`
@@ -1818,6 +2000,12 @@ type PlatformOperator struct {
 
 	// Name The legal name of the person or company.
 	Name string `json:"name"`
+
+	// PrivacyContact Where to write about personal data. The same kind of address as contact, which is used while this is empty.
+	PrivacyContact string `json:"privacyContact"`
+
+	// PrivacyPerson Name or title of the person in charge of personal data.
+	PrivacyPerson string `json:"privacyPerson"`
 }
 
 // PlatformSearchResults Channels and categories that match.
@@ -2029,6 +2217,14 @@ type RecordingList struct {
 		TotalBytes    int64 `json:"totalBytes"`
 	} `json:"disk,omitempty"`
 	Recordings []Recording `json:"recordings"`
+}
+
+// ReportedMessage A copy of the chat message that a report is about. Left out if it is about the channel.
+type ReportedMessage struct {
+	// Hidden Whether it was hidden in the chat before the report.
+	Hidden bool       `json:"hidden"`
+	Html   string     `json:"html"`
+	SentAt *time.Time `json:"sentAt,omitempty"`
 }
 
 // S3Info defines model for S3Info.
@@ -2658,6 +2854,50 @@ type SavePlatformCategoryJSONBody struct {
 	Name string `json:"name"`
 }
 
+// GetCopyrightNoticesParams defines parameters for GetCopyrightNotices.
+type GetCopyrightNoticesParams struct {
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// EnterCopyrightNoticeJSONBody defines parameters for EnterCopyrightNotice.
+type EnterCopyrightNoticeJSONBody struct {
+	// Channel The username or the address of the channel.
+	Channel string `json:"channel"`
+
+	// ChannelGone Enters the notice even though there is no such channel now.
+	ChannelGone *bool     `json:"channelGone,omitempty"`
+	Email       *string   `json:"email,omitempty"`
+	Name        string    `json:"name"`
+	ReceivedAt  time.Time `json:"receivedAt"`
+
+	// Text The whole notice. It is forwarded as it is.
+	Text string `json:"text"`
+}
+
+// MarkCopyrightNoticesAsSpamJSONBody defines parameters for MarkCopyrightNoticesAsSpam.
+type MarkCopyrightNoticesAsSpamJSONBody struct {
+	Ids []string `json:"ids"`
+}
+
+// ForwardCopyrightNoticeJSONBody defines parameters for ForwardCopyrightNotice.
+type ForwardCopyrightNoticeJSONBody struct {
+	// ByHand Whether the operator has sent the email already.
+	ByHand bool `json:"byHand"`
+}
+
+// RefuseCopyrightNoticeJSONBody defines parameters for RefuseCopyrightNotice.
+type RefuseCopyrightNoticeJSONBody struct {
+	Reason       string `json:"reason"`
+	TellClaimant bool   `json:"tellClaimant"`
+}
+
+// TellCopyrightClaimantJSONBody defines parameters for TellCopyrightClaimant.
+type TellCopyrightClaimantJSONBody struct {
+	// ByHand Whether the operator has sent the email already.
+	ByHand bool `json:"byHand"`
+}
+
 // GetAccountRecordsParams defines parameters for GetAccountRecords.
 type GetAccountRecordsParams struct {
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
@@ -2668,6 +2908,12 @@ type GetAccountRecordsParams struct {
 type ExtendAccountRecordJSONBody struct {
 	// KeepUntil At most 2 years ahead.
 	KeepUntil time.Time `json:"keepUntil"`
+}
+
+// GetPlatformReportsParams defines parameters for GetPlatformReports.
+type GetPlatformReportsParams struct {
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ResolvePlatformReportJSONBody defines parameters for ResolvePlatformReport.
@@ -2813,8 +3059,11 @@ type HideChannelMessagesJSONBody struct {
 
 // ReportChannelJSONBody defines parameters for ReportChannel.
 type ReportChannelJSONBody struct {
-	Details *string                     `json:"details,omitempty"`
-	Reason  ReportChannelJSONBodyReason `json:"reason"`
+	Details *string `json:"details,omitempty"`
+
+	// MessageId A message in the chat of the channel. The report is about its author then. Left out for one about the channel.
+	MessageId *string                     `json:"messageId,omitempty"`
+	Reason    ReportChannelJSONBodyReason `json:"reason"`
 }
 
 // ReportChannelJSONBodyReason defines parameters for ReportChannel.
@@ -2854,6 +3103,46 @@ type UpdateUserEnabledParams struct {
 // UpdateUserTimeoutParams defines parameters for UpdateUserTimeout.
 type UpdateUserTimeoutParams struct {
 	AccessToken AccessToken `form:"accessToken" json:"accessToken"`
+}
+
+// SendCopyrightNoticeJSONBody defines parameters for SendCopyrightNotice.
+type SendCopyrightNoticeJSONBody struct {
+	// Address The postal address of the claimant.
+	Address string `json:"address"`
+
+	// Channel The username or the address of the channel.
+	Channel string `json:"channel"`
+
+	// ChannelGone Sends the notice even though there is no such channel now.
+	ChannelGone *bool `json:"channelGone,omitempty"`
+
+	// Claim What was done with the work.
+	Claim string `json:"claim"`
+
+	// Date YYYY-MM-DD
+	Date  string `json:"date"`
+	Email string `json:"email"`
+	Name  string `json:"name"`
+
+	// NoDemand Confirms that the notice has no offer to settle and no demand for payment or personal data, nor a link to one.
+	NoDemand bool `json:"noDemand"`
+
+	// Proof A solved challenge. It works once.
+	Proof ProofSolution `json:"proof"`
+
+	// Right What right the claimant has in the work.
+	Right string `json:"right"`
+
+	// Time HH:MM
+	Time string `json:"time"`
+
+	// TimeZone Such as America/Toronto.
+	TimeZone string `json:"timeZone"`
+
+	// Website Has to be empty. People do not see this field.
+	Website  *string `json:"website,omitempty"`
+	Work     string  `json:"work"`
+	WorkLink *string `json:"workLink,omitempty"`
 }
 
 // GetCreatorFollowersParams defines parameters for GetCreatorFollowers.
@@ -3192,6 +3481,21 @@ type BlockSourceJSONRequestBody BlockSourceJSONBody
 // SavePlatformCategoryJSONRequestBody defines body for SavePlatformCategory for application/json ContentType.
 type SavePlatformCategoryJSONRequestBody SavePlatformCategoryJSONBody
 
+// EnterCopyrightNoticeJSONRequestBody defines body for EnterCopyrightNotice for application/json ContentType.
+type EnterCopyrightNoticeJSONRequestBody EnterCopyrightNoticeJSONBody
+
+// MarkCopyrightNoticesAsSpamJSONRequestBody defines body for MarkCopyrightNoticesAsSpam for application/json ContentType.
+type MarkCopyrightNoticesAsSpamJSONRequestBody MarkCopyrightNoticesAsSpamJSONBody
+
+// ForwardCopyrightNoticeJSONRequestBody defines body for ForwardCopyrightNotice for application/json ContentType.
+type ForwardCopyrightNoticeJSONRequestBody ForwardCopyrightNoticeJSONBody
+
+// RefuseCopyrightNoticeJSONRequestBody defines body for RefuseCopyrightNotice for application/json ContentType.
+type RefuseCopyrightNoticeJSONRequestBody RefuseCopyrightNoticeJSONBody
+
+// TellCopyrightClaimantJSONRequestBody defines body for TellCopyrightClaimant for application/json ContentType.
+type TellCopyrightClaimantJSONRequestBody TellCopyrightClaimantJSONBody
+
 // UpdateSiteNoticeJSONRequestBody defines body for UpdateSiteNotice for application/json ContentType.
 type UpdateSiteNoticeJSONRequestBody = SiteNoticeSettings
 
@@ -3251,6 +3555,9 @@ type UpdateUserEnabledJSONRequestBody UpdateUserEnabledJSONBody
 
 // UpdateUserTimeoutJSONRequestBody defines body for UpdateUserTimeout for application/json ContentType.
 type UpdateUserTimeoutJSONRequestBody = UserTimeoutUpdate
+
+// SendCopyrightNoticeJSONRequestBody defines body for SendCopyrightNotice for application/json ContentType.
+type SendCopyrightNoticeJSONRequestBody SendCopyrightNoticeJSONBody
 
 // UpdateCreatorChannelJSONRequestBody defines body for UpdateCreatorChannel for application/json ContentType.
 type UpdateCreatorChannelJSONRequestBody = CreatorChannel

@@ -1,6 +1,7 @@
 import { FC, useState } from 'react';
 import { Button, Input, Modal } from 'antd';
 import { Localization } from '../../../types/localization';
+import { useReturnFocus } from '../../../utils/useReturnFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import { DialogField } from '../data/DialogField';
 
@@ -18,6 +19,7 @@ export type HandleReportDialogProps = {
 
 // Asks what was done, which can also be nothing.
 export const HandleReportDialog: FC<HandleReportDialogProps> = ({ onClose, onHandle }) => {
+  useReturnFocus();
   const { t } = useTranslation();
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);

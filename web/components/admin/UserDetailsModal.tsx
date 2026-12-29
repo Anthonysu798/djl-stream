@@ -1,6 +1,5 @@
 import { FC, ReactNode } from 'react';
 import { Modal } from 'antd';
-import { format, formatDistanceToNow } from 'date-fns';
 import { uniq } from 'lodash';
 import { useTranslation } from '../../utils/useTranslation';
 import { User, UserConnectionInfo } from '../../types/chat';
@@ -13,6 +12,7 @@ import { UserAvatar } from './data/UserAvatar';
 import { UserPills } from './data/UserPills';
 import { useUserActions } from './data/useUserActions';
 import { ModeratorUserButton } from './ModeratorUserButton';
+import { formatExactly, formatNumber, formatTimeSince } from './data/formatWhen';
 import styles from './UserDetailsModal.module.scss';
 
 export type UserDetailsModalProps = {
@@ -46,11 +46,11 @@ export const UserDetailsModal: FC<UserDetailsModalProps> = ({
     ...(account
       ? ([[t(Localization.Platform.Operator.account), account.username]] as [string, ReactNode][])
       : []),
-    [t(Users.joined), format(new Date(createdAt), 'PP p')],
+    [t(Users.joined), formatExactly(createdAt, 'short')],
     ...(connectionInfo
       ? ([
-          [t(Users.connectedFor), formatDistanceToNow(new Date(connectedAt))],
-          [t(Users.messagesSent), messageCount.toLocaleString()],
+          [t(Users.connectedFor), formatTimeSince(connectedAt)],
+          [t(Users.messagesSent), formatNumber(messageCount)],
           [t(Users.browser), formatUAstring(userAgent)],
         ] as [string, ReactNode][])
       : []),
@@ -67,15 +67,13 @@ export const UserDetailsModal: FC<UserDetailsModalProps> = ({
         ] as [string, ReactNode][])
       : []),
     ...(renamed
-      ? ([
-          [
-            t(Users.renamed),
-            t(Users.ago, { duration: formatDistanceToNow(new Date(nameChangedAt)) }),
-          ],
-        ] as [string, ReactNode][])
+      ? ([[t(Users.renamed), t(Users.ago, { duration: formatTimeSince(nameChangedAt) })]] as [
+          string,
+          ReactNode,
+        ][])
       : []),
     ...(disabledAt
-      ? ([[t(Users.bannedOn), format(new Date(disabledAt), 'PP p')]] as [string, ReactNode][])
+      ? ([[t(Users.bannedOn), formatExactly(disabledAt, 'short')]] as [string, ReactNode][])
       : []),
     ...(disabledAt && disabledReason
       ? ([[t(Users.banReason), disabledReason]] as [string, ReactNode][])

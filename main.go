@@ -21,9 +21,11 @@ import (
 	"github.com/Anthonysu798/djl-stream/persistence/authrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/chatmessagerepository"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/copyrightrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/federatedserversrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/notificationsrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/safetyrepository"
+	"github.com/Anthonysu798/djl-stream/persistence/siteclockrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/userrepository"
 	"github.com/Anthonysu798/djl-stream/persistence/webhookrepository"
 
@@ -48,6 +50,8 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/cache"
 	"github.com/Anthonysu798/djl-stream/services/channels"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/cleanup"
+	"github.com/Anthonysu798/djl-stream/services/copyright"
 	"github.com/Anthonysu798/djl-stream/services/datastore"
 	"github.com/Anthonysu798/djl-stream/services/dispatcher"
 	"github.com/Anthonysu798/djl-stream/services/levels"
@@ -146,6 +150,13 @@ func main() {
 	} else {
 		cfg.DatabaseFilePath = config.ResolveDatabaseFilePath(cfg.DatabaseFilePath)
 	}
+
+	utils.PrivateFiles{
+		DataDirectory: config.DataDirectory,
+		Database:      cfg.DatabaseFilePath,
+		Backups:       cfg.BackupDirectory,
+		BackupNames:   config.BackupNames(),
+	}.Protect()
 
 	// Allows a user to restore a specific database backup
 	if *restoreDatabaseFile != "" {
@@ -309,6 +320,17 @@ func main() {
 		Site:       configRepository,
 		SiteName:   func() string { return configrepository.PublicName(configRepository) },
 	})
+	copyrightSvc := copyright.New(copyright.Deps{
+		Repository:       copyrightrepository.New(dataStore),
+		Accounts:         accountsSvc,
+		ConfigRepository: configRepository,
+		Mailer:           mailerSvc,
+		Guard:            botguardSvc,
+		Alarm:            safetySvc,
+	})
+	if err := copyrightSvc.Start(ctx); err != nil {
+		log.Fatalln("failed to start the copyright notices", err)
+	}
 	levelsSvc := levels.New(levels.Deps{Repository: levelRepository})
 	channelsSvc := channels.New(channels.Deps{
 		Repository:       channelRepository,
@@ -401,6 +423,14 @@ func main() {
 	if err := announcementsSvc.Start(ctx); err != nil {
 		log.Fatalln("failed to start the announcements", err)
 	}
+	cleanupSvc := cleanup.New(cleanup.Deps{
+		Accounts:   accountsSvc,
+		Guests:     userRepository,
+		Chat:       chatSvc,
+		Deliveries: apSvc.Workerpool(),
+		Clock:      siteclockrepository.New(dataStore),
+	})
+	cleanupSvc.Start(ctx)
 	ypSvc.SetGetStatus(streamSvc.GetStatus)
 	channelsSvc.SetLive(broadcastsSvc)
 	rtmpSvc.SetChannels(broadcastsSvc)
@@ -541,6 +571,7 @@ func main() {
 		Media:                 mediaSvc,
 		Safety:                safetySvc,
 		Announcements:         announcementsSvc,
+		Copyright:             copyrightSvc,
 		Chat:                  chatSvc,
 		ChatMessageRepository: chatMessageRepository,
 		BroadcastRepository:   broadcastRepository,
@@ -586,7 +617,7 @@ func main() {
 	// caused and finish the recording. The deferred calls above stop the rest.
 	finish(ctx, endBroadcastLimit, streamSvc.Stop, broadcastsSvc.Stop)
 
-	finish(ctx, finishLimit, webhooksSvc.Stop, recordingsSvc.Stop, announcementsSvc.Stop)
+	finish(ctx, finishLimit, webhooksSvc.Stop, recordingsSvc.Stop, announcementsSvc.Stop, cleanupSvc.Stop)
 }
 
 // finish stops services at the same time, each within the limit.

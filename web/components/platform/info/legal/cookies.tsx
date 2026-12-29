@@ -76,8 +76,8 @@ export const cookies: LegalDocument = {
           </p>
           <ul>
             <li>
-              the language, light or dark, whether the list of channels and the chat are open, and
-              that you closed the note on the start page;
+              the language, light or dark, whether the list of channels and the chat are open, that
+              you turned off the keyboard shortcuts, and that you closed the note on the start page;
             </li>
             <li>the volume, whether the player keeps close to live, and how wide the chat is;</li>
             <li>that you said that you are 18 or older, if a stream asked for it;</li>

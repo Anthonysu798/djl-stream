@@ -92,6 +92,10 @@ func TestHotQueriesUseIndexes(t *testing.T) {
 			_, err := q.GetListedChannelsOfCategoryInAnyVariant(ctx, db.GetListedChannelsOfCategoryInAnyVariantParams{CategoryID: "x", LanguageBase: "pt", Limit: 60})
 			return err
 		},
+		"for search engines": func() error {
+			_, err := q.GetChannelsForSearchEngines(ctx, db.GetChannelsForSearchEnginesParams{Since: toNullTime(&now), MaxResults: 1000})
+			return err
+		},
 		"searchable": func() error { _, err := q.GetSearchableChannels(ctx, 60); return err },
 		"handles": func() error {
 			_, err := q.GetChannelsByHandleRange(ctx, db.GetChannelsByHandleRangeParams{First: "an", After: "an\x7f", MaxResults: 20})
@@ -140,7 +144,7 @@ func TestHotQueriesUseIndexes(t *testing.T) {
 		if isList && !strings.Contains(e.plan, "COVERING INDEX channels_listed") {
 			t.Errorf("%s reads more than an index:\n%s", name, e.plan)
 		}
-		if (isList || name == "searchable") && strings.Contains(e.plan, "TEMP B-TREE") {
+		if (isList || name == "searchable" || name == "for search engines") && strings.Contains(e.plan, "TEMP B-TREE") {
 			t.Errorf("%s sorts everything:\n%s", name, e.plan)
 		}
 	}

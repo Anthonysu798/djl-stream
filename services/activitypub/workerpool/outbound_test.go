@@ -102,7 +102,8 @@ func TestDeliverySurvivesWorkerRestart(t *testing.T) {
 	defer server.Close()
 
 	first, database := newTestService(t)
-	first.retryDelay = func(int64) time.Duration { return 200 * time.Millisecond }
+	// So late that the first service can't come to it, however slow the machine is.
+	first.retryDelay = func(int64) time.Duration { return time.Hour }
 	first.Start()
 	destination, _ := url.Parse(server.URL)
 	actor, _ := url.Parse("https://sender.example/federation/user/streamer")
@@ -114,15 +115,19 @@ func TestDeliverySurvivesWorkerRestart(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("enqueue delivery: %v", err)
 	}
-	waitFor(t, 5*time.Second, func() bool { return attempts.Load() == 1 })
+	waitFor(t, 20*time.Second, func() bool { return attempts.Load() == 1 })
+	// It returns after the failure is stored.
 	first.Stop()
+	if _, err := database.db.Exec(`UPDATE ap_delivery_queue SET next_attempt_at = ?`, time.Now()); err != nil {
+		t.Fatal(err)
+	}
 
 	available.Store(true)
 	restarted := New(Deps{WorkerPoolSize: 1, Datastore: database.datastore, Signer: database.signer})
 	restarted.Start()
 	defer restarted.Stop()
 
-	waitFor(t, 2*time.Second, func() bool { return deliveryCount(t, database.db) == 0 })
+	waitFor(t, 20*time.Second, func() bool { return deliveryCount(t, database.db) == 0 })
 	if got := attempts.Load(); got != 2 {
 		t.Fatalf("delivery attempts = %d, want 2 after restarted worker succeeds", got)
 	}

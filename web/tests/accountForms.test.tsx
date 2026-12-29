@@ -34,7 +34,7 @@ const info: PlatformInfo = {
   emailEnabled: true,
   streaming: 0,
   watching: 0,
-  operator: { name: '', address: '', contact: '', law: '' },
+  operator: { name: '', address: '', contact: '', law: '', privacyPerson: '', privacyContact: '' },
 };
 const signedIn: PlatformSession = {
   isLive: false,
@@ -475,6 +475,35 @@ describe('confirming an address', () => {
     await pass(0);
     expect(server.to('/account/verify')[0].body).toEqual({ code: '123456' });
     expect(mockRouter.replace).toHaveBeenCalledWith('/browse/');
+  });
+
+  it('finds out until when once the mail server took the code', async () => {
+    const account = { ...signedIn.account, emailVerified: false };
+    const confirmBy = '2026-01-31T12:00:00Z';
+    serve({
+      '/account/session': [
+        { body: { ...signedIn, account } },
+        { body: { ...signedIn, account: { ...account, confirmBy } } },
+      ],
+    });
+    show(<VerifyPage />, { ...signedIn, account });
+    await pass(3000);
+    expect(screen.queryByText(/is deleted/)).toBeNull();
+    await pass(12_000);
+    expect(screen.getByText(/by January 31, 2026, your account is deleted/)).toBeTruthy();
+  });
+
+  it('says until when, if the account is deleted after that', () => {
+    serve({});
+    const { account } = signedIn;
+    show(<VerifyPage />, { ...signedIn, account: { ...account, emailVerified: false } });
+    expect(screen.queryByText(/is deleted/)).toBeNull();
+    cleanup();
+    const confirmBy = '2026-01-31T12:00:00Z';
+    show(<VerifyPage />, { ...signedIn, account: { ...account, emailVerified: false, confirmBy } });
+    expect(
+      screen.getByText(/confirm the address by January 31, 2026, your account is deleted/),
+    ).toBeTruthy();
   });
 
   it('keeps the page and says that a code is wrong', async () => {

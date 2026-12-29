@@ -54,6 +54,12 @@ type engineCache struct {
 	byKey map[engineKey]*engineEntry
 }
 
+// EngineRuntimeConfig makes the configuration of the runtime that an engine is
+// compiled for. Declared as a var for tests, which compile the same two engines
+// dozens of times and keep the result on disk. Production callers should treat it
+// as read-only.
+var EngineRuntimeConfig = wazero.NewRuntimeConfig
+
 var compiledEngines = &engineCache{byKey: map[engineKey]*engineEntry{}}
 
 // acquire returns the compiled engine for a (language, env) pair, compiling
@@ -124,7 +130,7 @@ func compileEngine(ctx context.Context, env *HostEnv, lang string) (*extism.Comp
 	// ModuleConfig is set per-instance (Instance()), not here.
 	pc := extism.PluginConfig{
 		EnableWasi:    true,
-		RuntimeConfig: wazero.NewRuntimeConfig(),
+		RuntimeConfig: EngineRuntimeConfig(),
 	}
 	cp, err := extism.NewCompiledPlugin(ctx, em, pc, BuildHostFunctions(env))
 	if err != nil {

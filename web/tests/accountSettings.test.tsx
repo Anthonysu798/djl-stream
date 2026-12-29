@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { CropDialog } from '../components/platform/account/pictures/CropDialog';
+import { PictureField } from '../components/platform/account/pictures/PictureField';
 import { ProfileSettings } from '../components/platform/account/settings/ProfileSettings';
 import { SecuritySettings } from '../components/platform/account/settings/SecuritySettings';
 import { platformInfoAtom, sessionAtom } from '../components/platform/session';
@@ -25,7 +26,7 @@ const info: PlatformInfo = {
   emailEnabled: false,
   streaming: 0,
   watching: 0,
-  operator: { name: '', address: '', contact: '', law: '' },
+  operator: { name: '', address: '', contact: '', law: '', privacyPerson: '', privacyContact: '' },
 };
 const session: PlatformSession = {
   isLive: false,
@@ -58,6 +59,22 @@ const show = (page: ReactNode) => {
     <Provider store={store}>
       <ToastStackProvider>{page}</ToastStackProvider>
     </Provider>,
+  );
+};
+const PictureFieldOf = ({ account }: Pick<PlatformSession, 'account'>) => {
+  const [hasPicture, setHasPicture] = useState(!!account.avatarUrl);
+  return (
+    <PictureField
+      size={{ width: 1, height: 1 }}
+      hasPicture={hasPicture}
+      save={async () => account}
+      remove={async () => {
+        setHasPicture(false);
+        return account;
+      }}
+    >
+      {null}
+    </PictureField>
   );
 };
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
@@ -99,6 +116,14 @@ describe('the security settings', () => {
       screen.getByRole('list', { name: 'Where you are signed in' }),
     );
   });
+});
+
+test('the focus goes on at the button beside it when a picture is removed', async () => {
+  const { account } = session;
+  show(<PictureFieldOf account={{ ...account, avatarUrl: '/media/a.webp' }} />);
+  button('Remove').focus();
+  await press('Remove');
+  expect(document.activeElement).toBe(button('Choose a picture'));
 });
 
 describe('the copy of the data', () => {

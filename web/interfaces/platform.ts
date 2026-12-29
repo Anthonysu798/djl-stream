@@ -20,6 +20,11 @@ export type PlatformOperator = {
   contact: string;
   // Whose law applies, such as "the laws of Ontario, Canada".
   law: string;
+  // Name or title of the person in charge of personal data.
+  privacyPerson: string;
+  // Where to write about personal data. The same kind of address as contact, which
+  // is used while this is empty.
+  privacyContact: string;
 };
 
 // What a visitor needs to know about the site.
@@ -58,6 +63,9 @@ export type PlatformAccount = {
   emailVerified: boolean;
   // A new address that replaces the one above once it is verified.
   pendingEmail?: string;
+  // The day until which the address has to be verified, or the account is deleted.
+  // Missing until a code was sent, and for an account that stays.
+  confirmBy?: string;
   avatarUrl?: string;
   bannerUrl?: string;
   bio: string;
@@ -238,6 +246,9 @@ export type CreatorChannel = {
   language: string;
   tags: string[];
   mature: boolean;
+  // Whether search engines may show the channel. Always in an answer. Left out of
+  // a request to keep it as it is.
+  searchEngines?: boolean;
 };
 
 // What the broadcasting software needs.
@@ -333,12 +344,18 @@ export type AdminAccountList = {
   accounts: AdminAccount[];
 };
 
-// A complaint about a channel.
+// A complaint about a channel, or about a message in its chat.
 export type ChannelReport = {
   id: string;
+  // Where it was. Empty when the channel of a message is gone.
   channel: string;
-  // The account that the channel belongs to.
+  // Whom it is about: the owner of the channel, or the author of the message. Empty
+  // for the server's own channel, and for a message whose author had deleted their
+  // account.
   accountId: string;
+  username: string;
+  // Whether that account is suspended by now.
+  suspended: boolean;
   // Empty once the account of the reporter was deleted.
   reporter: string;
   reason: string;
@@ -349,6 +366,19 @@ export type ChannelReport = {
   // Of the broadcast that was live. Missing if the channel was not.
   broadcastTitle?: string;
   broadcastStartedAt?: string;
+  // A copy of the message. Missing if it is about the channel.
+  message?: {
+    html: string;
+    sentAt?: string;
+    // Whether it was hidden in the chat before the report.
+    hidden: boolean;
+  };
+};
+
+// Some of the open reports, and how many there are.
+export type ChannelReportList = {
+  total: number;
+  reports: ChannelReport[];
 };
 
 // How many reports the operator has not handled.
@@ -375,6 +405,65 @@ export type AccountRecord = {
 export type AccountRecordList = {
   total: number;
   records: AccountRecord[];
+};
+
+// A claim that a channel used the work of somebody else.
+export type CopyrightNotice = {
+  id: string;
+  // What the claimant calls it by.
+  reference: string;
+  source: 'form' | 'email';
+  receivedAt: string;
+  claimant: string;
+  // Empty when it is not known.
+  claimantEmail: string;
+  // The name of the channel when the notice came.
+  channel: string;
+  state: 'new' | 'forwarded' | 'refused';
+  handledAt?: string;
+  // Whether the claimant still has to hear what became of it.
+  untold: boolean;
+  toldAt?: string;
+  courtAt?: string;
+  keepUntil: string;
+};
+
+export type CopyrightNoticeList = {
+  total: number;
+  // Those first that the operator has to do something about.
+  notices: CopyrightNotice[];
+};
+
+// An email about a notice, to read or to send by hand.
+export type CopyrightLetter = {
+  // Empty when no address is known.
+  to: string;
+  subject: string;
+  body: string;
+};
+
+export type CopyrightNoticeDetails = {
+  notice: CopyrightNotice;
+  // The whole notice. Empty for spam.
+  text: string;
+  // Why it was not forwarded.
+  reason: string;
+  // Whose channel it was when the notice came. Missing when nobody is known.
+  owner?: {
+    username: string;
+    // Missing once the account was deleted.
+    accountId?: string;
+    signedUpAt: string;
+  };
+  // Whether the account was made after the time that the notice is about.
+  isNewerAccount: boolean;
+  // Missing when nobody is known, and once the claimant knows that it was forwarded.
+  ownerLetter?: CopyrightLetter;
+  // What the claimant still has to get.
+  claimantLetter?: CopyrightLetter;
+  emailEnabled: boolean;
+  // Why the claimant did not get an email just now.
+  mailProblem?: string;
 };
 
 // Something that the operator did.

@@ -28,6 +28,8 @@ const (
 	retiredUserName = "Deleted user"
 	// suspendedUserReason is why the chat user of a suspended account is disabled.
 	suspendedUserReason = "The account is suspended."
+	// retiredUserReason is why the chat user of a deleted account is.
+	retiredUserReason = "The account was deleted."
 )
 
 // Reasons for not storing an account.
@@ -54,6 +56,9 @@ type NewAccount struct {
 	EmailKey     string
 	PasswordHash string
 	Language     string
+	// HasToConfirm is for an account that is deleted when the address is not
+	// confirmed in time, see StartTimeToConfirm.
+	HasToConfirm bool
 }
 
 // UsernameKey is the form of a username that has to be unique.
@@ -98,6 +103,7 @@ func (r *Repository) Create(account NewAccount) (*models.Account, error) {
 				PasswordHash: account.PasswordHash,
 				Language:     account.Language,
 				CreatedAt:    now,
+				HasToConfirm: account.HasToConfirm,
 			}),
 			q.CreateAccountChannel(ctx, db.CreateAccountChannelParams{
 				ID:            channelID,
@@ -277,6 +283,8 @@ func (r *Repository) ClearProfile(accountID string) (before *models.Account, err
 			notFound(err),
 			q.ClearAccountProfile(ctx, accountID),
 			q.ClearChannelTexts(ctx, accountID),
+			q.ClearChatRules(ctx, accountID),
+			q.ResetAccountUserName(ctx, accountID),
 			q.ClearBroadcastTitles(ctx, channelID),
 		)
 	})
@@ -355,10 +363,13 @@ func (r *Repository) Restore(accountID string) error {
 		if changed == 0 {
 			return models.ErrAccountNotFound
 		}
-		return q.EnableRestoredUser(ctx, db.EnableRestoredUserParams{
-			AccountID:      accountID,
-			DisabledReason: sql.NullString{String: suspendedUserReason, Valid: true},
-		})
+		return firstError(
+			q.RestartTimeToConfirm(ctx, accountID),
+			q.EnableRestoredUser(ctx, db.EnableRestoredUserParams{
+				AccountID:      accountID,
+				DisabledReason: sql.NullString{String: suspendedUserReason, Valid: true},
+			}),
+		)
 	})
 }
 
@@ -367,13 +378,25 @@ func (r *Repository) Restore(accountID string) error {
 // the end, for the files of its pictures to be deleted.
 //
 // Its open reports about others stay as well, without who sent them, or nobody
-// would look at what they are about.
+// would look at what they are about. Reports about messages that others wrote in
+// its chat are about them and stay too.
 //
-// When the account is suspended or somebody has reported its channel, a record
-// stays, whoever deletes it. Otherwise nothing does.
+// When the account is suspended, or somebody has reported its channel or one of its
+// messages, a record stays, whoever deletes it. So it does for a notice about
+// copyright that is still new, see keepLastOwnerRecord. Otherwise nothing does.
 func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
+	return r.deleteIf(account, nil)
+}
+
+// deleteIf is Delete, unless mayDelete returns an error within the same change.
+func (r *Repository) deleteIf(account *models.Account, mayDelete func(context.Context, *db.Queries) error) (*models.Account, error) {
 	var last *models.Account
 	err := r.change(func(ctx context.Context, q *db.Queries) error {
+		if mayDelete != nil {
+			if err := mayDelete(ctx, q); err != nil {
+				return err
+			}
+		}
 		var err error
 		if last, err = accountFrom(q.GetAccountByID(ctx, account.ID)); err != nil {
 			return err
@@ -382,7 +405,7 @@ func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 		if err != nil {
 			return notFound(err)
 		}
-		openReports, err := q.CountOpenReportsAboutChannel(ctx, channelID)
+		openReports, err := q.CountOpenReportsAboutAccount(ctx, account.ID)
 		if err != nil {
 			return err
 		}
@@ -391,8 +414,11 @@ func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 				return err
 			}
 		}
+		if err := keepLastOwnerRecord(ctx, q, account.ID); err != nil {
+			return err
+		}
 		err = firstError(
-			q.DeleteChannelReports(ctx, db.DeleteChannelReportsParams{ChannelID: channelID, AccountID: account.ID}),
+			q.DeleteChannelReports(ctx, account.ID),
 			q.ForgetAccountAsReporter(ctx, account.ID),
 			q.DeleteChannelBroadcasts(ctx, channelID),
 			q.DeleteAccountBans(ctx, db.DeleteAccountBansParams{ChannelID: channelID, AccountID: account.ID}),
@@ -409,7 +435,7 @@ func (r *Repository) Delete(account *models.Account) (*models.Account, error) {
 			q.RetireAccountUser(ctx, db.RetireAccountUserParams{
 				DisplayName:    retiredUserName,
 				DisabledAt:     sql.NullTime{Time: time.Now().UTC(), Valid: true},
-				DisabledReason: sql.NullString{String: "The account was deleted.", Valid: true},
+				DisabledReason: sql.NullString{String: retiredUserReason, Valid: true},
 				ID:             account.UserID,
 			}),
 		)
@@ -488,6 +514,7 @@ func toAccount(row db.Account) *models.Account {
 		Username:        row.Username,
 		Email:           row.Email,
 		EmailVerifiedAt: timePointer(row.EmailVerifiedAt),
+		ConfirmBy:       secondsPointer(row.ConfirmBy),
 		Bio:             row.Bio,
 		Links:           links,
 		Avatar:          row.Avatar,
@@ -498,6 +525,14 @@ func toAccount(row db.Account) *models.Account {
 		SuspendedAt:     timePointer(row.SuspendedAt),
 		SuspendedReason: row.SuspendedReason,
 	}
+}
+
+func secondsPointer(value sql.NullInt64) *time.Duration {
+	if !value.Valid {
+		return nil
+	}
+	seconds := time.Duration(value.Int64) * time.Second
+	return &seconds
 }
 
 func timePointer(value sql.NullTime) *time.Time {

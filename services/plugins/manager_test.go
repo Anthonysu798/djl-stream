@@ -189,14 +189,14 @@ func TestManager_ScanRemovesDeletedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(waitLimit)
 	for time.Now().Before(deadline) {
 		if len(mgr.List()) == 0 {
 			return
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	t.Errorf("expected scan to drop deleted plugin within 2s, still have %d", len(mgr.List()))
+	t.Errorf("expected scan to drop deleted plugin, still have %d", len(mgr.List()))
 }
 
 func TestManager_ScanIgnoresUploadStagingPackages(t *testing.T) {

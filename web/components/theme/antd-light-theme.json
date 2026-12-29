@@ -8,7 +8,7 @@
     "colorLinkHover": "#5d5c55",
     "colorLinkActive": "#26251e",
     "colorInfo": "#1f5fa8",
-    "colorSuccess": "#15803d",
+    "colorSuccess": "#137036",
     "colorWarning": "#8f5f00",
     "colorError": "#b91c3b",
     "colorBgBase": "#ffffff",
@@ -34,6 +34,21 @@
     "colorTextPlaceholder": "#66655d"
   },
   "components": {
+    "Input": {
+      "colorBorder": "#898883"
+    },
+    "InputNumber": {
+      "colorBorder": "#898883"
+    },
+    "DatePicker": {
+      "colorBorder": "#898883"
+    },
+    "Radio": {
+      "colorBorder": "#898883"
+    },
+    "Checkbox": {
+      "colorBorder": "#898883"
+    },
     "Button": {
       "primaryColor": "#f7f7f4"
     },
@@ -62,6 +77,7 @@
       "itemSelectedBg": "rgba(38, 37, 30, 0.08)"
     },
     "Select": {
+      "colorBorder": "#898883",
       "optionSelectedBg": "rgba(38, 37, 30, 0.08)",
       "optionActiveBg": "rgba(38, 37, 30, 0.05)",
       "controlItemBgActiveHover": "rgba(38, 37, 30, 0.12)"
@@ -72,6 +88,8 @@
       "borderColor": "#e6e5de"
     },
     "Switch": {
+      "colorTextQuaternary": "#898883",
+      "colorTextTertiary": "#73726c",
       "handleBg": "#ffffff"
     },
     "Tooltip": {

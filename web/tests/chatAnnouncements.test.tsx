@@ -24,7 +24,12 @@ jest.mock('react-virtuoso', () => ({
   Virtuoso: jest
     .requireActual('react')
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    .forwardRef(({ data }: ListProps, _ref: unknown) => <p>{data.length} rows</p>),
+    .forwardRef(({ data }: ListProps, _ref: unknown) => (
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      <div data-virtuoso-scroller tabIndex={0}>
+        {data.length} rows <button type="button">menu</button>
+      </div>
+    )),
 }));
 
 let lastId = 0;
@@ -138,6 +143,35 @@ describe('what a screen reader hears of the chat', () => {
     expect(spoken()).toBe('Chat is disabled');
     wait(5000);
     expect(spoken()).toBe('You can write again.');
+  });
+
+  it('is the latest message from time to time while the focus is on the list', () => {
+    const before = [write('bea', 'hello')];
+    const { rerender } = render(chat(before));
+    const list = screen.getByText(/rows/);
+    const say = (...more: ChatMessage[]) => {
+      before.push(...more);
+      rerender(chat([...before]));
+    };
+    say(write('bea', 'nobody is at the list'));
+    expect(spoken()).toBe('');
+
+    act(() => list.focus());
+    say(write('bea', 'one'));
+    expect(spoken()).toBe('bea said one');
+    say(write('bea', 'two'));
+    say(write('carl', 'three'));
+    expect(spoken()).toBe('bea said one');
+    wait(5000);
+    expect(spoken()).toBe('carl said three');
+    wait(5000);
+    say(write('ana', 'my own'));
+    expect(spoken()).toBe('');
+
+    // Somebody at the menu of a message is busy with that.
+    act(() => screen.getByRole('button', { name: 'menu' }).focus());
+    say(write('bea', 'four'));
+    expect(spoken()).toBe('');
   });
 
   it('leaves the list itself quiet', () => {

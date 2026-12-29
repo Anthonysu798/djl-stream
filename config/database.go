@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // legacyDatabaseFileName is the name the database had before the project was
@@ -25,4 +26,14 @@ func ResolveDatabaseFilePath(defaultPath string) string {
 func fileExists(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && !info.IsDir()
+}
+
+// BackupNames returns what the names of backups begin with: the name of the
+// project, and the one it had before.
+func BackupNames() []string {
+	return []string{withoutExtension(GetDefaults().DatabaseFilePath), withoutExtension(legacyDatabaseFileName)}
+}
+
+func withoutExtension(path string) string {
+	return strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 }

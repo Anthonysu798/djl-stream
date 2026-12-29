@@ -64,7 +64,7 @@ export const guidelines: LegalDocument = {
         <p>
           Don’t show or encourage suicide, self-harm or eating disorders. Talking about your own
           experience is allowed. If you or somebody in a chat is in danger, call the emergency
-          number of your country now, and report the channel after that.
+          number of your country now, and report the channel or the message after that.
         </p>
       ),
     },
@@ -163,14 +163,15 @@ export const guidelines: LegalDocument = {
       body: ({ contact }) => (
         <>
           <p>
-            Open the channel and choose Report channel. You need an account for that. Without one,
-            and about the site’s own channel, write to {contact}. Say what happened and when,
-            because streams are not recorded and we may not have seen it. More is in the{' '}
-            <Link href="/help/report-channel">help</Link>.
+            Open the channel and choose Report channel. For a message in a chat, open its menu and
+            choose Report message. You need an account for that. Without one, write to {contact}.
+            Say what happened and when, because streams are not recorded and we may not have seen
+            it. More is in the <Link href="/help/report-channel">help</Link>.
           </p>
           <p>
-            For messages in a chat, the moderators of the channel are the fastest way. Please don’t
-            report channels only because you disagree with them.
+            The moderators of a channel are the fastest way to have a message hidden. Report to us
+            what breaks these rules: we look at who wrote it, and the moderators are not told.
+            Please don’t report channels or messages only because you disagree with them.
           </p>
         </>
       ),

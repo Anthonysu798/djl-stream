@@ -14,7 +14,6 @@ import {
 import { AccountRecordKind, AdminAccount } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
-import { formatDateOnly } from '../../../utils/format';
 import { returnMenuFocus } from '../../../utils/returnMenuFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import SegmentedControl from '../../arc/segmented-control/segmented-control';
@@ -22,7 +21,7 @@ import { Avatar } from '../../platform/Avatar/Avatar';
 import { Icon } from '../../ui/Icon/Icon';
 import { confirmAction } from '../data/confirmAction';
 import { DataColumn, DataTable } from '../data/DataTable';
-import { formatWhen } from '../data/formatWhen';
+import { formatDateOnly, formatNumber, formatWhen } from '../data/formatWhen';
 import { LoadFailed } from '../data/LoadFailed';
 import { NoMatches } from '../data/NoMatches';
 import { Pill } from '../data/Pill';
@@ -223,7 +222,9 @@ export const AccountsPage: FC = () => {
           <span className={styles.account}>
             <Avatar name={username} src={avatarUrl} size={32} />
             <span className={styles.stack}>
-              <strong>{username}</strong>
+              <strong>
+                <bdi>{username}</bdi>
+              </strong>
               {/* Where it is narrow, it breaks after the @ rather than in a word. */}
               <span>
                 {email.slice(0, at)}
@@ -247,7 +248,11 @@ export const AccountsPage: FC = () => {
             {suspendedAt && <Pill tone="error">{t(Operator.suspended)}</Pill>}
             {!emailVerified && <Pill tone="warning">{t(Operator.unverified)}</Pill>}
           </span>
-          {suspendedAt && suspendedReason && <span>{suspendedReason}</span>}
+          {suspendedAt && suspendedReason && (
+            <span>
+              <bdi>{suspendedReason}</bdi>
+            </span>
+          )}
         </span>
       ),
     },
@@ -271,7 +276,7 @@ export const AccountsPage: FC = () => {
       key: 'followers',
       width: '7rem',
       align: 'end',
-      render: (_, { followerCount }) => followerCount.toLocaleString(),
+      render: (_, { followerCount }) => formatNumber(followerCount),
     },
     {
       key: 'actions',
@@ -282,6 +287,7 @@ export const AccountsPage: FC = () => {
           <RowAction
             icon={ArrowUpRight01Icon}
             label={t(Operator.openChannel)}
+            about={account.username}
             href={`/${encodeURIComponent(account.username)}/`}
             target="_blank"
           />
@@ -289,6 +295,7 @@ export const AccountsPage: FC = () => {
             <RowAction
               icon={UserCheck01Icon}
               label={t(Operator.restore)}
+              about={account.username}
               onClick={() => restore(account)}
             />
           ) : (
@@ -296,6 +303,7 @@ export const AccountsPage: FC = () => {
               danger
               icon={UserBlock01Icon}
               label={t(Operator.suspend)}
+              about={account.username}
               onClick={() => setSuspending(account)}
             />
           )}

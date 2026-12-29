@@ -8,12 +8,11 @@ import {
 import { AccountRecord } from '../../../interfaces/platform';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
-import { formatDateOnly } from '../../../utils/format';
 import { useTranslation } from '../../../utils/useTranslation';
 import { Icon } from '../../ui/Icon/Icon';
 import { confirmAction } from '../data/confirmAction';
 import { DataColumn, DataTable } from '../data/DataTable';
-import { formatWhen } from '../data/formatWhen';
+import { formatDateOnly, formatWhen } from '../data/formatWhen';
 import { LoadFailed } from '../data/LoadFailed';
 import { RowAction, RowActions } from '../data/RowActions';
 import { EmptyState, PageHeader, Panel } from '../ui/AdminPage';
@@ -72,7 +71,9 @@ export const RecordsPage: FC = () => {
       narrow: 'lead',
       render: (_, { username, createdAt }) => (
         <span className={styles.stack}>
-          <strong>{username}</strong>
+          <strong>
+            <bdi>{username}</bdi>
+          </strong>
           <span>{formatWhen(createdAt)}</span>
         </span>
       ),
@@ -84,7 +85,11 @@ export const RecordsPage: FC = () => {
       render: (_, { kind, cause, note }) => (
         <span className={styles.stack}>
           <strong>{t(Safety.Kinds[kind])}</strong>
-          {note && <span>{note}</span>}
+          {note && (
+            <span>
+              <bdi>{note}</bdi>
+            </span>
+          )}
           <span className={styles.reporter}>{t(Safety.Causes[cause])}</span>
         </span>
       ),

@@ -20,11 +20,11 @@ export const copyright: LegalDocument = {
       body: () => (
         <p>
           Le moyen le plus rapide est un signalement&nbsp;: ouvrez la chaîne, choisissez Signaler la
-          chaîne, puis la raison «&nbsp;Utilise le travail d’autrui sans autorisation&nbsp;». Dites
-          de quelle œuvre il s’agit et qu’elle est à vous. Il faut un compte pour cela. Un
-          signalement n’est destiné qu’à nous&nbsp;: nous ne le transmettons pas. Si vous voulez que
-          le propriétaire de la chaîne reçoive votre réclamation, envoyez un avis comme il est
-          décrit ci-dessous.
+          chaîne, puis la raison «&nbsp;Utilise l’œuvre d’autrui sans permission&nbsp;». Dites de
+          quelle œuvre il s’agit et qu’elle est à vous. Il faut un compte pour cela. Un signalement
+          n’est destiné qu’à nous&nbsp;: nous ne le transmettons pas. Si vous voulez que le
+          propriétaire de la chaîne reçoive votre réclamation, envoyez un avis comme il est décrit
+          ci-dessous.
         </p>
       ),
     },
@@ -33,21 +33,24 @@ export const copyright: LegalDocument = {
       title: 'Ce qu’un avis doit contenir',
       body: ({ contact }) => (
         <>
-          <p>Écrivez à {contact} et indiquez&nbsp;:</p>
+          <p>
+            Utilisez <Link href="/legal/copyright-notice">le formulaire</Link>, qui n’exige pas de
+            compte, ou écrivez à {contact}. Un avis doit indiquer&nbsp;:
+          </p>
           <ol>
             <li>
-              votre nom, votre adresse et un autre moyen de vous joindre, ainsi que la personne pour
-              qui vous agissez si ce n’est pas vous;
+              votre nom, votre adresse et un autre moyen de vous joindre, ainsi que le nom de la
+              personne pour qui vous agissez, si ce n’est pas en votre propre nom;
             </li>
             <li>de quelle œuvre il s’agit, avec un lien vers l’original s’il y en a un;</li>
             <li>
               quel droit vous avez sur elle, par exemple que vous êtes titulaire du droit d’auteur;
             </li>
             <li>l’adresse de la chaîne;</li>
-            <li>ce qui a été fait là avec l’œuvre et que vous n’avez pas permis;</li>
+            <li>ce qui y a été fait de l’œuvre sans votre permission;</li>
             <li>
-              la date et l’heure de la diffusion, avec le fuseau horaire, puisque les chaînes ne
-              sont pas enregistrées ici.
+              la date et l’heure de la diffusion, avec le fuseau horaire, puisque les chaînes de ce
+              site ne sont pas enregistrées.
             </li>
           </ol>
           <p>
@@ -56,16 +59,16 @@ export const copyright: LegalDocument = {
             valide, et nous ne le transmettons pas.
           </p>
           <p>
-            Si vous agissez en vertu du droit des États-Unis, ajoutez une déclaration selon laquelle
-            vous croyez de bonne foi que l’utilisation n’est pas permise par le titulaire, son
-            mandataire ou la loi; une déclaration selon laquelle l’avis est exact et, sous peine de
-            parjure, que vous êtes autorisé à agir pour le titulaire; et votre signature. Votre nom
-            tapé suffit.
+            Si vous agissez en vertu du droit des États-Unis, écrivez-nous au lieu d’utiliser le
+            formulaire et ajoutez une déclaration selon laquelle vous croyez de bonne foi que
+            l’utilisation n’est pas permise par le titulaire, son mandataire ou la loi; une
+            déclaration selon laquelle l’avis est exact et, sous peine de parjure, que vous êtes
+            autorisé à agir pour le titulaire; et votre signature. Votre nom tapé suffit.
           </p>
           <p>
             Demandez-vous si l’utilisation peut être permise, par exemple à des fins de critique, de
-            nouvelles, d’enseignement ou de parodie. Quiconque envoie sciemment un faux avis peut
-            être responsable du dommage lorsque la loi le prévoit.
+            communication des nouvelles, d’éducation ou de parodie. Quiconque envoie sciemment un
+            faux avis peut être responsable du préjudice causé lorsque la loi le prévoit.
           </p>
         </>
       ),
@@ -85,11 +88,11 @@ export const copyright: LegalDocument = {
             Nous conservons aussi un registre indiquant à qui appartenait la chaîne, pendant six
             mois à compter du jour où nous avons reçu l’avis. Si vous vous adressez au tribunal à ce
             sujet et nous en informez dans ce délai, nous le conservons pendant un an à compter de
-            ce même jour. Nous ne révélons l’identité de cette personne que si un tribunal l’ordonne
-            ou si la loi l’exige.
+            ce même jour. Nous ne révélons l’identité du propriétaire que si un tribunal l’ordonne
+            ou si la loi l’exige. L’avis lui-même est supprimé après le même délai.
           </p>
           <p>
-            Un avis est une réclamation et non un jugement. Nous l’examinons aussi nous-mêmes.
+            Un avis est une allégation, et non un jugement. Nous l’examinons aussi nous-mêmes.
             Lorsqu’il nous convainc, nous demandons au propriétaire d’arrêter ou nous suspendons le
             compte, ce qui met fin à la diffusion et retire aussitôt du site la chaîne, ses images
             et ses textes. Nous respectons les ordonnances des tribunaux.
@@ -104,8 +107,8 @@ export const copyright: LegalDocument = {
         <>
           <p>
             Un avis que nous vous avons transmis indique ce que quelqu’un prétend. Il ne signifie
-            pas qu’un tribunal est d’accord, et vous n’êtes pas obligé d’y répondre. Si la
-            réclamation est fondée, cessez d’utiliser l’œuvre. En cas de doute, consultez un avocat.
+            pas qu’un tribunal est d’accord, et vous n’êtes pas obligé d’y répondre. Si l’allégation
+            est fondée, cessez d’utiliser l’œuvre. En cas de doute, consultez un avocat.
           </p>
           <p>
             Si nous vous avons demandé de retirer quelque chose ou si nous avons suspendu votre

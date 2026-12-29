@@ -6,11 +6,11 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
-	"mime"
 	"mime/quotedprintable"
 	"net"
 	"net/mail"
@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Anthonysu798/djl-stream/models"
 	"github.com/Anthonysu798/djl-stream/persistence/configrepository"
@@ -28,6 +29,9 @@ const (
 	connectLimit = 10 * time.Second
 	// sendLimit is for the whole conversation with the server.
 	sendLimit = 30 * time.Second
+	// maxSubjectPiece is how many bytes of a subject are encoded together. With the
+	// name of the header they are 73 characters.
+	maxSubjectPiece = 39
 )
 
 // Reasons for not sending an email.
@@ -102,7 +106,7 @@ func compose(from, to *mail.Address, subject, body string) ([]byte, error) {
 	for _, header := range [][2]string{
 		{"From", from.String()},
 		{"To", to.String()},
-		{"Subject", mime.QEncoding.Encode("utf-8", withoutControls(subject))},
+		{"Subject", encodedSubject(withoutControls(subject))},
 		{"Date", time.Now().Format(time.RFC1123Z)},
 		{"Message-ID", fmt.Sprintf("<%s@%s>", hex.EncodeToString(id), domainOf(from.Address))},
 		{"MIME-Version", "1.0"},
@@ -123,6 +127,31 @@ func compose(from, to *mail.Address, subject, body string) ([]byte, error) {
 		return nil, err
 	}
 	return message.Bytes(), nil
+}
+
+// encodedSubject returns a subject for the header. One that is not plain is encoded in
+// pieces, each in a line of its own, because RFC 2047 allows 76 characters in a line.
+// The encoder of the standard library puts them all into one. A plain one that looks
+// encoded is encoded too, so that it is read as it was written.
+func encodedSubject(subject string) string {
+	isPlain := !strings.ContainsFunc(subject, func(r rune) bool { return r > '~' }) && !strings.Contains(subject, "=?")
+	if isPlain {
+		return subject
+	}
+	var pieces []string
+	piece := ""
+	for _, r := range strings.ToValidUTF8(subject, "\ufffd") {
+		if len(piece)+utf8.RuneLen(r) > maxSubjectPiece {
+			pieces = append(pieces, piece)
+			piece = ""
+		}
+		piece += string(r)
+	}
+	pieces = append(pieces, piece)
+	for i, piece := range pieces {
+		pieces[i] = "=?utf-8?B?" + base64.StdEncoding.EncodeToString([]byte(piece)) + "?="
+	}
+	return strings.Join(pieces, "\r\n ")
 }
 
 func withoutControls(value string) string {

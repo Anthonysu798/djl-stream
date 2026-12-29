@@ -1,3 +1,5 @@
+import fs from 'fs';
+import { join } from 'path';
 import { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AccountsPage } from '../components/admin/platform/AccountsPage';
@@ -82,7 +84,7 @@ describe('accounts', () => {
       [`POST ${ADMIN}/accounts/a1/suspend`]: { status: 204 },
     });
     show(<AccountsPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Suspend' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Suspend: mara_paints' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
     expect(await within(dialog).findByText('Write down a reason.')).toBeTruthy();
@@ -195,20 +197,30 @@ describe('reports', () => {
     id: 'r1',
     channel: 'mara_paints',
     accountId: 'a1',
+    username: 'mara_paints',
     reporter: 'hana',
     reason: 'copyright',
     details: 'Plays a whole film.',
     createdAt: '2026-12-24T10:00:00Z',
     urgent: false,
+    suspended: false,
   };
 
   it('suspends the account behind a channel, but not the server itself', async () => {
     let reports = [
       report,
-      { ...report, id: 'r2', channel: 'main', accountId: '', details: '', reporter: '' },
+      {
+        ...report,
+        id: 'r2',
+        channel: 'main',
+        accountId: '',
+        username: '',
+        details: '',
+        reporter: '',
+      },
     ];
     const requests = serve({
-      [`GET ${ADMIN}/reports`]: () => ({ body: reports }),
+      [`GET ${ADMIN}/reports`]: () => ({ body: { total: reports.length, reports } }),
       [`POST ${ADMIN}/accounts/a1/suspend`]: { status: 204 },
       [`POST ${ADMIN}/reports/r1/resolve`]: () => {
         reports = reports.slice(1);
@@ -219,8 +231,8 @@ describe('reports', () => {
     expect(await screen.findByText('Plays a whole film.')).toBeTruthy();
     expect(screen.getByText('main')).toBeTruthy();
     expect(screen.getByText('Reported by somebody who deleted their account')).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: 'Open account' })).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Suspend' }));
+    expect(screen.getAllByRole('link', { name: /^Open account/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Suspend: mara_paints' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
     expect(await screen.findByText('mara_paints is suspended')).toBeTruthy();
@@ -230,6 +242,109 @@ describe('reports', () => {
     expect(screen.getByText('main')).toBeTruthy();
   });
 
+  it('is about the author of a message, and not the owner of the channel', async () => {
+    const requests = serve({
+      [`GET ${ADMIN}/reports`]: {
+        body: {
+          total: 2,
+          reports: [
+            {
+              ...report,
+              accountId: 'a2',
+              username: 'vic',
+              details: 'Every day',
+              message: {
+                html: '<p>look <a href="https://bad.example">here</a></p>',
+                sentAt: report.createdAt,
+                hidden: true,
+              },
+            },
+            {
+              ...report,
+              id: 'r2',
+              channel: '',
+              accountId: 'a3',
+              username: 'tom',
+              message: { html: '<p>rude</p>', hidden: false },
+            },
+          ],
+        },
+      },
+      [`POST ${ADMIN}/accounts/a2/suspend`]: { status: 204 },
+      [`POST ${ADMIN}/reports/r1/resolve`]: { status: 204 },
+    });
+    show(<ReportsPage />);
+    expect(await screen.findByText('look here (https://bad.example)')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'vic' })).toHaveAttribute('href', '/vic/');
+    expect(screen.getByText(/^Written in the chat of mara_paints, /)).toBeTruthy();
+    expect(screen.getByText(/^It was already hidden/)).toBeTruthy();
+    expect(screen.getByText(/^Written in the chat of a channel that was deleted, /)).toBeTruthy();
+    // The channel of the second one is gone.
+    expect(screen.getAllByRole('link', { name: /^Open channel/ })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Open channel: mara_paints' })).toHaveAttribute(
+      'href',
+      '/mara_paints/',
+    );
+    expect(screen.getByRole('link', { name: 'Open account: vic' })).toHaveAttribute(
+      'href',
+      '/admin/platform/accounts/?id=a2',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Suspend: vic' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend' }));
+    expect(await screen.findByText('vic is suspended')).toBeTruthy();
+    expect(requests.some(({ name }) => name === `POST ${ADMIN}/accounts/a2/suspend`)).toBe(true);
+  });
+
+  it('says who is suspended already instead of offering it', async () => {
+    const other = { ...report, id: 'r2', accountId: 'a2', username: 'vic', suspended: false };
+    serve({
+      [`GET ${ADMIN}/reports`]: {
+        body: { total: 2, reports: [{ ...report, suspended: true }, other] },
+      },
+    });
+    show(<ReportsPage />);
+    expect(await screen.findByRole('button', { name: 'Suspend: vic' })).toBeTruthy();
+    const row = within(screen.getAllByRole('row')[1]);
+    expect(row.getByText('Suspended')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Suspend: mara_paints' })).toBeNull();
+  });
+
+  it('has pages, and nobody to suspend for a message of a deleted account', async () => {
+    const requests = serve({
+      [`GET ${ADMIN}/reports`]: {
+        body: {
+          total: 26,
+          reports: [
+            {
+              ...report,
+              accountId: '',
+              username: '',
+              message: { html: '<p>rude</p>', hidden: false },
+            },
+          ],
+        },
+      },
+    });
+    show(<ReportsPage />);
+    const row = within((await screen.findByText('rude')).closest('tr'));
+    expect(row.getByText('Deleted the account')).toBeTruthy();
+    expect(row.getByText(/^Written in the chat of mara_paints, /)).toBeTruthy();
+    expect(row.queryByRole('button', { name: /^Suspend/ })).toBeNull();
+    expect(row.queryByRole('link', { name: /^Open account/ })).toBeNull();
+    // Not as if it were about the owner of the channel, or about the server's own.
+    expect(row.queryByText('mara_paints')).toBeNull();
+    expect(row.queryByText('main')).toBeNull();
+    expect(row.getByRole('button', { name: 'Mark as handled: Deleted the account' })).toBeTruthy();
+
+    fireEvent.click(screen.getByTitle('2'));
+    await waitFor(() =>
+      expect(requests.filter(({ name }) => name === `GET ${ADMIN}/reports`).at(-1).query).toBe(
+        'offset=25&limit=25',
+      ),
+    );
+  });
+
   it('is empty after the last one was handled', async () => {
     let reports = [
       { ...report, urgent: true, broadcastTitle: 'Film', broadcastStartedAt: report.createdAt },
@@ -237,7 +352,7 @@ describe('reports', () => {
     const Badge = () => <output>{useOpenReportCount()} open</output>;
     const requests = serve({
       [`GET ${ADMIN}/reports/count`]: () => ({ body: { total: reports.length, urgent: 0 } }),
-      [`GET ${ADMIN}/reports`]: () => ({ body: reports }),
+      [`GET ${ADMIN}/reports`]: () => ({ body: { total: reports.length, reports } }),
       [`POST ${ADMIN}/reports/r1/resolve`]: () => {
         reports = [];
         return { status: 204 };
@@ -249,7 +364,7 @@ describe('reports', () => {
         <ReportsPage />
       </>,
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Mark as handled' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as handled: mara_paints' }));
     expect(screen.getByText('Urgent')).toBeTruthy();
     expect(screen.getByText(/^During the stream "Film", which began /)).toBeTruthy();
     expect(await screen.findByText('1 open')).toBeTruthy();
@@ -391,6 +506,32 @@ describe('history', () => {
     expect(screen.getByText('Suspended')).toBeTruthy();
     expect(screen.getByText('something_later')).toBeTruthy();
   });
+
+  it('has a label for every setting that the server can name', async () => {
+    const source = (file: string) =>
+      fs.readFileSync(join(__dirname, '../../webserver/handlers/platform', `${file}.go`), 'utf8');
+    const constants = Object.fromEntries(
+      [...source('adminAccounts').matchAll(/^\t(field\w+)\s*= "([^"]+)"/gm)].map(match =>
+        match.slice(1, 3),
+      ),
+    );
+    const [, list] = source('adminSafety').split('func changedSettings(');
+    const names = [...list.split('\n}')[0].matchAll(/^\t\t\{("?)([\w.]+)\1, before/gm)].map(
+      ([, quote, name]) => (quote ? name : constants[name]),
+    );
+    expect(names).toEqual(expect.arrayContaining(['signupsOpen', 'operator.privacyContact']));
+    expect(names).toHaveLength(list.split('\n}')[0].match(/before\..* != after\./g).length);
+
+    const entry = { id: 1, action: 'settings_changed', target: '', ipAddress: '' };
+    const actions = [{ ...entry, note: names.join(', '), createdAt: '2026-10-01T00:00:00Z' }];
+    serve({ [`GET ${ADMIN}/actions`]: { body: { total: 1, actions } } });
+    show(<HistoryPage />);
+    const labels = (await screen.findByText('Changed the settings')).nextSibling.textContent.split(
+      ', ',
+    );
+    expect(labels).toHaveLength(names.length);
+    expect(labels.filter(label => names.includes(label))).toEqual([]);
+  });
 });
 
 describe('categories', () => {
@@ -434,7 +575,14 @@ describe('settings', () => {
     smtpPasswordSet: true,
     smtpFrom: 'hello@example.com',
     smtpSecurity: 'starttls',
-    operator: { name: 'Ada Example', address: '', contact: '', law: '' },
+    operator: {
+      name: 'Ada Example',
+      address: '',
+      contact: '',
+      law: '',
+      privacyPerson: '',
+      privacyContact: '',
+    },
   };
 
   it('saves one panel and leaves the password alone', async () => {

@@ -57,6 +57,7 @@ func (s *Service) SignUp(r *http.Request, form SignUp) (*SignedIn, error) {
 		EmailKey:     email.key,
 		PasswordHash: hash,
 		Language:     form.Language,
+		HasToConfirm: s.EmailRequired(),
 	})
 	if err != nil {
 		forgiveAll(s.signups, addresses)

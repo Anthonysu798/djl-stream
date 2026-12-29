@@ -43,6 +43,14 @@ ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
 SELECT id FROM channels WHERE suspended = 0 AND category_id = ? AND language_base = ?
 ORDER BY last_live_at DESC, created_at DESC, id DESC LIMIT ?;
 
+-- For the sitemap: the channels that search engines may show and that were live
+-- since then, the latest first.
+-- name: GetChannelsForSearchEngines :many
+SELECT accounts.username, channels.last_live_at FROM channels
+JOIN accounts ON accounts.id = channels.account_id
+WHERE channels.suspended = 0 AND channels.search_engines = 1 AND channels.last_live_at >= sqlc.arg('since')
+ORDER BY channels.last_live_at DESC LIMIT sqlc.arg('max_results');
+
 -- What the search looks through, for the channels that were live last.
 -- name: GetSearchableChannels :many
 SELECT channels.id, accounts.username_key, channels.tags_key FROM channels
@@ -66,7 +74,12 @@ ORDER BY named.username_key LIMIT sqlc.arg('max_results');
 SELECT bio, links, banner FROM accounts WHERE id = ?;
 
 -- name: UpdateChannelDetails :execrows
-UPDATE channels SET title = ?, category_id = ?, language = ?, language_base = ?, tags = ?, tags_key = ?, mature = ? WHERE id = ?;
+UPDATE channels SET title = sqlc.arg('title'), category_id = sqlc.arg('category_id'),
+	language = sqlc.arg('language'), language_base = sqlc.arg('language_base'),
+	tags = sqlc.arg('tags'), tags_key = sqlc.arg('tags_key'), mature = sqlc.arg('mature'),
+	-- NULL keeps what there is.
+	search_engines = COALESCE(sqlc.narg('search_engines'), search_engines)
+WHERE id = sqlc.arg('id');
 
 -- name: UpdateChannelChatSettings :execrows
 UPDATE channels SET chat_settings = ? WHERE id = ?;
@@ -202,28 +215,60 @@ DELETE FROM categories WHERE id = ?;
 
 -- name: AddChannelReport :execrows
 -- Somebody can have one open report about a channel, and one more for each
--- urgent reason: those must not get lost behind an earlier one about spam.
-INSERT INTO channel_reports (id, channel_id, reporter_id, reason, details, created_at, broadcast_id, urgent)
-SELECT sqlc.arg('id'), channels.id, accounts.id, sqlc.arg('reason'), sqlc.arg('details'), sqlc.arg('created_at'), sqlc.arg('broadcast_id'), sqlc.arg('urgent') FROM accounts, channels
-WHERE accounts.id = sqlc.arg('reporter_id') AND channels.id = sqlc.arg('channel_id') AND NOT EXISTS (
+-- urgent reason: those must not get lost behind an earlier one about spam. The
+-- server's own channel has no row in channels and no account.
+INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, details, created_at, broadcast_id, urgent, reporter_confirmed)
+SELECT sqlc.arg('id'), sqlc.arg('channel_id'), sqlc.arg('account_id'), accounts.id, sqlc.arg('reason'), sqlc.arg('details'), sqlc.arg('created_at'), sqlc.arg('broadcast_id'), sqlc.arg('urgent'), sqlc.arg('reporter_confirmed') FROM accounts
+WHERE accounts.id = sqlc.arg('reporter_id')
+AND (sqlc.arg('channel_id') = '' OR EXISTS (SELECT 1 FROM channels WHERE channels.id = sqlc.arg('channel_id')))
+AND NOT EXISTS (
 	SELECT 1 FROM channel_reports
-	WHERE channel_reports.channel_id = channels.id AND channel_reports.reporter_id = accounts.id AND channel_reports.resolved_at IS NULL
+	WHERE channel_reports.channel_id = sqlc.arg('channel_id') AND channel_reports.message_id = '' AND channel_reports.reporter_id = accounts.id AND channel_reports.resolved_at IS NULL
+		AND (channel_reports.reason = sqlc.arg('reason') OR NOT sqlc.arg('urgent'))
+);
+
+-- name: GetMessageAuthor :one
+-- The account of who wrote a message in a channel, or empty once it was deleted. In
+-- the server's own chat there are guests, who never had one, and they are left out.
+SELECT COALESCE(accounts.id, '') AS id FROM messages LEFT JOIN accounts ON accounts.user_id = messages.user_id
+WHERE messages.id = @message_id AND messages.channel_id = @channel_id AND messages.eventType = 'CHAT'
+	AND (accounts.id IS NOT NULL OR messages.channel_id <> '');
+
+-- name: HasConfirmedAddress :one
+SELECT count(*) FROM accounts WHERE id = ? AND email_verified_at IS NOT NULL;
+
+-- name: CountOpenReportsOfReporter :one
+SELECT count(*) FROM channel_reports WHERE reporter_id = ? AND resolved_at IS NULL AND urgent = ?;
+
+-- name: AddMessageReport :execrows
+-- With a copy of the message. For each message the same goes as for a channel.
+INSERT INTO channel_reports (id, channel_id, account_id, reporter_id, reason, details, created_at, broadcast_id, urgent, message_id, message_body, message_at, message_hidden, reporter_confirmed)
+SELECT sqlc.arg('id'), messages.channel_id, COALESCE(authors.id, ''), reporters.id, sqlc.arg('reason'), sqlc.arg('details'), sqlc.arg('created_at'), sqlc.arg('broadcast_id'), sqlc.arg('urgent'),
+	messages.id, COALESCE(messages.body, ''), messages.timestamp, messages.hidden_at IS NOT NULL, sqlc.arg('reporter_confirmed')
+FROM messages LEFT JOIN accounts AS authors ON authors.user_id = messages.user_id JOIN accounts AS reporters ON reporters.id = sqlc.arg('reporter_id')
+WHERE messages.id = sqlc.arg('message_id') AND NOT EXISTS (
+	SELECT 1 FROM channel_reports
+	WHERE channel_reports.message_id = messages.id AND channel_reports.reporter_id = reporters.id AND channel_reports.resolved_at IS NULL
 		AND (channel_reports.reason = sqlc.arg('reason') OR NOT sqlc.arg('urgent'))
 );
 
 -- name: GetOpenChannelReports :many
--- The urgent ones first, then the oldest. The reporter is empty once their
--- account was deleted.
-SELECT channel_reports.id, owners.username AS channel, owners.id AS account_id, COALESCE(reporters.username, '') AS reporter,
-	channel_reports.reason, channel_reports.details, channel_reports.created_at, channel_reports.urgent,
-	COALESCE(broadcasts.title, '') AS broadcast_title, broadcasts.started_at AS broadcast_started_at
+-- The urgent ones first, then those of people with a confirmed address, then the
+-- oldest. The reporter is empty once their account was deleted, and the channel once
+-- it is gone. The page is found first, so that the rest is only read for that.
+SELECT sqlc.embed(channel_reports), COALESCE(owners.username, '') AS channel, COALESCE(reported.username, '') AS username, reported.suspended_at IS NOT NULL AS suspended,
+	COALESCE(reporters.username, '') AS reporter, COALESCE(broadcasts.title, '') AS broadcast_title, broadcasts.started_at AS broadcast_started_at
 FROM channel_reports
-JOIN channels ON channels.id = channel_reports.channel_id
-JOIN accounts AS owners ON owners.id = channels.account_id
+LEFT JOIN channels ON channels.id = channel_reports.channel_id
+LEFT JOIN accounts AS owners ON owners.id = channels.account_id
+LEFT JOIN accounts AS reported ON reported.id = channel_reports.account_id
 LEFT JOIN accounts AS reporters ON reporters.id = channel_reports.reporter_id
 LEFT JOIN broadcasts ON broadcasts.id = channel_reports.broadcast_id
-WHERE channel_reports.resolved_at IS NULL
-ORDER BY channel_reports.urgent DESC, channel_reports.created_at LIMIT ?;
+WHERE channel_reports.id IN (
+	SELECT listed.id FROM channel_reports AS listed WHERE listed.resolved_at IS NULL
+	ORDER BY listed.urgent DESC, listed.reporter_confirmed DESC, listed.created_at, listed.id LIMIT @max_count OFFSET @start
+)
+ORDER BY channel_reports.urgent DESC, channel_reports.reporter_confirmed DESC, channel_reports.created_at, channel_reports.id;
 
 -- name: CountOpenChannelReports :one
 SELECT count(*) AS total, count(CASE WHEN urgent THEN 1 END) AS urgent FROM channel_reports WHERE resolved_at IS NULL;
@@ -232,15 +277,20 @@ SELECT count(*) AS total, count(CASE WHEN urgent THEN 1 END) AS urgent FROM chan
 UPDATE channel_reports SET resolved_at = sqlc.arg('resolved_at'), resolution = sqlc.arg('resolution')
 WHERE id = sqlc.arg('id') AND resolved_at IS NULL;
 
--- name: GetReportedChannel :one
--- The username of the owner of the channel that a report is about.
-SELECT accounts.username FROM channel_reports
-JOIN channels ON channels.id = channel_reports.channel_id JOIN accounts ON accounts.id = channels.account_id
+-- name: GetReportedAccount :one
+-- The username of whom a report is about. It is empty for the server's own channel,
+-- and for a message of somebody who had deleted their account.
+SELECT COALESCE(accounts.username, '') AS username, channel_reports.message_id FROM channel_reports
+LEFT JOIN accounts ON accounts.id = channel_reports.account_id
 WHERE channel_reports.id = ?;
 
 -- name: ClearChannelTexts :exec
 -- What the owner wrote about the channel, for an operator who takes it down.
 UPDATE channels SET title = '', tags = '[]', tags_key = '' WHERE account_id = ?;
+
+-- name: ClearChatRules :exec
+-- Only the text. The settings of the chat stay.
+UPDATE channels SET chat_settings = json_set(chat_settings, '$.rules', '') WHERE account_id = ? AND json_valid(chat_settings);
 
 -- name: ClearBroadcastTitles :exec
 UPDATE broadcasts SET title = '' WHERE channel_id = ?;
@@ -277,8 +327,12 @@ WHERE channel_bans.created_by = ? AND channel_details.suspended_at IS NULL
 ORDER BY channel_bans.created_at;
 
 -- name: GetReportsOfAccount :many
-SELECT channel_details.username AS channel, channel_reports.reason, channel_reports.details, channel_reports.created_at
+-- What somebody reported. The author is that of a message, or the owner of the
+-- channel.
+SELECT sqlc.embed(channel_reports), COALESCE(owners.username, '') AS channel, COALESCE(reported.username, '') AS author
 FROM channel_reports
-JOIN channel_details ON channel_details.id = channel_reports.channel_id
+LEFT JOIN channels ON channels.id = channel_reports.channel_id
+LEFT JOIN accounts AS owners ON owners.id = channels.account_id
+LEFT JOIN accounts AS reported ON reported.id = channel_reports.account_id
 WHERE channel_reports.reporter_id = ?
 ORDER BY channel_reports.created_at;

@@ -11,6 +11,8 @@ sql:
       - "db/broadcasts.sql"
       - "db/levels.sql"
       - "db/announcements.sql"
+      - "db/copyright.sql"
+      - "db/cleanup.sql"
     gen:
       go:
         package: "db"

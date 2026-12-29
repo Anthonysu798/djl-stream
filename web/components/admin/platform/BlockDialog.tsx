@@ -1,6 +1,7 @@
 import { FC, useState } from 'react';
 import { Button, Input, Modal } from 'antd';
 import { Localization } from '../../../types/localization';
+import { useReturnFocus } from '../../../utils/useReturnFocus';
 import { useTranslation } from '../../../utils/useTranslation';
 import { DialogField } from '../data/DialogField';
 
@@ -18,6 +19,7 @@ export type BlockDialogProps = {
 };
 
 export const BlockDialog: FC<BlockDialogProps> = ({ onClose, onBlock }) => {
+  useReturnFocus();
   const { t } = useTranslation();
   const [value, setValue] = useState('');
   const [note, setNote] = useState('');

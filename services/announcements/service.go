@@ -152,7 +152,9 @@ func (s *Service) step() (wait time.Duration, busy bool) {
 		return 0, false
 	}
 	pause := s.hour / time.Duration(max(announcement.PerHour, 1))
-	if early := announcement.LastAttemptAt.Add(pause).Sub(s.now()); early > 0 {
+	// More than a pause means that the clock was set back. Waiting for it could take
+	// days.
+	if early := announcement.LastAttemptAt.Add(pause).Sub(s.now()); early > 0 && early <= pause {
 		return early, true
 	}
 	if err := s.addPause(announcement); err != nil {

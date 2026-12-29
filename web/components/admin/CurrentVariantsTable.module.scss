@@ -81,6 +81,10 @@
     background: var(--ui-text);
     transform-origin: left;
     transition: scale var(--ui-slow) var(--ui-ease-out);
+
+    :global([dir='rtl']) & {
+      transform-origin: right;
+    }
   }
 }
 

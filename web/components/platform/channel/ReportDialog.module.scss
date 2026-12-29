@@ -62,7 +62,7 @@
   font: inherit;
   font-size: 0.9375rem;
   background: var(--ui-raised);
-  border: 1px solid var(--ui-line-strong);
+  border: 1px solid var(--ui-line-control);
   border-radius: var(--ui-radius);
   outline: 0;
   resize: vertical;
@@ -74,4 +74,25 @@
   @media (pointer: coarse) {
     font-size: 1rem;
   }
+}
+
+.quote {
+  margin: 0;
+  padding-inline-start: 0.75rem;
+  color: var(--ui-text-2);
+  font-size: 0.9375rem;
+  border-inline-start: 2px solid var(--ui-line-strong);
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin: 0;
+  color: var(--ui-text-2);
+  font-size: 0.8125rem;
+}
+
+.missing {
+  margin: 0 0 0.375rem;
+  color: var(--ui-error);
+  font-size: 0.8125rem;
 }

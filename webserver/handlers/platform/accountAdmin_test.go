@@ -61,7 +61,7 @@ func settingsBody(changes string) string {
 		"signupsOpen": false, "maxLiveChannels": 3, "streamServerUrl": "rtmp://live.example.com/live",
 		"smtpHost": "smtp.example.com", "smtpPort": 465, "smtpUsername": "mailbox", "smtpPasswordSet": false,
 		"smtpFrom": "DJL <hello@example.com>", "smtpSecurity": "tls",
-		"operator": map[string]any{"name": "", "address": "", "contact": "", "law": ""},
+		"operator": map[string]any{"name": "", "address": "", "contact": "", "law": "", "privacyPerson": "", "privacyContact": ""},
 	}
 	_ = json.Unmarshal([]byte(changes), &base)
 	body, _ := json.Marshal(base)
@@ -189,30 +189,41 @@ func TestEveryProblemHasAStatus(t *testing.T) {
 
 func TestOperatorIsShownToEverybody(t *testing.T) {
 	site := newChannelSite(t)
-	operator := func(contact string) string {
-		body, _ := json.Marshal(map[string]any{"operator": map[string]string{"name": " DJL Inc. ", "address": "1 Main Street, Toronto", "contact": contact, "law": "the laws of Ontario, Canada"}})
+	// field is the contact to set.
+	operator := func(field, contact string) string {
+		values := map[string]string{"name": " DJL Inc. ", "address": "1 Main Street, Toronto", "law": "the laws of Ontario, Canada", "privacyPerson": " Privacy officer "}
+		values[field] = contact
+		body, _ := json.Marshal(map[string]any{"operator": values})
 		return settingsBody(string(body))
 	}
 
 	for _, contact := range []string{"", "hello@example.com", "https://example.com/contact?from=djl", " hello@example.com "} {
-		if w := send(site.UpdatePlatformSettings, operator(contact)); w.Code != http.StatusOK {
-			t.Errorf("%q: %d %s", contact, w.Code, w.Body)
+		general := generated.PlatformOperator{Name: "DJL Inc.", Address: "1 Main Street, Toronto", Law: "the laws of Ontario, Canada", PrivacyPerson: "Privacy officer"}
+		private := general
+		private.PrivacyContact, general.Contact = strings.TrimSpace(contact), strings.TrimSpace(contact)
+		for field, want := range map[string]generated.PlatformOperator{"privacyContact": private, "contact": general} {
+			if w := send(site.UpdatePlatformSettings, operator(field, contact)); w.Code != http.StatusOK {
+				t.Errorf("%s %q: %d %s", field, contact, w.Code, w.Body)
+			}
+			if info := readAnswer[generated.PlatformInfo](t, site.ask("", "", site.GetPlatformInfo)); info.Operator != want {
+				t.Errorf("visitors see %+v, not %+v", info.Operator, want)
+			}
 		}
-		info := readAnswer[generated.PlatformInfo](t, site.ask("", "", site.GetPlatformInfo))
-		want := generated.PlatformOperator{Name: "DJL Inc.", Address: "1 Main Street, Toronto", Contact: strings.TrimSpace(contact), Law: "the laws of Ontario, Canada"}
-		if info.Operator != want {
-			t.Errorf("visitors see %+v, not %+v", info.Operator, want)
-		}
+	}
+	if w := send(site.UpdatePlatformSettings, operator("contact", "hello@example.com")); w.Code != http.StatusOK {
+		t.Fatalf("%d %s", w.Code, w.Body)
 	}
 
 	for _, contact := range []string{
 		"javascript:alert(1)", "JavaScript://example.com/%0aalert(1)", "data:text/html,hello", "http://example.com", "https://", "//example.com",
 		"write to us", "example.com", "DJL <hello@example.com>", "hello@example.com, other@example.com", "hello@example.com\r\nBcc: x@example.com", strings.Repeat("a", maxSettingLength) + "@example.com",
 	} {
-		w := send(site.UpdatePlatformSettings, operator(contact))
-		var problem generated.PlatformError
-		if err := json.Unmarshal(w.Body.Bytes(), &problem); err != nil || w.Code != http.StatusBadRequest || problem.Field == nil || *problem.Field != "operator.contact" {
-			t.Errorf("%q: %d %s", contact, w.Code, w.Body)
+		for _, field := range []string{"contact", "privacyContact"} {
+			w := send(site.UpdatePlatformSettings, operator(field, contact))
+			var problem generated.PlatformError
+			if err := json.Unmarshal(w.Body.Bytes(), &problem); err != nil || w.Code != http.StatusBadRequest || problem.Field == nil || *problem.Field != "operator."+field {
+				t.Errorf("%s %q: %d %s", field, contact, w.Code, w.Body)
+			}
 		}
 	}
 	if info := readAnswer[generated.PlatformInfo](t, site.ask("", "", site.GetPlatformInfo)); info.Operator.Contact != "hello@example.com" {
@@ -400,6 +411,24 @@ func TestAdminDeletesASuspendedAccount(t *testing.T) {
 	}
 	// The name is free again.
 	site.signUp("alice")
+}
+
+func TestPeopleAreToldUntilWhenToConfirm(t *testing.T) {
+	site := newChannelSite(t, "alice")
+	until := 48 * time.Hour
+	waiting := &models.Account{Username: "bob", ConfirmBy: &until}
+	if answer := site.toAccount(waiting); answer.ConfirmBy != nil {
+		t.Errorf("without email it says %v", answer.ConfirmBy)
+	}
+
+	settings := models.DefaultPlatformSettings()
+	settings.SMTP = models.SMTPSettings{Host: "127.0.0.1", Port: 25, From: "hello@example.com", Security: models.SMTPSecurityNone}
+	if err := site.ConfigRepository.SetPlatformSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	if answer := site.toAccount(waiting); answer.ConfirmBy == nil || time.Until(*answer.ConfirmBy).Round(time.Hour) != until {
+		t.Errorf("with email it says %v", answer.ConfirmBy)
+	}
 }
 
 func TestEveryBrowserHasItsOwnChatToken(t *testing.T) {

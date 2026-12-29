@@ -42,7 +42,14 @@ const english = (key: string) => {
   return translation.Platform[area as 'Info']?.[name as 'refusedTitle'] ?? key;
 };
 
-const NOBODY: PlatformOperator = { name: '', address: '', contact: '', law: '' };
+const NOBODY: PlatformOperator = {
+  name: '',
+  address: '',
+  contact: '',
+  law: '',
+  privacyPerson: '',
+  privacyContact: '',
+};
 
 const show = (element: ReactElement, operator = NOBODY) => {
   const store = createStore();
@@ -113,7 +120,7 @@ describe('the help', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('suspended');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
     expect(await screen.findByRole('heading', { name: 'Streaming' })).toBeInTheDocument();
-    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalled(), { timeout: 2000 });
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalled());
   });
 
   test('shows every text of an article and who runs the site', () => {
@@ -147,7 +154,7 @@ describe('the legal pages', () => {
       ]),
     );
     HELP_ARTICLES.forEach(({ slug }) => addresses.add(`/help/${slug}`));
-    ['/browse', '/main/'].forEach(address => addresses.add(address));
+    ['/browse', '/main/', '/legal/copyright-notice'].forEach(address => addresses.add(address));
 
     LEGAL_DOCUMENTS.forEach(({ document: { slug, sections } }) => {
       expect(new Set(sections.map(({ id }) => id)).size).toBe(sections.length);
@@ -338,6 +345,7 @@ describe('the legal pages in French', () => {
 
 describe('who runs the site', () => {
   const operator: PlatformOperator = {
+    ...NOBODY,
     name: 'Jerry Media Ltd',
     address: '1 Cheese Road, Toronto',
     contact: 'help@example.com',
@@ -373,6 +381,57 @@ describe('who runs the site', () => {
     cleanup();
     render(<Provider store={createStore()}>{terms}</Provider>);
     expect(text()).toContain('It is run by the operator of this site');
+  });
+
+  test('can name somebody else for personal data, in both languages', () => {
+    const privacy = <LegalPage document={legalBySlug('privacy').document} title="Privacy" />;
+    const linksTo = (address: string) =>
+      document.querySelectorAll(`article a[href="mailto:${address}"]`).length;
+
+    const { unmount } = show(privacy, operator);
+    expect(text()).toContain('is whoever leads it: the owner or, in a company, its head. Write to');
+    const places = linksTo('help@example.com');
+    expect(places).toBeGreaterThan(3);
+    unmount();
+
+    const officer = { privacyPerson: 'Privacy officer', privacyContact: 'privacy@example.com' };
+    const { unmount: close } = show(privacy, { ...operator, ...officer });
+    expect(text()).toContain('In charge of protecting personal data: Privacy officer. Write to');
+    expect(text()).not.toContain('whoever leads it');
+    expect(linksTo('privacy@example.com')).toBe(places);
+    expect(linksTo('help@example.com')).toBe(0);
+    close();
+
+    // The other documents keep the general contact.
+    show(terms, { ...operator, ...officer });
+    expect(linksTo('privacy@example.com')).toBe(0);
+    expect(linksTo('help@example.com')).toBeGreaterThan(0);
+
+    const names = {
+      site: 'Radio',
+      operator: 'Jerry',
+      address: '',
+      law: '',
+      contact: 'GENERAL',
+      privacyContact: 'PRIVACY',
+      privacyPerson: 'Privacy officer',
+    };
+    const wordsOf = (from: LegalDocument) => {
+      const { container } = render(
+        <>
+          {from.sections.map(({ id, body }) => (
+            <div key={id}>{body(names)}</div>
+          ))}
+        </>,
+      );
+      return container.textContent;
+    };
+    [legalBySlug('privacy').document, french.DOCUMENTS.privacy].forEach(from => {
+      const words = wordsOf(from);
+      expect(words).not.toContain('GENERAL');
+      expect(words.split('PRIVACY')).toHaveLength(places + 1);
+      expect(words).toContain('Privacy officer.');
+    });
   });
 
   test('gets a link only for an email address or a secure page', () => {

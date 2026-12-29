@@ -1,6 +1,7 @@
 # Runs on every branch push, and on pull requests from other repositories. A pull
 # request from a branch of this repository already has the checks of its push.
 # There are no path filters: GitHub gives up on them for large diffs.
+# The tests on macOS are in go-tests-macos.yaml.
 
 name: Go Tests
 
@@ -23,20 +24,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/go
         with:
-          go-version-file: go.mod
+          cache: tests
 
       # Linux legs run with the race detector and emit machine-readable
       # results. Windows stays plain: the CGO race runtime there is slow and
-      # fragile. macOS stays plain to keep one canonical race leg.
-      # services/plugins needs longer than Go's default limit of 10 minutes.
+      # fragile.
+      # services/plugins can need longer than Go's default limit of 10 minutes.
       - name: Run tests
         if: runner.os != 'Linux'
         run: go test -timeout 30m ./...
@@ -78,9 +79,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/go
         with:
-          go-version-file: go.mod
+          cache: tests-32bit
 
       - name: Install the 32-bit C compiler
         run: sudo apt-get update && sudo apt-get install -y gcc-multilib

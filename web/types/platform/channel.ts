@@ -6,6 +6,8 @@ export const Channel = {
   mature: 'Platform.Channel.mature',
   matureHint: 'Platform.Channel.matureHint',
   uptime: 'Platform.Channel.uptime',
+  shortcutsOff: 'Platform.Channel.shortcutsOff',
+  shortcutsOn: 'Platform.Channel.shortcutsOn',
   pastStreams: 'Platform.Channel.pastStreams',
   sections: 'Platform.Channel.sections',
   noBio: 'Platform.Channel.noBio',
@@ -20,6 +22,7 @@ export const Channel = {
   averageViewers: 'Platform.Channel.averageViewers',
   averageViewers_one: 'Platform.Channel.averageViewers_one',
   offlineTitle: 'Platform.Channel.offlineTitle',
+  isLiveNow: 'Platform.Channel.isLiveNow',
   lastLive: 'Platform.Channel.lastLive',
   neverLive: 'Platform.Channel.neverLive',
   offlineFollow: 'Platform.Channel.offlineFollow',
@@ -66,6 +69,11 @@ export const Channel = {
   reportDetails: 'Platform.Channel.reportDetails',
   reportSend: 'Platform.Channel.reportSend',
   reportSent: 'Platform.Channel.reportSent',
+  messageMenu: 'Platform.Channel.messageMenu',
+  reportMessage: 'Platform.Channel.reportMessage',
+  reportMessageTitle: 'Platform.Channel.reportMessageTitle',
+  reportMessageQuestion: 'Platform.Channel.reportMessageQuestion',
+  reportMessageHint: 'Platform.Channel.reportMessageHint',
   openChannel: 'Platform.Channel.openChannel',
   // The names are the codes that the server takes.
   Reasons: {

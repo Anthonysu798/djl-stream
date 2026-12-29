@@ -27,8 +27,12 @@ type Account struct {
 	Email    string
 	// EmailVerifiedAt is nil until the person has proven the address.
 	EmailVerifiedAt *time.Time
-	Bio             string
-	Links           []SocialHandle
+	// ConfirmBy is when the address has to be proven, or the account is deleted. It
+	// is in the time that the site has been on, see siteclockrepository, and nil for
+	// an account that stays, and until a code was sent.
+	ConfirmBy *time.Duration
+	Bio       string
+	Links     []SocialHandle
 	// Avatar and Banner are file names within the media directory.
 	Avatar          string
 	Banner          string
@@ -81,6 +85,9 @@ type Channel struct {
 	Suspended bool
 	// EmailVerified is whether the owner has proven the email address.
 	EmailVerified bool
+	// SearchEngines is whether search engines may show the channel. The site
+	// itself lists it either way.
+	SearchEngines bool
 }
 
 // ChatProtection is how strict a chat is with what looks like spam.

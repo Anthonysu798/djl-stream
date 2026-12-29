@@ -1344,7 +1344,7 @@ func (q *Queries) GetUniqueDirectoryDeliveryInboxes(ctx context.Context) ([]stri
 }
 
 const getUserByAccessToken = `-- name: GetUserByAccessToken :one
-SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, users.type = 'API' AS is_bot FROM users, user_access_tokens WHERE token = ?1 AND users.id = user_id AND NOT EXISTS (SELECT 1 FROM account_sessions WHERE chat_token = user_access_tokens.token AND expires_at <= ?2)
+SELECT users.id, display_name, display_color, users.created_at, disabled_at, disabled_reason, previous_names, namechanged_at, authenticated_at, scopes, timeout_until, used_at, CAST(COALESCE((SELECT seconds FROM site_clock), 0) AS INTEGER) AS site_time, users.type = 'API' AS is_bot FROM users, user_access_tokens WHERE token = ?1 AND users.id = user_id AND NOT EXISTS (SELECT 1 FROM account_sessions WHERE chat_token = user_access_tokens.token AND expires_at <= ?2)
 `
 
 type GetUserByAccessTokenParams struct {
@@ -1364,6 +1364,8 @@ type GetUserByAccessTokenRow struct {
 	AuthenticatedAt sql.NullTime
 	Scopes          sql.NullString
 	TimeoutUntil    sql.NullTime
+	UsedAt          sql.NullInt64
+	SiteTime        int64
 	IsBot           bool
 }
 
@@ -1383,6 +1385,8 @@ func (q *Queries) GetUserByAccessToken(ctx context.Context, arg GetUserByAccessT
 		&i.AuthenticatedAt,
 		&i.Scopes,
 		&i.TimeoutUntil,
+		&i.UsedAt,
+		&i.SiteTime,
 		&i.IsBot,
 	)
 	return i, err

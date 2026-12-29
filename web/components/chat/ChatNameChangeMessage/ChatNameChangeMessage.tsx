@@ -17,15 +17,15 @@ export const ChatNameChangeMessage: FC<ChatNameChangeMessageProps> = ({ message 
 
   return (
     <ChatNotice icon={PencilEdit02Icon}>
-      <span>{oldName}</span>{' '}
+      <bdi>{oldName}</bdi>{' '}
       <Translation
         translationKey={Localization.Frontend.Chat.nameChangeText}
         id="djl-stream-name-change-is-now-known-text"
         defaultText="is now known as"
       />{' '}
-      <span className={styles.name} style={authorStyle(displayColor)}>
+      <bdi className={styles.name} style={authorStyle(displayColor)}>
         {displayName}
-      </span>
+      </bdi>
     </ChatNotice>
   );
 };

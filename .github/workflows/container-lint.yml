@@ -52,3 +52,9 @@ jobs:
           image="$(docker compose config --images | grep '^caddy:')"
           docker run --rm -e DOMAIN=live.example.com -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" "$image" \
             caddy validate --config /etc/caddy/Caddyfile
+
+      - name: Check rtmps.conf
+        run: |
+          image="$(docker compose --profile rtmps config --images | grep -m1 '^nginx:')"
+          docker run --rm --user 101:101 --tmpfs /tmp -v "$PWD/rtmps.conf:/etc/nginx/rtmps.conf:ro" \
+            --entrypoint nginx "$image" -t -c /etc/nginx/rtmps.conf

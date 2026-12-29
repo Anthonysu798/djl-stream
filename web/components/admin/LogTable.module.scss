@@ -13,7 +13,7 @@
 }
 
 .copy {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .count {
@@ -23,6 +23,8 @@
 }
 
 .entries {
+  // What the server writes is in English, whatever the page is in.
+  direction: ltr;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -34,7 +36,8 @@
   align-items: start;
   gap: 0 1rem;
   margin: 0;
-  padding: 0.6875rem 0.75rem 0.6875rem 1.25rem;
+  padding-block: 0.6875rem;
+  padding-inline: 1.25rem 0.75rem;
   border-top: 1px solid var(--ui-line);
   transition: background-color var(--ui-fast) var(--ui-ease-out);
 

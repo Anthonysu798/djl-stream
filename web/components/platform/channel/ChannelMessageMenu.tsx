@@ -1,6 +1,12 @@
 import { createContext, FC, useContext, useEffect, useState } from 'react';
 import { Dropdown, DropdownProps, MenuProps } from 'antd';
-import { Clock01Icon, UserBlock01Icon, ViewOffSlashIcon } from '@hugeicons/core-free-icons';
+import {
+  Clock01Icon,
+  Flag01Icon,
+  UserBlock01Icon,
+  ViewOffSlashIcon,
+} from '@hugeicons/core-free-icons';
+import { ChatMessage } from '../../../interfaces/chat-message.model';
 import { ChatRole } from '../../../interfaces/user.model';
 import { platformApi } from '../../../services/platform-api';
 import { Localization } from '../../../types/localization';
@@ -10,6 +16,7 @@ import { useTranslation } from '../../../utils/useTranslation';
 import { useToastStack } from '../../arc/toast-stack/toast-stack';
 import {
   keepEnter,
+  menuId,
   MessageMenuButton,
 } from '../../chat/ChatModerationActionMenu/MessageMenuButton';
 import type { MessageMenuProps } from '../../chat/ChatUserMessage/ChatUserMessage';
@@ -25,13 +32,17 @@ const PRESETS = [...TIMEOUTS, { minutes: 24 * 60, label: Channel.oneDay }];
 // Long enough to see that it was the wrong person, and to get to the button.
 const UNDO_TIME = 8000;
 
-// Which channel is moderated, and as what.
-export const ModerationContext = createContext<{ handle: string; role: ChatRole; userId?: string }>(
-  null,
-);
+// Which channel it is, and what the reader is there. Without a role they can only
+// report something, which outlives the message.
+export const ModerationContext = createContext<{
+  handle: string;
+  role?: ChatRole;
+  userId?: string;
+  onReport: (message: ChatMessage) => void;
+}>(null);
 
-// What the owner and the moderators of a channel can do about a message and the
-// person who wrote it. Everything can be taken back.
+// What can be done about a message and the person who wrote it. Whatever the owner and
+// the moderators of a channel do can be taken back.
 export const ChannelMessageMenu: FC<MessageMenuProps> = ({
   message,
   startsOpen = false,
@@ -39,7 +50,7 @@ export const ChannelMessageMenu: FC<MessageMenuProps> = ({
 }) => {
   const { t } = useTranslation();
   const { toast } = useToastStack();
-  const { handle, role, userId } = useContext(ModerationContext);
+  const { handle, role, userId, onReport } = useContext(ModerationContext);
   const [isOpen, setIsOpen] = useState(startsOpen);
   const [isBanning, setIsBanning] = useState(false);
   const { id, displayName: name, role: authorRole, isBot } = message.user;
@@ -97,19 +108,29 @@ export const ChannelMessageMenu: FC<MessageMenuProps> = ({
 
   // Nobody can be locked out of a chat they run, except a moderator by the owner.
   const canKeepOut =
+    role &&
     id !== userId &&
     !isBot &&
     authorRole !== 'owner' &&
     (role === 'owner' || authorRole !== 'moderator');
 
-  const items: MenuProps['items'] = [
-    {
+  const items: MenuProps['items'] = [];
+  if (role) {
+    items.push({
       key: 'hide',
       icon: <Icon icon={ViewOffSlashIcon} size={16} />,
       label: t(copy.hideMessage),
       onClick: hide,
-    },
-  ];
+    });
+  }
+  if (id !== userId) {
+    items.push({
+      key: 'report',
+      icon: <Icon icon={Flag01Icon} size={16} />,
+      label: t(Channel.reportMessage),
+      onClick: () => onReport(message),
+    });
+  }
   if (canKeepOut) {
     items.push(
       { type: 'divider' },
@@ -141,11 +162,11 @@ export const ChannelMessageMenu: FC<MessageMenuProps> = ({
         autoFocus
         open={isOpen}
         onOpenChange={onOpenChange}
-        menu={{ items, onClick: keepEnter }}
+        menu={{ id: menuId(message.id), items, onClick: keepEnter }}
         trigger={['click']}
         placement="bottomRight"
       >
-        <MessageMenuButton name={name} />
+        <MessageMenuButton name={name} messageId={message.id} isViewer={!role} />
       </Dropdown>
       <ConfirmDialog
         open={isBanning}

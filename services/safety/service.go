@@ -64,7 +64,8 @@ type Service struct {
 	hasProxy         func(netip.Prefix) bool
 	now              func() time.Time
 
-	alarm alarm
+	// alarm is for urgent reports, notices for copyright notices.
+	alarm, notices alarm
 }
 
 var _ models.Gate = (*Service)(nil)
@@ -78,7 +79,8 @@ func New(deps Deps) *Service {
 		mailer:           deps.Mailer,
 		hasProxy:         deps.HasProxy,
 		now:              time.Now,
-		alarm:            alarm{pause: alarmPause},
+		alarm:            alarm{after: time.AfterFunc},
+		notices:          alarm{after: time.AfterFunc},
 	}
 }
 
@@ -87,6 +89,7 @@ func (s *Service) Start(ctx context.Context) error {
 	s.clean()
 	context.AfterFunc(ctx, utils.RunEvery(cleanInterval, s.clean))
 	context.AfterFunc(ctx, s.alarm.stop)
+	context.AfterFunc(ctx, s.notices.stop)
 	return nil
 }
 
@@ -143,12 +146,15 @@ func (s *Service) Actions(offset, limit int) ([]models.AdminAction, int, error) 
 
 // alarm limits how often the operator gets an email.
 type alarm struct {
-	pause time.Duration
+	// after is time.AfterFunc, except in tests.
+	after func(time.Duration, func()) *time.Timer
 
 	mu   sync.Mutex
 	last time.Time
 	// next is set while an email waits for the pause to end.
-	next    *time.Timer
+	next *time.Timer
+	// pause is what next waits for.
+	pause   time.Duration
 	stopped bool
 }
 

@@ -35,6 +35,7 @@ export const Account = {
   code: 'Platform.Account.code',
   sendNewCode: 'Platform.Account.sendNewCode',
   sendNewCodeIn: 'Platform.Account.sendNewCodeIn',
+  confirmBy: 'Platform.Account.confirmBy',
   newCodeSent: 'Platform.Account.newCodeSent',
   useOtherAddress: 'Platform.Account.useOtherAddress',
   notNow: 'Platform.Account.notNow',

@@ -18,6 +18,7 @@
 		"build-scripts/generate-sw.js"
 	],
 	"ignoreDependencies": [
+		"axe-core",
 		"yaml",
 		"sharp",
 		"@mdx-js/react",

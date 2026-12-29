@@ -17,6 +17,7 @@ A dark room with one lamp on. Warm near-black surfaces lit from above, paper-whi
 | Floating       | `--ui-overlay` + `--ui-shadow-overlay`             | Menus, popovers, dialogs                                                                                      |
 | Text           | `--ui-text`, `-2`, `-3`                            | `-3` only for short metadata                                                                                  |
 | Lines          | `--ui-line`, `--ui-line-strong`                    | Hairlines, never heavier than 1px                                                                             |
+| Field edge     | `--ui-line-control`                                | Edge of anything to fill in. Holds 3:1                                                                        |
 | Primary action | `--ui-action`, `--ui-on-action`                    | Paper on black; ink on white                                                                                  |
 | On air         | `--ui-live`, `--ui-on-live`, `--ui-live-tint`      | **Live state only.** Never a button, link or selection                                                        |
 | Brand          | `--ui-brand`, `--ui-brand-text`, `--ui-brand-tint` | Lamp yellow: logo, levels, progress, focus, the current choice. Never for "live". Text uses `--ui-brand-text` |

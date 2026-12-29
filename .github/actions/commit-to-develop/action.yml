@@ -1,5 +1,8 @@
 # Several workflows commit generated files after the same push to develop, so a
-# push can lose the race and has to be rebased and tried again.
+# push can lose the race and has to be tried again on top of what is there now.
+# When somebody has pushed to develop meanwhile, these files are out of date, and
+# the run of that push makes its own. An older run that came first would otherwise
+# leave its files there and the newer one with a conflict.
 name: Commit generated files to develop
 description: Commits and pushes the given paths to develop when they changed.
 
@@ -32,11 +35,27 @@ runs:
         git config user.name "github-actions[bot]"
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         git commit --quiet -m "$MESSAGE"
+        made="$(git rev-parse HEAD)"
         for attempt in 1 2 3 4 5; do
-          if git pull --quiet --rebase --autostash origin develop && git push origin HEAD:develop; then
+          # What is needed to tell what happened since this run began.
+          git fetch --quiet --deepen=100 origin develop
+          git fetch --quiet origin develop
+          # Commits of this action start no workflows. All others do.
+          if git log --format=%ae "$GITHUB_SHA..FETCH_HEAD" | grep -qv '^41898282+github-actions\[bot\]@'; then
+            echo "There is a newer push to develop. Its own run commits these files."
             exit 0
           fi
-          git rebase --abort 2>/dev/null || true
+          git reset --quiet --hard FETCH_HEAD
+          git rm -r --quiet --ignore-unmatch -- "${paths[@]}"
+          git checkout --quiet "$made" -- "${paths[@]}"
+          if git diff --cached --quiet; then
+            echo "Somebody else committed the same."
+            exit 0
+          fi
+          git commit --quiet -m "$MESSAGE"
+          if git push origin HEAD:develop; then
+            exit 0
+          fi
           echo "Push attempt $attempt failed."
           sleep $((attempt * 3))
         done

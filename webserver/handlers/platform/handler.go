@@ -26,6 +26,7 @@ import (
 	"github.com/Anthonysu798/djl-stream/services/broadcasts"
 	"github.com/Anthonysu798/djl-stream/services/channels"
 	"github.com/Anthonysu798/djl-stream/services/chat"
+	"github.com/Anthonysu798/djl-stream/services/copyright"
 	"github.com/Anthonysu798/djl-stream/services/levels"
 	"github.com/Anthonysu798/djl-stream/services/mailer"
 	"github.com/Anthonysu798/djl-stream/services/media"
@@ -49,6 +50,7 @@ type Deps struct {
 	Media                 *media.Service
 	Safety                *safety.Service
 	Announcements         *announcements.Service
+	Copyright             *copyright.Service
 	Chat                  *chat.Service
 	ChatMessageRepository chatmessagerepository.ChatMessageRepository
 	BroadcastRepository   *broadcastrepository.Repository

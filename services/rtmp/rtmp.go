@@ -26,12 +26,6 @@ const (
 	// than a second.
 	maxWaitingPerAddress = 5
 
-	// maxGreetings is how many connections there can be that did not say yet what
-	// they want to publish, and maxGreetingsPerAddress how many from one address.
-	// Software takes less than a second for that, and has 15 at most.
-	maxGreetings           = 500
-	maxGreetingsPerAddress = 20
-
 	// maxAheadBytes ends the search for an audio track in a stream that is much
 	// larger than it should be, and maxMetadata is how many descriptions of the
 	// video are kept until the stream is live.
@@ -89,12 +83,13 @@ func (s *Service) Start(setStreamAsConnected func(*Broadcast) error, setBroadcas
 
 // receive looks after one connection until it ends.
 func (s *Service) receive(srv *rtmp.Server, nc net.Conn) {
-	nc, leave, ok := s.identify(nc)
-	if !ok {
+	g, leave, err := s.identify(nc)
+	if err != nil {
 		_ = nc.Close()
 		return
 	}
 	defer leave()
+	nc = g.conn
 	// What strangers send must not take the whole server down, whatever the
 	// library makes of it.
 	defer func() {
@@ -103,63 +98,37 @@ func (s *Service) receive(srv *rtmp.Server, nc net.Conn) {
 			_ = nc.Close()
 		}
 	}()
-	srv.HandleNetConn(newGuard(nc, leave))
+	guarded := newGuard(nc, leave)
+	guarded.onStep = func(step int) { s.advance(g, step) }
+	srv.HandleNetConn(guarded)
 }
 
-// identify finds out where a connection is from and counts it, see greet. The
-// connection that it returns is never nil and has the address of who is behind a
-// proxy.
-func (s *Service) identify(nc net.Conn) (from net.Conn, leave func(), ok bool) {
+// identify finds out where a connection is from and keeps track of it, see greet.
+// The connection of the greeting has the address of who is behind a proxy.
+func (s *Service) identify(nc net.Conn) (g *greeting, leave func(), err error) {
 	if s.isProxy == nil || !s.isProxy(net.ParseIP(hostOf(nc))) {
-		leave, ok = s.greet(nc, networkOf(nc))
-		return nc, leave, ok
+		g, leave = s.greet(nc, networkOf(nc))
+		return g, leave, nil
 	}
 
 	// Until the proxy has said who it is, it only counts for all together.
-	leave, ok = s.greet(nc, "")
-	if !ok {
-		return nc, nil, false
-	}
+	_, leave = s.greet(nc, "")
 	from, err := throughProxy(nc)
 	leave()
 	if err != nil {
-		proxyHeaderWarning.Do(func() {
-			log.Warnf("Refused a stream from the proxy %s: %s. It has to send the PROXY protocol, version 1, as nginx does with \"proxy_protocol on;\".", hostOf(nc), err)
-		})
-		return nc, nil, false
+		// A connection that had to make room is closed already.
+		if !errors.Is(err, net.ErrClosed) {
+			proxyHeaderWarning.Do(func() {
+				log.Warnf("Refused a stream from the proxy %s: %s. It has to send the PROXY protocol, version 1, as nginx does with \"proxy_protocol on;\".", hostOf(nc), err)
+			})
+		}
+		return nil, nil, err
 	}
-	leave, ok = s.greet(from, networkOf(from))
-	return from, leave, ok
+	g, leave = s.greet(from, networkOf(from))
+	return g, leave, nil
 }
 
 var proxyHeaderWarning sync.Once
-
-// greet counts a connection from an address until leave is called. Visitors on a
-// private address can be all there are, for example with Docker Desktop, so they
-// only have the limit of all together.
-func (s *Service) greet(nc net.Conn, address string) (leave func(), ok bool) {
-	if ip := net.ParseIP(hostOf(nc)); ip == nil || ip.IsLoopback() || ip.IsPrivate() {
-		address = ""
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.greetings >= maxGreetings || (address != "" && s.greeting[address] >= maxGreetingsPerAddress) {
-		return nil, false
-	}
-	if s.greeting == nil {
-		s.greeting = make(map[string]int)
-	}
-	s.greetings++
-	s.greeting[address]++
-	return sync.OnceFunc(func() {
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		s.greetings--
-		if s.greeting[address]--; s.greeting[address] == 0 {
-			delete(s.greeting, address)
-		}
-	}), true
-}
 
 // setListener records the listener for Stop. It closes it and returns false
 // when Stop was called first.

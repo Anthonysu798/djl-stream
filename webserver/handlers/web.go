@@ -89,6 +89,10 @@ func setWebCaching(w http.ResponseWriter, urlPath string) {
 		return
 	}
 
+	if w.Header().Get(robotsHeader) != "" {
+		// Otherwise a cache could keep that header after it is gone from the answer.
+		etag = strings.TrimSuffix(etag, `"`) + `-noindex"`
+	}
 	w.Header().Set("ETag", etag)
 	if strings.HasPrefix(name, hashedWebFiles) {
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")

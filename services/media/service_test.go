@@ -100,7 +100,7 @@ func TestSavedPicturesAreServedWithoutWhatTheyCarried(t *testing.T) {
 			if w.Code != http.StatusOK || w.Header().Get("Content-Type") != test.contentType {
 				t.Fatalf("got %d %s", w.Code, w.Header().Get("Content-Type"))
 			}
-			if w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Header().Get("Cache-Control") != "public, max-age=3600" {
+			if w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Header().Get("Cache-Control") != "public, max-age=3600" || w.Header().Get("X-Robots-Tag") != "noindex" {
 				t.Errorf("headers %v", w.Header())
 			}
 			if bytes.Contains(w.Body.Bytes(), []byte(secretPlace)) {

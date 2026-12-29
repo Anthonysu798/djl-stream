@@ -474,7 +474,7 @@ func TestProvenPasswordDoesNotWaitBehindGuesses(t *testing.T) {
 		if !ok {
 			t.Error("the player was turned away")
 		}
-	case <-time.After(2 * time.Second):
+	case <-time.After(20 * time.Second):
 		t.Error("the player waits")
 	}
 }

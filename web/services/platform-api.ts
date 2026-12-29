@@ -14,9 +14,11 @@ import {
   ChannelList,
   ChannelPage,
   ChannelPeople,
-  ChannelReport,
+  ChannelReportList,
   ChannelViewer,
   ChatSettings,
+  CopyrightNoticeDetails,
+  CopyrightNoticeList,
   CreatorChannel,
   CreatorStats,
   CreatorStatus,
@@ -227,7 +229,7 @@ export const platformApi = {
   // Say that a channel is being watched. Sent every 30 seconds.
   watchChannel: (handle: string) =>
     request<{ viewers: number }>('POST', `/channels/${encodeURIComponent(handle)}/watch`),
-  // Report a channel to the operator.
+  // Report a channel, or a message in its chat, to the operator.
   reportChannel: (
     handle: string,
     body: {
@@ -243,8 +245,27 @@ export const platformApi = {
         | 'impersonation'
         | 'other';
       details?: string;
+      messageId?: string;
     },
   ) => request<void>('POST', `/channels/${encodeURIComponent(handle)}/report`, body),
+  // Send the operator a notice about copyright, without an account.
+  sendCopyrightNotice: (body: {
+    name: string;
+    address: string;
+    email: string;
+    work: string;
+    workLink?: string;
+    right: string;
+    channel: string;
+    channelGone?: boolean;
+    claim: string;
+    date: string;
+    time: string;
+    timeZone: string;
+    noDemand: boolean;
+    website?: string;
+    proof: ProofSolution;
+  }) => request<{ reference: string }>('POST', '/copyright-notices', body),
   // Get the chat settings of a channel.
   getChannelChatSettings: (handle: string) =>
     request<ChatSettings>('GET', `/channels/${encodeURIComponent(handle)}/moderation/settings`),
@@ -378,10 +399,62 @@ export const platformApi = {
   // Let an email domain or a network in again.
   unblockSource: (sourceId: string) =>
     request<void>('DELETE', `/admin/platform/blocked/${encodeURIComponent(sourceId)}`),
+  // List the copyright notices.
+  getCopyrightNotices: (query: { offset?: number; limit?: number } = {}) =>
+    request<CopyrightNoticeList>('GET', '/admin/platform/copyright-notices', undefined, query),
+  // Count the copyright notices that the operator has to do something about.
+  countCopyrightNotices: () =>
+    request<{ open: number }>('GET', '/admin/platform/copyright-notices/count'),
+  // Get everything about a copyright notice.
+  getCopyrightNotice: (noticeId: string) =>
+    request<CopyrightNoticeDetails>(
+      'GET',
+      `/admin/platform/copyright-notices/${encodeURIComponent(noticeId)}`,
+    ),
+  // Enter a copyright notice that came by email.
+  enterCopyrightNotice: (body: {
+    name: string;
+    email?: string;
+    channel: string;
+    channelGone?: boolean;
+    receivedAt: string;
+    text: string;
+  }) => request<CopyrightNoticeDetails>('POST', '/admin/platform/copyright-notices', body),
+  // Throw out several copyright notices without telling anybody.
+  markCopyrightNoticesAsSpam: (body: { ids: string[] }) =>
+    request<{ count: number }>('POST', '/admin/platform/copyright-notices/spam', body),
+  // Forward a copyright notice to the owner of the channel.
+  forwardCopyrightNotice: (noticeId: string, body: { byHand: boolean }) =>
+    request<CopyrightNoticeDetails>(
+      'POST',
+      `/admin/platform/copyright-notices/${encodeURIComponent(noticeId)}/forward`,
+      body,
+    ),
+  // Say why a copyright notice is not forwarded.
+  refuseCopyrightNotice: (noticeId: string, body: { reason: string; tellClaimant: boolean }) =>
+    request<CopyrightNoticeDetails>(
+      'POST',
+      `/admin/platform/copyright-notices/${encodeURIComponent(noticeId)}/refuse`,
+      body,
+    ),
+  // Tell the claimant what became of a notice.
+  tellCopyrightClaimant: (noticeId: string, body: { byHand: boolean }) =>
+    request<CopyrightNoticeDetails>(
+      'POST',
+      `/admin/platform/copyright-notices/${encodeURIComponent(noticeId)}/tell`,
+      body,
+    ),
+  // Keep a notice for a year, because of a court case.
+  keepCopyrightNoticeForCourt: (noticeId: string) =>
+    request<CopyrightNoticeDetails>(
+      'POST',
+      `/admin/platform/copyright-notices/${encodeURIComponent(noticeId)}/court`,
+    ),
   // Count open reports.
   countPlatformReports: () => request<OpenReports>('GET', '/admin/platform/reports/count'),
   // List open reports.
-  getPlatformReports: () => request<ChannelReport[]>('GET', '/admin/platform/reports'),
+  getPlatformReports: (query: { offset?: number; limit?: number } = {}) =>
+    request<ChannelReportList>('GET', '/admin/platform/reports', undefined, query),
   // Mark a report as handled.
   resolvePlatformReport: (reportId: string, body: { note?: string } = {}) =>
     request<void>('POST', `/admin/platform/reports/${encodeURIComponent(reportId)}/resolve`, body),

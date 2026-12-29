@@ -2,10 +2,12 @@ import { FC, useLayoutEffect, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import cn from 'classnames';
 import { Tooltip } from 'antd';
+import { useAtomValue } from 'jotai';
 import { ArrowUpRight01Icon, Logout01Icon } from '@hugeicons/core-free-icons';
 import { useTranslation } from '../../../utils/i18n';
 import { Localization } from '../../../types/localization';
 import { BrandMark } from '../../common/BrandMark/BrandMark';
+import { textDirectionAtom } from '../../theme/uiTheme';
 import { Icon } from '../../ui/Icon/Icon';
 import { NavGroup, NavItem } from './navigation';
 import { ThemeToggle } from './ThemeToggle';
@@ -34,6 +36,7 @@ export const Sidebar: FC<SidebarProps> = ({
   testId = 'admin-nav',
 }) => {
   const { t } = useTranslation();
+  const beside = useAtomValue(textDirectionAtom) === 'rtl' ? 'left' : 'right';
   const signOut = t(Localization.Admin.SignIn.signOut);
   // The mobile menu holds a second sidebar, so ids are per instance.
   const id = useId();
@@ -73,7 +76,7 @@ export const Sidebar: FC<SidebarProps> = ({
     const active = item.key === activeKey;
     return (
       <li key={item.key} className={styles.row}>
-        <Tooltip title={rail ? item.label : null} placement="right" mouseEnterDelay={0.05}>
+        <Tooltip title={rail ? item.label : null} placement={beside} mouseEnterDelay={0.05}>
           <Link
             href={item.href}
             className={cn(styles.item, item.prominent && styles.prominent)}
@@ -137,22 +140,22 @@ export const Sidebar: FC<SidebarProps> = ({
       <div className={styles.foot}>
         <Tooltip
           title={rail ? t(Localization.Admin.Shell.viewPage) : null}
-          placement="right"
+          placement={beside}
           mouseEnterDelay={0.05}
         >
           <a href="/" target="_blank" rel="noopener noreferrer" className={styles.item}>
             <span className={styles.icon}>
-              <Icon icon={ArrowUpRight01Icon} />
+              <Icon icon={ArrowUpRight01Icon} mirrors />
             </span>
             <span className={styles.label}>{t(Localization.Admin.Shell.viewPage)}</span>
           </a>
         </Tooltip>
-        <ThemeToggle placement={rail ? 'right' : 'top'} />
+        <ThemeToggle placement={rail ? beside : 'top'} />
         {onSignOut && (
-          <Tooltip title={rail ? signOut : null} placement="right" mouseEnterDelay={0.05}>
+          <Tooltip title={rail ? signOut : null} placement={beside} mouseEnterDelay={0.05}>
             <button type="button" className={cn(styles.item, styles.signOut)} onClick={onSignOut}>
               <span className={styles.icon}>
-                <Icon icon={Logout01Icon} />
+                <Icon icon={Logout01Icon} mirrors />
               </span>
               <span className={styles.label}>{signOut}</span>
             </button>

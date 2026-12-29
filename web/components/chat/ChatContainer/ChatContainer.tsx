@@ -18,6 +18,7 @@ import { MessageType } from '../../../interfaces/socket-events';
 import styles from './ChatContainer.module.scss';
 import { ChatMessage } from '../../../interfaces/chat-message.model';
 import type { MessageMenuProps } from '../ChatUserMessage/ChatUserMessage';
+import { MenuStopContext } from '../ChatModerationActionMenu/MessageMenuButton';
 import { ChatTimeoutNotice } from '../ChatTimeoutNotice/ChatTimeoutNotice';
 import { ChatTextField, ChatTextFieldProps } from '../ChatTextField/ChatTextField';
 import { ChatRow } from './ChatRow';
@@ -68,6 +69,8 @@ export type ChatContainerProps = {
   field?: Partial<ChatTextFieldProps>;
   insteadOfField?: ReactNode;
   messageMenu?: ComponentType<MessageMenuProps>;
+  // Whether people who don't moderate have that menu as well, to report a message.
+  canReport?: boolean;
   onHide?: () => void;
   // Something about the reader that only the chat of a channel knows. A new one
   // is read out.
@@ -108,6 +111,7 @@ export const ChatContainer: FC<ChatContainerProps> = ({
   field,
   insteadOfField,
   messageMenu,
+  canReport = false,
   onHide,
   announcement,
 }) => {
@@ -193,6 +197,7 @@ export const ChatContainer: FC<ChatContainerProps> = ({
       usernameToHighlight={usernameToHighlight}
       chatUserId={chatUserId}
       isModerator={isModerator}
+      canReport={canReport}
       messageMenu={messageMenu}
       sameUserAsLast={arrivals.runs[index] > 1}
       sameUserAsNext={arrivals.runs[index + 1] > 1}
@@ -211,7 +216,13 @@ export const ChatContainer: FC<ChatContainerProps> = ({
           ref={list}
           scrollerRef={scrollerRef}
           data={messages}
+          // Without it a row belongs to a place in the list. When a message above it
+          // is hidden, an open dialog would be about whoever moves up to that place.
+          computeItemKey={(_index, message) => message.id}
           components={LIST_PARTS}
+          // The keyboard stops here to scroll.
+          role="group"
+          aria-label={t(Localization.Frontend.Chat.messagesLabel)}
           itemContent={renderRow}
           initialTopMostItemIndex={{ index: 'LAST', align: 'end' }}
           followOutput={() => followOutput(arrivals.added.length)}
@@ -220,8 +231,21 @@ export const ChatContainer: FC<ChatContainerProps> = ({
           alignToBottom
         />
       ),
-    [messages, arrivals, usernameToHighlight, chatUserId, isModerator, messageMenu],
+    [messages, arrivals, usernameToHighlight, chatUserId, isModerator, messageMenu, canReport, t],
   );
+
+  // The Tab key only stops at the menu of the latest message, or it would be a long
+  // way from the top of the chat to its field. From there it goes to all the others,
+  // and also when somebody has scrolled up to read.
+  const [isAtMenu, setIsAtMenu] = useState(false);
+  const latestWithMenu =
+    isModerator || canReport
+      ? messages.findLast(
+          ({ type, user }) => type === MessageType.CHAT && (isModerator || user?.id !== chatUserId),
+        )
+      : undefined;
+  const isReadingBack = !isFollowing && !isHeld;
+  const menuStop = isAtMenu || isReadingBack ? null : (latestWithMenu?.id ?? null);
 
   useEffect(() => {
     if (!desktop) return undefined;
@@ -249,9 +273,12 @@ export const ChatContainer: FC<ChatContainerProps> = ({
   const { spoken, announce, announceMention } = useAnnouncer();
   const socket = useAtomValue(websocketServiceAtom);
   const heard = useRef(messages);
+  // Somebody whose focus is on the list itself is there to read.
+  const isListening = useRef(false);
 
-  // What a screen reader hears of the chat is only what concerns the reader. All
-  // the rest is in the list.
+  // What a screen reader hears of the chat is only what concerns the reader, and
+  // while they are at the list the latest of what the others write. All the rest is
+  // in the list.
   useEffect(() => {
     const before = heard.current;
     heard.current = messages;
@@ -270,7 +297,10 @@ export const ChatContainer: FC<ChatContainerProps> = ({
         announce(t(Localization.Frontend.Chat.moderatorNotification));
       }
     });
-    const mention = latestMention(added, { id: chatUserId, name: usernameToHighlight });
+    const mention =
+      latestMention(added, { id: chatUserId, name: usernameToHighlight }) ??
+      (isListening.current &&
+        added.findLast(({ type, user }) => type === MessageType.CHAT && user?.id !== chatUserId));
     if (mention) {
       const message = messageText(mention.body);
       announceMention(
@@ -346,8 +376,20 @@ export const ChatContainer: FC<ChatContainerProps> = ({
           aria-live="off"
           aria-label={t(Localization.Frontend.Chat.messagesLabel)}
           onClickCapture={openLinksInNewTab}
+          onFocus={({ target }) => {
+            isListening.current = target.hasAttribute('data-virtuoso-scroller');
+            if (target.matches('[aria-haspopup="menu"]')) setIsAtMenu(true);
+          }}
+          onBlur={({ currentTarget, relatedTarget }) => {
+            isListening.current = false;
+            if (!currentTarget.contains(relatedTarget)) setIsAtMenu(false);
+          }}
         >
-          {hasMessages ? messageList : <ChatPlaceholder state={getPlaceholderState()} />}
+          {hasMessages ? (
+            <MenuStopContext.Provider value={menuStop}>{messageList}</MenuStopContext.Provider>
+          ) : (
+            <ChatPlaceholder state={getPlaceholderState()} />
+          )}
           {hasMessages && !isFollowing && (!isHeld || unread > 0) && (
             <ScrollToBotBtn unread={unread} onClick={jumpToLatest} />
           )}

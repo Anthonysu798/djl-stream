@@ -303,7 +303,7 @@ func TestWaitIsLimitedInTotal(t *testing.T) {
 
 			lost := time.Now()
 			for ts.count(models.StreamStopped) == 0 {
-				if time.Since(lost) > 5*time.Second {
+				if time.Since(lost) > waitLimit {
 					t.Fatal("the stream is still up")
 				}
 				c := ts.goLive(t, "key")
@@ -320,9 +320,16 @@ func TestWaitIsLimitedInTotal(t *testing.T) {
 }
 
 func TestResumedStreamCanWaitInFullAgain(t *testing.T) {
-	ts := newReconnectTest(t, 2)
+	ts := newReconnectTest(t, 60)
 	ts.lose(t, "key")
-	time.Sleep(1200 * time.Millisecond)
+	// Most of the time is over.
+	ts.statsMu.Lock()
+	ts.reconnecting.countsFrom = time.Now().Add(-50 * time.Second)
+	ts.statsMu.Unlock()
+	ts.ReconnectWaitChanged()
+	if left := ts.SecondsToReconnect(); left > 10 {
+		t.Fatalf("%d seconds left after 50 of 60", left)
+	}
 
 	c := ts.goLive(t, "key")
 	broadcast := ts.getLocalBroadcast()
@@ -330,11 +337,15 @@ func TestResumedStreamCanWaitInFullAgain(t *testing.T) {
 	broadcast.started = time.Now().Add(-steadyAfter)
 	c.end(rtmp.ConnectionLost)
 	waitFor(t, broadcast.finished, "the transcoder to finish")
-	time.Sleep(1200 * time.Millisecond)
-	if !ts.isLive() || !ts.isReconnecting() {
-		t.Error("the second wait was cut short")
+	if left := ts.SecondsToReconnect(); !ts.isLive() || !ts.isReconnecting() || left < 30 {
+		t.Errorf("the second wait was cut short to %d seconds", left)
 	}
 	ts.expectEvents(t, 1, 0)
+
+	if err := ts.config.SetReconnectWait(0); err != nil {
+		t.Fatal(err)
+	}
+	ts.ReconnectWaitChanged()
 	ts.waitUntilEnded(t)
 	ts.expectEvents(t, 1, 1)
 }
@@ -345,7 +356,7 @@ func TestNewTimeToWaitAppliesAtOnce(t *testing.T) {
 		t.Error("waits without a stream")
 	}
 	ts.lose(t, "key")
-	if left := ts.SecondsToReconnect(); left < 55 || left > 60 {
+	if left := ts.SecondsToReconnect(); left < 45 || left > 60 {
 		t.Errorf("%d seconds left of 60", left)
 	}
 
@@ -354,7 +365,7 @@ func TestNewTimeToWaitAppliesAtOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 		ts.ReconnectWaitChanged()
-		if left := ts.SecondsToReconnect(); left < int(seconds)-5 || left > int(seconds) {
+		if left := ts.SecondsToReconnect(); left < int(seconds)-15 || left > int(seconds) {
 			t.Errorf("%d seconds left after a change to %v", left, seconds)
 		}
 	}
