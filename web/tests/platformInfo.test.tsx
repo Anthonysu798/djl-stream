@@ -113,7 +113,7 @@ describe('the help', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('suspended');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
     expect(await screen.findByRole('heading', { name: 'Streaming' })).toBeInTheDocument();
-    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalled(), { timeout: 2000 });
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalled());
   });
 
   test('shows every text of an article and who runs the site', () => {

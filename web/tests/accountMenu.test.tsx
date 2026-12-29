@@ -100,7 +100,7 @@ describe('the account menu', () => {
     expect(focused()).toBe('Claim 100 XP');
     press('Escape');
     expect(document.activeElement).toBe(button);
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), { timeout: 4000 });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('opens with the arrow key', () => {
