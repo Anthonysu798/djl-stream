@@ -53,8 +53,10 @@ UPDATE accounts SET confirm_since = (SELECT seconds FROM site_clock),
 WHERE accounts.id = @id AND email = @email AND has_to_confirm = 1 AND confirm_by IS NULL;
 
 -- name: StopTimeToConfirm :exec
--- When there was no way to get a code, all of the time is given again.
-UPDATE accounts SET confirm_since = NULL, confirm_by = NULL, confirm_waited = 0 WHERE id = @id AND email = @email;
+-- What went by with a code is still added up, or somebody could go on forever.
+UPDATE accounts SET confirm_waited = confirm_waited + COALESCE((SELECT seconds FROM site_clock) - confirm_since, 0),
+	confirm_since = NULL, confirm_by = NULL
+WHERE accounts.id = @id AND email = @email;
 
 -- name: SetAccountProfile :exec
 UPDATE accounts SET bio = ?, links = ? WHERE id = ?;

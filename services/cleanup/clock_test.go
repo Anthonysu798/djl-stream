@@ -165,6 +165,8 @@ type person struct {
 	since time.Duration
 	// waited is for how long they had codes for other addresses.
 	waited time.Duration
+	// hasNoCode is set when the mail server refused the last one.
+	hasNoCode bool
 }
 
 // due is how much time they have.
@@ -196,7 +198,7 @@ func TestNobodyGoesBeforeTheirTime(t *testing.T) {
 					if s.hasPerson(id, p) {
 						continue
 					}
-					if had := s.on - p.since; had < p.due() {
+					if had := s.on - p.since; p.hasNoCode || had < p.due() {
 						t.Fatalf("%s went after %v and not %v, after %s", p.name, had, p.due(), what)
 					}
 					delete(people, id)
@@ -239,8 +241,17 @@ func TestNobodyGoesBeforeTheirTime(t *testing.T) {
 								t.Fatal(err)
 							}
 							p.account.Email = email
-							s.sendCode(p.account)
-							p.waited += s.on - p.since
+							if !p.hasNoCode {
+								p.waited += s.on - p.since
+							}
+							p.hasNoCode = random.IntN(3) == 0
+							if p.hasNoCode {
+								if err := s.accounts.StopTimeToConfirm(p.account); err != nil {
+									t.Fatal(err)
+								}
+							} else {
+								s.sendCode(p.account)
+							}
 						}
 						p.since = s.on
 						break
@@ -251,6 +262,12 @@ func TestNobodyGoesBeforeTheirTime(t *testing.T) {
 			}
 			if gone == 0 {
 				t.Error("nobody went, so this says nothing")
+			}
+			for _, p := range people {
+				if p.hasNoCode {
+					s.sendCode(p.account)
+					p.since, p.hasNoCode = s.on, false
+				}
 			}
 			s.run(100 * day)
 			look("a long time")
@@ -336,7 +353,70 @@ func TestTheClockKeepsUp(t *testing.T) {
 		}
 	}
 	siteTime, err := s.accounts.SiteTime()
-	if behind := s.on - siteTime; err != nil || behind < 0 || behind > time.Second {
+	if behind := s.on - siteTime; err != nil || behind < 0 || behind > 5*time.Second {
 		t.Errorf("the clock is %v behind, %v", behind, err)
+	}
+}
+
+// By mistake a second one can be started on the same data.
+func TestTwoServersAreNoFasterThanOne(t *testing.T) {
+	s := newServer(t)
+	s.look = lookInterval
+	other := New(s.Deps)
+	// Its clock of the day is a bit ahead.
+	other.now = func() time.Time { return s.wall.Add(20 * time.Second) }
+	other.uptime = func() time.Duration { return s.up }
+	before := s.on
+	for range 60 {
+		for _, part := range []struct {
+			service *Service
+			after   time.Duration
+		}{{s.Service, 25 * time.Second}, {other, 35 * time.Second}} {
+			s.goOn(part.after)
+			if _, _, err := part.service.count(); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	siteTime, err := s.accounts.SiteTime()
+	if most := s.on - before + 20*time.Second; err != nil || siteTime > most || siteTime < most/2 {
+		t.Errorf("after %v the clock says %v, %v", s.on-before, siteTime, err)
+	}
+}
+
+func TestAClockThatIsFarAheadDeletesNobody(t *testing.T) {
+	s := newServer(t)
+	s.run(100 * day)
+	guest, _ := s.newGuest("guest")
+	account := s.signUp("alice")
+	s.run(day)
+	s.exec("UPDATE site_clock SET seconds = seconds + ?", (1000 * day).Seconds())
+	// These come before anybody notices.
+	late, _ := s.newGuest("late")
+	bob := s.signUp("bob")
+	s.run(26 * day)
+	for name, isThere := range map[string]bool{"guest": s.hasUser(guest), "alice": s.hasAccount(account.ID), "late": s.hasUser(late), "bob": s.hasAccount(bob.ID)} {
+		if !isThere {
+			t.Errorf("%s is gone", name)
+		}
+	}
+	s.run(68 * day)
+	if s.hasUser(guest) || s.hasUser(late) || s.hasAccount(account.ID) || s.hasAccount(bob.ID) {
+		t.Error("somebody stays for good")
+	}
+}
+
+func TestAClockAtItsEndCleansNothing(t *testing.T) {
+	logged := logtest.NewLocal(log.StandardLogger())
+	defer log.StandardLogger().ReplaceHooks(log.LevelHooks{})
+	s := newServer(t)
+	guest, _ := s.newGuest("guest")
+	s.exec("UPDATE site_clock SET seconds = 3000000000")
+	s.run(3 * day)
+	if !s.hasUser(guest) {
+		t.Error("the guest is gone")
+	}
+	if entries := logged.AllEntries(); len(entries) != 1 || entries[0].Level != log.ErrorLevel {
+		t.Errorf("logged %v", entries)
 	}
 }

@@ -7,14 +7,39 @@
 -- only counts while the server is on. See the migration 00016.
 
 -- name: AdvanceSiteClock :one
-UPDATE site_clock SET seconds = seconds + @by_seconds RETURNING seconds, cleaned_at;
+-- Adds what the server counted, but not more than went by since the last time. So two
+-- servers together don't add more than one. The time of day can only make it less, and
+-- only once after it was set back, because looked_at follows it then. It stays up to
+-- two seconds behind, as both numbers are rounded.
+UPDATE site_clock SET
+	seconds = seconds + max(0, min(CAST(@by_seconds AS INTEGER), COALESCE(CAST(@now AS INTEGER) - looked_at, CAST(@by_seconds AS INTEGER)))),
+	looked_at = CASE WHEN looked_at <= CAST(@now AS INTEGER)
+		THEN max(looked_at + min(CAST(@by_seconds AS INTEGER), CAST(@now AS INTEGER) - looked_at), CAST(@now AS INTEGER) - 2)
+		ELSE CAST(@now AS INTEGER) END
+RETURNING seconds, cleaned_at;
+
+-- The four after this take the clock back, when it can't be right. What was stored
+-- with it in the meantime comes along, so that all of the time is given again.
+
+-- name: SetSiteClockBack :exec
+UPDATE site_clock SET seconds = @seconds WHERE seconds > @seconds;
+
+-- name: SetGuestsBack :exec
+UPDATE users SET used_at = CAST(@seconds AS INTEGER) WHERE used_at > CAST(@seconds AS INTEGER);
+
+-- name: ForgetImpossibleWaiting :exec
+UPDATE accounts SET confirm_waited = 0, confirm_since = NULL, confirm_by = NULL WHERE confirm_waited > CAST(@seconds AS INTEGER);
+
+-- name: SetTimeToConfirmBack :exec
+UPDATE accounts SET confirm_by = CAST(@seconds AS INTEGER) + confirm_by - confirm_since, confirm_since = CAST(@seconds AS INTEGER)
+WHERE confirm_since > CAST(@seconds AS INTEGER);
 
 -- name: RestoreSiteClock :exec
 -- Nothing was stored with a later time than the clock had.
-INSERT INTO site_clock (id, seconds) SELECT 1, max(
+INSERT INTO site_clock (id, seconds, cleaned_at) SELECT 1, latest, latest FROM (SELECT max(
 	(SELECT COALESCE(max(used_at), 0) FROM users),
 	(SELECT COALESCE(max(confirm_since), 0) FROM accounts)
-);
+) AS latest);
 
 -- name: SetSiteCleaned :exec
 UPDATE site_clock SET cleaned_at = seconds;

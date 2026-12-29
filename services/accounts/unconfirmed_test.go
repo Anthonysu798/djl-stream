@@ -357,15 +357,7 @@ func TestChangingTheAddressDoesNotGoOnForever(t *testing.T) {
 		expect(step.until)
 	}
 
-	// While no code can be sent the time does not go by, however long that is.
-	at(100 * day)
-	change("b@example.org")
-	s.noteCodeSent(account, false)
-	at(200 * day)
-	s.noteCodeSent(s.again(account), true)
-	expect(230 * day)
-
-	// Neither does the time before the first code.
+	// The time before the first code does not count.
 	bob := s.create("bob")
 	s.exec("UPDATE accounts SET has_to_confirm = 1 WHERE id = ?", bob.ID)
 	at(500 * day)
@@ -375,4 +367,26 @@ func TestChangingTheAddressDoesNotGoOnForever(t *testing.T) {
 	account = s.again(bob)
 	s.noteCodeSent(account, true)
 	expect(530 * day)
+
+	// Nor does the time in which no code can be sent, however long that is.
+	at(520 * day)
+	s.noteCodeSent(account, false)
+	at(800 * day)
+	s.noteCodeSent(account, true)
+	expect(830 * day)
+
+	// But an address that is refused now and then does not go around the end.
+	change("refused@example.org")
+	s.noteCodeSent(account, false)
+	change("d@example.org")
+	s.noteCodeSent(account, true)
+	expect(830 * day)
+	for _, step := range []struct{ when, until time.Duration }{{825 * day, 855 * day}, {850 * day, 870 * day}, {869 * day, 870 * day}} {
+		at(step.when)
+		change("refused@example.org")
+		s.noteCodeSent(account, false)
+		change("d@example.org")
+		s.noteCodeSent(account, true)
+		expect(step.until)
+	}
 }

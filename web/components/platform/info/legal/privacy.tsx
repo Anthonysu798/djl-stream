@@ -378,7 +378,7 @@ export const privacy: LegalDocument = {
               ],
               [
                 'An account whose email address was never confirmed, if you signed up while the site could send emails',
-                'Until 30 days after our mail server took the first email with a code for that address, and up to about 2 days more. If a later code can’t be sent, the 30 days start again with the next one that can. They also start again if you change the address, but all of that ends after 90 days. The account stays if no code could be sent, if you ever streamed, if it is suspended, if you moderate a channel, or if there is a record of it or a report by you or about your channel',
+                'Until 30 days after our mail server took the first email with a code for that address, and up to about 2 days more. If a later code can’t be sent, the 30 days start again with the next one that can. They also start again if you change the address, but all of that ends after 90 days in which you had a code. The account stays if no code could be sent, if you ever streamed, if it is suspended, if you moderate a channel, or if there is a record of it or a report by you or about your channel',
               ],
               [
                 'A browser that is signed in',

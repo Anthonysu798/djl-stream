@@ -1315,7 +1315,9 @@ func (q *Queries) StartTimeToConfirm(ctx context.Context, arg StartTimeToConfirm
 }
 
 const stopTimeToConfirm = `-- name: StopTimeToConfirm :exec
-UPDATE accounts SET confirm_since = NULL, confirm_by = NULL, confirm_waited = 0 WHERE id = ?1 AND email = ?2
+UPDATE accounts SET confirm_waited = confirm_waited + COALESCE((SELECT seconds FROM site_clock) - confirm_since, 0),
+	confirm_since = NULL, confirm_by = NULL
+WHERE accounts.id = ?1 AND email = ?2
 `
 
 type StopTimeToConfirmParams struct {
@@ -1323,7 +1325,7 @@ type StopTimeToConfirmParams struct {
 	Email string
 }
 
-// When there was no way to get a code, all of the time is given again.
+// What went by with a code is still added up, or somebody could go on forever.
 func (q *Queries) StopTimeToConfirm(ctx context.Context, arg StopTimeToConfirmParams) error {
 	_, err := q.db.ExecContext(ctx, stopTimeToConfirm, arg.ID, arg.Email)
 	return err

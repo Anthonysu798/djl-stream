@@ -24,6 +24,9 @@ const (
 	// firstWait is how long the server has to be on before it cleans up. Until then
 	// guests who were there are connected again.
 	firstWait = 10 * time.Minute
+	// longestInBetween is how much of the time since the last cleaning is believed. It
+	// is a day when all is well. A clock that is far ahead would delete everybody.
+	longestInBetween = 2 * interval
 	// longWithout is after how long without cleaning up the log says so.
 	longWithout = 7 * 24 * time.Hour
 
@@ -60,7 +63,8 @@ type Guests interface {
 // the server is off, and somebody can set it.
 type Clock interface {
 	// Advance returns a negative cleanedAt when it was never cleaned up.
-	Advance(by time.Duration) (now, cleanedAt time.Duration, err error)
+	Advance(by time.Duration, timeOfDay time.Time) (now, cleanedAt time.Duration, err error)
+	SetBack(to time.Duration) error
 	SetCleaned() error
 }
 
@@ -87,12 +91,15 @@ type Deps struct {
 // Service deletes what nobody uses.
 type Service struct {
 	Deps
-	// now is the time of day, for what is not about people.
+	// now is the time of day. It is for what is not about people, and can keep the
+	// clock from going too fast.
 	now func() time.Time
 	// uptime is how long this process has been running. Nobody can set it.
 	uptime func() time.Duration
 	// counted is how much of it was added to the clock or left out.
 	counted time.Duration
+	// failing is set while the clock can't be stored, for one line in the log.
+	failing bool
 	// warned is set once the log says that it was not cleaned up for long.
 	warned bool
 	// pause and look are shorter in tests.
@@ -138,9 +145,13 @@ func (s *Service) Start(ctx context.Context) {
 func (s *Service) tick(ctx context.Context) {
 	siteTime, cleanedAt, err := s.count()
 	if err != nil {
-		log.Errorln("unable to store that the server is on:", err)
+		if !s.failing {
+			log.Errorln("unable to store that the server is on, so nothing is cleaned up:", err)
+		}
+		s.failing = true
 		return
 	}
+	s.failing = false
 	without := siteTime - max(cleanedAt, 0)
 	if without >= longWithout && !s.warned {
 		log.Warnf("What nobody uses was not cleaned up for %d days. The server has to be on for %d minutes at a time for that.",
@@ -149,6 +160,15 @@ func (s *Service) tick(ctx context.Context) {
 	}
 	if s.uptime() < firstWait || (cleanedAt >= 0 && without < interval) {
 		return
+	}
+	if latest := max(cleanedAt, 0) + longestInBetween; siteTime > latest {
+		log.Warnf("The server was on for %d hours since the last time it cleaned up. That may be wrong, so only %d of them count.",
+			int(without/time.Hour), int(longestInBetween/time.Hour))
+		if err := s.Clock.SetBack(latest); err != nil {
+			log.Errorln("unable to set back the clock of the site, so nothing is cleaned up:", err)
+			return
+		}
+		siteTime = latest
 	}
 	s.clean(ctx, siteTime)
 	if ctx.Err() != nil {
@@ -166,7 +186,7 @@ func (s *Service) count() (siteTime, cleanedAt time.Duration, err error) {
 	since := (s.uptime() - s.counted).Truncate(time.Second)
 	// When there is much more in between, the server was not there, for example because
 	// its container was paused.
-	siteTime, cleanedAt, err = s.Clock.Advance(min(since, 2*s.look))
+	siteTime, cleanedAt, err = s.Clock.Advance(min(since, 2*s.look), s.now())
 	if err == nil {
 		s.counted += since
 	}
