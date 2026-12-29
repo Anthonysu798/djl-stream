@@ -2,7 +2,6 @@ package accounts
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -99,12 +98,7 @@ func (s *Service) ChangeEmail(r *http.Request, account *models.Account, password
 		if err := s.sendEmailChange(account, email); err != nil {
 			return nil, err
 		}
-		s.send(account.Email, "A new email address for your account on "+s.siteName(), fmt.Sprintf(`Hello %s,
-
-somebody who knows your password asked to change the email address of your account to %s. It changes once that address is confirmed.
-
-If this was not you, sign in and change your password now.
-`, account.Username, masked(email.address)))
+		s.send(account.Email, emailChanges.to(account, facts{site: s.siteName(), newAddress: masked(email.address)}))
 
 		return account, nil
 	}
@@ -141,15 +135,7 @@ func (s *Service) sendEmailChange(account *models.Account, to emailAddress) erro
 	if err != nil {
 		return err
 	}
-	site := s.siteName()
-	s.send(to.address, "Your code for "+site, fmt.Sprintf(`Hello %s,
-
-your code is %s
-
-Enter it on %s to use this email address for your account. It works for 15 minutes.
-
-If you did not ask for this, ignore this email.
-`, account.Username, code, site))
+	s.send(to.address, changeEmail.to(account, facts{site: s.siteName(), code: code}))
 	return nil
 }
 

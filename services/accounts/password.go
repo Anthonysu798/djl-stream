@@ -3,7 +3,6 @@ package accounts
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"time"
 
@@ -48,13 +47,7 @@ func (s *Service) replacePassword(r *http.Request, account *models.Account, pass
 		return nil, err
 	}
 	if s.mailer.Enabled() && account.EmailVerifiedAt != nil {
-		site := s.siteName()
-		s.send(account.Email, "Your password on "+site+" has changed", fmt.Sprintf(`Hello %s,
-
-the password of your account on %s has changed, and every other browser was signed out.
-
-If this was not you, choose a new password now with "Forgot password" on the sign-in page.
-`, account.Username, site))
+		s.send(account.Email, passwordChanged.to(account, facts{site: s.siteName()}))
 	}
 	return s.startSession(r, account, hash)
 }
@@ -109,15 +102,8 @@ func (s *Service) sendReset(to emailAddress, devices []string) {
 		return
 	}
 
-	site := s.siteName()
-	err = s.mailer.Send(account.Email, "Choose a new password for "+site, fmt.Sprintf(`Hello %s,
-
-your code is %s
-
-Enter it on %s to choose a new password. It works for one hour, and only the newest one counts.
-
-If you did not ask for this, ignore this email. Your password stays as it is.
-`, account.Username, code, site))
+	text := resetPassword.to(account, facts{site: s.siteName(), code: code})
+	err = s.mailer.Send(account.Email, text.Subject, text.Body)
 	if err != nil {
 		log.Errorln("unable to send an email:", err)
 	}
