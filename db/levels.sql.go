@@ -67,9 +67,10 @@ func (q *Queries) GetAccountLevel(ctx context.Context, accountID string) (Accoun
 }
 
 const getAllXPDays = `-- name: GetAllXPDays :many
-SELECT account_xp_days.day, account_xp_days.source, account_xp_days.xp, COALESCE(channel_details.username, '') AS channel
+SELECT account_xp_days.day, account_xp_days.source, account_xp_days.xp, COALESCE(accounts.username, '') AS channel
 FROM account_xp_days
-LEFT JOIN channel_details ON account_xp_days.source = 'follow:' || channel_details.id AND channel_details.suspended_at IS NULL
+LEFT JOIN channels ON account_xp_days.source LIKE 'follow:%' AND channels.id = substr(account_xp_days.source, 8)
+LEFT JOIN accounts ON accounts.id = channels.account_id AND accounts.suspended_at IS NULL
 WHERE account_xp_days.account_id = ? ORDER BY account_xp_days.day, account_xp_days.source
 `
 
@@ -81,7 +82,10 @@ type GetAllXPDaysRow struct {
 }
 
 // For the copy that people can get of their own data. What is earned once for
-// each channel has the channel in its source, "follow:<id>", and no day.
+// each channel has the channel in its source, "follow:<id>", and no day. The id is
+// cut out of it, so that each row looks up one channel. Putting the source together
+// from every channel took seconds on a large site, in which nobody else could use
+// the database.
 func (q *Queries) GetAllXPDays(ctx context.Context, accountID string) ([]GetAllXPDaysRow, error) {
 	rows, err := q.db.QueryContext(ctx, getAllXPDays, accountID)
 	if err != nil {
