@@ -10,8 +10,9 @@ export const hotkeysPaused = () =>
   );
 
 const CONTROLS =
-  'a[href], button, summary, select, [role="button"], [role^="menuitem"], [role="tab"], [role="slider"]';
+  'a[href], button, summary, select, [role="button"], [role^="menuitem"], [role="tab"], [role="slider"], [data-virtuoso-scroller]';
 
-// Space presses a focused control. It must not also start or stop the video.
+// Space presses a focused control, and scrolls the messages of the chat when they
+// have the focus. It must not also start or stop the video.
 export const activatesControl = (event: KeyboardEvent) =>
   event.target instanceof Element && !!event.target.closest(CONTROLS);

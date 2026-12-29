@@ -49,9 +49,11 @@ export default function SegmentedControl({ options, value, onValueChange, label,
     const node = track.current;
     const button = node?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (!node || !button || node.scrollWidth <= node.clientWidth) { first.current = false; return; }
-    const room = 20, start = button.offsetLeft - room, end = button.offsetLeft + button.offsetWidth + room - node.clientWidth;
-    const left = node.scrollLeft > start ? start : node.scrollLeft < end ? end : node.scrollLeft;
-    if (left !== node.scrollLeft) node.scrollTo({ left, behavior: first.current || reduced || keyboard ? "auto" : "smooth" });
+    // Measured on the screen, because scrollLeft is negative on a mirrored page.
+    const room = 20, shown = button.getBoundingClientRect(), frame = node.getBoundingClientRect();
+    const before = shown.left - room - frame.left, after = shown.right + room - frame.right;
+    const left = before < 0 ? before : after > 0 ? after : 0;
+    if (left) node.scrollBy({ left, behavior: first.current || reduced || keyboard ? "auto" : "smooth" });
     first.current = false;
   }, [value, reduced, keyboard]);
 

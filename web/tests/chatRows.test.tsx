@@ -25,14 +25,18 @@ jest.mock('../components/chat/ChatActionMessage/ChatActionMessage', () => ({
 type ListProps = {
   data: ChatMessage[];
   itemContent: (index: number, message: ChatMessage) => ReactNode;
+  computeItemKey?: (index: number, message: ChatMessage) => string;
 };
 
-// jsdom has no layout, so the real list would not render any rows.
+// jsdom has no layout, so the real list would not render any rows. Like this one it
+// has the place as the key unless it is told another.
 jest.mock('react-virtuoso', () => ({
   Virtuoso: jest.requireActual('react').forwardRef(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    ({ data, itemContent }: ListProps, _ref: unknown) =>
-      data.map((message, index) => <div key={message.id}>{itemContent(index, message)}</div>),
+    ({ data, itemContent, computeItemKey = String }: ListProps, _ref: unknown) =>
+      data.map((message, index) => (
+        <div key={computeItemKey(index, message)}>{itemContent(index, message)}</div>
+      )),
   ),
 }));
 
@@ -160,4 +164,26 @@ describe('people who can only report', () => {
     window.matchMedia = matchMedia;
     jest.useRealTimers();
   });
+});
+
+// A dialog to ban somebody is part of the row.
+test('what is open in a row stays with its message when one above it goes', () => {
+  const Menu = ({ message: of }: MessageMenuProps) => <p>about {of.id}</p>;
+  const chat = (messages: ChatMessage[]) => (
+    <ChatContainer
+      messages={messages}
+      usernameToHighlight="anna"
+      chatUserId="me"
+      isModerator
+      messageMenu={Menu}
+      chatAvailable
+    />
+  );
+  const all = ['1', '2', '3', '4'].map(id => message(id, MessageType.CHAT));
+  const { rerender } = render(chat(all));
+  fireEvent.click(screen.getAllByRole('button', { name: /bea/ })[2]);
+  expect(screen.getByText('about 3')).toBeTruthy();
+  rerender(chat(all.filter(({ id }) => id !== '1')));
+  expect(screen.getByText('about 3')).toBeTruthy();
+  expect(screen.queryByText('about 4')).toBeNull();
 });

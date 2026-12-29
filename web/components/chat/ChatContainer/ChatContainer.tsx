@@ -216,6 +216,9 @@ export const ChatContainer: FC<ChatContainerProps> = ({
           ref={list}
           scrollerRef={scrollerRef}
           data={messages}
+          // Without it a row belongs to a place in the list. When a message above it
+          // is hidden, an open dialog would be about whoever moves up to that place.
+          computeItemKey={(_index, message) => message.id}
           components={LIST_PARTS}
           // The keyboard stops here to scroll.
           role="group"
