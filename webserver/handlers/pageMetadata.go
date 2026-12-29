@@ -411,18 +411,17 @@ type sitemap struct {
 }
 
 // GetSitemap tells search engines about the pages that are the same for
-// everybody and the channels that were live lately and may be shown there.
+// everybody and the channels that were live lately and may be shown there. There
+// is none until the operator has set the address of the site: it would have the
+// address that the visitor sent, so it could not be kept for the next one.
 func (h *Handlers) GetSitemap(w http.ResponseWriter, r *http.Request) {
-	if h.configRepository.GetDisableSearchIndexing() {
+	site, isCertain := h.siteAddress(r)
+	if !isCertain || h.configRepository.GetDisableSearchIndexing() {
 		http.NotFound(w, r)
 		return
 	}
-	site, isCertain := h.siteAddress(r)
 	pages := h.cache.GetOrCreate("sitemap", botPagesAge)
-	var answer []byte
-	if isCertain {
-		answer = pages.Get(site)
-	}
+	answer := pages.Get(site)
 	if answer == nil {
 		content, err := h.sitemap(site)
 		if err == nil {
@@ -433,9 +432,7 @@ func (h *Handlers) GetSitemap(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
-		if isCertain {
-			pages.Set(site, answer)
-		}
+		pages.Set(site, answer)
 	}
 	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
 	_, _ = w.Write(append([]byte(xml.Header), answer...)) //nolint:gosec // G705: encoded as XML

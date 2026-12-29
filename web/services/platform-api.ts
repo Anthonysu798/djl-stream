@@ -14,7 +14,7 @@ import {
   ChannelList,
   ChannelPage,
   ChannelPeople,
-  ChannelReport,
+  ChannelReportList,
   ChannelViewer,
   ChatSettings,
   CopyrightNoticeDetails,
@@ -453,7 +453,8 @@ export const platformApi = {
   // Count open reports.
   countPlatformReports: () => request<OpenReports>('GET', '/admin/platform/reports/count'),
   // List open reports.
-  getPlatformReports: () => request<ChannelReport[]>('GET', '/admin/platform/reports'),
+  getPlatformReports: (query: { offset?: number; limit?: number } = {}) =>
+    request<ChannelReportList>('GET', '/admin/platform/reports', undefined, query),
   // Mark a report as handled.
   resolvePlatformReport: (reportId: string, body: { note?: string } = {}) =>
     request<void>('POST', `/admin/platform/reports/${encodeURIComponent(reportId)}/resolve`, body),

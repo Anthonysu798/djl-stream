@@ -219,7 +219,7 @@ describe('reports', () => {
       },
     ];
     const requests = serve({
-      [`GET ${ADMIN}/reports`]: () => ({ body: reports }),
+      [`GET ${ADMIN}/reports`]: () => ({ body: { total: reports.length, reports } }),
       [`POST ${ADMIN}/accounts/a1/suspend`]: { status: 204 },
       [`POST ${ADMIN}/reports/r1/resolve`]: () => {
         reports = reports.slice(1);
@@ -244,27 +244,30 @@ describe('reports', () => {
   it('is about the author of a message, and not the owner of the channel', async () => {
     const requests = serve({
       [`GET ${ADMIN}/reports`]: {
-        body: [
-          {
-            ...report,
-            accountId: 'a2',
-            username: 'vic',
-            details: 'Every day',
-            message: {
-              html: '<p>look <a href="https://bad.example">here</a></p>',
-              sentAt: report.createdAt,
-              hidden: true,
+        body: {
+          total: 2,
+          reports: [
+            {
+              ...report,
+              accountId: 'a2',
+              username: 'vic',
+              details: 'Every day',
+              message: {
+                html: '<p>look <a href="https://bad.example">here</a></p>',
+                sentAt: report.createdAt,
+                hidden: true,
+              },
             },
-          },
-          {
-            ...report,
-            id: 'r2',
-            channel: '',
-            accountId: 'a3',
-            username: 'tom',
-            message: { html: '<p>rude</p>', hidden: false },
-          },
-        ],
+            {
+              ...report,
+              id: 'r2',
+              channel: '',
+              accountId: 'a3',
+              username: 'tom',
+              message: { html: '<p>rude</p>', hidden: false },
+            },
+          ],
+        },
       },
       [`POST ${ADMIN}/accounts/a2/suspend`]: { status: 204 },
       [`POST ${ADMIN}/reports/r1/resolve`]: { status: 204 },
@@ -292,6 +295,41 @@ describe('reports', () => {
     expect(requests.some(({ name }) => name === `POST ${ADMIN}/accounts/a2/suspend`)).toBe(true);
   });
 
+  it('has pages, and nobody to suspend for a message of a deleted account', async () => {
+    const requests = serve({
+      [`GET ${ADMIN}/reports`]: {
+        body: {
+          total: 26,
+          reports: [
+            {
+              ...report,
+              accountId: '',
+              username: '',
+              message: { html: '<p>rude</p>', hidden: false },
+            },
+          ],
+        },
+      },
+    });
+    show(<ReportsPage />);
+    const row = within((await screen.findByText('rude')).closest('tr'));
+    expect(row.getByText('Deleted the account')).toBeTruthy();
+    expect(row.getByText(/^Written in the chat of mara_paints, /)).toBeTruthy();
+    expect(row.queryByRole('button', { name: /^Suspend/ })).toBeNull();
+    expect(row.queryByRole('link', { name: /^Open account/ })).toBeNull();
+    // Not as if it were about the owner of the channel, or about the server's own.
+    expect(row.queryByText('mara_paints')).toBeNull();
+    expect(row.queryByText('main')).toBeNull();
+    expect(row.getByRole('button', { name: 'Mark as handled: Deleted the account' })).toBeTruthy();
+
+    fireEvent.click(screen.getByTitle('2'));
+    await waitFor(() =>
+      expect(requests.filter(({ name }) => name === `GET ${ADMIN}/reports`).at(-1).query).toBe(
+        'offset=25&limit=25',
+      ),
+    );
+  });
+
   it('is empty after the last one was handled', async () => {
     let reports = [
       { ...report, urgent: true, broadcastTitle: 'Film', broadcastStartedAt: report.createdAt },
@@ -299,7 +337,7 @@ describe('reports', () => {
     const Badge = () => <output>{useOpenReportCount()} open</output>;
     const requests = serve({
       [`GET ${ADMIN}/reports/count`]: () => ({ body: { total: reports.length, urgent: 0 } }),
-      [`GET ${ADMIN}/reports`]: () => ({ body: reports }),
+      [`GET ${ADMIN}/reports`]: () => ({ body: { total: reports.length, reports } }),
       [`POST ${ADMIN}/reports/r1/resolve`]: () => {
         reports = [];
         return { status: 204 };

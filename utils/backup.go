@@ -89,8 +89,10 @@ func createDatabase(databaseFile string, rawSQL string) error {
 	defer db.Close()
 	db.SetMaxOpenConns(1)
 
-	if _, err := db.Exec(rawSQL); err != nil {
-		return err
+	for statement := range statements(rawSQL) {
+		if _, err := db.Exec(statement); err != nil {
+			return err
+		}
 	}
 	return checkDatabase(db)
 }

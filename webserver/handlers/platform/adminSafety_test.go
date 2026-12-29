@@ -122,7 +122,7 @@ func TestWhatTheOperatorDoesToAnAccount(t *testing.T) {
 	if count := readAnswer[generated.OpenReports](t, s.ask("", "", s.CountPlatformReports)); count.Total != 2 || count.Urgent != 1 {
 		t.Errorf("count = %+v", count)
 	}
-	reports := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports))
+	reports := s.openReports()
 	if !reports[0].Urgent || reports[0].Reason != "intimate" || reports[1].Urgent || reports[0].BroadcastTitle != nil {
 		t.Errorf("reports = %+v", reports)
 	}
@@ -185,7 +185,7 @@ func TestReportOfSomebodyWhoIsGone(t *testing.T) {
 	if err := s.Accounts.Remove(s.accountOf("bob")); err != nil {
 		t.Fatal(err)
 	}
-	reports := readAnswer[[]generated.ChannelReport](t, s.ask("", "", s.GetPlatformReports))
+	reports := s.openReports()
 	if len(reports) != 1 || reports[0].Reporter != "" || reports[0].Channel != "anna" {
 		t.Fatalf("reports = %+v", reports)
 	}

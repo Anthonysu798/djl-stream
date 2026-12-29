@@ -350,7 +350,8 @@ export type ChannelReport = {
   // Where it was. Empty when the channel of a message is gone.
   channel: string;
   // Whom it is about: the owner of the channel, or the author of the message. Empty
-  // for the server's own channel.
+  // for the server's own channel, and for a message whose author had deleted their
+  // account.
   accountId: string;
   username: string;
   // Empty once the account of the reporter was deleted.
@@ -370,6 +371,12 @@ export type ChannelReport = {
     // Whether it was hidden in the chat before the report.
     hidden: boolean;
   };
+};
+
+// Some of the open reports, and how many there are.
+export type ChannelReportList = {
+  total: number;
+  reports: ChannelReport[];
 };
 
 // How many reports the operator has not handled.

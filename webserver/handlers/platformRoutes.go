@@ -305,9 +305,9 @@ func (s *ServerInterfaceImpl) RestoreAccount(w http.ResponseWriter, r *http.Requ
 	})(w, r)
 }
 
-func (s *ServerInterfaceImpl) GetPlatformReports(w http.ResponseWriter, r *http.Request) {
+func (s *ServerInterfaceImpl) GetPlatformReports(w http.ResponseWriter, r *http.Request, params generated.GetPlatformReportsParams) {
 	s.h.middleware.RequireAdminAuth(func(w http.ResponseWriter, r *http.Request) {
-		s.h.platform.GetPlatformReports(w, r)
+		s.h.platform.GetPlatformReports(w, r, params)
 	})(w, r)
 }
 

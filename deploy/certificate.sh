@@ -27,7 +27,8 @@ hand_over() {
 	echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) rtmps has a new certificate."
 }
 
-trap 'exit 0' TERM INT
+# nginx's image asks to stop with QUIT.
+trap 'exit 0' TERM INT QUIT
 while true; do
 	hand_over || echo "The certificate could not be handed over. Trying again in a minute." >&2
 	# A wait can be interrupted, so that the container stops at once.

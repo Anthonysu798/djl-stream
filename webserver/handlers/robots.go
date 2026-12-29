@@ -23,8 +23,7 @@ func (h *Handlers) GetRobotsDotTxt(w http.ResponseWriter, r *http.Request) {
 
 	if h.configRepository.GetDisableSearchIndexing() {
 		contents = append(contents, "Disallow: /")
-	} else {
-		site, _ := h.siteAddress(r)
+	} else if site, isCertain := h.siteAddress(r); isCertain {
 		contents = append(contents, "", "Sitemap: "+site+"/sitemap.xml")
 	}
 

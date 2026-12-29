@@ -277,21 +277,22 @@ type ChannelModerator struct {
 }
 
 type ChannelReport struct {
-	ID            string
-	ChannelID     string
-	AccountID     string
-	ReporterID    string
-	Reason        string
-	Details       string
-	CreatedAt     time.Time
-	ResolvedAt    sql.NullTime
-	BroadcastID   string
-	Urgent        bool
-	Resolution    string
-	MessageID     string
-	MessageBody   string
-	MessageAt     sql.NullTime
-	MessageHidden bool
+	ID                string
+	ChannelID         string
+	AccountID         string
+	ReporterID        string
+	Reason            string
+	Details           string
+	CreatedAt         time.Time
+	ResolvedAt        sql.NullTime
+	BroadcastID       string
+	Urgent            bool
+	Resolution        string
+	MessageID         string
+	MessageBody       string
+	MessageAt         sql.NullTime
+	MessageHidden     bool
+	ReporterConfirmed bool
 }
 
 type CopyrightNotice struct {

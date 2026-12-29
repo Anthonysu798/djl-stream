@@ -63,7 +63,8 @@ type Deps struct {
 
 // Alarm tells the operator that something can't wait.
 type Alarm interface {
-	UrgentReport()
+	// confirmed is about the address of the reporter.
+	UrgentReport(confirmed bool)
 }
 
 // Service knows the channels.

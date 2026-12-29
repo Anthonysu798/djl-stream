@@ -1183,7 +1183,7 @@ type ChannelPerson struct {
 
 // ChannelReport A complaint about a channel, or about a message in its chat.
 type ChannelReport struct {
-	// AccountId The account that the report is about, which is the owner of the channel or the author of the message. Empty for the server's own channel.
+	// AccountId The account that the report is about, which is the owner of the channel or the author of the message. Empty for the server's own channel, and for a message whose author had deleted their account.
 	AccountId string `json:"accountId"`
 
 	// BroadcastStartedAt When that broadcast started. Left out if the channel was not live.
@@ -1210,6 +1210,12 @@ type ChannelReport struct {
 
 	// Username The name of that account.
 	Username string `json:"username"`
+}
+
+// ChannelReportList Some of the open reports, and how many there are.
+type ChannelReportList struct {
+	Reports []ChannelReport `json:"reports"`
+	Total   int             `json:"total"`
 }
 
 // ChannelViewer What the signed-in person is to a channel.
@@ -2899,6 +2905,12 @@ type GetAccountRecordsParams struct {
 type ExtendAccountRecordJSONBody struct {
 	// KeepUntil At most 2 years ahead.
 	KeepUntil time.Time `json:"keepUntil"`
+}
+
+// GetPlatformReportsParams defines parameters for GetPlatformReports.
+type GetPlatformReportsParams struct {
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ResolvePlatformReportJSONBody defines parameters for ResolvePlatformReport.

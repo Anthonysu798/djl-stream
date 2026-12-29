@@ -79,8 +79,8 @@ func New(deps Deps) *Service {
 		mailer:           deps.Mailer,
 		hasProxy:         deps.HasProxy,
 		now:              time.Now,
-		alarm:            alarm{pause: alarmPause, after: time.AfterFunc},
-		notices:          alarm{pause: noticePause, after: time.AfterFunc},
+		alarm:            alarm{after: time.AfterFunc},
+		notices:          alarm{after: time.AfterFunc},
 	}
 }
 
@@ -146,14 +146,15 @@ func (s *Service) Actions(offset, limit int) ([]models.AdminAction, int, error) 
 
 // alarm limits how often the operator gets an email.
 type alarm struct {
-	pause time.Duration
 	// after is time.AfterFunc, except in tests.
 	after func(time.Duration, func()) *time.Timer
 
 	mu   sync.Mutex
 	last time.Time
 	// next is set while an email waits for the pause to end.
-	next    *time.Timer
+	next *time.Timer
+	// pause is what next waits for.
+	pause   time.Duration
 	stopped bool
 }
 
