@@ -26,14 +26,20 @@ x-backup: &backup
   # The user that the files belong to, so that no other rights are needed.
   user: '101:101'
   entrypoint: ['/bin/sh', '/backup.sh']
-  tmpfs: [/tmp]
+  tmpfs: ['/tmp:size=${BACKUP_CACHE:-512m}']
   networks: [web]
+  pids_limit: 256
+  mem_limit: ${BACKUP_MEMORY:-1g}
+  cpu_shares: 256
   environment:
     RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-}
     RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}
+    RESTIC_PASSWORD_FILE: ${RESTIC_PASSWORD_FILE:-}
     RESTIC_CACHE_DIR: /tmp/restic
     AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+    AWS_ACCESS_KEY_ID_FILE: ${AWS_ACCESS_KEY_ID_FILE:-}
     AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    AWS_SECRET_ACCESS_KEY_FILE: ${AWS_SECRET_ACCESS_KEY_FILE:-}
     AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
     BACKUP_EVERY: ${BACKUP_EVERY:-6h}
     BACKUP_KEEP: ${BACKUP_KEEP:-30d}
@@ -49,8 +55,16 @@ services:
       - '1935:1935'
     volumes:
       - data:/app/data
-    tmpfs: [/tmp]
+    tmpfs: ['/tmp:size=64m']
     networks: [web]
+    # Every live channel has an ffmpeg, with about 12 threads for each processor when
+    # there are three qualities. This is enough for 48 channels on 48 processors.
+    pids_limit: ${SERVER_PIDS:-32768}
+    # No limit unless SERVER_MEMORY is set, because the right one depends on the
+    # machine. Without one, the kernel ends something in here first when the memory
+    # of the machine runs out, and not the proxy or SSH.
+    mem_limit: ${SERVER_MEMORY:-0}
+    oom_score_adj: 500
     environment:
       DJL_STREAM_SERVER_URL: ${DJL_STREAM_SERVER_URL:-https://${DOMAIN}}
       # Exactly the addresses of the proxy below.
@@ -94,7 +108,12 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - certificates:/data
-    tmpfs: [/config, /tmp]
+    tmpfs: ['/config:size=16m', '/tmp:size=16m']
+    pids_limit: 512
+    mem_limit: ${PROXY_MEMORY:-1g}
+    # Twice as much of a busy processor as others, so that the site still answers
+    # while the server converts video.
+    cpu_shares: 2048
     networks:
       web:
         ipv4_address: ${NETWORK_V4:-172.30.99}.2
@@ -115,26 +134,50 @@ services:
     <<: *hardening
     profiles: [rtmps]
     image: nginx:1.30.9-alpine
-    entrypoint: ['/bin/sh', '-c']
-    command:
-      - >-
-        envsubst '$$DOMAIN $$CERTIFICATE_ISSUER' < /etc/nginx/rtmps.conf.template > /tmp/nginx.conf
-        && exec nginx -c /tmp/nginx.conf -g 'daemon off;'
-    cap_add: [SETGID, SETUID]
+    entrypoint: [nginx, -c, /etc/nginx/rtmps.conf, -g, 'daemon off;']
+    # Not root, and it sees one certificate instead of all that Caddy keeps.
+    user: '101:101'
     ports:
       - '1936:1936'
     volumes:
-      - ./rtmps.conf.template:/etc/nginx/rtmps.conf.template:ro
-      - certificates:/certificates:ro
-    tmpfs: [/tmp]
+      - ./rtmps.conf:/etc/nginx/rtmps.conf:ro
+      - rtmps-certificate:/certificate:ro
+    tmpfs: ['/tmp:size=1m']
+    pids_limit: 32
+    mem_limit: 512m
     networks:
       web:
         ipv4_address: ${NETWORK_V4:-172.30.99}.3
         ipv6_address: ${NETWORK_V6:-fd44:4a4c:5354}::3
+    depends_on: [server, rtmps-certificate]
+
+  # Copies the certificate for rtmps, and again when Caddy has renewed it.
+  rtmps-certificate:
+    <<: *hardening
+    profiles: [rtmps]
+    image: nginx:1.30.9-alpine
+    entrypoint: ['/bin/sh', '/certificate.sh']
+    network_mode: none
+    # To give the copy to the user of rtmps.
+    cap_add: [CHOWN]
+    volumes:
+      - ./certificate.sh:/certificate.sh:ro
+      - certificates:/caddy:ro
+      - rtmps-certificate:/certificate
+    tmpfs: ['/tmp:size=1m']
+    pids_limit: 16
+    mem_limit: 32m
     environment:
       DOMAIN: ${DOMAIN}
       CERTIFICATE_ISSUER: ${CERTIFICATE_ISSUER:-acme-v02.api.letsencrypt.org-directory}
-    depends_on: [server]
+    healthcheck:
+      # Without a certificate nobody can stream over TLS.
+      test: ['CMD', 'test', '-s', '/certificate/site.pem']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 2m
+      start_interval: 2s
 
   # Optional: encrypted copies on S3-compatible storage. COMPOSE_PROFILES in .env.
   backup:
@@ -157,6 +200,12 @@ services:
 volumes:
   data:
   certificates:
+  # Only in memory, so that the key is on the disk once.
+  rtmps-certificate:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=1m,mode=755
 
 networks:
   web:
